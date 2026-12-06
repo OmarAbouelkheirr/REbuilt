@@ -1,0 +1,188 @@
+{
+  "schemaVersion": 1,
+  "project": "reboot",
+  "resolution": "512x512",
+  "generatedFrom": "src/style/tokens.json",
+  "materials": [
+    {
+      "id": "precast-concrete",
+      "role": "painted-concrete",
+      "tokenColor": "concrete-light",
+      "hex": "#DDD6C7",
+      "resolution": "512x512",
+      "roughnessRange": [
+        0.78,
+        0.9
+      ],
+      "metalness": 0,
+      "maps": {
+        "albedo": "assets/style/industrial-materials/precast-concrete/albedo.png",
+        "normal": "assets/style/industrial-materials/precast-concrete/normal.png",
+        "roughness": "assets/style/industrial-materials/precast-concrete/roughness.png"
+      },
+      "usage": "Primary matte precast concrete building walls, command wings, and modular living pods"
+    },
+    {
+      "id": "poured-slab",
+      "role": "painted-concrete:concrete-mid",
+      "tokenColor": "concrete-mid",
+      "hex": "#B5AEA0",
+      "resolution": "512x512",
+      "roughnessRange": [
+        0.84,
+        0.95
+      ],
+      "metalness": 0,
+      "maps": {
+        "albedo": "assets/style/industrial-materials/poured-slab/albedo.png",
+        "normal": "assets/style/industrial-materials/poured-slab/normal.png",
+        "roughness": "assets/style/industrial-materials/poured-slab/roughness.png"
+      },
+      "usage": "Foundation slabs, concrete aprons, pipe cradles, and equipment plinths"
+    },
+    {
+      "id": "painted-steel-slate",
+      "role": "industrial-steel",
+      "tokenColor": "steel-slate",
+      "hex": "#69747E",
+      "resolution": "512x512",
+      "roughnessRange": [
+        0.54,
+        0.68
+      ],
+      "metalness": 0.18,
+      "maps": {
+        "albedo": "assets/style/industrial-materials/painted-steel-slate/albedo.png",
+        "normal": "assets/style/industrial-materials/painted-steel-slate/normal.png",
+        "roughness": "assets/style/industrial-materials/painted-steel-slate/roughness.png"
+      },
+      "usage": "Server cooling towers, HVAC housings, transformer casings, tanks, and slate steel modules"
+    },
+    {
+      "id": "corrugated-metal",
+      "role": "industrial-steel:corrugated",
+      "tokenColor": "steel-slate",
+      "hex": "#69747E",
+      "resolution": "512x512",
+      "roughnessRange": [
+        0.56,
+        0.7
+      ],
+      "metalness": 0.16,
+      "maps": {
+        "albedo": "assets/style/industrial-materials/corrugated-metal/albedo.png",
+        "normal": "assets/style/industrial-materials/corrugated-metal/normal.png",
+        "roughness": "assets/style/industrial-materials/corrugated-metal/roughness.png"
+      },
+      "usage": "Corrugated gable warehouse roofs, shipping containers, and standing-seam industrial siding"
+    },
+    {
+      "id": "dark-machinery",
+      "role": "dark-machinery",
+      "tokenColor": "steel-dark",
+      "hex": "#3B4148",
+      "resolution": "512x512",
+      "roughnessRange": [
+        0.66,
+        0.78
+      ],
+      "metalness": 0.22,
+      "maps": {
+        "albedo": "assets/style/industrial-materials/dark-machinery/albedo.png",
+        "normal": "assets/style/industrial-materials/dark-machinery/normal.png",
+        "roughness": "assets/style/industrial-materials/dark-machinery/roughness.png"
+      },
+      "usage": "Structural steel I-beams, pipe manifolds, busbar gantries, crane frames, and machinery skirts"
+    },
+    {
+      "id": "louver-vent",
+      "role": "dark-machinery:louver",
+      "tokenColor": "steel-dark",
+      "hex": "#3B4148",
+      "resolution": "512x512",
+      "roughnessRange": [
+        0.74,
+        0.88
+      ],
+      "metalness": 0.18,
+      "maps": {
+        "albedo": "assets/style/industrial-materials/louver-vent/albedo.png",
+        "normal": "assets/style/industrial-materials/louver-vent/normal.png",
+        "roughness": "assets/style/industrial-materials/louver-vent/roughness.png"
+      },
+      "usage": "Server tower cooling intakes, generator exhaust vents, HVAC louvers, and switchgear vents"
+    },
+    {
+      "id": "safety-amber-paint",
+      "role": "safety-paint",
+      "tokenColor": "safety-amber",
+      "hex": "#E09F2D",
+      "resolution": "512x512",
+      "roughnessRange": [
+        0.58,
+        0.7
+      ],
+      "metalness": 0.05,
+      "maps": {
+        "albedo": "assets/style/industrial-materials/safety-amber-paint/albedo.png",
+        "normal": "assets/style/industrial-materials/safety-amber-paint/normal.png",
+        "roughness": "assets/style/industrial-materials/safety-amber-paint/roughness.png"
+      },
+      "usage": "Safety-amber industrial fascia bands, generator turbines, crane booms, scaffolding, and containers"
+    },
+    {
+      "id": "hazard-striping",
+      "role": "safety-paint:hazard",
+      "tokenColor": "safety-amber",
+      "hex": "#E09F2D",
+      "resolution": "512x512",
+      "roughnessRange": [
+        0.62,
+        0.76
+      ],
+      "metalness": 0.04,
+      "maps": {
+        "albedo": "assets/style/industrial-materials/hazard-striping/albedo.png",
+        "normal": "assets/style/industrial-materials/hazard-striping/normal.png",
+        "roughness": "assets/style/industrial-materials/hazard-striping/roughness.png"
+      },
+      "usage": "Substation slab hazard edges, cable trench curbs, construction barricades, and safety trim"
+    },
+    {
+      "id": "crate-wood",
+      "role": "painted-wood",
+      "tokenColor": "wood-crate",
+      "hex": "#B68952",
+      "resolution": "512x512",
+      "roughnessRange": [
+        0.82,
+        0.92
+      ],
+      "metalness": 0,
+      "maps": {
+        "albedo": "assets/style/industrial-materials/crate-wood/albedo.png",
+        "normal": "assets/style/industrial-materials/crate-wood/normal.png",
+        "roughness": "assets/style/industrial-materials/crate-wood/roughness.png"
+      },
+      "usage": "Wooden supply crates, timber formwork planks, scaffolding catwalks, and planter boxes"
+    },
+    {
+      "id": "solar-photovoltaic",
+      "role": "solar-cell",
+      "tokenColor": "solar-blue",
+      "hex": "#355D8C",
+      "resolution": "512x512",
+      "roughnessRange": [
+        0.28,
+        0.4
+      ],
+      "metalness": 0.14,
+      "maps": {
+        "albedo": "assets/style/industrial-materials/solar-photovoltaic/albedo.png",
+        "normal": "assets/style/industrial-materials/solar-photovoltaic/normal.png",
+        "roughness": "assets/style/industrial-materials/solar-photovoltaic/roughness.png"
+      },
+      "usage": "Photovoltaic solar array panels and residential rooftop solar collectors"
+    }
+  ]
+}

@@ -1,0 +1,803 @@
+{
+  "rebuildOptions": {
+    "indexPolicy": "indexed",
+    "gltfExporter": "legacy",
+    "geometryPolicy": "warn",
+    "optimize": "off",
+    "instance": "auto"
+  },
+  "requirements": {
+    "kind": "kiln.requirements-context.v1",
+    "requirements": {
+      "kind": "kiln.asset-requirements",
+      "schemaVersion": 1,
+      "labels": [],
+      "frame": {
+        "units": "m",
+        "forward": "+X",
+        "up": "+Y",
+        "right": "+Z",
+        "groundY": 0
+      },
+      "requirements": {}
+    },
+    "policyHash": "sha256:9efcec929bf8a510c7dd0e18b687381e3824ff3d26cc20307f601d17535e5f34",
+    "adviceHash": "sha256:ca1f59b45e82e712e06149909000e2bc37b8cf159af70e32847088cecf153268"
+  },
+  "artifactGlbSha256": "sha256:0712c11268d44e992fee8da5fba794107aa4a333ca51f07a3087b8c9b4fe77ed",
+  "tris": 1909,
+  "meta": {
+    "name": "p1-combined-environment",
+    "description": "Combined Phase 1 Environment Proving Scene composing stepped terrain cliffs, dirt ramp, ground material transitions, stratified rocks, low vegetation, and sparse trees into a unified REBOOT RTS diorama.",
+    "indexBuffers": {
+      "version": "kiln.index-buffers.v1",
+      "policy": "indexed",
+      "primitivesConverted": 5,
+      "bufferBytesBefore": 251988,
+      "bufferBytesAfter": 249538
+    },
+    "tris": 1909,
+    "primitiveUsage": {
+      "createRoot": 1,
+      "gameMaterial": 1,
+      "proceduralTexture": 4,
+      "createPart": 5,
+      "defineBudget": 1
+    },
+    "instanceability": {
+      "grade": "C",
+      "summary": "C (informational, not a QA verdict), set by 4 distinct materials (C at 4-6). Also: 5 geometries; 5 draw calls.",
+      "reasons": [
+        "grade C set by 4 distinct materials (C at 4-6)",
+        "4 materials, 5 geometries, 5 draw calls"
+      ],
+      "metrics": {
+        "uniqueGeometries": 5,
+        "uniqueMaterials": 4,
+        "meshNodes": 5,
+        "meshInstances": 5,
+        "drawCalls": 5,
+        "textureCount": 4,
+        "skinned": false,
+        "transparentMaterials": 0,
+        "triangles": 1909
+      }
+    },
+    "tier": "C",
+    "gltfValidation": {
+      "uri": "model.glb",
+      "mimeType": "model/gltf-binary",
+      "validatorVersion": "2.0.0-dev.3.10",
+      "validatedAt": "2026-12-06T00:30:09.632Z",
+      "issues": {
+        "numErrors": 0,
+        "numWarnings": 0,
+        "numInfos": 0,
+        "numHints": 0,
+        "messages": [],
+        "truncated": false
+      },
+      "info": {
+        "version": "2.0",
+        "generator": "Kiln",
+        "resources": [
+          {
+            "pointer": "/buffers/0",
+            "mimeType": "application/gltf-buffer",
+            "storage": "glb",
+            "byteLength": 290664
+          },
+          {
+            "pointer": "/images/0",
+            "mimeType": "image/png",
+            "storage": "buffer-view",
+            "image": {
+              "width": 256,
+              "height": 256,
+              "format": "rgba",
+              "primaries": "srgb",
+              "transfer": "srgb",
+              "bits": 8
+            }
+          },
+          {
+            "pointer": "/images/1",
+            "mimeType": "image/png",
+            "storage": "buffer-view",
+            "image": {
+              "width": 256,
+              "height": 256,
+              "format": "rgba",
+              "primaries": "srgb",
+              "transfer": "srgb",
+              "bits": 8
+            }
+          },
+          {
+            "pointer": "/images/2",
+            "mimeType": "image/png",
+            "storage": "buffer-view",
+            "image": {
+              "width": 256,
+              "height": 256,
+              "format": "rgba",
+              "primaries": "srgb",
+              "transfer": "srgb",
+              "bits": 8
+            }
+          },
+          {
+            "pointer": "/images/3",
+            "mimeType": "image/png",
+            "storage": "buffer-view",
+            "image": {
+              "width": 256,
+              "height": 256,
+              "format": "rgba",
+              "primaries": "srgb",
+              "transfer": "srgb",
+              "bits": 8
+            }
+          }
+        ],
+        "animationCount": 0,
+        "materialCount": 4,
+        "hasMorphTargets": false,
+        "hasSkins": false,
+        "hasTextures": true,
+        "hasDefaultScene": true,
+        "drawCallCount": 5,
+        "totalVertexCount": 5411,
+        "totalTriangleCount": 1909,
+        "maxUVs": 1,
+        "maxInfluences": 0,
+        "maxAttributes": 4
+      }
+    },
+    "qaReport": {
+      "kind": "kiln.asset-qa-report",
+      "schemaVersion": 2,
+      "qaProfile": "asset.requirements.v1",
+      "policyHash": "sha256:9efcec929bf8a510c7dd0e18b687381e3824ff3d26cc20307f601d17535e5f34",
+      "adviceHash": "sha256:ca1f59b45e82e712e06149909000e2bc37b8cf159af70e32847088cecf153268",
+      "acceptance": "accepted",
+      "disposition": "pass",
+      "dimensions": {
+        "exportIntegrity": {
+          "status": "pass",
+          "findings": [],
+          "metrics": {
+            "gltfErrors": 0,
+            "gltfWarnings": 0
+          }
+        },
+        "requirementReadiness": {
+          "status": "pass",
+          "findings": []
+        },
+        "promptAlignment": {
+          "status": "notEvaluated",
+          "findings": []
+        },
+        "visualQuality": {
+          "status": "notEvaluated",
+          "findings": [
+            {
+              "code": "GEO_PART_SELF_INTERSECTION_UNMEASURED",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "4 part-volume measurements were unavailable. 4 because a valid closed solid could not be measured (Not manifold): \"Mesh_diorama_terrain\", \"Mesh_diorama_rocks\", \"Mesh_diorama_tree_trunks\", \"Mesh_diorama_low_veg\". 10 overlapping part pairs include one of these parts and were not measured. These parts are not certified clear."
+            },
+            {
+              "code": "GEO_OPEN_SURFACE_PENETRATION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.openSurfacePenetration",
+              "message": "Open surface \"Mesh_diorama_tree_trunks\" reaches 0.0897 m inside solid \"Mesh_diorama_tree_canopies\": 108 of 756 sampled vertices lie deeper inside it than the 0.005 m contact tolerance.",
+              "affected": {
+                "node": "Mesh_diorama_tree_trunks"
+              },
+              "measurement": {
+                "name": "openSurfacePenetrationDepth",
+                "actual": 0.0896877123,
+                "expected": 0.005,
+                "unit": "m",
+                "breakdown": {
+                  "penetratingVertices": 108,
+                  "sampledVertices": 756
+                }
+              },
+              "repairText": "A positive here is not a defect. Most are intentional: a fitting set into a structural shell -- a lamp recess in a hull, a strut landing, a ridge into a cap -- puts shell vertices inside the solid by design, exactly as a bolt in a hole shares volume. Review the ones you did not intend, such as a cloth crossing a wall or a canopy pierced by a mast, and move the surface clear or cut it back to the solid. Vertices are the samples, so a solid thinner than this surface’s facet spacing can pass between two of them."
+            }
+          ],
+          "metrics": {
+            "partVolumeCoverage": "partial",
+            "partVolumeScope": "Visible static closed mesh pairs, except alternates on different LOD levels; excludes intra-mesh intersections, motion, open surfaces and usable passage space. Positive overlap may be intentional.",
+            "partVolumeEligibleParts": 5,
+            "partVolumeCandidatePairs": 10,
+            "partVolumeCandidatesLowerBound": false,
+            "partVolumePairsTested": 0,
+            "partVolumeUnmeasurablePairs": 10,
+            "partVolumePairsNotReached": 0,
+            "partVolumeLodAlternatePairs": 0,
+            "partVolumeSkipped": 4,
+            "openSurfaceCoverage": "complete-surface-pairs",
+            "openSurfaceScope": "Visible static open surfaces sampled at their vertices against visible static closed solids, except alternates on different LOD levels; excludes open-vs-open pairs, motion, and any solid thinner than the sampled surface's facet spacing. Penetration within the contact tolerance is treated as intended contact, and penetration beyond it may still be intentional, as a fitting socketed into a shell is.",
+            "openSurfaceContactTolerance": 0.005,
+            "openSurfaceOpenParts": 4,
+            "openSurfaceClosedParts": 1,
+            "openSurfaceCandidatePairs": 4,
+            "openSurfacePairsSampled": 4,
+            "openSurfacePairsNotReached": 0,
+            "openSurfaceVerticesUnresolved": 0,
+            "openSurfaceLodAlternatePairs": 0,
+            "openSurfaceSkipped": 0
+          }
+        },
+        "runtimeCost": {
+          "status": "pass",
+          "findings": [],
+          "metrics": {
+            "instanceabilityGrade": "C",
+            "instanceabilitySummary": "C (informational, not a QA verdict), set by 4 distinct materials (C at 4-6). Also: 5 geometries; 5 draw calls.",
+            "uniqueGeometries": 5,
+            "uniqueMaterials": 4,
+            "meshNodes": 5,
+            "meshInstances": 5,
+            "drawCalls": 5,
+            "textureCount": 4,
+            "skinned": false,
+            "transparentMaterials": 0,
+            "triangles": 1909,
+            "materialCount": 4,
+            "opaqueMaterials": 4,
+            "maskedMaterials": 0,
+            "blendedMaterials": 0,
+            "singleSidedMaterials": 3,
+            "doubleSidedMaterials": 1,
+            "texturedMaterials": 4,
+            "materialExtensionCount": 0,
+            "materialExtensionsUsed": "",
+            "imageCount": 4,
+            "maxImageDimension": 256,
+            "decodedImageBytesRgba8": 1048576,
+            "estimatedGpuBytesWithMipmaps": 1398104,
+            "blendedSurfaceAreaRatio": 0
+          }
+        }
+      },
+      "rules": [
+        {
+          "id": "UNIVERSAL_SCENE_CONTENT_RULE",
+          "mode": "enforce",
+          "status": "evaluated"
+        },
+        {
+          "id": "UNIVERSAL_FINITE_DATA_RULE",
+          "mode": "enforce",
+          "status": "evaluated"
+        },
+        {
+          "id": "UNIVERSAL_INDEX_RULE",
+          "mode": "enforce",
+          "status": "evaluated"
+        },
+        {
+          "id": "UNIVERSAL_ZERO_SCALE_RULE",
+          "mode": "enforce",
+          "status": "evaluated"
+        },
+        {
+          "id": "UNIVERSAL_NODE_NAME_RULE",
+          "mode": "enforce",
+          "status": "evaluated"
+        },
+        {
+          "id": "UNIVERSAL_ANIMATION_TARGET_RULE",
+          "mode": "enforce",
+          "status": "evaluated"
+        },
+        {
+          "id": "MATERIAL_PORTABLE_PBR_RULE",
+          "mode": "enforce",
+          "status": "evaluated"
+        },
+        {
+          "id": "ARCHITECTURE_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        },
+        {
+          "id": "ARCHITECTURE_ADVISORY_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "CHARACTER_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        },
+        {
+          "id": "CHARACTER_ADVISORY_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "VEHICLE_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        },
+        {
+          "id": "VEHICLE_ADVISORY_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "VEHICLE_W6_ADVISORY_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "VEGETATION_CONTACT_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        },
+        {
+          "id": "VEGETATION_ADVISORY_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "PROP_CAPABILITY_EXACT_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        },
+        {
+          "id": "PROP_ADVISORY_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "ENVIRONMENT_EXACT_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        },
+        {
+          "id": "ENVIRONMENT_ADVISORY_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "VFX_EXACT_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        },
+        {
+          "id": "VFX_ADVISORY_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "MODULAR_JOIN_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        },
+        {
+          "id": "ASSET_SCOPE_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "GEO_PART_SELF_INTERSECTION",
+          "mode": "observe",
+          "status": "notEvaluated"
+        },
+        {
+          "id": "GEO_PART_CONNECTIVITY",
+          "mode": "observe",
+          "status": "evaluated"
+        },
+        {
+          "id": "GEO_OPEN_SURFACE_PENETRATION",
+          "mode": "observe",
+          "status": "evaluated"
+        },
+        {
+          "id": "REF_COMPARISON",
+          "mode": "observe",
+          "status": "notEvaluated",
+          "reason": "Neutral measurement adapter remains to be qualified; no category fallback is used."
+        },
+        {
+          "id": "SWEEP_SELF_INTERSECTION",
+          "mode": "observe",
+          "status": "evaluated"
+        },
+        {
+          "id": "HOST_VALIDATION_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        }
+      ],
+      "unevaluatedRequirements": []
+    }
+  },
+  "warnings": [],
+  "materialMetrics": {
+    "schemaVersion": 1,
+    "materialCount": 4,
+    "opaqueMaterials": 4,
+    "maskedMaterials": 0,
+    "blendedMaterials": 0,
+    "singleSidedMaterials": 3,
+    "doubleSidedMaterials": 1,
+    "texturedMaterials": 4,
+    "untexturedMaterials": 0,
+    "extensionCount": 0,
+    "extensionsUsed": [],
+    "materialExtensionCount": 0,
+    "materialExtensionsUsed": [],
+    "imageCount": 4,
+    "images": [
+      {
+        "name": "matte-terrain:diorama-ground-tex",
+        "width": 256,
+        "height": 256,
+        "maxDimension": 256,
+        "decodedBytesRgba8": 262144,
+        "estimatedGpuBytesWithMipmaps": 349526
+      },
+      {
+        "name": "weathered-ruin:diorama-stone-tex",
+        "width": 256,
+        "height": 256,
+        "maxDimension": 256,
+        "decodedBytesRgba8": 262144,
+        "estimatedGpuBytesWithMipmaps": 349526
+      },
+      {
+        "name": "painted-wood:diorama-bark-tex",
+        "width": 256,
+        "height": 256,
+        "maxDimension": 256,
+        "decodedBytesRgba8": 262144,
+        "estimatedGpuBytesWithMipmaps": 349526
+      },
+      {
+        "name": "matte-terrain:diorama-foliage-tex",
+        "width": 256,
+        "height": 256,
+        "maxDimension": 256,
+        "decodedBytesRgba8": 262144,
+        "estimatedGpuBytesWithMipmaps": 349526
+      }
+    ],
+    "maxImageDimension": 256,
+    "totalImagePixels": 262144,
+    "decodedImageBytesRgba8": 1048576,
+    "estimatedGpuBytesWithMipmaps": 1398104,
+    "totalSurfaceArea": 281.7398352655161,
+    "blendedSurfaceArea": 0,
+    "blendedSurfaceAreaRatio": 0,
+    "blendedMaterialAreas": []
+  },
+  "bakedTextures": [
+    {
+      "schemaVersion": 1,
+      "texture": "weathered-ruin:diorama-stone-tex",
+      "node": "Mesh_diorama_rocks",
+      "material": "weathered-ruin:diorama-stone",
+      "slot": "map",
+      "usage": "albedo",
+      "bindings": [
+        {
+          "node": "Mesh_diorama_rocks",
+          "material": "weathered-ruin:diorama-stone",
+          "slot": "map",
+          "usage": "albedo"
+        }
+      ],
+      "width": 256,
+      "height": 256,
+      "channels": 4,
+      "bytes": 4260,
+      "mime": "image/png",
+      "colorSpace": "srgb",
+      "imageSha256": "sha256:5bc4aaa3c6398728a73ada9d1799681121dc60e8c7142b117d360699c86d8518",
+      "sha1": "6ee28f3716fee7a659a3239fa12bb34840acf7e8",
+      "procedural": {
+        "schemaVersion": 2,
+        "size": 256,
+        "usage": "albedo",
+        "name": "weathered-ruin:diorama-stone-tex",
+        "layers": [
+          {
+            "op": "solid",
+            "color": 16315887,
+            "blend": "normal",
+            "opacity": 1
+          },
+          {
+            "op": "stripes",
+            "colorA": 16777215,
+            "colorB": 14471874,
+            "count": 16,
+            "angleDeg": 90,
+            "blend": "multiply",
+            "opacity": 0.32
+          },
+          {
+            "op": "cellular",
+            "colorA": 16777215,
+            "colorB": 6445133,
+            "cellsX": 6,
+            "cellsY": 4,
+            "seed": 42,
+            "jitterX": 0.9,
+            "jitterY": 0.9,
+            "metricX": 1,
+            "metricY": 2.6,
+            "weight": 0,
+            "feature": "border",
+            "range": 1,
+            "borderOpen": 0.36,
+            "borderWidth": 0.024,
+            "facetSlope": 0.5,
+            "facetBlend": 0.1,
+            "blend": "multiply",
+            "opacity": 0.38
+          }
+        ],
+        "canonicalJson": "{\"layers\":[{\"blend\":\"normal\",\"color\":16315887,\"op\":\"solid\",\"opacity\":1},{\"angleDeg\":90,\"blend\":\"multiply\",\"colorA\":16777215,\"colorB\":14471874,\"count\":16,\"op\":\"stripes\",\"opacity\":0.32},{\"blend\":\"multiply\",\"borderOpen\":0.36,\"borderWidth\":0.024,\"cellsX\":6,\"cellsY\":4,\"colorA\":16777215,\"colorB\":6445133,\"facetBlend\":0.1,\"facetSlope\":0.5,\"feature\":\"border\",\"jitterX\":0.9,\"jitterY\":0.9,\"metricX\":1,\"metricY\":2.6,\"op\":\"cellular\",\"opacity\":0.38,\"range\":1,\"seed\":42,\"weight\":0}],\"name\":\"weathered-ruin:diorama-stone-tex\",\"schemaVersion\":2,\"size\":256,\"usage\":\"albedo\"}",
+        "recipeHash": "sha256:2b238159627cdb1799c93945b578a76ec369570c22c5f4470e5b8a6cb5a2a3cc"
+      },
+      "artifactGlbSha256": "sha256:0712c11268d44e992fee8da5fba794107aa4a333ca51f07a3087b8c9b4fe77ed"
+    },
+    {
+      "schemaVersion": 1,
+      "texture": "matte-terrain:diorama-ground-tex",
+      "node": "Mesh_diorama_terrain",
+      "material": "matte-terrain:diorama-ground",
+      "slot": "map",
+      "usage": "albedo",
+      "bindings": [
+        {
+          "node": "Mesh_diorama_terrain",
+          "material": "matte-terrain:diorama-ground",
+          "slot": "map",
+          "usage": "albedo"
+        }
+      ],
+      "width": 256,
+      "height": 256,
+      "channels": 4,
+      "bytes": 16893,
+      "mime": "image/png",
+      "colorSpace": "srgb",
+      "imageSha256": "sha256:14b09070528f47a556e6d390added41acfb6dde8e142c7aa1e8b447fc22e1ab4",
+      "sha1": "7fc613fc19ac91800f471a6447a1218b667c92c9",
+      "procedural": {
+        "schemaVersion": 2,
+        "size": 256,
+        "usage": "albedo",
+        "name": "matte-terrain:diorama-ground-tex",
+        "layers": [
+          {
+            "op": "solid",
+            "color": 16316400,
+            "blend": "normal",
+            "opacity": 1
+          },
+          {
+            "op": "noise",
+            "colorA": 14146744,
+            "colorB": 16777215,
+            "scale": 6,
+            "octaves": 4,
+            "seed": 61,
+            "blend": "multiply",
+            "opacity": 0.32
+          }
+        ],
+        "canonicalJson": "{\"layers\":[{\"blend\":\"normal\",\"color\":16316400,\"op\":\"solid\",\"opacity\":1},{\"blend\":\"multiply\",\"colorA\":14146744,\"colorB\":16777215,\"octaves\":4,\"op\":\"noise\",\"opacity\":0.32,\"scale\":6,\"seed\":61}],\"name\":\"matte-terrain:diorama-ground-tex\",\"schemaVersion\":2,\"size\":256,\"usage\":\"albedo\"}",
+        "recipeHash": "sha256:c0a9d68f98d8e9b1f380273a4fe0b0a8e8a5252d92c4e970c6579ea664817da0"
+      },
+      "artifactGlbSha256": "sha256:0712c11268d44e992fee8da5fba794107aa4a333ca51f07a3087b8c9b4fe77ed"
+    },
+    {
+      "schemaVersion": 1,
+      "texture": "matte-terrain:diorama-foliage-tex",
+      "node": "Mesh_diorama_tree_canopies",
+      "material": "matte-terrain:diorama-foliage",
+      "slot": "map",
+      "usage": "albedo",
+      "bindings": [
+        {
+          "node": "Mesh_diorama_tree_canopies",
+          "material": "matte-terrain:diorama-foliage",
+          "slot": "map",
+          "usage": "albedo"
+        },
+        {
+          "node": "Mesh_diorama_low_veg",
+          "material": "matte-terrain:diorama-foliage",
+          "slot": "map",
+          "usage": "albedo"
+        }
+      ],
+      "width": 256,
+      "height": 256,
+      "channels": 4,
+      "bytes": 18716,
+      "mime": "image/png",
+      "colorSpace": "srgb",
+      "imageSha256": "sha256:9775fa8807684c340f5d634c4e9144549af85e3c513b6b248631cf7c1faee5c0",
+      "sha1": "15ccfe6a555172c5f1b368b8ecc7830b59a72690",
+      "procedural": {
+        "schemaVersion": 2,
+        "size": 256,
+        "usage": "albedo",
+        "name": "matte-terrain:diorama-foliage-tex",
+        "layers": [
+          {
+            "op": "solid",
+            "color": 16316656,
+            "blend": "normal",
+            "opacity": 1
+          },
+          {
+            "op": "noise",
+            "colorA": 13818038,
+            "colorB": 16777215,
+            "scale": 7,
+            "octaves": 4,
+            "seed": 73,
+            "blend": "multiply",
+            "opacity": 0.34
+          }
+        ],
+        "canonicalJson": "{\"layers\":[{\"blend\":\"normal\",\"color\":16316656,\"op\":\"solid\",\"opacity\":1},{\"blend\":\"multiply\",\"colorA\":13818038,\"colorB\":16777215,\"octaves\":4,\"op\":\"noise\",\"opacity\":0.34,\"scale\":7,\"seed\":73}],\"name\":\"matte-terrain:diorama-foliage-tex\",\"schemaVersion\":2,\"size\":256,\"usage\":\"albedo\"}",
+        "recipeHash": "sha256:8ceda13e4d1139092d36048a3659766b55ad33bf28113518bd420e695e2c745b"
+      },
+      "artifactGlbSha256": "sha256:0712c11268d44e992fee8da5fba794107aa4a333ca51f07a3087b8c9b4fe77ed"
+    },
+    {
+      "schemaVersion": 1,
+      "texture": "painted-wood:diorama-bark-tex",
+      "node": "Mesh_diorama_tree_trunks",
+      "material": "painted-wood:diorama-bark",
+      "slot": "map",
+      "usage": "albedo",
+      "bindings": [
+        {
+          "node": "Mesh_diorama_tree_trunks",
+          "material": "painted-wood:diorama-bark",
+          "slot": "map",
+          "usage": "albedo"
+        }
+      ],
+      "width": 256,
+      "height": 256,
+      "channels": 4,
+      "bytes": 1236,
+      "mime": "image/png",
+      "colorSpace": "srgb",
+      "imageSha256": "sha256:73a2c83aba1c944a6eb0a09f29f7857a31d2c0896a72a9af04de8e702fb655d4",
+      "sha1": "4d2bcf982157460bce7dbe01fbfceb8119950945",
+      "procedural": {
+        "schemaVersion": 2,
+        "size": 256,
+        "usage": "albedo",
+        "name": "painted-wood:diorama-bark-tex",
+        "layers": [
+          {
+            "op": "solid",
+            "color": 16183785,
+            "blend": "normal",
+            "opacity": 1
+          },
+          {
+            "op": "stripes",
+            "colorA": 16777215,
+            "colorB": 13023138,
+            "count": 16,
+            "angleDeg": 0,
+            "blend": "multiply",
+            "opacity": 0.38
+          }
+        ],
+        "canonicalJson": "{\"layers\":[{\"blend\":\"normal\",\"color\":16183785,\"op\":\"solid\",\"opacity\":1},{\"angleDeg\":0,\"blend\":\"multiply\",\"colorA\":16777215,\"colorB\":13023138,\"count\":16,\"op\":\"stripes\",\"opacity\":0.38}],\"name\":\"painted-wood:diorama-bark-tex\",\"schemaVersion\":2,\"size\":256,\"usage\":\"albedo\"}",
+        "recipeHash": "sha256:001bf992fcdf27b1830129636d9d56e31f67ec887662c67c069692f6fd8bbc1d"
+      },
+      "artifactGlbSha256": "sha256:0712c11268d44e992fee8da5fba794107aa4a333ca51f07a3087b8c9b4fe77ed"
+    }
+  ],
+  "integrationManifest": {
+    "schemaVersion": "kiln.integration-manifest.v1",
+    "analyzerVersion": 1,
+    "artifactSha256": "0712c11268d44e992fee8da5fba794107aa4a333ca51f07a3087b8c9b4fe77ed",
+    "units": "m",
+    "axes": {
+      "forward": "+X",
+      "up": "+Y",
+      "right": "+Z"
+    },
+    "bounds": {
+      "min": [
+        -7,
+        0,
+        -7
+      ],
+      "max": [
+        7,
+        5.5980000495910645,
+        7
+      ],
+      "size": [
+        14,
+        5.5980000495910645,
+        14
+      ],
+      "center": [
+        0,
+        2.7990000247955322,
+        0
+      ]
+    },
+    "pivot": {
+      "convention": "author-origin",
+      "position": [
+        0,
+        0,
+        0
+      ]
+    },
+    "ground": {
+      "groundY": 0,
+      "contactTolerance": 0.02,
+      "minY": 0,
+      "offsetToGround": 0,
+      "grounded": true
+    },
+    "defaultScene": {
+      "index": 0,
+      "name": "p1-combined-environment"
+    },
+    "renderMetrics": {
+      "triangles": 1909,
+      "drawCalls": 5,
+      "uniqueGeometries": 5,
+      "uniqueMaterials": 4,
+      "textureCount": 4,
+      "transparentMaterials": 0,
+      "skinned": false
+    },
+    "budget": {
+      "status": "pass",
+      "tiers": [
+        {
+          "tier": "LOD0",
+          "declared": {
+            "triangles": 8000
+          },
+          "measured": {
+            "triangles": 1909
+          },
+          "status": "pass"
+        }
+      ]
+    },
+    "structuralQa": {
+      "hasDefaultScene": true,
+      "finiteBounds": true,
+      "validatorErrors": 0,
+      "validatorWarnings": 0
+    },
+    "visualQa": "not_assessed"
+  },
+  "buildCache": {
+    "key": "sha256:a1d1038db2baa8d1822cdf96c2f53433887470af2fbead4cdbb7e646424e94fc",
+    "hit": false
+  }
+}

@@ -1,0 +1,1895 @@
+{
+  "rebuildOptions": {
+    "indexPolicy": "indexed",
+    "gltfExporter": "legacy",
+    "geometryPolicy": "warn",
+    "optimize": "off",
+    "instance": "auto"
+  },
+  "requirements": {
+    "kind": "kiln.requirements-context.v1",
+    "requirements": {
+      "kind": "kiln.asset-requirements",
+      "schemaVersion": 1,
+      "labels": [],
+      "frame": {
+        "units": "m",
+        "forward": "+X",
+        "up": "+Y",
+        "right": "+Z",
+        "groundY": 0
+      },
+      "requirements": {}
+    },
+    "policyHash": "sha256:9efcec929bf8a510c7dd0e18b687381e3824ff3d26cc20307f601d17535e5f34",
+    "adviceHash": "sha256:ca1f59b45e82e712e06149909000e2bc37b8cf159af70e32847088cecf153268"
+  },
+  "artifactGlbSha256": "sha256:10769dd9a62879d0d7d271304b74dc87e313c5224e508248bb655777fa5ad2dd",
+  "tris": 2452,
+  "meta": {
+    "name": "p1-rocks-earth-details",
+    "description": "Phase 1 Rocks & Earth Details Kit (all 6 variants matching assets/references/p1-rocks-earth-details/ref-v1.png): custom non-indexed BufferGeometry, V3 hand-painted cracked stone & earth textures, subtle normal maps, edge highlights, and crevice AO.",
+    "indexBuffers": {
+      "version": "kiln.index-buffers.v1",
+      "policy": "indexed",
+      "primitivesConverted": 35,
+      "bufferBytesBefore": 441360,
+      "bufferBytesAfter": 456072
+    },
+    "tris": 2452,
+    "primitiveUsage": {
+      "createRoot": 1,
+      "gameMaterial": 17,
+      "glassMaterial": 1,
+      "proceduralTexture": 5,
+      "createPart": 35,
+      "defineBudget": 1
+    },
+    "instanceability": {
+      "grade": "C",
+      "summary": "C (informational, not a QA verdict), set by 5 textures (over 4 lowers A/B to C). Also: 2 distinct materials (B at 2-3); 35 geometries; 35 draw calls.",
+      "reasons": [
+        "grade C set by 5 textures (over 4 lowers A/B to C)",
+        "2 materials, 35 geometries, 35 draw calls",
+        "5 textures (consider atlasing)"
+      ],
+      "metrics": {
+        "uniqueGeometries": 35,
+        "uniqueMaterials": 2,
+        "meshNodes": 35,
+        "meshInstances": 35,
+        "drawCalls": 35,
+        "textureCount": 5,
+        "skinned": false,
+        "transparentMaterials": 0,
+        "triangles": 2452
+      }
+    },
+    "tier": "C",
+    "gltfValidation": {
+      "uri": "model.glb",
+      "mimeType": "model/gltf-binary",
+      "validatorVersion": "2.0.0-dev.3.10",
+      "validatedAt": "2026-12-06T00:19:04.851Z",
+      "issues": {
+        "numErrors": 0,
+        "numWarnings": 0,
+        "numInfos": 0,
+        "numHints": 0,
+        "messages": [],
+        "truncated": false
+      },
+      "info": {
+        "version": "2.0",
+        "generator": "Kiln",
+        "resources": [
+          {
+            "pointer": "/buffers/0",
+            "mimeType": "application/gltf-buffer",
+            "storage": "glb",
+            "byteLength": 518120
+          },
+          {
+            "pointer": "/images/0",
+            "mimeType": "image/png",
+            "storage": "buffer-view",
+            "image": {
+              "width": 256,
+              "height": 256,
+              "format": "rgba",
+              "primaries": "srgb",
+              "transfer": "srgb",
+              "bits": 8
+            }
+          },
+          {
+            "pointer": "/images/1",
+            "mimeType": "image/png",
+            "storage": "buffer-view",
+            "image": {
+              "width": 128,
+              "height": 128,
+              "format": "rgba",
+              "primaries": "srgb",
+              "transfer": "srgb",
+              "bits": 8
+            }
+          },
+          {
+            "pointer": "/images/2",
+            "mimeType": "image/png",
+            "storage": "buffer-view",
+            "image": {
+              "width": 128,
+              "height": 128,
+              "format": "rgba",
+              "primaries": "srgb",
+              "transfer": "srgb",
+              "bits": 8
+            }
+          },
+          {
+            "pointer": "/images/3",
+            "mimeType": "image/png",
+            "storage": "buffer-view",
+            "image": {
+              "width": 256,
+              "height": 256,
+              "format": "rgba",
+              "primaries": "srgb",
+              "transfer": "srgb",
+              "bits": 8
+            }
+          },
+          {
+            "pointer": "/images/4",
+            "mimeType": "image/png",
+            "storage": "buffer-view",
+            "image": {
+              "width": 128,
+              "height": 128,
+              "format": "rgba",
+              "primaries": "srgb",
+              "transfer": "srgb",
+              "bits": 8
+            }
+          }
+        ],
+        "animationCount": 0,
+        "materialCount": 2,
+        "hasMorphTargets": false,
+        "hasSkins": false,
+        "hasTextures": true,
+        "hasDefaultScene": true,
+        "drawCallCount": 35,
+        "totalVertexCount": 7356,
+        "totalTriangleCount": 2452,
+        "maxUVs": 1,
+        "maxInfluences": 0,
+        "maxAttributes": 5
+      }
+    },
+    "qaReport": {
+      "kind": "kiln.asset-qa-report",
+      "schemaVersion": 2,
+      "qaProfile": "asset.requirements.v1",
+      "policyHash": "sha256:9efcec929bf8a510c7dd0e18b687381e3824ff3d26cc20307f601d17535e5f34",
+      "adviceHash": "sha256:ca1f59b45e82e712e06149909000e2bc37b8cf159af70e32847088cecf153268",
+      "acceptance": "accepted",
+      "disposition": "pass",
+      "dimensions": {
+        "exportIntegrity": {
+          "status": "pass",
+          "findings": [],
+          "metrics": {
+            "gltfErrors": 0,
+            "gltfWarnings": 0
+          }
+        },
+        "requirementReadiness": {
+          "status": "pass",
+          "findings": []
+        },
+        "promptAlignment": {
+          "status": "notEvaluated",
+          "findings": []
+        },
+        "visualQuality": {
+          "status": "pass",
+          "findings": [
+            {
+              "code": "GEO_PART_CONNECTIVITY",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.partConnectivity",
+              "message": "A group of 6 parts (\"Mesh_outcrop_main_ridge\", \"Mesh_outcrop_front_right_buttress\", \"Mesh_outcrop_rear_right_corner\", \"Mesh_outcrop_front_left_fin_a\", \"Mesh_outcrop_front_left_fin_b\", \"Mesh_outcrop_back_left_buttress\") is separate from the largest component in the rest-pose bounding boxes of visible parts; the nearest box gap is 3.633 m. This may be intentional. Box adjacency is not physical attachment evidence: a gap under 0.02 m reads as contact.",
+              "affected": {
+                "node": "Mesh_outcrop_main_ridge"
+              },
+              "measurement": {
+                "name": "gapToMainComponent",
+                "actual": 3.632973,
+                "expected": 0.02
+              },
+              "repairText": "Check whether the separation is intentional. If the brief requires attachment, inspect the named group and its intended interface before moving it. snapTo aligns bounding boxes; verify actual surfaces and required clearances afterward."
+            },
+            {
+              "code": "GEO_PART_CONNECTIVITY",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.partConnectivity",
+              "message": "A group of 5 parts (\"Mesh_mound_earth_body\", \"Mesh_mound_rock_front_left\", \"Mesh_mound_rock_right\", \"Mesh_mound_rock_rear\", \"Mesh_mound_pebble_edge\") is separate from the largest component in the rest-pose bounding boxes of visible parts; the nearest box gap is 1.707 m. This may be intentional. Box adjacency is not physical attachment evidence: a gap under 0.02 m reads as contact.",
+              "affected": {
+                "node": "Mesh_mound_earth_body"
+              },
+              "measurement": {
+                "name": "gapToMainComponent",
+                "actual": 1.706915,
+                "expected": 0.02
+              },
+              "repairText": "Check whether the separation is intentional. If the brief requires attachment, inspect the named group and its intended interface before moving it. snapTo aligns bounding boxes; verify actual surfaces and required clearances afterward."
+            },
+            {
+              "code": "GEO_PART_CONNECTIVITY",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.partConnectivity",
+              "message": "A group of 5 parts (\"Mesh_cluster_tall_peak\", \"Mesh_cluster_left_stone\", \"Mesh_cluster_right_stone\", \"Mesh_cluster_pebble_a\", \"Mesh_cluster_pebble_b\") is separate from the largest component in the rest-pose bounding boxes of visible parts; the nearest box gap is 4.174 m. This may be intentional. Box adjacency is not physical attachment evidence: a gap under 0.02 m reads as contact.",
+              "affected": {
+                "node": "Mesh_cluster_tall_peak"
+              },
+              "measurement": {
+                "name": "gapToMainComponent",
+                "actual": 4.173654,
+                "expected": 0.02
+              },
+              "repairText": "Check whether the separation is intentional. If the brief requires attachment, inspect the named group and its intended interface before moving it. snapTo aligns bounding boxes; verify actual surfaces and required clearances afterward."
+            },
+            {
+              "code": "GEO_PART_CONNECTIVITY",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.partConnectivity",
+              "message": "A group of 3 parts (\"Mesh_slate_earth_skirt\", \"Mesh_slate_main_slab\", \"Mesh_slate_corner_chip\") is separate from the largest component in the rest-pose bounding boxes of visible parts; the nearest box gap is 1.934 m. This may be intentional. Box adjacency is not physical attachment evidence: a gap under 0.02 m reads as contact.",
+              "affected": {
+                "node": "Mesh_slate_earth_skirt"
+              },
+              "measurement": {
+                "name": "gapToMainComponent",
+                "actual": 1.934129,
+                "expected": 0.02
+              },
+              "repairText": "Check whether the separation is intentional. If the brief requires attachment, inspect the named group and its intended interface before moving it. snapTo aligns bounding boxes; verify actual surfaces and required clearances afterward."
+            },
+            {
+              "code": "GEO_PART_CONNECTIVITY",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.partConnectivity",
+              "message": "A group of 2 parts (\"Mesh_boulder_main\", \"Mesh_boulder_shoulder\") is separate from the largest component in the rest-pose bounding boxes of visible parts; the nearest box gap is 3.171 m. This may be intentional. Box adjacency is not physical attachment evidence: a gap under 0.02 m reads as contact.",
+              "affected": {
+                "node": "Mesh_boulder_main"
+              },
+              "measurement": {
+                "name": "gapToMainComponent",
+                "actual": 3.170764,
+                "expected": 0.02
+              },
+              "repairText": "Check whether the separation is intentional. If the brief requires attachment, inspect the named group and its intended interface before moving it. snapTo aligns bounding boxes; verify actual surfaces and required clearances afterward."
+            },
+            {
+              "code": "GEO_PART_CONNECTIVITY",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.partConnectivity",
+              "message": "Part \"Mesh_gravel_stone_5\" is separate from the largest component in the rest-pose bounding boxes of visible parts; the nearest box gap is 0.048 m. This may be intentional. Box adjacency is not physical attachment evidence: a gap under 0.02 m reads as contact.",
+              "affected": {
+                "node": "Mesh_gravel_stone_5"
+              },
+              "measurement": {
+                "name": "gapToMainComponent",
+                "actual": 0.048389,
+                "expected": 0.02
+              },
+              "repairText": "Check whether the separation is intentional. If the brief requires attachment, inspect the named group and its intended interface before moving it. snapTo aligns bounding boxes; verify actual surfaces and required clearances afterward."
+            },
+            {
+              "code": "GEO_PART_CONNECTIVITY",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.partConnectivity",
+              "message": "Part \"Mesh_gravel_stone_11\" is separate from the largest component in the rest-pose bounding boxes of visible parts; the nearest box gap is 0.074 m. This may be intentional. Box adjacency is not physical attachment evidence: a gap under 0.02 m reads as contact.",
+              "affected": {
+                "node": "Mesh_gravel_stone_11"
+              },
+              "measurement": {
+                "name": "gapToMainComponent",
+                "actual": 0.073557,
+                "expected": 0.02
+              },
+              "repairText": "Check whether the separation is intentional. If the brief requires attachment, inspect the named group and its intended interface before moving it. snapTo aligns bounding boxes; verify actual surfaces and required clearances afterward."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_mound_earth_body\" and \"Mesh_mound_pebble_edge\" occupy the same space: they share 0.00348 m³, which is 100.0% of the smaller part.",
+              "affected": {
+                "node": "Mesh_mound_earth_body"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 1,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_boulder_main\" and \"Mesh_boulder_shoulder\" occupy the same space: they share 0.147 m³, which is 100.0% of the smaller part.",
+              "affected": {
+                "node": "Mesh_boulder_main"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.999995508,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_outcrop_main_ridge\" and \"Mesh_outcrop_front_left_fin_b\" occupy the same space: they share 0.189 m³, which is 80.4% of the smaller part.",
+              "affected": {
+                "node": "Mesh_outcrop_main_ridge"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.80431466,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_mound_earth_body\" and \"Mesh_mound_rock_rear\" occupy the same space: they share 0.0155 m³, which is 80.1% of the smaller part.",
+              "affected": {
+                "node": "Mesh_mound_earth_body"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.801091537,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_outcrop_main_ridge\" and \"Mesh_outcrop_back_left_buttress\" occupy the same space: they share 0.341 m³, which is 76.2% of the smaller part.",
+              "affected": {
+                "node": "Mesh_outcrop_main_ridge"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.761580056,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_outcrop_main_ridge\" and \"Mesh_outcrop_rear_right_corner\" occupy the same space: they share 0.177 m³, which is 73.2% of the smaller part.",
+              "affected": {
+                "node": "Mesh_outcrop_main_ridge"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.731670261,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_mound_earth_body\" and \"Mesh_mound_rock_front_left\" occupy the same space: they share 0.0317 m³, which is 73.1% of the smaller part.",
+              "affected": {
+                "node": "Mesh_mound_earth_body"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.730874963,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_mound_earth_body\" and \"Mesh_mound_rock_right\" occupy the same space: they share 0.0178 m³, which is 72.8% of the smaller part.",
+              "affected": {
+                "node": "Mesh_mound_earth_body"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.727992195,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_slate_main_slab\" and \"Mesh_slate_corner_chip\" occupy the same space: they share 0.0127 m³, which is 56.6% of the smaller part.",
+              "affected": {
+                "node": "Mesh_slate_main_slab"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.566319969,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_outcrop_main_ridge\" and \"Mesh_outcrop_front_right_buttress\" occupy the same space: they share 0.339 m³, which is 56.6% of the smaller part.",
+              "affected": {
+                "node": "Mesh_outcrop_main_ridge"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.566093694,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_outcrop_main_ridge\" and \"Mesh_outcrop_front_left_fin_a\" occupy the same space: they share 0.188 m³, which is 50.0% of the smaller part.",
+              "affected": {
+                "node": "Mesh_outcrop_main_ridge"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.499824067,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_slate_earth_skirt\" and \"Mesh_slate_main_slab\" occupy the same space: they share 0.259 m³, which is 36.8% of the smaller part.",
+              "affected": {
+                "node": "Mesh_slate_earth_skirt"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.368428133,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_slate_earth_skirt\" and \"Mesh_slate_corner_chip\" occupy the same space: they share 0.00259 m³, which is 11.6% of the smaller part.",
+              "affected": {
+                "node": "Mesh_slate_earth_skirt"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.115755217,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_cluster_tall_peak\" and \"Mesh_cluster_left_stone\" occupy the same space: they share 0.00564 m³, which is 2.0% of the smaller part.",
+              "affected": {
+                "node": "Mesh_cluster_tall_peak"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.019869564,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_cluster_tall_peak\" and \"Mesh_cluster_right_stone\" occupy the same space: they share 0.00122 m³, which is 0.7% of the smaller part.",
+              "affected": {
+                "node": "Mesh_cluster_tall_peak"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.007295308,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            }
+          ],
+          "metrics": {
+            "partVolumeCoverage": "complete-static-pairs",
+            "partVolumeScope": "Visible static closed mesh pairs, except alternates on different LOD levels; excludes intra-mesh intersections, motion, open surfaces and usable passage space. Positive overlap may be intentional.",
+            "partVolumeEligibleParts": 35,
+            "partVolumeCandidatePairs": 31,
+            "partVolumeCandidatesLowerBound": false,
+            "partVolumePairsTested": 31,
+            "partVolumeUnmeasurablePairs": 0,
+            "partVolumePairsNotReached": 0,
+            "partVolumeLodAlternatePairs": 0,
+            "partVolumeSkipped": 0,
+            "openSurfaceCoverage": "complete-surface-pairs",
+            "openSurfaceScope": "Visible static open surfaces sampled at their vertices against visible static closed solids, except alternates on different LOD levels; excludes open-vs-open pairs, motion, and any solid thinner than the sampled surface's facet spacing. Penetration within the contact tolerance is treated as intended contact, and penetration beyond it may still be intentional, as a fitting socketed into a shell is.",
+            "openSurfaceContactTolerance": 0.005,
+            "openSurfaceOpenParts": 0,
+            "openSurfaceClosedParts": 35,
+            "openSurfaceCandidatePairs": 0,
+            "openSurfacePairsSampled": 0,
+            "openSurfacePairsNotReached": 0,
+            "openSurfaceVerticesUnresolved": 0,
+            "openSurfaceLodAlternatePairs": 0,
+            "openSurfaceSkipped": 0
+          }
+        },
+        "runtimeCost": {
+          "status": "pass",
+          "findings": [
+            {
+              "code": "MATERIAL_IMAGE_COUNT_ADVICE",
+              "disposition": "observe",
+              "dimension": "runtimeCost",
+              "profile": "web.portable.v1/standard",
+              "message": "5 images; the reference figure is 4. This is an optimization note from the web.portable.v1/standard reference profile, not a requirement; keep what carries the look. To make a limit binding, declare defineBudget({ images }). To reduce it, reuse approved resource IDs, remove unused images, or atlas compatible same-color-space slots; never atlas normal/data maps into an sRGB image.",
+              "measurement": {
+                "name": "imageCount",
+                "actual": 5,
+                "expected": 4,
+                "unit": "images"
+              }
+            }
+          ],
+          "metrics": {
+            "instanceabilityGrade": "C",
+            "instanceabilitySummary": "C (informational, not a QA verdict), set by 5 textures (over 4 lowers A/B to C). Also: 2 distinct materials (B at 2-3); 35 geometries; 35 draw calls.",
+            "uniqueGeometries": 35,
+            "uniqueMaterials": 2,
+            "meshNodes": 35,
+            "meshInstances": 35,
+            "drawCalls": 35,
+            "textureCount": 5,
+            "skinned": false,
+            "transparentMaterials": 0,
+            "triangles": 2452,
+            "materialCount": 2,
+            "opaqueMaterials": 2,
+            "maskedMaterials": 0,
+            "blendedMaterials": 0,
+            "singleSidedMaterials": 2,
+            "doubleSidedMaterials": 0,
+            "texturedMaterials": 2,
+            "materialExtensionCount": 0,
+            "materialExtensionsUsed": "",
+            "imageCount": 5,
+            "maxImageDimension": 256,
+            "decodedImageBytesRgba8": 720896,
+            "estimatedGpuBytesWithMipmaps": 961198,
+            "blendedSurfaceAreaRatio": 0
+          }
+        }
+      },
+      "rules": [
+        {
+          "id": "UNIVERSAL_SCENE_CONTENT_RULE",
+          "mode": "enforce",
+          "status": "evaluated"
+        },
+        {
+          "id": "UNIVERSAL_FINITE_DATA_RULE",
+          "mode": "enforce",
+          "status": "evaluated"
+        },
+        {
+          "id": "UNIVERSAL_INDEX_RULE",
+          "mode": "enforce",
+          "status": "evaluated"
+        },
+        {
+          "id": "UNIVERSAL_ZERO_SCALE_RULE",
+          "mode": "enforce",
+          "status": "evaluated"
+        },
+        {
+          "id": "UNIVERSAL_NODE_NAME_RULE",
+          "mode": "enforce",
+          "status": "evaluated"
+        },
+        {
+          "id": "UNIVERSAL_ANIMATION_TARGET_RULE",
+          "mode": "enforce",
+          "status": "evaluated"
+        },
+        {
+          "id": "MATERIAL_PORTABLE_PBR_RULE",
+          "mode": "enforce",
+          "status": "evaluated"
+        },
+        {
+          "id": "ARCHITECTURE_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        },
+        {
+          "id": "ARCHITECTURE_ADVISORY_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "CHARACTER_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        },
+        {
+          "id": "CHARACTER_ADVISORY_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "VEHICLE_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        },
+        {
+          "id": "VEHICLE_ADVISORY_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "VEHICLE_W6_ADVISORY_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "VEGETATION_CONTACT_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        },
+        {
+          "id": "VEGETATION_ADVISORY_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "PROP_CAPABILITY_EXACT_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        },
+        {
+          "id": "PROP_ADVISORY_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "ENVIRONMENT_EXACT_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        },
+        {
+          "id": "ENVIRONMENT_ADVISORY_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "VFX_EXACT_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        },
+        {
+          "id": "VFX_ADVISORY_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "MODULAR_JOIN_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        },
+        {
+          "id": "ASSET_SCOPE_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "GEO_PART_SELF_INTERSECTION",
+          "mode": "observe",
+          "status": "evaluated"
+        },
+        {
+          "id": "GEO_PART_CONNECTIVITY",
+          "mode": "observe",
+          "status": "evaluated"
+        },
+        {
+          "id": "GEO_OPEN_SURFACE_PENETRATION",
+          "mode": "observe",
+          "status": "evaluated"
+        },
+        {
+          "id": "REF_COMPARISON",
+          "mode": "observe",
+          "status": "notEvaluated",
+          "reason": "Neutral measurement adapter remains to be qualified; no category fallback is used."
+        },
+        {
+          "id": "SWEEP_SELF_INTERSECTION",
+          "mode": "observe",
+          "status": "evaluated"
+        },
+        {
+          "id": "HOST_VALIDATION_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        }
+      ],
+      "unevaluatedRequirements": []
+    }
+  },
+  "warnings": [
+    "Floating parts (no mesh overlap with any sibling, 2cm tol): Mesh_gravel_stone_5 — Fix: shift \"Mesh_gravel_stone_5\" by [0.000, 0.000, 0.041] toward \"Mesh_gravel_stone_11\", or call snapTo(part, hostPart) to do it automatically. | Mesh_gravel_stone_11 — Fix: shift \"Mesh_gravel_stone_11\" by [0.000, 0.000, -0.041] toward \"Mesh_gravel_stone_5\", or call snapTo(part, hostPart) to do it automatically. — Coverage: drawn meshes only, at 2cm. Welded components inside one mesh are compared the same way, box to box. A smaller gap reads as contact, so a silent pass is not a fit audit; measure contacts in the destination."
+  ],
+  "materialMetrics": {
+    "schemaVersion": 1,
+    "materialCount": 2,
+    "opaqueMaterials": 2,
+    "maskedMaterials": 0,
+    "blendedMaterials": 0,
+    "singleSidedMaterials": 2,
+    "doubleSidedMaterials": 0,
+    "texturedMaterials": 2,
+    "untexturedMaterials": 0,
+    "extensionCount": 0,
+    "extensionsUsed": [],
+    "materialExtensionCount": 0,
+    "materialExtensionsUsed": [],
+    "imageCount": 5,
+    "images": [
+      {
+        "name": "reboot-stone-painterly",
+        "width": 256,
+        "height": 256,
+        "maxDimension": 256,
+        "decodedBytesRgba8": 262144,
+        "estimatedGpuBytesWithMipmaps": 349526
+      },
+      {
+        "name": "reboot-stone-normal",
+        "width": 128,
+        "height": 128,
+        "maxDimension": 128,
+        "decodedBytesRgba8": 65536,
+        "estimatedGpuBytesWithMipmaps": 87382
+      },
+      {
+        "name": "reboot-stone-roughness",
+        "width": 128,
+        "height": 128,
+        "maxDimension": 128,
+        "decodedBytesRgba8": 65536,
+        "estimatedGpuBytesWithMipmaps": 87382
+      },
+      {
+        "name": "reboot-earth-painterly",
+        "width": 256,
+        "height": 256,
+        "maxDimension": 256,
+        "decodedBytesRgba8": 262144,
+        "estimatedGpuBytesWithMipmaps": 349526
+      },
+      {
+        "name": "reboot-earth-normal",
+        "width": 128,
+        "height": 128,
+        "maxDimension": 128,
+        "decodedBytesRgba8": 65536,
+        "estimatedGpuBytesWithMipmaps": 87382
+      }
+    ],
+    "maxImageDimension": 256,
+    "totalImagePixels": 180224,
+    "decodedImageBytesRgba8": 720896,
+    "estimatedGpuBytesWithMipmaps": 961198,
+    "totalSurfaceArea": 118.20264873243573,
+    "blendedSurfaceArea": 0,
+    "blendedSurfaceAreaRatio": 0,
+    "blendedMaterialAreas": []
+  },
+  "bakedTextures": [
+    {
+      "schemaVersion": 1,
+      "texture": "reboot-stone-normal",
+      "node": "Mesh_outcrop_main_ridge",
+      "material": "weathered-ruin:painterly-stone",
+      "slot": "normalMap",
+      "usage": "normal",
+      "bindings": [
+        {
+          "node": "Mesh_outcrop_main_ridge",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "normalMap",
+          "usage": "normal"
+        },
+        {
+          "node": "Mesh_outcrop_front_right_buttress",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "normalMap",
+          "usage": "normal"
+        },
+        {
+          "node": "Mesh_outcrop_rear_right_corner",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "normalMap",
+          "usage": "normal"
+        },
+        {
+          "node": "Mesh_outcrop_front_left_fin_a",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "normalMap",
+          "usage": "normal"
+        },
+        {
+          "node": "Mesh_outcrop_front_left_fin_b",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "normalMap",
+          "usage": "normal"
+        },
+        {
+          "node": "Mesh_outcrop_back_left_buttress",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "normalMap",
+          "usage": "normal"
+        },
+        {
+          "node": "Mesh_boulder_main",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "normalMap",
+          "usage": "normal"
+        },
+        {
+          "node": "Mesh_boulder_shoulder",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "normalMap",
+          "usage": "normal"
+        },
+        {
+          "node": "Mesh_cluster_tall_peak",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "normalMap",
+          "usage": "normal"
+        },
+        {
+          "node": "Mesh_cluster_left_stone",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "normalMap",
+          "usage": "normal"
+        },
+        {
+          "node": "Mesh_cluster_right_stone",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "normalMap",
+          "usage": "normal"
+        },
+        {
+          "node": "Mesh_cluster_pebble_a",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "normalMap",
+          "usage": "normal"
+        },
+        {
+          "node": "Mesh_cluster_pebble_b",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "normalMap",
+          "usage": "normal"
+        },
+        {
+          "node": "Mesh_slate_main_slab",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "normalMap",
+          "usage": "normal"
+        },
+        {
+          "node": "Mesh_slate_corner_chip",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "normalMap",
+          "usage": "normal"
+        },
+        {
+          "node": "Mesh_gravel_stone_1",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "normalMap",
+          "usage": "normal"
+        },
+        {
+          "node": "Mesh_gravel_stone_2",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "normalMap",
+          "usage": "normal"
+        },
+        {
+          "node": "Mesh_gravel_stone_3",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "normalMap",
+          "usage": "normal"
+        },
+        {
+          "node": "Mesh_gravel_stone_4",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "normalMap",
+          "usage": "normal"
+        },
+        {
+          "node": "Mesh_gravel_stone_5",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "normalMap",
+          "usage": "normal"
+        },
+        {
+          "node": "Mesh_gravel_stone_6",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "normalMap",
+          "usage": "normal"
+        },
+        {
+          "node": "Mesh_gravel_stone_7",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "normalMap",
+          "usage": "normal"
+        },
+        {
+          "node": "Mesh_gravel_stone_8",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "normalMap",
+          "usage": "normal"
+        },
+        {
+          "node": "Mesh_gravel_stone_9",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "normalMap",
+          "usage": "normal"
+        },
+        {
+          "node": "Mesh_gravel_stone_10",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "normalMap",
+          "usage": "normal"
+        },
+        {
+          "node": "Mesh_gravel_stone_11",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "normalMap",
+          "usage": "normal"
+        },
+        {
+          "node": "Mesh_gravel_stone_12",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "normalMap",
+          "usage": "normal"
+        },
+        {
+          "node": "Mesh_gravel_stone_13",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "normalMap",
+          "usage": "normal"
+        },
+        {
+          "node": "Mesh_gravel_stone_14",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "normalMap",
+          "usage": "normal"
+        },
+        {
+          "node": "Mesh_mound_rock_front_left",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "normalMap",
+          "usage": "normal"
+        },
+        {
+          "node": "Mesh_mound_rock_right",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "normalMap",
+          "usage": "normal"
+        },
+        {
+          "node": "Mesh_mound_rock_rear",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "normalMap",
+          "usage": "normal"
+        },
+        {
+          "node": "Mesh_mound_pebble_edge",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "normalMap",
+          "usage": "normal"
+        }
+      ],
+      "width": 128,
+      "height": 128,
+      "channels": 4,
+      "bytes": 3792,
+      "mime": "image/png",
+      "colorSpace": "linear",
+      "imageSha256": "sha256:9b8b7186bfef62ed183017cbcc069f63dfe5e84a1e4d2b1ee3a29e92b3e82b78",
+      "sha1": "a3358d337e19b6c7c5ba76358dc80fee82b45736",
+      "procedural": {
+        "schemaVersion": 2,
+        "size": 128,
+        "usage": "normal",
+        "name": "reboot-stone-normal",
+        "layers": [
+          {
+            "op": "solid",
+            "color": 8421631,
+            "blend": "normal",
+            "opacity": 1
+          },
+          {
+            "op": "stripes",
+            "colorA": 8427263,
+            "colorB": 8415999,
+            "count": 16,
+            "angleDeg": 90,
+            "blend": "normal",
+            "opacity": 0.3
+          },
+          {
+            "op": "noise",
+            "colorA": 7501055,
+            "colorB": 9342207,
+            "scale": 8,
+            "octaves": 4,
+            "seed": 31,
+            "blend": "normal",
+            "opacity": 0.26
+          }
+        ],
+        "canonicalJson": "{\"layers\":[{\"blend\":\"normal\",\"color\":8421631,\"op\":\"solid\",\"opacity\":1},{\"angleDeg\":90,\"blend\":\"normal\",\"colorA\":8427263,\"colorB\":8415999,\"count\":16,\"op\":\"stripes\",\"opacity\":0.3},{\"blend\":\"normal\",\"colorA\":7501055,\"colorB\":9342207,\"octaves\":4,\"op\":\"noise\",\"opacity\":0.26,\"scale\":8,\"seed\":31}],\"name\":\"reboot-stone-normal\",\"schemaVersion\":2,\"size\":128,\"usage\":\"normal\"}",
+        "recipeHash": "sha256:68ac8e8166214fae0609cb4126f7eaba6e924ea08d291479de40d7dddda79e63"
+      },
+      "artifactGlbSha256": "sha256:10769dd9a62879d0d7d271304b74dc87e313c5224e508248bb655777fa5ad2dd"
+    },
+    {
+      "schemaVersion": 1,
+      "texture": "reboot-stone-painterly",
+      "node": "Mesh_outcrop_main_ridge",
+      "material": "weathered-ruin:painterly-stone",
+      "slot": "map",
+      "usage": "albedo",
+      "bindings": [
+        {
+          "node": "Mesh_outcrop_main_ridge",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "map",
+          "usage": "albedo"
+        },
+        {
+          "node": "Mesh_outcrop_front_right_buttress",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "map",
+          "usage": "albedo"
+        },
+        {
+          "node": "Mesh_outcrop_rear_right_corner",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "map",
+          "usage": "albedo"
+        },
+        {
+          "node": "Mesh_outcrop_front_left_fin_a",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "map",
+          "usage": "albedo"
+        },
+        {
+          "node": "Mesh_outcrop_front_left_fin_b",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "map",
+          "usage": "albedo"
+        },
+        {
+          "node": "Mesh_outcrop_back_left_buttress",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "map",
+          "usage": "albedo"
+        },
+        {
+          "node": "Mesh_boulder_main",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "map",
+          "usage": "albedo"
+        },
+        {
+          "node": "Mesh_boulder_shoulder",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "map",
+          "usage": "albedo"
+        },
+        {
+          "node": "Mesh_cluster_tall_peak",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "map",
+          "usage": "albedo"
+        },
+        {
+          "node": "Mesh_cluster_left_stone",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "map",
+          "usage": "albedo"
+        },
+        {
+          "node": "Mesh_cluster_right_stone",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "map",
+          "usage": "albedo"
+        },
+        {
+          "node": "Mesh_cluster_pebble_a",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "map",
+          "usage": "albedo"
+        },
+        {
+          "node": "Mesh_cluster_pebble_b",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "map",
+          "usage": "albedo"
+        },
+        {
+          "node": "Mesh_slate_main_slab",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "map",
+          "usage": "albedo"
+        },
+        {
+          "node": "Mesh_slate_corner_chip",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "map",
+          "usage": "albedo"
+        },
+        {
+          "node": "Mesh_gravel_stone_1",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "map",
+          "usage": "albedo"
+        },
+        {
+          "node": "Mesh_gravel_stone_2",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "map",
+          "usage": "albedo"
+        },
+        {
+          "node": "Mesh_gravel_stone_3",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "map",
+          "usage": "albedo"
+        },
+        {
+          "node": "Mesh_gravel_stone_4",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "map",
+          "usage": "albedo"
+        },
+        {
+          "node": "Mesh_gravel_stone_5",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "map",
+          "usage": "albedo"
+        },
+        {
+          "node": "Mesh_gravel_stone_6",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "map",
+          "usage": "albedo"
+        },
+        {
+          "node": "Mesh_gravel_stone_7",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "map",
+          "usage": "albedo"
+        },
+        {
+          "node": "Mesh_gravel_stone_8",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "map",
+          "usage": "albedo"
+        },
+        {
+          "node": "Mesh_gravel_stone_9",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "map",
+          "usage": "albedo"
+        },
+        {
+          "node": "Mesh_gravel_stone_10",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "map",
+          "usage": "albedo"
+        },
+        {
+          "node": "Mesh_gravel_stone_11",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "map",
+          "usage": "albedo"
+        },
+        {
+          "node": "Mesh_gravel_stone_12",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "map",
+          "usage": "albedo"
+        },
+        {
+          "node": "Mesh_gravel_stone_13",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "map",
+          "usage": "albedo"
+        },
+        {
+          "node": "Mesh_gravel_stone_14",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "map",
+          "usage": "albedo"
+        },
+        {
+          "node": "Mesh_mound_rock_front_left",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "map",
+          "usage": "albedo"
+        },
+        {
+          "node": "Mesh_mound_rock_right",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "map",
+          "usage": "albedo"
+        },
+        {
+          "node": "Mesh_mound_rock_rear",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "map",
+          "usage": "albedo"
+        },
+        {
+          "node": "Mesh_mound_pebble_edge",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "map",
+          "usage": "albedo"
+        }
+      ],
+      "width": 256,
+      "height": 256,
+      "channels": 4,
+      "bytes": 27654,
+      "mime": "image/png",
+      "colorSpace": "srgb",
+      "imageSha256": "sha256:c33cad5abcd990e18e4440e163410ccc4dce444b27e2168adadb0a69275ced46",
+      "sha1": "b5c21a00a14008cd4c98cd304ad3fd38dc8b1cb6",
+      "procedural": {
+        "schemaVersion": 2,
+        "size": 256,
+        "usage": "albedo",
+        "name": "reboot-stone-painterly",
+        "layers": [
+          {
+            "op": "solid",
+            "color": 16315887,
+            "blend": "normal",
+            "opacity": 1
+          },
+          {
+            "op": "stripes",
+            "colorA": 16777215,
+            "colorB": 14471874,
+            "count": 16,
+            "angleDeg": 90,
+            "blend": "multiply",
+            "opacity": 0.34
+          },
+          {
+            "op": "noise",
+            "colorA": 13550256,
+            "colorB": 16777215,
+            "scale": 6,
+            "octaves": 5,
+            "seed": 17,
+            "blend": "multiply",
+            "opacity": 0.36
+          },
+          {
+            "op": "noise",
+            "colorA": 14866632,
+            "colorB": 16776178,
+            "scale": 16,
+            "octaves": 3,
+            "seed": 83,
+            "blend": "overlay",
+            "opacity": 0.24
+          },
+          {
+            "op": "cellular",
+            "colorA": 16777215,
+            "colorB": 6181961,
+            "cellsX": 5,
+            "cellsY": 3,
+            "seed": 42,
+            "jitterX": 0.92,
+            "jitterY": 0.92,
+            "metricX": 1,
+            "metricY": 2.8,
+            "weight": 0.35,
+            "feature": "border",
+            "range": 1,
+            "borderOpen": 0.38,
+            "borderWidth": 0.026,
+            "facetSlope": 0.5,
+            "facetBlend": 0.1,
+            "blend": "multiply",
+            "opacity": 0.42
+          },
+          {
+            "op": "cellular",
+            "colorA": 16777215,
+            "colorB": 8221285,
+            "cellsX": 11,
+            "cellsY": 7,
+            "seed": 97,
+            "jitterX": 0.85,
+            "jitterY": 0.85,
+            "metricX": 1.4,
+            "metricY": 2.2,
+            "weight": 0.25,
+            "feature": "border",
+            "range": 1,
+            "borderOpen": 0.28,
+            "borderWidth": 0.018,
+            "facetSlope": 0.5,
+            "facetBlend": 0.1,
+            "blend": "multiply",
+            "opacity": 0.28
+          }
+        ],
+        "canonicalJson": "{\"layers\":[{\"blend\":\"normal\",\"color\":16315887,\"op\":\"solid\",\"opacity\":1},{\"angleDeg\":90,\"blend\":\"multiply\",\"colorA\":16777215,\"colorB\":14471874,\"count\":16,\"op\":\"stripes\",\"opacity\":0.34},{\"blend\":\"multiply\",\"colorA\":13550256,\"colorB\":16777215,\"octaves\":5,\"op\":\"noise\",\"opacity\":0.36,\"scale\":6,\"seed\":17},{\"blend\":\"overlay\",\"colorA\":14866632,\"colorB\":16776178,\"octaves\":3,\"op\":\"noise\",\"opacity\":0.24,\"scale\":16,\"seed\":83},{\"blend\":\"multiply\",\"borderOpen\":0.38,\"borderWidth\":0.026,\"cellsX\":5,\"cellsY\":3,\"colorA\":16777215,\"colorB\":6181961,\"facetBlend\":0.1,\"facetSlope\":0.5,\"feature\":\"border\",\"jitterX\":0.92,\"jitterY\":0.92,\"metricX\":1,\"metricY\":2.8,\"op\":\"cellular\",\"opacity\":0.42,\"range\":1,\"seed\":42,\"weight\":0.35},{\"blend\":\"multiply\",\"borderOpen\":0.28,\"borderWidth\":0.018,\"cellsX\":11,\"cellsY\":7,\"colorA\":16777215,\"colorB\":8221285,\"facetBlend\":0.1,\"facetSlope\":0.5,\"feature\":\"border\",\"jitterX\":0.85,\"jitterY\":0.85,\"metricX\":1.4,\"metricY\":2.2,\"op\":\"cellular\",\"opacity\":0.28,\"range\":1,\"seed\":97,\"weight\":0.25}],\"name\":\"reboot-stone-painterly\",\"schemaVersion\":2,\"size\":256,\"usage\":\"albedo\"}",
+        "recipeHash": "sha256:5a3baefdc2fcbf6c278d4accae62c9d0a0e638d83fc5bb7b5de3f1ecbbcbcb3c"
+      },
+      "artifactGlbSha256": "sha256:10769dd9a62879d0d7d271304b74dc87e313c5224e508248bb655777fa5ad2dd"
+    },
+    {
+      "schemaVersion": 1,
+      "texture": "reboot-stone-roughness",
+      "node": "Mesh_outcrop_main_ridge",
+      "material": "weathered-ruin:painterly-stone",
+      "slot": "roughnessMap",
+      "usage": "roughness",
+      "bindings": [
+        {
+          "node": "Mesh_outcrop_main_ridge",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "roughnessMap",
+          "usage": "roughness"
+        },
+        {
+          "node": "Mesh_outcrop_front_right_buttress",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "roughnessMap",
+          "usage": "roughness"
+        },
+        {
+          "node": "Mesh_outcrop_rear_right_corner",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "roughnessMap",
+          "usage": "roughness"
+        },
+        {
+          "node": "Mesh_outcrop_front_left_fin_a",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "roughnessMap",
+          "usage": "roughness"
+        },
+        {
+          "node": "Mesh_outcrop_front_left_fin_b",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "roughnessMap",
+          "usage": "roughness"
+        },
+        {
+          "node": "Mesh_outcrop_back_left_buttress",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "roughnessMap",
+          "usage": "roughness"
+        },
+        {
+          "node": "Mesh_boulder_main",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "roughnessMap",
+          "usage": "roughness"
+        },
+        {
+          "node": "Mesh_boulder_shoulder",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "roughnessMap",
+          "usage": "roughness"
+        },
+        {
+          "node": "Mesh_cluster_tall_peak",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "roughnessMap",
+          "usage": "roughness"
+        },
+        {
+          "node": "Mesh_cluster_left_stone",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "roughnessMap",
+          "usage": "roughness"
+        },
+        {
+          "node": "Mesh_cluster_right_stone",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "roughnessMap",
+          "usage": "roughness"
+        },
+        {
+          "node": "Mesh_cluster_pebble_a",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "roughnessMap",
+          "usage": "roughness"
+        },
+        {
+          "node": "Mesh_cluster_pebble_b",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "roughnessMap",
+          "usage": "roughness"
+        },
+        {
+          "node": "Mesh_slate_main_slab",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "roughnessMap",
+          "usage": "roughness"
+        },
+        {
+          "node": "Mesh_slate_corner_chip",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "roughnessMap",
+          "usage": "roughness"
+        },
+        {
+          "node": "Mesh_gravel_stone_1",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "roughnessMap",
+          "usage": "roughness"
+        },
+        {
+          "node": "Mesh_gravel_stone_2",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "roughnessMap",
+          "usage": "roughness"
+        },
+        {
+          "node": "Mesh_gravel_stone_3",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "roughnessMap",
+          "usage": "roughness"
+        },
+        {
+          "node": "Mesh_gravel_stone_4",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "roughnessMap",
+          "usage": "roughness"
+        },
+        {
+          "node": "Mesh_gravel_stone_5",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "roughnessMap",
+          "usage": "roughness"
+        },
+        {
+          "node": "Mesh_gravel_stone_6",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "roughnessMap",
+          "usage": "roughness"
+        },
+        {
+          "node": "Mesh_gravel_stone_7",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "roughnessMap",
+          "usage": "roughness"
+        },
+        {
+          "node": "Mesh_gravel_stone_8",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "roughnessMap",
+          "usage": "roughness"
+        },
+        {
+          "node": "Mesh_gravel_stone_9",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "roughnessMap",
+          "usage": "roughness"
+        },
+        {
+          "node": "Mesh_gravel_stone_10",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "roughnessMap",
+          "usage": "roughness"
+        },
+        {
+          "node": "Mesh_gravel_stone_11",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "roughnessMap",
+          "usage": "roughness"
+        },
+        {
+          "node": "Mesh_gravel_stone_12",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "roughnessMap",
+          "usage": "roughness"
+        },
+        {
+          "node": "Mesh_gravel_stone_13",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "roughnessMap",
+          "usage": "roughness"
+        },
+        {
+          "node": "Mesh_gravel_stone_14",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "roughnessMap",
+          "usage": "roughness"
+        },
+        {
+          "node": "Mesh_mound_rock_front_left",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "roughnessMap",
+          "usage": "roughness"
+        },
+        {
+          "node": "Mesh_mound_rock_right",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "roughnessMap",
+          "usage": "roughness"
+        },
+        {
+          "node": "Mesh_mound_rock_rear",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "roughnessMap",
+          "usage": "roughness"
+        },
+        {
+          "node": "Mesh_mound_pebble_edge",
+          "material": "weathered-ruin:painterly-stone",
+          "slot": "roughnessMap",
+          "usage": "roughness"
+        }
+      ],
+      "width": 128,
+      "height": 128,
+      "channels": 4,
+      "bytes": 4542,
+      "mime": "image/png",
+      "colorSpace": "linear",
+      "imageSha256": "sha256:2e6e67ce153b5db70973f083ed2c3019d6770aaacc7a7109608fa0d84e5e564c",
+      "sha1": "d37a412d475596d25eda0a6b68caf7c271a2090d",
+      "procedural": {
+        "schemaVersion": 2,
+        "size": 128,
+        "usage": "roughness",
+        "name": "reboot-stone-roughness",
+        "layers": [
+          {
+            "op": "solid",
+            "color": 15395562,
+            "blend": "normal",
+            "opacity": 1
+          },
+          {
+            "op": "noise",
+            "colorA": 13684944,
+            "colorB": 16448250,
+            "scale": 7,
+            "octaves": 3,
+            "seed": 29,
+            "blend": "normal",
+            "opacity": 0.48
+          }
+        ],
+        "canonicalJson": "{\"layers\":[{\"blend\":\"normal\",\"color\":15395562,\"op\":\"solid\",\"opacity\":1},{\"blend\":\"normal\",\"colorA\":13684944,\"colorB\":16448250,\"octaves\":3,\"op\":\"noise\",\"opacity\":0.48,\"scale\":7,\"seed\":29}],\"name\":\"reboot-stone-roughness\",\"schemaVersion\":2,\"size\":128,\"usage\":\"roughness\"}",
+        "recipeHash": "sha256:92d11cd80713a1752d0eb4870184fd6471fb8327dd6c1a82e21cfdff297069c4"
+      },
+      "artifactGlbSha256": "sha256:10769dd9a62879d0d7d271304b74dc87e313c5224e508248bb655777fa5ad2dd"
+    },
+    {
+      "schemaVersion": 1,
+      "texture": "reboot-earth-normal",
+      "node": "Mesh_slate_earth_skirt",
+      "material": "matte-terrain:painterly-earth",
+      "slot": "normalMap",
+      "usage": "normal",
+      "bindings": [
+        {
+          "node": "Mesh_slate_earth_skirt",
+          "material": "matte-terrain:painterly-earth",
+          "slot": "normalMap",
+          "usage": "normal"
+        },
+        {
+          "node": "Mesh_mound_earth_body",
+          "material": "matte-terrain:painterly-earth",
+          "slot": "normalMap",
+          "usage": "normal"
+        }
+      ],
+      "width": 128,
+      "height": 128,
+      "channels": 4,
+      "bytes": 2952,
+      "mime": "image/png",
+      "colorSpace": "linear",
+      "imageSha256": "sha256:4503567e1935fab4fd17543531980237767bf430cc200d03fb2f5bdbe9fdf78d",
+      "sha1": "2a83fc8c084513ea9beae76f0daab8ecd5ec408d",
+      "procedural": {
+        "schemaVersion": 2,
+        "size": 128,
+        "usage": "normal",
+        "name": "reboot-earth-normal",
+        "layers": [
+          {
+            "op": "solid",
+            "color": 8421631,
+            "blend": "normal",
+            "opacity": 1
+          },
+          {
+            "op": "noise",
+            "colorA": 7764223,
+            "colorB": 9079039,
+            "scale": 8,
+            "octaves": 3,
+            "seed": 71,
+            "blend": "normal",
+            "opacity": 0.3
+          }
+        ],
+        "canonicalJson": "{\"layers\":[{\"blend\":\"normal\",\"color\":8421631,\"op\":\"solid\",\"opacity\":1},{\"blend\":\"normal\",\"colorA\":7764223,\"colorB\":9079039,\"octaves\":3,\"op\":\"noise\",\"opacity\":0.3,\"scale\":8,\"seed\":71}],\"name\":\"reboot-earth-normal\",\"schemaVersion\":2,\"size\":128,\"usage\":\"normal\"}",
+        "recipeHash": "sha256:baa9a33827f9ce3df2cd198d33f60df77481be6a60035ac109d8b6f24377cffd"
+      },
+      "artifactGlbSha256": "sha256:10769dd9a62879d0d7d271304b74dc87e313c5224e508248bb655777fa5ad2dd"
+    },
+    {
+      "schemaVersion": 1,
+      "texture": "reboot-earth-painterly",
+      "node": "Mesh_slate_earth_skirt",
+      "material": "matte-terrain:painterly-earth",
+      "slot": "map",
+      "usage": "albedo",
+      "bindings": [
+        {
+          "node": "Mesh_slate_earth_skirt",
+          "material": "matte-terrain:painterly-earth",
+          "slot": "map",
+          "usage": "albedo"
+        },
+        {
+          "node": "Mesh_mound_earth_body",
+          "material": "matte-terrain:painterly-earth",
+          "slot": "map",
+          "usage": "albedo"
+        }
+      ],
+      "width": 256,
+      "height": 256,
+      "channels": 4,
+      "bytes": 27758,
+      "mime": "image/png",
+      "colorSpace": "srgb",
+      "imageSha256": "sha256:0d6a7891b674dc4ce0c3ab452c6857f26d7bc57b49048b5385b36bfd878d1808",
+      "sha1": "72118551c48f96520916c4c23800271a5d61a3dc",
+      "procedural": {
+        "schemaVersion": 2,
+        "size": 256,
+        "usage": "albedo",
+        "name": "reboot-earth-painterly",
+        "layers": [
+          {
+            "op": "solid",
+            "color": 16446956,
+            "blend": "normal",
+            "opacity": 1
+          },
+          {
+            "op": "stripes",
+            "colorA": 16777215,
+            "colorB": 15193528,
+            "count": 10,
+            "angleDeg": 28,
+            "blend": "multiply",
+            "opacity": 0.24
+          },
+          {
+            "op": "noise",
+            "colorA": 14073754,
+            "colorB": 16777215,
+            "scale": 5,
+            "octaves": 5,
+            "seed": 53,
+            "blend": "multiply",
+            "opacity": 0.36
+          },
+          {
+            "op": "cellular",
+            "colorA": 16777215,
+            "colorB": 10258024,
+            "cellsX": 16,
+            "cellsY": 16,
+            "seed": 67,
+            "jitterX": 0.9,
+            "jitterY": 0.9,
+            "metricX": 1,
+            "metricY": 1,
+            "weight": 0,
+            "feature": "cell",
+            "range": 0.14,
+            "borderOpen": 0.5,
+            "borderWidth": 0.05,
+            "facetSlope": 0.5,
+            "facetBlend": 0.1,
+            "blend": "multiply",
+            "opacity": 0.22
+          }
+        ],
+        "canonicalJson": "{\"layers\":[{\"blend\":\"normal\",\"color\":16446956,\"op\":\"solid\",\"opacity\":1},{\"angleDeg\":28,\"blend\":\"multiply\",\"colorA\":16777215,\"colorB\":15193528,\"count\":10,\"op\":\"stripes\",\"opacity\":0.24},{\"blend\":\"multiply\",\"colorA\":14073754,\"colorB\":16777215,\"octaves\":5,\"op\":\"noise\",\"opacity\":0.36,\"scale\":5,\"seed\":53},{\"blend\":\"multiply\",\"borderOpen\":0.5,\"borderWidth\":0.05,\"cellsX\":16,\"cellsY\":16,\"colorA\":16777215,\"colorB\":10258024,\"facetBlend\":0.1,\"facetSlope\":0.5,\"feature\":\"cell\",\"jitterX\":0.9,\"jitterY\":0.9,\"metricX\":1,\"metricY\":1,\"op\":\"cellular\",\"opacity\":0.22,\"range\":0.14,\"seed\":67,\"weight\":0}],\"name\":\"reboot-earth-painterly\",\"schemaVersion\":2,\"size\":256,\"usage\":\"albedo\"}",
+        "recipeHash": "sha256:2ad102006504705bd7630e5b359b0e5dc529a3b54b776129e014e47a1b992ec5"
+      },
+      "artifactGlbSha256": "sha256:10769dd9a62879d0d7d271304b74dc87e313c5224e508248bb655777fa5ad2dd"
+    }
+  ],
+  "integrationManifest": {
+    "schemaVersion": "kiln.integration-manifest.v1",
+    "analyzerVersion": 1,
+    "artifactSha256": "10769dd9a62879d0d7d271304b74dc87e313c5224e508248bb655777fa5ad2dd",
+    "units": "m",
+    "axes": {
+      "forward": "+X",
+      "up": "+Y",
+      "right": "+Z"
+    },
+    "bounds": {
+      "min": [
+        -6.479586744308472,
+        0,
+        -4.507426404953003
+      ],
+      "max": [
+        6.1416174411773685,
+        2.1021440029144287,
+        4.06232442855835
+      ],
+      "size": [
+        12.62120418548584,
+        2.1021440029144287,
+        8.569750833511353
+      ],
+      "center": [
+        -0.16898465156555176,
+        1.0510720014572144,
+        -0.22255098819732666
+      ]
+    },
+    "pivot": {
+      "convention": "author-origin",
+      "position": [
+        0,
+        0,
+        0
+      ]
+    },
+    "ground": {
+      "groundY": 0,
+      "contactTolerance": 0.02,
+      "minY": 0,
+      "offsetToGround": 0,
+      "grounded": true
+    },
+    "defaultScene": {
+      "index": 0,
+      "name": "p1-rocks-earth-details"
+    },
+    "renderMetrics": {
+      "triangles": 2452,
+      "drawCalls": 35,
+      "uniqueGeometries": 35,
+      "uniqueMaterials": 2,
+      "textureCount": 5,
+      "transparentMaterials": 0,
+      "skinned": false
+    },
+    "budget": {
+      "status": "pass",
+      "tiers": [
+        {
+          "tier": "LOD0",
+          "declared": {
+            "triangles": 4800
+          },
+          "measured": {
+            "triangles": 2452
+          },
+          "status": "pass"
+        }
+      ]
+    },
+    "materialAdvice": [
+      {
+        "code": "MATERIAL_IMAGE_COUNT_ADVICE",
+        "disposition": "advisory",
+        "reference": "web.portable.v1/standard",
+        "message": "5 images; the reference figure is 4. This is an optimization note from the web.portable.v1/standard reference profile, not a requirement; keep what carries the look. To make a limit binding, declare defineBudget({ images }).",
+        "measurement": {
+          "name": "imageCount",
+          "actual": 5,
+          "reference": 4,
+          "unit": "images"
+        },
+        "advice": "To reduce it, reuse approved resource IDs, remove unused images, or atlas compatible same-color-space slots; never atlas normal/data maps into an sRGB image."
+      }
+    ],
+    "structuralQa": {
+      "hasDefaultScene": true,
+      "finiteBounds": true,
+      "validatorErrors": 0,
+      "validatorWarnings": 0
+    },
+    "visualQa": "not_assessed"
+  },
+  "buildCache": {
+    "key": "sha256:a11dfc8ddee8509a29fb104b19dc215077f0baeddb7a34a36a13bddcddb93d6c",
+    "hit": false
+  }
+}

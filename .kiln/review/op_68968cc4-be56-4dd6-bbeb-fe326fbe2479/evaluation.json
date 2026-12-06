@@ -1,0 +1,1685 @@
+{
+  "rebuildOptions": {
+    "indexPolicy": "indexed",
+    "gltfExporter": "legacy",
+    "geometryPolicy": "warn",
+    "optimize": "off",
+    "instance": "auto"
+  },
+  "requirements": {
+    "kind": "kiln.requirements-context.v1",
+    "requirements": {
+      "kind": "kiln.asset-requirements",
+      "schemaVersion": 1,
+      "labels": [],
+      "frame": {
+        "units": "m",
+        "forward": "+X",
+        "up": "+Y",
+        "right": "+Z",
+        "groundY": 0
+      },
+      "requirements": {}
+    },
+    "policyHash": "sha256:9efcec929bf8a510c7dd0e18b687381e3824ff3d26cc20307f601d17535e5f34",
+    "adviceHash": "sha256:ca1f59b45e82e712e06149909000e2bc37b8cf159af70e32847088cecf153268"
+  },
+  "artifactGlbSha256": "sha256:4acebcf1741b491499e8054aac988fb3a6622d32760124e912676eeac7310925",
+  "tris": 2504,
+  "meta": {
+    "name": "p2-solar-array-bank",
+    "description": "Phase 2 Building — Solar Array Bank (2x1 RTS tiles / 8x4x2.6m) with two 4-panel angled photovoltaic rows, concrete slab, central cable conduit tray, safety-amber egress curb, and off-white inverter cabinet.",
+    "indexBuffers": {
+      "version": "kiln.index-buffers.v1",
+      "policy": "indexed",
+      "primitivesConverted": 4,
+      "bufferBytesBefore": 115224,
+      "bufferBytesAfter": 113528
+    },
+    "tris": 2504,
+    "primitiveUsage": {
+      "defineBudget": 1,
+      "createRoot": 1,
+      "gameMaterial": 10,
+      "proceduralTexture": 3,
+      "roundedBoxGeo": 4,
+      "projectUV": 4,
+      "createPart": 70,
+      "boxGeo": 66,
+      "beamBetween": 48
+    },
+    "instanceability": {
+      "grade": "D",
+      "summary": "D (informational, not a QA verdict), set by 9 distinct materials (D at 7-12). Also: 18 geometries; 118 draw calls. Optional advice, not a requirement: merging safety-paint + painted-concrete:concrete-mid + dark-machinery + industrial-steel and 1 more (differ in baseColorFactor, metallicFactor, roughnessFactor) would leave 5 materials (C at 4-6).",
+      "reasons": [
+        "grade D set by 9 distinct materials (D at 7-12)",
+        "9 materials, 18 geometries, 118 draw calls",
+        "optional advice: safety-paint + painted-concrete:concrete-mid + dark-machinery + industrial-steel and 1 more share shading and differ in baseColorFactor, metallicFactor, roughnessFactor; a merge needs colours in a shared texture, an atlas region or vertex colours; one metallic/roughness value or a shared metallicRoughness texture; parts: Mesh_Egress_AmberCurb, Mesh_SolarPanel_R1_C1_FootF_-0.48, Mesh_SolarPanel_R1_C1_FootB_-0.48 and 23 more"
+      ],
+      "metrics": {
+        "uniqueGeometries": 18,
+        "uniqueMaterials": 9,
+        "meshNodes": 118,
+        "meshInstances": 118,
+        "drawCalls": 118,
+        "textureCount": 3,
+        "skinned": false,
+        "transparentMaterials": 0,
+        "triangles": 2504
+      },
+      "advice": {
+        "optional": true,
+        "materialMerges": [
+          {
+            "materials": [
+              "safety-paint",
+              "painted-concrete:concrete-mid",
+              "dark-machinery",
+              "industrial-steel",
+              "painted-concrete"
+            ],
+            "parts": [
+              [
+                "Mesh_Egress_AmberCurb"
+              ],
+              [
+                "Mesh_SolarPanel_R1_C1_FootF_-0.48",
+                "Mesh_SolarPanel_R1_C1_FootB_-0.48",
+                "Mesh_SolarPanel_R1_C1_FootF_0.48",
+                "Mesh_SolarPanel_R1_C1_FootB_0.48",
+                "Mesh_SolarPanel_R1_C2_FootF_-0.48",
+                "Mesh_SolarPanel_R1_C2_FootB_-0.48",
+                "Mesh_SolarPanel_R1_C2_FootF_0.48",
+                "Mesh_SolarPanel_R1_C2_FootB_0.48"
+              ],
+              [
+                "Mesh_SolarPanel_R1_C1_LegF_-0.48",
+                "Mesh_SolarPanel_R1_C1_LegB_-0.48",
+                "Mesh_SolarPanel_R1_C1_LegF_0.48",
+                "Mesh_SolarPanel_R1_C1_LegB_0.48",
+                "Mesh_SolarPanel_R1_C1_MidBar",
+                "Mesh_SolarPanel_R1_C2_LegF_-0.48",
+                "Mesh_SolarPanel_R1_C2_LegB_-0.48",
+                "Mesh_SolarPanel_R1_C2_LegF_0.48"
+              ],
+              [
+                "Mesh_SolarPanel_R1_C1_Brace_-0.48",
+                "Mesh_SolarPanel_R1_C1_Brace_0.48",
+                "Mesh_SolarPanel_R1_C1_Frame",
+                "Mesh_SolarPanel_R1_C2_Brace_-0.48",
+                "Mesh_SolarPanel_R1_C2_Brace_0.48",
+                "Mesh_SolarPanel_R1_C2_Frame",
+                "Mesh_SolarPanel_R1_C3_Brace_-0.48",
+                "Mesh_SolarPanel_R1_C3_Brace_0.48"
+              ],
+              [
+                "Mesh_Inverter_Body"
+              ]
+            ],
+            "alphaMode": "OPAQUE",
+            "differs": [
+              "baseColorFactor",
+              "metallicFactor",
+              "roughnessFactor"
+            ],
+            "needs": "colours in a shared texture, an atlas region or vertex colours; one metallic/roughness value or a shared metallicRoughness texture"
+          }
+        ],
+        "projectedMaterials": 5,
+        "projectedGrade": "C"
+      }
+    },
+    "tier": "D",
+    "gltfValidation": {
+      "uri": "model.glb",
+      "mimeType": "model/gltf-binary",
+      "validatorVersion": "2.0.0-dev.3.10",
+      "validatedAt": "2026-12-06T18:12:15.719Z",
+      "issues": {
+        "numErrors": 0,
+        "numWarnings": 0,
+        "numInfos": 17,
+        "numHints": 0,
+        "messages": [
+          {
+            "code": "UNUSED_OBJECT",
+            "message": "This object may be unused.",
+            "severity": 2,
+            "pointer": "/meshes/1/primitives/0/attributes/TEXCOORD_0"
+          },
+          {
+            "code": "UNUSED_OBJECT",
+            "message": "This object may be unused.",
+            "severity": 2,
+            "pointer": "/meshes/2/primitives/0/attributes/TEXCOORD_0"
+          },
+          {
+            "code": "UNUSED_OBJECT",
+            "message": "This object may be unused.",
+            "severity": 2,
+            "pointer": "/meshes/3/primitives/0/attributes/TEXCOORD_0"
+          },
+          {
+            "code": "UNUSED_OBJECT",
+            "message": "This object may be unused.",
+            "severity": 2,
+            "pointer": "/meshes/4/primitives/0/attributes/TEXCOORD_0"
+          },
+          {
+            "code": "UNUSED_OBJECT",
+            "message": "This object may be unused.",
+            "severity": 2,
+            "pointer": "/meshes/5/primitives/0/attributes/TEXCOORD_0"
+          },
+          {
+            "code": "UNUSED_OBJECT",
+            "message": "This object may be unused.",
+            "severity": 2,
+            "pointer": "/meshes/6/primitives/0/attributes/TEXCOORD_0"
+          },
+          {
+            "code": "UNUSED_OBJECT",
+            "message": "This object may be unused.",
+            "severity": 2,
+            "pointer": "/meshes/8/primitives/0/attributes/TEXCOORD_0"
+          },
+          {
+            "code": "UNUSED_OBJECT",
+            "message": "This object may be unused.",
+            "severity": 2,
+            "pointer": "/meshes/9/primitives/0/attributes/TEXCOORD_0"
+          },
+          {
+            "code": "UNUSED_OBJECT",
+            "message": "This object may be unused.",
+            "severity": 2,
+            "pointer": "/meshes/10/primitives/0/attributes/TEXCOORD_0"
+          },
+          {
+            "code": "UNUSED_OBJECT",
+            "message": "This object may be unused.",
+            "severity": 2,
+            "pointer": "/meshes/11/primitives/0/attributes/TEXCOORD_0"
+          },
+          {
+            "code": "UNUSED_OBJECT",
+            "message": "This object may be unused.",
+            "severity": 2,
+            "pointer": "/meshes/12/primitives/0/attributes/TEXCOORD_0"
+          },
+          {
+            "code": "UNUSED_OBJECT",
+            "message": "This object may be unused.",
+            "severity": 2,
+            "pointer": "/meshes/13/primitives/0/attributes/TEXCOORD_0"
+          },
+          {
+            "code": "UNUSED_OBJECT",
+            "message": "This object may be unused.",
+            "severity": 2,
+            "pointer": "/meshes/14/primitives/0/attributes/TEXCOORD_0"
+          },
+          {
+            "code": "UNUSED_OBJECT",
+            "message": "This object may be unused.",
+            "severity": 2,
+            "pointer": "/meshes/15/primitives/0/attributes/TEXCOORD_0"
+          },
+          {
+            "code": "UNUSED_OBJECT",
+            "message": "This object may be unused.",
+            "severity": 2,
+            "pointer": "/meshes/17/primitives/0/attributes/TEXCOORD_0"
+          },
+          {
+            "code": "NODE_EMPTY",
+            "message": "Empty node encountered.",
+            "severity": 2,
+            "pointer": "/nodes/135"
+          },
+          {
+            "code": "NODE_EMPTY",
+            "message": "Empty node encountered.",
+            "severity": 2,
+            "pointer": "/nodes/136"
+          }
+        ],
+        "truncated": false
+      },
+      "info": {
+        "version": "2.0",
+        "generator": "Kiln",
+        "extensionsUsed": [
+          "KHR_materials_emissive_strength"
+        ],
+        "resources": [
+          {
+            "pointer": "/buffers/0",
+            "mimeType": "application/gltf-buffer",
+            "storage": "glb",
+            "byteLength": 45792
+          },
+          {
+            "pointer": "/images/0",
+            "mimeType": "image/png",
+            "storage": "buffer-view",
+            "image": {
+              "width": 256,
+              "height": 256,
+              "format": "rgba",
+              "primaries": "srgb",
+              "transfer": "srgb",
+              "bits": 8
+            }
+          },
+          {
+            "pointer": "/images/1",
+            "mimeType": "image/png",
+            "storage": "buffer-view",
+            "image": {
+              "width": 256,
+              "height": 256,
+              "format": "rgba",
+              "primaries": "srgb",
+              "transfer": "srgb",
+              "bits": 8
+            }
+          },
+          {
+            "pointer": "/images/2",
+            "mimeType": "image/png",
+            "storage": "buffer-view",
+            "image": {
+              "width": 128,
+              "height": 128,
+              "format": "rgba",
+              "primaries": "srgb",
+              "transfer": "srgb",
+              "bits": 8
+            }
+          }
+        ],
+        "animationCount": 0,
+        "materialCount": 9,
+        "hasMorphTargets": false,
+        "hasSkins": false,
+        "hasTextures": true,
+        "hasDefaultScene": true,
+        "drawCallCount": 18,
+        "totalVertexCount": 862,
+        "totalTriangleCount": 404,
+        "maxUVs": 1,
+        "maxInfluences": 0,
+        "maxAttributes": 3
+      }
+    },
+    "qaReport": {
+      "kind": "kiln.asset-qa-report",
+      "schemaVersion": 2,
+      "qaProfile": "asset.requirements.v1",
+      "policyHash": "sha256:9efcec929bf8a510c7dd0e18b687381e3824ff3d26cc20307f601d17535e5f34",
+      "adviceHash": "sha256:ca1f59b45e82e712e06149909000e2bc37b8cf159af70e32847088cecf153268",
+      "acceptance": "accepted",
+      "disposition": "pass",
+      "dimensions": {
+        "exportIntegrity": {
+          "status": "pass",
+          "findings": [],
+          "metrics": {
+            "gltfErrors": 0,
+            "gltfWarnings": 0
+          }
+        },
+        "requirementReadiness": {
+          "status": "pass",
+          "findings": []
+        },
+        "promptAlignment": {
+          "status": "notEvaluated",
+          "findings": []
+        },
+        "visualQuality": {
+          "status": "notEvaluated",
+          "findings": [
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_SolarPanel_R1_C1_Cells\" and \"Mesh_SolarPanel_R1_C1_MidBar\" occupy the same space: they share 0.00205 m³, which is 78.8% of the smaller part.",
+              "affected": {
+                "node": "Mesh_SolarPanel_R1_C1_Cells"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.787692659,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_SolarPanel_R1_C2_Cells\" and \"Mesh_SolarPanel_R1_C2_MidBar\" occupy the same space: they share 0.00205 m³, which is 78.8% of the smaller part.",
+              "affected": {
+                "node": "Mesh_SolarPanel_R1_C2_Cells"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.787692659,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_SolarPanel_R1_C3_Cells\" and \"Mesh_SolarPanel_R1_C3_MidBar\" occupy the same space: they share 0.00205 m³, which is 78.8% of the smaller part.",
+              "affected": {
+                "node": "Mesh_SolarPanel_R1_C3_Cells"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.787692659,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_SolarPanel_R1_C4_Cells\" and \"Mesh_SolarPanel_R1_C4_MidBar\" occupy the same space: they share 0.00205 m³, which is 78.8% of the smaller part.",
+              "affected": {
+                "node": "Mesh_SolarPanel_R1_C4_Cells"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.787692659,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_SolarPanel_R2_C1_Cells\" and \"Mesh_SolarPanel_R2_C1_MidBar\" occupy the same space: they share 0.00205 m³, which is 78.8% of the smaller part.",
+              "affected": {
+                "node": "Mesh_SolarPanel_R2_C1_Cells"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.787692659,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_SolarPanel_R2_C2_Cells\" and \"Mesh_SolarPanel_R2_C2_MidBar\" occupy the same space: they share 0.00205 m³, which is 78.8% of the smaller part.",
+              "affected": {
+                "node": "Mesh_SolarPanel_R2_C2_Cells"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.787692659,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_SolarPanel_R2_C3_Cells\" and \"Mesh_SolarPanel_R2_C3_MidBar\" occupy the same space: they share 0.00205 m³, which is 78.8% of the smaller part.",
+              "affected": {
+                "node": "Mesh_SolarPanel_R2_C3_Cells"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.787692659,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_SolarPanel_R2_C4_Cells\" and \"Mesh_SolarPanel_R2_C4_MidBar\" occupy the same space: they share 0.00205 m³, which is 78.8% of the smaller part.",
+              "affected": {
+                "node": "Mesh_SolarPanel_R2_C4_Cells"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.787692659,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_SolarPanel_R1_C1_Frame\" and \"Mesh_SolarPanel_R1_C1_Cells\" occupy the same space: they share 0.0227 m³, which is 37.5% of the smaller part.",
+              "affected": {
+                "node": "Mesh_SolarPanel_R1_C1_Frame"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.375000016,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_SolarPanel_R1_C2_Frame\" and \"Mesh_SolarPanel_R1_C2_Cells\" occupy the same space: they share 0.0227 m³, which is 37.5% of the smaller part.",
+              "affected": {
+                "node": "Mesh_SolarPanel_R1_C2_Frame"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.375000016,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_SolarPanel_R1_C3_Frame\" and \"Mesh_SolarPanel_R1_C3_Cells\" occupy the same space: they share 0.0227 m³, which is 37.5% of the smaller part.",
+              "affected": {
+                "node": "Mesh_SolarPanel_R1_C3_Frame"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.375000016,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_SolarPanel_R1_C4_Frame\" and \"Mesh_SolarPanel_R1_C4_Cells\" occupy the same space: they share 0.0227 m³, which is 37.5% of the smaller part.",
+              "affected": {
+                "node": "Mesh_SolarPanel_R1_C4_Frame"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.375000016,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_SolarPanel_R2_C1_Frame\" and \"Mesh_SolarPanel_R2_C1_Cells\" occupy the same space: they share 0.0227 m³, which is 37.5% of the smaller part.",
+              "affected": {
+                "node": "Mesh_SolarPanel_R2_C1_Frame"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.375000016,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_SolarPanel_R2_C2_Frame\" and \"Mesh_SolarPanel_R2_C2_Cells\" occupy the same space: they share 0.0227 m³, which is 37.5% of the smaller part.",
+              "affected": {
+                "node": "Mesh_SolarPanel_R2_C2_Frame"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.375000016,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_SolarPanel_R2_C3_Frame\" and \"Mesh_SolarPanel_R2_C3_Cells\" occupy the same space: they share 0.0227 m³, which is 37.5% of the smaller part.",
+              "affected": {
+                "node": "Mesh_SolarPanel_R2_C3_Frame"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.375000016,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_SolarPanel_R2_C4_Frame\" and \"Mesh_SolarPanel_R2_C4_Cells\" occupy the same space: they share 0.0227 m³, which is 37.5% of the smaller part.",
+              "affected": {
+                "node": "Mesh_SolarPanel_R2_C4_Frame"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.375000016,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_SolarPanel_R1_C1_Frame\" and \"Mesh_SolarPanel_R1_C1_MidBar\" occupy the same space: they share 0.000780 m³, which is 30.0% of the smaller part.",
+              "affected": {
+                "node": "Mesh_SolarPanel_R1_C1_Frame"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.299999889,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_SolarPanel_R1_C2_Frame\" and \"Mesh_SolarPanel_R1_C2_MidBar\" occupy the same space: they share 0.000780 m³, which is 30.0% of the smaller part.",
+              "affected": {
+                "node": "Mesh_SolarPanel_R1_C2_Frame"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.299999889,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_SolarPanel_R1_C3_Frame\" and \"Mesh_SolarPanel_R1_C3_MidBar\" occupy the same space: they share 0.000780 m³, which is 30.0% of the smaller part.",
+              "affected": {
+                "node": "Mesh_SolarPanel_R1_C3_Frame"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.299999889,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_SolarPanel_R1_C4_Frame\" and \"Mesh_SolarPanel_R1_C4_MidBar\" occupy the same space: they share 0.000780 m³, which is 30.0% of the smaller part.",
+              "affected": {
+                "node": "Mesh_SolarPanel_R1_C4_Frame"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.299999889,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_SolarPanel_R2_C1_Frame\" and \"Mesh_SolarPanel_R2_C1_MidBar\" occupy the same space: they share 0.000780 m³, which is 30.0% of the smaller part.",
+              "affected": {
+                "node": "Mesh_SolarPanel_R2_C1_Frame"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.299999889,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_SolarPanel_R2_C2_Frame\" and \"Mesh_SolarPanel_R2_C2_MidBar\" occupy the same space: they share 0.000780 m³, which is 30.0% of the smaller part.",
+              "affected": {
+                "node": "Mesh_SolarPanel_R2_C2_Frame"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.299999889,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_SolarPanel_R2_C3_Frame\" and \"Mesh_SolarPanel_R2_C3_MidBar\" occupy the same space: they share 0.000780 m³, which is 30.0% of the smaller part.",
+              "affected": {
+                "node": "Mesh_SolarPanel_R2_C3_Frame"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.299999889,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_SolarPanel_R2_C4_Frame\" and \"Mesh_SolarPanel_R2_C4_MidBar\" occupy the same space: they share 0.000780 m³, which is 30.0% of the smaller part.",
+              "affected": {
+                "node": "Mesh_SolarPanel_R2_C4_Frame"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.299999889,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_SolarPanel_R1_C1_LegB_-0.48\" and \"Mesh_SolarPanel_R1_C1_Frame\" occupy the same space: they share 0.000292 m³, which is 6.2% of the smaller part.",
+              "affected": {
+                "node": "Mesh_SolarPanel_R1_C1_LegB_-0.48"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.062062507,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_SolarPanel_R1_C1_LegB_0.48\" and \"Mesh_SolarPanel_R1_C1_Frame\" occupy the same space: they share 0.000292 m³, which is 6.2% of the smaller part.",
+              "affected": {
+                "node": "Mesh_SolarPanel_R1_C1_LegB_0.48"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.062062507,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_SolarPanel_R1_C2_LegB_-0.48\" and \"Mesh_SolarPanel_R1_C2_Frame\" occupy the same space: they share 0.000292 m³, which is 6.2% of the smaller part.",
+              "affected": {
+                "node": "Mesh_SolarPanel_R1_C2_LegB_-0.48"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.062062507,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_SolarPanel_R1_C2_LegB_0.48\" and \"Mesh_SolarPanel_R1_C2_Frame\" occupy the same space: they share 0.000292 m³, which is 6.2% of the smaller part.",
+              "affected": {
+                "node": "Mesh_SolarPanel_R1_C2_LegB_0.48"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.062062507,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_SolarPanel_R1_C3_LegB_-0.48\" and \"Mesh_SolarPanel_R1_C3_Frame\" occupy the same space: they share 0.000292 m³, which is 6.2% of the smaller part.",
+              "affected": {
+                "node": "Mesh_SolarPanel_R1_C3_LegB_-0.48"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.062062507,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_SolarPanel_R1_C3_LegB_0.48\" and \"Mesh_SolarPanel_R1_C3_Frame\" occupy the same space: they share 0.000292 m³, which is 6.2% of the smaller part.",
+              "affected": {
+                "node": "Mesh_SolarPanel_R1_C3_LegB_0.48"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.062062507,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_SolarPanel_R1_C4_LegB_-0.48\" and \"Mesh_SolarPanel_R1_C4_Frame\" occupy the same space: they share 0.000292 m³, which is 6.2% of the smaller part.",
+              "affected": {
+                "node": "Mesh_SolarPanel_R1_C4_LegB_-0.48"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.062062507,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_SolarPanel_R1_C4_LegB_0.48\" and \"Mesh_SolarPanel_R1_C4_Frame\" occupy the same space: they share 0.000292 m³, which is 6.2% of the smaller part.",
+              "affected": {
+                "node": "Mesh_SolarPanel_R1_C4_LegB_0.48"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.062062507,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_SolarPanel_R2_C1_LegB_-0.48\" and \"Mesh_SolarPanel_R2_C1_Frame\" occupy the same space: they share 0.000292 m³, which is 6.2% of the smaller part.",
+              "affected": {
+                "node": "Mesh_SolarPanel_R2_C1_LegB_-0.48"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.062062507,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_SolarPanel_R2_C1_LegB_0.48\" and \"Mesh_SolarPanel_R2_C1_Frame\" occupy the same space: they share 0.000292 m³, which is 6.2% of the smaller part.",
+              "affected": {
+                "node": "Mesh_SolarPanel_R2_C1_LegB_0.48"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.062062507,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_SolarPanel_R2_C2_LegB_-0.48\" and \"Mesh_SolarPanel_R2_C2_Frame\" occupy the same space: they share 0.000292 m³, which is 6.2% of the smaller part.",
+              "affected": {
+                "node": "Mesh_SolarPanel_R2_C2_LegB_-0.48"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.062062507,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_SolarPanel_R2_C2_LegB_0.48\" and \"Mesh_SolarPanel_R2_C2_Frame\" occupy the same space: they share 0.000292 m³, which is 6.2% of the smaller part.",
+              "affected": {
+                "node": "Mesh_SolarPanel_R2_C2_LegB_0.48"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.062062507,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_SolarPanel_R2_C3_LegB_-0.48\" and \"Mesh_SolarPanel_R2_C3_Frame\" occupy the same space: they share 0.000292 m³, which is 6.2% of the smaller part.",
+              "affected": {
+                "node": "Mesh_SolarPanel_R2_C3_LegB_-0.48"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.062062507,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_SolarPanel_R2_C3_LegB_0.48\" and \"Mesh_SolarPanel_R2_C3_Frame\" occupy the same space: they share 0.000292 m³, which is 6.2% of the smaller part.",
+              "affected": {
+                "node": "Mesh_SolarPanel_R2_C3_LegB_0.48"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.062062507,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_SolarPanel_R2_C4_LegB_-0.48\" and \"Mesh_SolarPanel_R2_C4_Frame\" occupy the same space: they share 0.000292 m³, which is 6.2% of the smaller part.",
+              "affected": {
+                "node": "Mesh_SolarPanel_R2_C4_LegB_-0.48"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.062062507,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_SolarPanel_R2_C4_LegB_0.48\" and \"Mesh_SolarPanel_R2_C4_Frame\" occupy the same space: they share 0.000292 m³, which is 6.2% of the smaller part.",
+              "affected": {
+                "node": "Mesh_SolarPanel_R2_C4_LegB_0.48"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.062062507,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_SolarPanel_R1_C1_LegB_-0.48\" and \"Mesh_SolarPanel_R1_C1_Cells\" occupy the same space: they share 0.000167 m³, which is 3.5% of the smaller part.",
+              "affected": {
+                "node": "Mesh_SolarPanel_R1_C1_LegB_-0.48"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.035443497,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_SolarPanel_R1_C1_LegB_0.48\" and \"Mesh_SolarPanel_R1_C1_Cells\" occupy the same space: they share 0.000167 m³, which is 3.5% of the smaller part.",
+              "affected": {
+                "node": "Mesh_SolarPanel_R1_C1_LegB_0.48"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.035443497,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_SolarPanel_R1_C2_LegB_-0.48\" and \"Mesh_SolarPanel_R1_C2_Cells\" occupy the same space: they share 0.000167 m³, which is 3.5% of the smaller part.",
+              "affected": {
+                "node": "Mesh_SolarPanel_R1_C2_LegB_-0.48"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.035443497,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_SolarPanel_R1_C2_LegB_0.48\" and \"Mesh_SolarPanel_R1_C2_Cells\" occupy the same space: they share 0.000167 m³, which is 3.5% of the smaller part.",
+              "affected": {
+                "node": "Mesh_SolarPanel_R1_C2_LegB_0.48"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.035443497,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_SolarPanel_R1_C3_LegB_-0.48\" and \"Mesh_SolarPanel_R1_C3_Cells\" occupy the same space: they share 0.000167 m³, which is 3.5% of the smaller part.",
+              "affected": {
+                "node": "Mesh_SolarPanel_R1_C3_LegB_-0.48"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.035443497,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_SolarPanel_R1_C3_LegB_0.48\" and \"Mesh_SolarPanel_R1_C3_Cells\" occupy the same space: they share 0.000167 m³, which is 3.5% of the smaller part.",
+              "affected": {
+                "node": "Mesh_SolarPanel_R1_C3_LegB_0.48"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.035443497,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_SolarPanel_R1_C4_LegB_-0.48\" and \"Mesh_SolarPanel_R1_C4_Cells\" occupy the same space: they share 0.000167 m³, which is 3.5% of the smaller part.",
+              "affected": {
+                "node": "Mesh_SolarPanel_R1_C4_LegB_-0.48"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.035443497,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_SolarPanel_R1_C4_LegB_0.48\" and \"Mesh_SolarPanel_R1_C4_Cells\" occupy the same space: they share 0.000167 m³, which is 3.5% of the smaller part.",
+              "affected": {
+                "node": "Mesh_SolarPanel_R1_C4_LegB_0.48"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.035443497,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION_TRUNCATED",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Tested 64 of 227 overlapping part pairs: 0 involve parts that could not be measured, 163 were beyond the analysis budget (64 booleans, 128 solids). Unreached pairs were not examined; the most overlapping bounding boxes were tested first.",
+              "measurement": {
+                "name": "overlappingPartPairsTested",
+                "actual": 64,
+                "expected": 227,
+                "breakdown": {
+                  "pairsUnmeasurable": 0,
+                  "pairsNotReached": 163
+                }
+              }
+            }
+          ],
+          "metrics": {
+            "partVolumeCoverage": "partial",
+            "partVolumeScope": "Visible static closed mesh pairs, except alternates on different LOD levels; excludes intra-mesh intersections, motion, open surfaces and usable passage space. Positive overlap may be intentional.",
+            "partVolumeEligibleParts": 118,
+            "partVolumeCandidatePairs": 227,
+            "partVolumeCandidatesLowerBound": false,
+            "partVolumePairsTested": 64,
+            "partVolumeUnmeasurablePairs": 0,
+            "partVolumePairsNotReached": 163,
+            "partVolumeLodAlternatePairs": 0,
+            "partVolumeSkipped": 0,
+            "openSurfaceCoverage": "complete-surface-pairs",
+            "openSurfaceScope": "Visible static open surfaces sampled at their vertices against visible static closed solids, except alternates on different LOD levels; excludes open-vs-open pairs, motion, and any solid thinner than the sampled surface's facet spacing. Penetration within the contact tolerance is treated as intended contact, and penetration beyond it may still be intentional, as a fitting socketed into a shell is.",
+            "openSurfaceContactTolerance": 0.005,
+            "openSurfaceOpenParts": 0,
+            "openSurfaceClosedParts": 118,
+            "openSurfaceCandidatePairs": 0,
+            "openSurfacePairsSampled": 0,
+            "openSurfacePairsNotReached": 0,
+            "openSurfaceVerticesUnresolved": 0,
+            "openSurfaceLodAlternatePairs": 0,
+            "openSurfaceSkipped": 0
+          }
+        },
+        "runtimeCost": {
+          "status": "pass",
+          "findings": [],
+          "metrics": {
+            "instanceabilityGrade": "D",
+            "instanceabilitySummary": "D (informational, not a QA verdict), set by 9 distinct materials (D at 7-12). Also: 18 geometries; 118 draw calls. Optional advice, not a requirement: merging safety-paint + painted-concrete:concrete-mid + dark-machinery + industrial-steel and 1 more (differ in baseColorFactor, metallicFactor, roughnessFactor) would leave 5 materials (C at 4-6).",
+            "uniqueGeometries": 18,
+            "uniqueMaterials": 9,
+            "meshNodes": 118,
+            "meshInstances": 118,
+            "drawCalls": 118,
+            "textureCount": 3,
+            "skinned": false,
+            "transparentMaterials": 0,
+            "triangles": 2504,
+            "materialCount": 9,
+            "opaqueMaterials": 9,
+            "maskedMaterials": 0,
+            "blendedMaterials": 0,
+            "singleSidedMaterials": 9,
+            "doubleSidedMaterials": 0,
+            "texturedMaterials": 3,
+            "materialExtensionCount": 1,
+            "materialExtensionsUsed": "KHR_materials_emissive_strength",
+            "imageCount": 3,
+            "maxImageDimension": 256,
+            "decodedImageBytesRgba8": 589824,
+            "estimatedGpuBytesWithMipmaps": 786434,
+            "blendedSurfaceAreaRatio": 0
+          }
+        }
+      },
+      "rules": [
+        {
+          "id": "UNIVERSAL_SCENE_CONTENT_RULE",
+          "mode": "enforce",
+          "status": "evaluated"
+        },
+        {
+          "id": "UNIVERSAL_FINITE_DATA_RULE",
+          "mode": "enforce",
+          "status": "evaluated"
+        },
+        {
+          "id": "UNIVERSAL_INDEX_RULE",
+          "mode": "enforce",
+          "status": "evaluated"
+        },
+        {
+          "id": "UNIVERSAL_ZERO_SCALE_RULE",
+          "mode": "enforce",
+          "status": "evaluated"
+        },
+        {
+          "id": "UNIVERSAL_NODE_NAME_RULE",
+          "mode": "enforce",
+          "status": "evaluated"
+        },
+        {
+          "id": "UNIVERSAL_ANIMATION_TARGET_RULE",
+          "mode": "enforce",
+          "status": "evaluated"
+        },
+        {
+          "id": "MATERIAL_PORTABLE_PBR_RULE",
+          "mode": "enforce",
+          "status": "evaluated"
+        },
+        {
+          "id": "ARCHITECTURE_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        },
+        {
+          "id": "ARCHITECTURE_ADVISORY_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "CHARACTER_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        },
+        {
+          "id": "CHARACTER_ADVISORY_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "VEHICLE_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        },
+        {
+          "id": "VEHICLE_ADVISORY_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "VEHICLE_W6_ADVISORY_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "VEGETATION_CONTACT_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        },
+        {
+          "id": "VEGETATION_ADVISORY_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "PROP_CAPABILITY_EXACT_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        },
+        {
+          "id": "PROP_ADVISORY_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "ENVIRONMENT_EXACT_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        },
+        {
+          "id": "ENVIRONMENT_ADVISORY_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "VFX_EXACT_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        },
+        {
+          "id": "VFX_ADVISORY_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "MODULAR_JOIN_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        },
+        {
+          "id": "ASSET_SCOPE_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "GEO_PART_SELF_INTERSECTION",
+          "mode": "observe",
+          "status": "notEvaluated"
+        },
+        {
+          "id": "GEO_PART_CONNECTIVITY",
+          "mode": "observe",
+          "status": "evaluated"
+        },
+        {
+          "id": "GEO_OPEN_SURFACE_PENETRATION",
+          "mode": "observe",
+          "status": "evaluated"
+        },
+        {
+          "id": "REF_COMPARISON",
+          "mode": "observe",
+          "status": "notEvaluated",
+          "reason": "Neutral measurement adapter remains to be qualified; no category fallback is used."
+        },
+        {
+          "id": "SWEEP_SELF_INTERSECTION",
+          "mode": "observe",
+          "status": "evaluated"
+        },
+        {
+          "id": "HOST_VALIDATION_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        }
+      ],
+      "unevaluatedRequirements": []
+    }
+  },
+  "warnings": [
+    "FLUSH_FACES: 8 pairs of parts have faces on one plane that will flicker (z-fighting) in any renderer. By a ray estimate, not a render: 0 in view, 8 hidden behind other parts. Worst: Mesh_SolarPanel_R1_C1_Cells and Mesh_SolarPanel_R1_C1_MidBar, on one plane, sharing 0.05 m² near [-3.04492, 1.50366, -1.20618], normal (0, -0.848, -0.5299), hidden. Also: Mesh_SolarPanel_R1_C2_Cells and Mesh_SolarPanel_R1_C2_MidBar (0.05 m², hidden); Mesh_SolarPanel_R1_C3_Cells and Mesh_SolarPanel_R1_C3_MidBar (0.05 m², hidden); and 5 more. For each pair, move the smaller face at least 2 mm along the shared normal, remove the covered face, or cut the opening it sits in."
+  ],
+  "materialMetrics": {
+    "schemaVersion": 1,
+    "materialCount": 9,
+    "opaqueMaterials": 9,
+    "maskedMaterials": 0,
+    "blendedMaterials": 0,
+    "singleSidedMaterials": 9,
+    "doubleSidedMaterials": 0,
+    "texturedMaterials": 3,
+    "untexturedMaterials": 6,
+    "extensionCount": 1,
+    "extensionsUsed": [
+      "KHR_materials_emissive_strength"
+    ],
+    "materialExtensionCount": 1,
+    "materialExtensionsUsed": [
+      "KHR_materials_emissive_strength"
+    ],
+    "imageCount": 3,
+    "images": [
+      {
+        "name": "sol-slab",
+        "width": 256,
+        "height": 256,
+        "maxDimension": 256,
+        "decodedBytesRgba8": 262144,
+        "estimatedGpuBytesWithMipmaps": 349526
+      },
+      {
+        "name": "sol-cells",
+        "width": 256,
+        "height": 256,
+        "maxDimension": 256,
+        "decodedBytesRgba8": 262144,
+        "estimatedGpuBytesWithMipmaps": 349526
+      },
+      {
+        "name": "sol-louver",
+        "width": 128,
+        "height": 128,
+        "maxDimension": 128,
+        "decodedBytesRgba8": 65536,
+        "estimatedGpuBytesWithMipmaps": 87382
+      }
+    ],
+    "maxImageDimension": 256,
+    "totalImagePixels": 147456,
+    "decodedImageBytesRgba8": 589824,
+    "estimatedGpuBytesWithMipmaps": 786434,
+    "totalSurfaceArea": 189.11092742572424,
+    "blendedSurfaceArea": 0,
+    "blendedSurfaceAreaRatio": 0,
+    "blendedMaterialAreas": []
+  },
+  "bakedTextures": [
+    {
+      "schemaVersion": 1,
+      "texture": "sol-slab",
+      "node": "Mesh_Foundation_Pad",
+      "material": "painted-concrete:concrete-mid",
+      "slot": "map",
+      "usage": "albedo",
+      "bindings": [
+        {
+          "node": "Mesh_Foundation_Pad",
+          "material": "painted-concrete:concrete-mid",
+          "slot": "map",
+          "usage": "albedo"
+        }
+      ],
+      "width": 256,
+      "height": 256,
+      "channels": 4,
+      "bytes": 13839,
+      "mime": "image/png",
+      "colorSpace": "srgb",
+      "imageSha256": "sha256:215a2ac1044789eadf2b96b11464c3abe6fef261415fa5db86df94d50e7eb760",
+      "sha1": "309db066195aebfe2b5e0dfd800f1d6e8dc0fcd9",
+      "procedural": {
+        "schemaVersion": 2,
+        "size": 256,
+        "usage": "albedo",
+        "name": "sol-slab",
+        "layers": [
+          {
+            "op": "bricks",
+            "brick": 12104099,
+            "mortar": 9801602,
+            "rows": 2,
+            "cols": 4,
+            "mortarWidth": 0.022,
+            "stagger": 0,
+            "blend": "normal",
+            "opacity": 1
+          },
+          {
+            "op": "noise",
+            "colorA": 10919826,
+            "colorB": 13420216,
+            "scale": 8,
+            "octaves": 4,
+            "seed": 29,
+            "blend": "overlay",
+            "opacity": 0.28
+          }
+        ],
+        "canonicalJson": "{\"layers\":[{\"blend\":\"normal\",\"brick\":12104099,\"cols\":4,\"mortar\":9801602,\"mortarWidth\":0.022,\"op\":\"bricks\",\"opacity\":1,\"rows\":2,\"stagger\":0},{\"blend\":\"overlay\",\"colorA\":10919826,\"colorB\":13420216,\"octaves\":4,\"op\":\"noise\",\"opacity\":0.28,\"scale\":8,\"seed\":29}],\"name\":\"sol-slab\",\"schemaVersion\":2,\"size\":256,\"usage\":\"albedo\"}",
+        "recipeHash": "sha256:daeeef32dc38a677d41e512f309781dafa8b2f6053cc9d4bb42707980f8b6781"
+      },
+      "artifactGlbSha256": "sha256:4acebcf1741b491499e8054aac988fb3a6622d32760124e912676eeac7310925"
+    },
+    {
+      "schemaVersion": 1,
+      "texture": "sol-louver",
+      "node": "Mesh_Inverter_Vent",
+      "material": "dark-machinery:louver",
+      "slot": "map",
+      "usage": "albedo",
+      "bindings": [
+        {
+          "node": "Mesh_Inverter_Vent",
+          "material": "dark-machinery:louver",
+          "slot": "map",
+          "usage": "albedo"
+        }
+      ],
+      "width": 128,
+      "height": 128,
+      "channels": 4,
+      "bytes": 355,
+      "mime": "image/png",
+      "colorSpace": "srgb",
+      "imageSha256": "sha256:eb71b19546c5fd11f826df2b4bb0b6d49572d6b3da158cf454b2b144830fcfde",
+      "sha1": "1748f465da428e9b525a29854752f7d9a05b21e6",
+      "procedural": {
+        "schemaVersion": 2,
+        "size": 128,
+        "usage": "albedo",
+        "name": "sol-louver",
+        "layers": [
+          {
+            "op": "stripes",
+            "colorA": 2633010,
+            "colorB": 5594727,
+            "count": 18,
+            "angleDeg": 90,
+            "blend": "normal",
+            "opacity": 1
+          }
+        ],
+        "canonicalJson": "{\"layers\":[{\"angleDeg\":90,\"blend\":\"normal\",\"colorA\":2633010,\"colorB\":5594727,\"count\":18,\"op\":\"stripes\",\"opacity\":1}],\"name\":\"sol-louver\",\"schemaVersion\":2,\"size\":128,\"usage\":\"albedo\"}",
+        "recipeHash": "sha256:a353952f032ccd1f02123e1dcdb865f3850b6c17c965a25a1202c0b9991dc1c9"
+      },
+      "artifactGlbSha256": "sha256:4acebcf1741b491499e8054aac988fb3a6622d32760124e912676eeac7310925"
+    },
+    {
+      "schemaVersion": 1,
+      "texture": "sol-cells",
+      "node": "Mesh_SolarPanel_R1_C1_Cells",
+      "material": "solar-cell",
+      "slot": "map",
+      "usage": "albedo",
+      "bindings": [
+        {
+          "node": "Mesh_SolarPanel_R1_C1_Cells",
+          "material": "solar-cell",
+          "slot": "map",
+          "usage": "albedo"
+        },
+        {
+          "node": "Mesh_SolarPanel_R1_C2_Cells",
+          "material": "solar-cell",
+          "slot": "map",
+          "usage": "albedo"
+        },
+        {
+          "node": "Mesh_SolarPanel_R1_C3_Cells",
+          "material": "solar-cell",
+          "slot": "map",
+          "usage": "albedo"
+        },
+        {
+          "node": "Mesh_SolarPanel_R1_C4_Cells",
+          "material": "solar-cell",
+          "slot": "map",
+          "usage": "albedo"
+        },
+        {
+          "node": "Mesh_SolarPanel_R2_C1_Cells",
+          "material": "solar-cell",
+          "slot": "map",
+          "usage": "albedo"
+        },
+        {
+          "node": "Mesh_SolarPanel_R2_C2_Cells",
+          "material": "solar-cell",
+          "slot": "map",
+          "usage": "albedo"
+        },
+        {
+          "node": "Mesh_SolarPanel_R2_C3_Cells",
+          "material": "solar-cell",
+          "slot": "map",
+          "usage": "albedo"
+        },
+        {
+          "node": "Mesh_SolarPanel_R2_C4_Cells",
+          "material": "solar-cell",
+          "slot": "map",
+          "usage": "albedo"
+        }
+      ],
+      "width": 256,
+      "height": 256,
+      "channels": 4,
+      "bytes": 9568,
+      "mime": "image/png",
+      "colorSpace": "srgb",
+      "imageSha256": "sha256:6d104e9bddd80174c79af16ee97b7114319e7f4a9ba5ed3746f5a82a9dbdcdd8",
+      "sha1": "268ef54a41de79bf784cbfb041fc4606a93e5f61",
+      "procedural": {
+        "schemaVersion": 2,
+        "size": 256,
+        "usage": "albedo",
+        "name": "sol-cells",
+        "layers": [
+          {
+            "op": "bricks",
+            "brick": 3102340,
+            "mortar": 7180469,
+            "rows": 6,
+            "cols": 4,
+            "mortarWidth": 0.055,
+            "stagger": 0,
+            "blend": "normal",
+            "opacity": 1
+          },
+          {
+            "op": "noise",
+            "colorA": 2508912,
+            "colorB": 4024990,
+            "scale": 8,
+            "octaves": 2,
+            "seed": 41,
+            "blend": "overlay",
+            "opacity": 0.2
+          }
+        ],
+        "canonicalJson": "{\"layers\":[{\"blend\":\"normal\",\"brick\":3102340,\"cols\":4,\"mortar\":7180469,\"mortarWidth\":0.055,\"op\":\"bricks\",\"opacity\":1,\"rows\":6,\"stagger\":0},{\"blend\":\"overlay\",\"colorA\":2508912,\"colorB\":4024990,\"octaves\":2,\"op\":\"noise\",\"opacity\":0.2,\"scale\":8,\"seed\":41}],\"name\":\"sol-cells\",\"schemaVersion\":2,\"size\":256,\"usage\":\"albedo\"}",
+        "recipeHash": "sha256:690f64f77f8a93f35235752555a6aa7ebb88e821f2329f8ae31e1e90038747d9"
+      },
+      "artifactGlbSha256": "sha256:4acebcf1741b491499e8054aac988fb3a6622d32760124e912676eeac7310925"
+    }
+  ],
+  "integrationManifest": {
+    "schemaVersion": "kiln.integration-manifest.v1",
+    "analyzerVersion": 1,
+    "artifactSha256": "4acebcf1741b491499e8054aac988fb3a6622d32760124e912676eeac7310925",
+    "units": "m",
+    "axes": {
+      "forward": "+X",
+      "up": "+Y",
+      "right": "+Z"
+    },
+    "bounds": {
+      "min": [
+        -4,
+        2.682209010451686e-9,
+        -2
+      ],
+      "max": [
+        4,
+        2.3900000002980235,
+        2
+      ],
+      "size": [
+        8,
+        2.3899999976158144,
+        4
+      ],
+      "center": [
+        0,
+        1.1950000014901163,
+        0
+      ]
+    },
+    "pivot": {
+      "convention": "author-origin",
+      "position": [
+        0,
+        0,
+        0
+      ]
+    },
+    "ground": {
+      "groundY": 0,
+      "contactTolerance": 0.02,
+      "minY": 2.682209010451686e-9,
+      "offsetToGround": -2.682209010451686e-9,
+      "grounded": true
+    },
+    "defaultScene": {
+      "index": 0,
+      "name": "p2-solar-array-bank"
+    },
+    "renderMetrics": {
+      "triangles": 2504,
+      "drawCalls": 118,
+      "uniqueGeometries": 18,
+      "uniqueMaterials": 9,
+      "textureCount": 3,
+      "transparentMaterials": 0,
+      "skinned": false
+    },
+    "budget": {
+      "status": "pass",
+      "tiers": [
+        {
+          "tier": "LOD0",
+          "declared": {
+            "triangles": 14000
+          },
+          "measured": {
+            "triangles": 2504
+          },
+          "status": "pass"
+        }
+      ]
+    },
+    "structuralQa": {
+      "hasDefaultScene": true,
+      "finiteBounds": true,
+      "validatorErrors": 0,
+      "validatorWarnings": 0
+    },
+    "visualQa": "not_assessed"
+  },
+  "buildCache": {
+    "key": "sha256:660e65036ce17f1fae8a761763d349860ca1cbf1a7840babc8bcf15f29f82b73",
+    "hit": true
+  }
+}

@@ -1,0 +1,777 @@
+{
+  "rebuildOptions": {
+    "indexPolicy": "indexed",
+    "gltfExporter": "legacy",
+    "geometryPolicy": "warn",
+    "optimize": "off",
+    "instance": "auto"
+  },
+  "requirements": {
+    "kind": "kiln.requirements-context.v1",
+    "requirements": {
+      "kind": "kiln.asset-requirements",
+      "schemaVersion": 1,
+      "labels": [],
+      "frame": {
+        "units": "m",
+        "forward": "+X",
+        "up": "+Y",
+        "right": "+Z",
+        "groundY": 0
+      },
+      "requirements": {}
+    },
+    "policyHash": "sha256:9efcec929bf8a510c7dd0e18b687381e3824ff3d26cc20307f601d17535e5f34",
+    "adviceHash": "sha256:ca1f59b45e82e712e06149909000e2bc37b8cf159af70e32847088cecf153268"
+  },
+  "artifactGlbSha256": "sha256:5230034d69709216b1d2ff956265ef13c301c4f3696a93ce9e96eb894b256d49",
+  "tris": 996,
+  "meta": {
+    "name": "reboot-rock-outcrop-test",
+    "description": "Iteration 3 fidelity refinement: Sharp-peaked unified sandstone ridge with prominent front-left root fins, exact 0.50 aspect ratio, and Kiln procedural painterly rock grain + micro-crack texture.",
+    "indexBuffers": {
+      "version": "kiln.index-buffers.v1",
+      "policy": "indexed",
+      "primitivesConverted": 6,
+      "bufferBytesBefore": 131472,
+      "bufferBytesAfter": 137448
+    },
+    "tris": 996,
+    "primitiveUsage": {
+      "createRoot": 1,
+      "gameMaterial": 17,
+      "glassMaterial": 1,
+      "proceduralTexture": 2,
+      "createPart": 6,
+      "defineBudget": 1
+    },
+    "instanceability": {
+      "grade": "A",
+      "summary": "A (informational, not a QA verdict), set by 1 distinct material (A at 0-1). Also: 6 geometries; 6 draw calls.",
+      "reasons": [
+        "grade A set by 1 distinct material (A at 0-1)",
+        "1 material, 6 geometries, 6 draw calls"
+      ],
+      "metrics": {
+        "uniqueGeometries": 6,
+        "uniqueMaterials": 1,
+        "meshNodes": 6,
+        "meshInstances": 6,
+        "drawCalls": 6,
+        "textureCount": 2,
+        "skinned": false,
+        "transparentMaterials": 0,
+        "triangles": 996
+      }
+    },
+    "tier": "A",
+    "gltfValidation": {
+      "uri": "model.glb",
+      "mimeType": "model/gltf-binary",
+      "validatorVersion": "2.0.0-dev.3.10",
+      "validatedAt": "2026-12-05T23:56:49.166Z",
+      "issues": {
+        "numErrors": 0,
+        "numWarnings": 0,
+        "numInfos": 0,
+        "numHints": 0,
+        "messages": [],
+        "truncated": false
+      },
+      "info": {
+        "version": "2.0",
+        "generator": "Kiln",
+        "resources": [
+          {
+            "pointer": "/buffers/0",
+            "mimeType": "application/gltf-buffer",
+            "storage": "glb",
+            "byteLength": 166784
+          },
+          {
+            "pointer": "/images/0",
+            "mimeType": "image/png",
+            "storage": "buffer-view",
+            "image": {
+              "width": 256,
+              "height": 256,
+              "format": "rgba",
+              "primaries": "srgb",
+              "transfer": "srgb",
+              "bits": 8
+            }
+          },
+          {
+            "pointer": "/images/1",
+            "mimeType": "image/png",
+            "storage": "buffer-view",
+            "image": {
+              "width": 128,
+              "height": 128,
+              "format": "rgba",
+              "primaries": "srgb",
+              "transfer": "srgb",
+              "bits": 8
+            }
+          }
+        ],
+        "animationCount": 0,
+        "materialCount": 1,
+        "hasMorphTargets": false,
+        "hasSkins": false,
+        "hasTextures": true,
+        "hasDefaultScene": true,
+        "drawCallCount": 6,
+        "totalVertexCount": 2988,
+        "totalTriangleCount": 996,
+        "maxUVs": 1,
+        "maxInfluences": 0,
+        "maxAttributes": 4
+      }
+    },
+    "qaReport": {
+      "kind": "kiln.asset-qa-report",
+      "schemaVersion": 2,
+      "qaProfile": "asset.requirements.v1",
+      "policyHash": "sha256:9efcec929bf8a510c7dd0e18b687381e3824ff3d26cc20307f601d17535e5f34",
+      "adviceHash": "sha256:ca1f59b45e82e712e06149909000e2bc37b8cf159af70e32847088cecf153268",
+      "acceptance": "accepted",
+      "disposition": "pass",
+      "dimensions": {
+        "exportIntegrity": {
+          "status": "pass",
+          "findings": [],
+          "metrics": {
+            "gltfErrors": 0,
+            "gltfWarnings": 0
+          }
+        },
+        "requirementReadiness": {
+          "status": "pass",
+          "findings": []
+        },
+        "promptAlignment": {
+          "status": "notEvaluated",
+          "findings": []
+        },
+        "visualQuality": {
+          "status": "pass",
+          "findings": [
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_outcrop_main_ridge\" and \"Mesh_outcrop_front_left_fin_b\" occupy the same space: they share 0.189 m³, which is 80.4% of the smaller part.",
+              "affected": {
+                "node": "Mesh_outcrop_main_ridge"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.80431466,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_outcrop_main_ridge\" and \"Mesh_outcrop_back_left_buttress\" occupy the same space: they share 0.341 m³, which is 76.2% of the smaller part.",
+              "affected": {
+                "node": "Mesh_outcrop_main_ridge"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.761580056,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_outcrop_main_ridge\" and \"Mesh_outcrop_rear_right_corner\" occupy the same space: they share 0.177 m³, which is 73.2% of the smaller part.",
+              "affected": {
+                "node": "Mesh_outcrop_main_ridge"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.731670261,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_outcrop_main_ridge\" and \"Mesh_outcrop_front_right_buttress\" occupy the same space: they share 0.339 m³, which is 56.6% of the smaller part.",
+              "affected": {
+                "node": "Mesh_outcrop_main_ridge"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.566093694,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_outcrop_main_ridge\" and \"Mesh_outcrop_front_left_fin_a\" occupy the same space: they share 0.188 m³, which is 50.0% of the smaller part.",
+              "affected": {
+                "node": "Mesh_outcrop_main_ridge"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.499824067,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            }
+          ],
+          "metrics": {
+            "partVolumeCoverage": "complete-static-pairs",
+            "partVolumeScope": "Visible static closed mesh pairs, except alternates on different LOD levels; excludes intra-mesh intersections, motion, open surfaces and usable passage space. Positive overlap may be intentional.",
+            "partVolumeEligibleParts": 6,
+            "partVolumeCandidatePairs": 6,
+            "partVolumeCandidatesLowerBound": false,
+            "partVolumePairsTested": 6,
+            "partVolumeUnmeasurablePairs": 0,
+            "partVolumePairsNotReached": 0,
+            "partVolumeLodAlternatePairs": 0,
+            "partVolumeSkipped": 0,
+            "openSurfaceCoverage": "complete-surface-pairs",
+            "openSurfaceScope": "Visible static open surfaces sampled at their vertices against visible static closed solids, except alternates on different LOD levels; excludes open-vs-open pairs, motion, and any solid thinner than the sampled surface's facet spacing. Penetration within the contact tolerance is treated as intended contact, and penetration beyond it may still be intentional, as a fitting socketed into a shell is.",
+            "openSurfaceContactTolerance": 0.005,
+            "openSurfaceOpenParts": 0,
+            "openSurfaceClosedParts": 6,
+            "openSurfaceCandidatePairs": 0,
+            "openSurfacePairsSampled": 0,
+            "openSurfacePairsNotReached": 0,
+            "openSurfaceVerticesUnresolved": 0,
+            "openSurfaceLodAlternatePairs": 0,
+            "openSurfaceSkipped": 0
+          }
+        },
+        "runtimeCost": {
+          "status": "pass",
+          "findings": [],
+          "metrics": {
+            "instanceabilityGrade": "A",
+            "instanceabilitySummary": "A (informational, not a QA verdict), set by 1 distinct material (A at 0-1). Also: 6 geometries; 6 draw calls.",
+            "uniqueGeometries": 6,
+            "uniqueMaterials": 1,
+            "meshNodes": 6,
+            "meshInstances": 6,
+            "drawCalls": 6,
+            "textureCount": 2,
+            "skinned": false,
+            "transparentMaterials": 0,
+            "triangles": 996,
+            "materialCount": 1,
+            "opaqueMaterials": 1,
+            "maskedMaterials": 0,
+            "blendedMaterials": 0,
+            "singleSidedMaterials": 1,
+            "doubleSidedMaterials": 0,
+            "texturedMaterials": 1,
+            "materialExtensionCount": 0,
+            "materialExtensionsUsed": "",
+            "imageCount": 2,
+            "maxImageDimension": 256,
+            "decodedImageBytesRgba8": 327680,
+            "estimatedGpuBytesWithMipmaps": 436908,
+            "blendedSurfaceAreaRatio": 0
+          }
+        }
+      },
+      "rules": [
+        {
+          "id": "UNIVERSAL_SCENE_CONTENT_RULE",
+          "mode": "enforce",
+          "status": "evaluated"
+        },
+        {
+          "id": "UNIVERSAL_FINITE_DATA_RULE",
+          "mode": "enforce",
+          "status": "evaluated"
+        },
+        {
+          "id": "UNIVERSAL_INDEX_RULE",
+          "mode": "enforce",
+          "status": "evaluated"
+        },
+        {
+          "id": "UNIVERSAL_ZERO_SCALE_RULE",
+          "mode": "enforce",
+          "status": "evaluated"
+        },
+        {
+          "id": "UNIVERSAL_NODE_NAME_RULE",
+          "mode": "enforce",
+          "status": "evaluated"
+        },
+        {
+          "id": "UNIVERSAL_ANIMATION_TARGET_RULE",
+          "mode": "enforce",
+          "status": "evaluated"
+        },
+        {
+          "id": "MATERIAL_PORTABLE_PBR_RULE",
+          "mode": "enforce",
+          "status": "evaluated"
+        },
+        {
+          "id": "ARCHITECTURE_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        },
+        {
+          "id": "ARCHITECTURE_ADVISORY_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "CHARACTER_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        },
+        {
+          "id": "CHARACTER_ADVISORY_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "VEHICLE_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        },
+        {
+          "id": "VEHICLE_ADVISORY_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "VEHICLE_W6_ADVISORY_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "VEGETATION_CONTACT_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        },
+        {
+          "id": "VEGETATION_ADVISORY_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "PROP_CAPABILITY_EXACT_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        },
+        {
+          "id": "PROP_ADVISORY_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "ENVIRONMENT_EXACT_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        },
+        {
+          "id": "ENVIRONMENT_ADVISORY_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "VFX_EXACT_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        },
+        {
+          "id": "VFX_ADVISORY_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "MODULAR_JOIN_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        },
+        {
+          "id": "ASSET_SCOPE_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "GEO_PART_SELF_INTERSECTION",
+          "mode": "observe",
+          "status": "evaluated"
+        },
+        {
+          "id": "GEO_PART_CONNECTIVITY",
+          "mode": "observe",
+          "status": "evaluated"
+        },
+        {
+          "id": "GEO_OPEN_SURFACE_PENETRATION",
+          "mode": "observe",
+          "status": "evaluated"
+        },
+        {
+          "id": "REF_COMPARISON",
+          "mode": "observe",
+          "status": "notEvaluated",
+          "reason": "Neutral measurement adapter remains to be qualified; no category fallback is used."
+        },
+        {
+          "id": "SWEEP_SELF_INTERSECTION",
+          "mode": "observe",
+          "status": "evaluated"
+        },
+        {
+          "id": "HOST_VALIDATION_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        }
+      ],
+      "unevaluatedRequirements": []
+    }
+  },
+  "warnings": [],
+  "materialMetrics": {
+    "schemaVersion": 1,
+    "materialCount": 1,
+    "opaqueMaterials": 1,
+    "maskedMaterials": 0,
+    "blendedMaterials": 0,
+    "singleSidedMaterials": 1,
+    "doubleSidedMaterials": 0,
+    "texturedMaterials": 1,
+    "untexturedMaterials": 0,
+    "extensionCount": 0,
+    "extensionsUsed": [],
+    "materialExtensionCount": 0,
+    "materialExtensionsUsed": [],
+    "imageCount": 2,
+    "images": [
+      {
+        "name": "reboot-stone-grain-albedo",
+        "width": 256,
+        "height": 256,
+        "maxDimension": 256,
+        "decodedBytesRgba8": 262144,
+        "estimatedGpuBytesWithMipmaps": 349526
+      },
+      {
+        "name": "reboot-stone-roughness",
+        "width": 128,
+        "height": 128,
+        "maxDimension": 128,
+        "decodedBytesRgba8": 65536,
+        "estimatedGpuBytesWithMipmaps": 87382
+      }
+    ],
+    "maxImageDimension": 256,
+    "totalImagePixels": 81920,
+    "decodedImageBytesRgba8": 327680,
+    "estimatedGpuBytesWithMipmaps": 436908,
+    "totalSurfaceArea": 46.91176408498542,
+    "blendedSurfaceArea": 0,
+    "blendedSurfaceAreaRatio": 0,
+    "blendedMaterialAreas": []
+  },
+  "bakedTextures": [
+    {
+      "schemaVersion": 1,
+      "texture": "reboot-stone-grain-albedo",
+      "node": "Mesh_outcrop_main_ridge",
+      "material": "weathered-ruin:stratified-stone",
+      "slot": "map",
+      "usage": "albedo",
+      "bindings": [
+        {
+          "node": "Mesh_outcrop_main_ridge",
+          "material": "weathered-ruin:stratified-stone",
+          "slot": "map",
+          "usage": "albedo"
+        },
+        {
+          "node": "Mesh_outcrop_front_right_buttress",
+          "material": "weathered-ruin:stratified-stone",
+          "slot": "map",
+          "usage": "albedo"
+        },
+        {
+          "node": "Mesh_outcrop_rear_right_corner",
+          "material": "weathered-ruin:stratified-stone",
+          "slot": "map",
+          "usage": "albedo"
+        },
+        {
+          "node": "Mesh_outcrop_front_left_fin_a",
+          "material": "weathered-ruin:stratified-stone",
+          "slot": "map",
+          "usage": "albedo"
+        },
+        {
+          "node": "Mesh_outcrop_front_left_fin_b",
+          "material": "weathered-ruin:stratified-stone",
+          "slot": "map",
+          "usage": "albedo"
+        },
+        {
+          "node": "Mesh_outcrop_back_left_buttress",
+          "material": "weathered-ruin:stratified-stone",
+          "slot": "map",
+          "usage": "albedo"
+        }
+      ],
+      "width": 256,
+      "height": 256,
+      "channels": 4,
+      "bytes": 26819,
+      "mime": "image/png",
+      "colorSpace": "srgb",
+      "imageSha256": "sha256:f861d2b3bf00322e3c1dfd8ef77fc0c331e70bf754825b50d450d389ba9555b0",
+      "sha1": "6e36b765e19f3e8ef05f21ba33f25568d4e3b4e8",
+      "procedural": {
+        "schemaVersion": 2,
+        "size": 256,
+        "usage": "albedo",
+        "name": "reboot-stone-grain-albedo",
+        "layers": [
+          {
+            "op": "solid",
+            "color": 16316145,
+            "blend": "normal",
+            "opacity": 1
+          },
+          {
+            "op": "stripes",
+            "colorA": 16777215,
+            "colorB": 14669511,
+            "count": 16,
+            "angleDeg": 90,
+            "blend": "multiply",
+            "opacity": 0.34
+          },
+          {
+            "op": "noise",
+            "colorA": 13813944,
+            "colorB": 16777215,
+            "scale": 8,
+            "octaves": 4,
+            "seed": 17,
+            "blend": "multiply",
+            "opacity": 0.34
+          },
+          {
+            "op": "cellular",
+            "colorA": 16777215,
+            "colorB": 7300441,
+            "cellsX": 6,
+            "cellsY": 4,
+            "seed": 42,
+            "jitterX": 0.85,
+            "jitterY": 0.85,
+            "metricX": 1,
+            "metricY": 2.8,
+            "weight": 0,
+            "feature": "border",
+            "range": 1,
+            "borderOpen": 0.36,
+            "borderWidth": 0.025,
+            "facetSlope": 0.5,
+            "facetBlend": 0.1,
+            "blend": "multiply",
+            "opacity": 0.38
+          }
+        ],
+        "canonicalJson": "{\"layers\":[{\"blend\":\"normal\",\"color\":16316145,\"op\":\"solid\",\"opacity\":1},{\"angleDeg\":90,\"blend\":\"multiply\",\"colorA\":16777215,\"colorB\":14669511,\"count\":16,\"op\":\"stripes\",\"opacity\":0.34},{\"blend\":\"multiply\",\"colorA\":13813944,\"colorB\":16777215,\"octaves\":4,\"op\":\"noise\",\"opacity\":0.34,\"scale\":8,\"seed\":17},{\"blend\":\"multiply\",\"borderOpen\":0.36,\"borderWidth\":0.025,\"cellsX\":6,\"cellsY\":4,\"colorA\":16777215,\"colorB\":7300441,\"facetBlend\":0.1,\"facetSlope\":0.5,\"feature\":\"border\",\"jitterX\":0.85,\"jitterY\":0.85,\"metricX\":1,\"metricY\":2.8,\"op\":\"cellular\",\"opacity\":0.38,\"range\":1,\"seed\":42,\"weight\":0}],\"name\":\"reboot-stone-grain-albedo\",\"schemaVersion\":2,\"size\":256,\"usage\":\"albedo\"}",
+        "recipeHash": "sha256:d4e769ebfb74453f4896a1b9aee435398392e304d0569fe721bbce1b600006a6"
+      },
+      "artifactGlbSha256": "sha256:5230034d69709216b1d2ff956265ef13c301c4f3696a93ce9e96eb894b256d49"
+    },
+    {
+      "schemaVersion": 1,
+      "texture": "reboot-stone-roughness",
+      "node": "Mesh_outcrop_main_ridge",
+      "material": "weathered-ruin:stratified-stone",
+      "slot": "roughnessMap",
+      "usage": "roughness",
+      "bindings": [
+        {
+          "node": "Mesh_outcrop_main_ridge",
+          "material": "weathered-ruin:stratified-stone",
+          "slot": "roughnessMap",
+          "usage": "roughness"
+        },
+        {
+          "node": "Mesh_outcrop_front_right_buttress",
+          "material": "weathered-ruin:stratified-stone",
+          "slot": "roughnessMap",
+          "usage": "roughness"
+        },
+        {
+          "node": "Mesh_outcrop_rear_right_corner",
+          "material": "weathered-ruin:stratified-stone",
+          "slot": "roughnessMap",
+          "usage": "roughness"
+        },
+        {
+          "node": "Mesh_outcrop_front_left_fin_a",
+          "material": "weathered-ruin:stratified-stone",
+          "slot": "roughnessMap",
+          "usage": "roughness"
+        },
+        {
+          "node": "Mesh_outcrop_front_left_fin_b",
+          "material": "weathered-ruin:stratified-stone",
+          "slot": "roughnessMap",
+          "usage": "roughness"
+        },
+        {
+          "node": "Mesh_outcrop_back_left_buttress",
+          "material": "weathered-ruin:stratified-stone",
+          "slot": "roughnessMap",
+          "usage": "roughness"
+        }
+      ],
+      "width": 128,
+      "height": 128,
+      "channels": 4,
+      "bytes": 3558,
+      "mime": "image/png",
+      "colorSpace": "linear",
+      "imageSha256": "sha256:f56dd1684d2b88b628fc15a24f83d84fbad0bfe48cb3a4ac42e120d362136de0",
+      "sha1": "2059fd839eca4ceb4a60ff3ad7d86b53a3b3f08c",
+      "procedural": {
+        "schemaVersion": 2,
+        "size": 128,
+        "usage": "roughness",
+        "name": "reboot-stone-roughness",
+        "layers": [
+          {
+            "op": "solid",
+            "color": 15395562,
+            "blend": "normal",
+            "opacity": 1
+          },
+          {
+            "op": "noise",
+            "colorA": 13948116,
+            "colorB": 16316664,
+            "scale": 6,
+            "octaves": 3,
+            "seed": 29,
+            "blend": "normal",
+            "opacity": 0.45
+          }
+        ],
+        "canonicalJson": "{\"layers\":[{\"blend\":\"normal\",\"color\":15395562,\"op\":\"solid\",\"opacity\":1},{\"blend\":\"normal\",\"colorA\":13948116,\"colorB\":16316664,\"octaves\":3,\"op\":\"noise\",\"opacity\":0.45,\"scale\":6,\"seed\":29}],\"name\":\"reboot-stone-roughness\",\"schemaVersion\":2,\"size\":128,\"usage\":\"roughness\"}",
+        "recipeHash": "sha256:28a40f6b1ea7d2577cfb7e64929ac97cb125ec189b42f8d562db71948a5dc1f1"
+      },
+      "artifactGlbSha256": "sha256:5230034d69709216b1d2ff956265ef13c301c4f3696a93ce9e96eb894b256d49"
+    }
+  ],
+  "integrationManifest": {
+    "schemaVersion": "kiln.integration-manifest.v1",
+    "analyzerVersion": 1,
+    "artifactSha256": "5230034d69709216b1d2ff956265ef13c301c4f3696a93ce9e96eb894b256d49",
+    "units": "m",
+    "axes": {
+      "forward": "+X",
+      "up": "+Y",
+      "right": "+Z"
+    },
+    "bounds": {
+      "min": [
+        -1.2383649767621483,
+        0,
+        -2.107426404953003
+      ],
+      "max": [
+        1.373430348912378,
+        2.1021440029144287,
+        2.3047939792291805
+      ],
+      "size": [
+        2.6117953256745263,
+        2.1021440029144287,
+        4.412220384182183
+      ],
+      "center": [
+        0.06753268607511487,
+        1.0510720014572144,
+        0.09868378713808879
+      ]
+    },
+    "pivot": {
+      "convention": "author-origin",
+      "position": [
+        0,
+        0,
+        0
+      ]
+    },
+    "ground": {
+      "groundY": 0,
+      "contactTolerance": 0.02,
+      "minY": 0,
+      "offsetToGround": 0,
+      "grounded": true
+    },
+    "defaultScene": {
+      "index": 0,
+      "name": "reboot-rock-outcrop-test"
+    },
+    "renderMetrics": {
+      "triangles": 996,
+      "drawCalls": 6,
+      "uniqueGeometries": 6,
+      "uniqueMaterials": 1,
+      "textureCount": 2,
+      "transparentMaterials": 0,
+      "skinned": false
+    },
+    "budget": {
+      "status": "pass",
+      "tiers": [
+        {
+          "tier": "LOD0",
+          "declared": {
+            "triangles": 2000
+          },
+          "measured": {
+            "triangles": 996
+          },
+          "status": "pass"
+        }
+      ]
+    },
+    "structuralQa": {
+      "hasDefaultScene": true,
+      "finiteBounds": true,
+      "validatorErrors": 0,
+      "validatorWarnings": 0
+    },
+    "visualQa": "not_assessed"
+  },
+  "buildCache": {
+    "key": "sha256:75dc8a4c36fcd428f0411af5cc53d45600e186f3f6e46472bc0e950510c1efb6",
+    "hit": true
+  }
+}

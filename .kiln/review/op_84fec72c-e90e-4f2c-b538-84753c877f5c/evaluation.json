@@ -1,0 +1,1069 @@
+{
+  "rebuildOptions": {
+    "indexPolicy": "indexed",
+    "gltfExporter": "legacy",
+    "geometryPolicy": "warn",
+    "optimize": "off",
+    "instance": "auto"
+  },
+  "requirements": {
+    "kind": "kiln.requirements-context.v1",
+    "requirements": {
+      "kind": "kiln.asset-requirements",
+      "schemaVersion": 1,
+      "labels": [],
+      "frame": {
+        "units": "m",
+        "forward": "+X",
+        "up": "+Y",
+        "right": "+Z",
+        "groundY": 0
+      },
+      "requirements": {}
+    },
+    "policyHash": "sha256:9efcec929bf8a510c7dd0e18b687381e3824ff3d26cc20307f601d17535e5f34",
+    "adviceHash": "sha256:ca1f59b45e82e712e06149909000e2bc37b8cf159af70e32847088cecf153268"
+  },
+  "artifactGlbSha256": "sha256:2465728fa8a7dd0b064cbd7c9fa292d61485e6b33f2566aeb5bf09b848d7b650",
+  "tris": 4432,
+  "meta": {
+    "name": "p1-sparse-trees-shrubs",
+    "description": "Phase 1 Sparse Trees & Larger Shrubs Kit v3: denser multi-layered organic painterly foliage clusters with hybrid smooth-radial normals, gnarled flared-root trunks, secondary forked branches, and procedural bark/leaf textures.",
+    "indexBuffers": {
+      "version": "kiln.index-buffers.v1",
+      "policy": "indexed",
+      "primitivesConverted": 10,
+      "bufferBytesBefore": 797760,
+      "bufferBytesAfter": 824352
+    },
+    "tris": 4432,
+    "primitiveUsage": {
+      "createRoot": 1,
+      "gameMaterial": 1,
+      "proceduralTexture": 4,
+      "createPart": 10,
+      "defineBudget": 1
+    },
+    "instanceability": {
+      "grade": "B",
+      "summary": "B (informational, not a QA verdict), set by 2 distinct materials (B at 2-3). Also: 10 geometries; 10 draw calls.",
+      "reasons": [
+        "grade B set by 2 distinct materials (B at 2-3)",
+        "2 materials, 10 geometries, 10 draw calls"
+      ],
+      "metrics": {
+        "uniqueGeometries": 10,
+        "uniqueMaterials": 2,
+        "meshNodes": 10,
+        "meshInstances": 10,
+        "drawCalls": 10,
+        "textureCount": 4,
+        "skinned": false,
+        "transparentMaterials": 0,
+        "triangles": 4432
+      }
+    },
+    "tier": "B",
+    "gltfValidation": {
+      "uri": "model.glb",
+      "mimeType": "model/gltf-binary",
+      "validatorVersion": "2.0.0-dev.3.10",
+      "validatedAt": "2026-12-06T11:23:56.826Z",
+      "issues": {
+        "numErrors": 0,
+        "numWarnings": 0,
+        "numInfos": 0,
+        "numHints": 0,
+        "messages": [],
+        "truncated": false
+      },
+      "info": {
+        "version": "2.0",
+        "generator": "Kiln",
+        "resources": [
+          {
+            "pointer": "/buffers/0",
+            "mimeType": "application/gltf-buffer",
+            "storage": "glb",
+            "byteLength": 907080
+          },
+          {
+            "pointer": "/images/0",
+            "mimeType": "image/png",
+            "storage": "buffer-view",
+            "image": {
+              "width": 256,
+              "height": 256,
+              "format": "rgba",
+              "primaries": "srgb",
+              "transfer": "srgb",
+              "bits": 8
+            }
+          },
+          {
+            "pointer": "/images/1",
+            "mimeType": "image/png",
+            "storage": "buffer-view",
+            "image": {
+              "width": 128,
+              "height": 128,
+              "format": "rgba",
+              "primaries": "srgb",
+              "transfer": "srgb",
+              "bits": 8
+            }
+          },
+          {
+            "pointer": "/images/2",
+            "mimeType": "image/png",
+            "storage": "buffer-view",
+            "image": {
+              "width": 256,
+              "height": 256,
+              "format": "rgba",
+              "primaries": "srgb",
+              "transfer": "srgb",
+              "bits": 8
+            }
+          },
+          {
+            "pointer": "/images/3",
+            "mimeType": "image/png",
+            "storage": "buffer-view",
+            "image": {
+              "width": 128,
+              "height": 128,
+              "format": "rgba",
+              "primaries": "srgb",
+              "transfer": "srgb",
+              "bits": 8
+            }
+          }
+        ],
+        "animationCount": 0,
+        "materialCount": 2,
+        "hasMorphTargets": false,
+        "hasSkins": false,
+        "hasTextures": true,
+        "hasDefaultScene": true,
+        "drawCallCount": 10,
+        "totalVertexCount": 13296,
+        "totalTriangleCount": 4432,
+        "maxUVs": 1,
+        "maxInfluences": 0,
+        "maxAttributes": 5
+      }
+    },
+    "qaReport": {
+      "kind": "kiln.asset-qa-report",
+      "schemaVersion": 2,
+      "qaProfile": "asset.requirements.v1",
+      "policyHash": "sha256:9efcec929bf8a510c7dd0e18b687381e3824ff3d26cc20307f601d17535e5f34",
+      "adviceHash": "sha256:ca1f59b45e82e712e06149909000e2bc37b8cf159af70e32847088cecf153268",
+      "acceptance": "accepted",
+      "disposition": "pass",
+      "dimensions": {
+        "exportIntegrity": {
+          "status": "pass",
+          "findings": [],
+          "metrics": {
+            "gltfErrors": 0,
+            "gltfWarnings": 0
+          }
+        },
+        "requirementReadiness": {
+          "status": "pass",
+          "findings": []
+        },
+        "promptAlignment": {
+          "status": "notEvaluated",
+          "findings": []
+        },
+        "visualQuality": {
+          "status": "notEvaluated",
+          "findings": [
+            {
+              "code": "GEO_PART_CONNECTIVITY",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.partConnectivity",
+              "message": "A group of 21 parts (\"Mesh_t2_trunk (welded component 1 of 4)\", \"Mesh_t2_trunk (welded component 2 of 4)\", \"Mesh_t2_trunk (welded component 3 of 4)\", \"Mesh_t2_trunk (welded component 4 of 4)\", \"Mesh_t2_canopy (welded component 1 of 17)\", \"Mesh_t2_canopy (welded component 2 of 17)\", \"Mesh_t2_canopy (welded component 3 of 17)\", \"Mesh_t2_canopy (welded component 4 of 17)\", \"Mesh_t2_canopy (welded component 5 of 17)\", \"Mesh_t2_canopy (welded component 6 of 17)\", \"Mesh_t2_canopy (welded component 7 of 17)\", \"Mesh_t2_canopy (welded component 8 of 17)\", +9 more) is separate from the largest component in the rest-pose bounding boxes of visible parts; the nearest box gap is 0.986 m. This may be intentional. Box adjacency is not physical attachment evidence: a gap under 0.02 m reads as contact.",
+              "affected": {
+                "node": "Mesh_t2_trunk"
+              },
+              "measurement": {
+                "name": "gapToMainComponent",
+                "actual": 0.985772,
+                "expected": 0.02
+              },
+              "repairText": "Check whether the separation is intentional. If the brief requires attachment, inspect the named group and its intended interface before moving it. snapTo aligns bounding boxes; verify actual surfaces and required clearances afterward."
+            },
+            {
+              "code": "GEO_PART_CONNECTIVITY",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.partConnectivity",
+              "message": "A group of 9 parts (\"Mesh_t3_trunk (welded component 1 of 5)\", \"Mesh_t3_trunk (welded component 2 of 5)\", \"Mesh_t3_trunk (welded component 3 of 5)\", \"Mesh_t3_trunk (welded component 4 of 5)\", \"Mesh_t3_trunk (welded component 5 of 5)\", \"Mesh_t3_canopy (welded component 1 of 4)\", \"Mesh_t3_canopy (welded component 2 of 4)\", \"Mesh_t3_canopy (welded component 3 of 4)\", \"Mesh_t3_canopy (welded component 4 of 4)\") is separate from the largest component in the rest-pose bounding boxes of visible parts; the nearest box gap is 4.777 m. This may be intentional. Box adjacency is not physical attachment evidence: a gap under 0.02 m reads as contact.",
+              "affected": {
+                "node": "Mesh_t3_trunk"
+              },
+              "measurement": {
+                "name": "gapToMainComponent",
+                "actual": 4.776617,
+                "expected": 0.02
+              },
+              "repairText": "Check whether the separation is intentional. If the brief requires attachment, inspect the named group and its intended interface before moving it. snapTo aligns bounding boxes; verify actual surfaces and required clearances afterward."
+            },
+            {
+              "code": "GEO_PART_CONNECTIVITY",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.partConnectivity",
+              "message": "Mesh \"Mesh_t5_stems\" is one drawn part, but 6 of its 6 welded components are separate from the largest component in the rest-pose bounding boxes of visible parts; the nearest box gap is 9.747 m. Nearest detached: [5.6379, 0, -0.2073] to [6.4404, 0.3534, 0.0354]. It is nearest to \"Mesh_t1_canopy (welded component 25 of 28)\" at [-5.3467, 1.7996, -0.9555] to [-4.0013, 2.4884, 0.3686]. This may be intentional. Box adjacency is not physical attachment evidence: a gap under 0.02 m reads as contact.",
+              "affected": {
+                "node": "Mesh_t5_stems"
+              },
+              "measurement": {
+                "name": "gapToMainComponent",
+                "actual": 9.747033,
+                "expected": 0.02,
+                "breakdown": {
+                  "weldedComponents": 6,
+                  "detachedComponents": 6
+                }
+              },
+              "repairText": "Check whether the separation is intentional. One mesh moves and hides as one, so a component meant to attach needs its gap closed in the merged geometry; one meant to stand apart reads better as its own part."
+            },
+            {
+              "code": "GEO_PART_CONNECTIVITY",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.partConnectivity",
+              "message": "Mesh \"Mesh_t4_stems\" is one drawn part, but 3 of its 3 welded components are separate from the largest component in the rest-pose bounding boxes of visible parts; the nearest box gap is 7.988 m. Nearest detached: [3.8544, 0, -0.0525] to [4.0496, 0.3513, 0.1054]. It is nearest to \"Mesh_t1_canopy (welded component 25 of 28)\" at [-5.3467, 1.7996, -0.9555] to [-4.0013, 2.4884, 0.3686]. This may be intentional. Box adjacency is not physical attachment evidence: a gap under 0.02 m reads as contact.",
+              "affected": {
+                "node": "Mesh_t4_stems"
+              },
+              "measurement": {
+                "name": "gapToMainComponent",
+                "actual": 7.988116,
+                "expected": 0.02,
+                "breakdown": {
+                  "weldedComponents": 3,
+                  "detachedComponents": 3
+                }
+              },
+              "repairText": "Check whether the separation is intentional. One mesh moves and hides as one, so a component meant to attach needs its gap closed in the merged geometry; one meant to stand apart reads better as its own part."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION_UNMEASURED",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "5 part-volume measurements were unavailable. 5 because a valid closed solid could not be measured (Not manifold): \"Mesh_t1_trunk\", \"Mesh_t2_trunk\", \"Mesh_t3_trunk\", \"Mesh_t4_stems\", \"Mesh_t5_stems\". 5 overlapping part pairs include one of these parts and were not measured. These parts are not certified clear."
+            },
+            {
+              "code": "GEO_OPEN_SURFACE_PENETRATION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.openSurfacePenetration",
+              "message": "Open surface \"Mesh_t2_trunk\" reaches 0.2131 m inside solid \"Mesh_t2_canopy\": 163 of 414 sampled vertices lie deeper inside it than the 0.005 m contact tolerance.",
+              "affected": {
+                "node": "Mesh_t2_trunk"
+              },
+              "measurement": {
+                "name": "openSurfacePenetrationDepth",
+                "actual": 0.213115507,
+                "expected": 0.005,
+                "unit": "m",
+                "breakdown": {
+                  "penetratingVertices": 163,
+                  "sampledVertices": 414
+                }
+              },
+              "repairText": "A positive here is not a defect. Most are intentional: a fitting set into a structural shell -- a lamp recess in a hull, a strut landing, a ridge into a cap -- puts shell vertices inside the solid by design, exactly as a bolt in a hole shares volume. Review the ones you did not intend, such as a cloth crossing a wall or a canopy pierced by a mast, and move the surface clear or cut it back to the solid. Vertices are the samples, so a solid thinner than this surface’s facet spacing can pass between two of them."
+            },
+            {
+              "code": "GEO_OPEN_SURFACE_PENETRATION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.openSurfacePenetration",
+              "message": "Open surface \"Mesh_t3_trunk\" reaches 0.1602 m inside solid \"Mesh_t3_canopy\": 126 of 402 sampled vertices lie deeper inside it than the 0.005 m contact tolerance.",
+              "affected": {
+                "node": "Mesh_t3_trunk"
+              },
+              "measurement": {
+                "name": "openSurfacePenetrationDepth",
+                "actual": 0.16022051,
+                "expected": 0.005,
+                "unit": "m",
+                "breakdown": {
+                  "penetratingVertices": 126,
+                  "sampledVertices": 402
+                }
+              },
+              "repairText": "A positive here is not a defect. Most are intentional: a fitting set into a structural shell -- a lamp recess in a hull, a strut landing, a ridge into a cap -- puts shell vertices inside the solid by design, exactly as a bolt in a hole shares volume. Review the ones you did not intend, such as a cloth crossing a wall or a canopy pierced by a mast, and move the surface clear or cut it back to the solid. Vertices are the samples, so a solid thinner than this surface’s facet spacing can pass between two of them."
+            },
+            {
+              "code": "GEO_OPEN_SURFACE_PENETRATION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.openSurfacePenetration",
+              "message": "Open surface \"Mesh_t1_trunk\" reaches 0.1424 m inside solid \"Mesh_t1_canopy\": 210 of 639 sampled vertices lie deeper inside it than the 0.005 m contact tolerance.",
+              "affected": {
+                "node": "Mesh_t1_trunk"
+              },
+              "measurement": {
+                "name": "openSurfacePenetrationDepth",
+                "actual": 0.142421857,
+                "expected": 0.005,
+                "unit": "m",
+                "breakdown": {
+                  "penetratingVertices": 210,
+                  "sampledVertices": 639
+                }
+              },
+              "repairText": "A positive here is not a defect. Most are intentional: a fitting set into a structural shell -- a lamp recess in a hull, a strut landing, a ridge into a cap -- puts shell vertices inside the solid by design, exactly as a bolt in a hole shares volume. Review the ones you did not intend, such as a cloth crossing a wall or a canopy pierced by a mast, and move the surface clear or cut it back to the solid. Vertices are the samples, so a solid thinner than this surface’s facet spacing can pass between two of them."
+            },
+            {
+              "code": "GEO_OPEN_SURFACE_PENETRATION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.openSurfacePenetration",
+              "message": "Open surface \"Mesh_t4_stems\" reaches 0.0642 m inside solid \"Mesh_t4_foliage\": 30 of 135 sampled vertices lie deeper inside it than the 0.005 m contact tolerance.",
+              "affected": {
+                "node": "Mesh_t4_stems"
+              },
+              "measurement": {
+                "name": "openSurfacePenetrationDepth",
+                "actual": 0.0642150012,
+                "expected": 0.005,
+                "unit": "m",
+                "breakdown": {
+                  "penetratingVertices": 30,
+                  "sampledVertices": 135
+                }
+              },
+              "repairText": "A positive here is not a defect. Most are intentional: a fitting set into a structural shell -- a lamp recess in a hull, a strut landing, a ridge into a cap -- puts shell vertices inside the solid by design, exactly as a bolt in a hole shares volume. Review the ones you did not intend, such as a cloth crossing a wall or a canopy pierced by a mast, and move the surface clear or cut it back to the solid. Vertices are the samples, so a solid thinner than this surface’s facet spacing can pass between two of them."
+            }
+          ],
+          "metrics": {
+            "partVolumeCoverage": "partial",
+            "partVolumeScope": "Visible static closed mesh pairs, except alternates on different LOD levels; excludes intra-mesh intersections, motion, open surfaces and usable passage space. Positive overlap may be intentional.",
+            "partVolumeEligibleParts": 10,
+            "partVolumeCandidatePairs": 5,
+            "partVolumeCandidatesLowerBound": false,
+            "partVolumePairsTested": 0,
+            "partVolumeUnmeasurablePairs": 5,
+            "partVolumePairsNotReached": 0,
+            "partVolumeLodAlternatePairs": 0,
+            "partVolumeSkipped": 5,
+            "openSurfaceCoverage": "complete-surface-pairs",
+            "openSurfaceScope": "Visible static open surfaces sampled at their vertices against visible static closed solids, except alternates on different LOD levels; excludes open-vs-open pairs, motion, and any solid thinner than the sampled surface's facet spacing. Penetration within the contact tolerance is treated as intended contact, and penetration beyond it may still be intentional, as a fitting socketed into a shell is.",
+            "openSurfaceContactTolerance": 0.005,
+            "openSurfaceOpenParts": 5,
+            "openSurfaceClosedParts": 5,
+            "openSurfaceCandidatePairs": 5,
+            "openSurfacePairsSampled": 5,
+            "openSurfacePairsNotReached": 0,
+            "openSurfaceVerticesUnresolved": 0,
+            "openSurfaceLodAlternatePairs": 0,
+            "openSurfaceSkipped": 0
+          }
+        },
+        "runtimeCost": {
+          "status": "pass",
+          "findings": [],
+          "metrics": {
+            "instanceabilityGrade": "B",
+            "instanceabilitySummary": "B (informational, not a QA verdict), set by 2 distinct materials (B at 2-3). Also: 10 geometries; 10 draw calls.",
+            "uniqueGeometries": 10,
+            "uniqueMaterials": 2,
+            "meshNodes": 10,
+            "meshInstances": 10,
+            "drawCalls": 10,
+            "textureCount": 4,
+            "skinned": false,
+            "transparentMaterials": 0,
+            "triangles": 4432,
+            "materialCount": 2,
+            "opaqueMaterials": 2,
+            "maskedMaterials": 0,
+            "blendedMaterials": 0,
+            "singleSidedMaterials": 2,
+            "doubleSidedMaterials": 0,
+            "texturedMaterials": 2,
+            "materialExtensionCount": 0,
+            "materialExtensionsUsed": "",
+            "imageCount": 4,
+            "maxImageDimension": 256,
+            "decodedImageBytesRgba8": 655360,
+            "estimatedGpuBytesWithMipmaps": 873816,
+            "blendedSurfaceAreaRatio": 0
+          }
+        }
+      },
+      "rules": [
+        {
+          "id": "UNIVERSAL_SCENE_CONTENT_RULE",
+          "mode": "enforce",
+          "status": "evaluated"
+        },
+        {
+          "id": "UNIVERSAL_FINITE_DATA_RULE",
+          "mode": "enforce",
+          "status": "evaluated"
+        },
+        {
+          "id": "UNIVERSAL_INDEX_RULE",
+          "mode": "enforce",
+          "status": "evaluated"
+        },
+        {
+          "id": "UNIVERSAL_ZERO_SCALE_RULE",
+          "mode": "enforce",
+          "status": "evaluated"
+        },
+        {
+          "id": "UNIVERSAL_NODE_NAME_RULE",
+          "mode": "enforce",
+          "status": "evaluated"
+        },
+        {
+          "id": "UNIVERSAL_ANIMATION_TARGET_RULE",
+          "mode": "enforce",
+          "status": "evaluated"
+        },
+        {
+          "id": "MATERIAL_PORTABLE_PBR_RULE",
+          "mode": "enforce",
+          "status": "evaluated"
+        },
+        {
+          "id": "ARCHITECTURE_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        },
+        {
+          "id": "ARCHITECTURE_ADVISORY_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "CHARACTER_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        },
+        {
+          "id": "CHARACTER_ADVISORY_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "VEHICLE_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        },
+        {
+          "id": "VEHICLE_ADVISORY_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "VEHICLE_W6_ADVISORY_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "VEGETATION_CONTACT_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        },
+        {
+          "id": "VEGETATION_ADVISORY_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "PROP_CAPABILITY_EXACT_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        },
+        {
+          "id": "PROP_ADVISORY_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "ENVIRONMENT_EXACT_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        },
+        {
+          "id": "ENVIRONMENT_ADVISORY_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "VFX_EXACT_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        },
+        {
+          "id": "VFX_ADVISORY_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "MODULAR_JOIN_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        },
+        {
+          "id": "ASSET_SCOPE_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "GEO_PART_SELF_INTERSECTION",
+          "mode": "observe",
+          "status": "notEvaluated"
+        },
+        {
+          "id": "GEO_PART_CONNECTIVITY",
+          "mode": "observe",
+          "status": "evaluated"
+        },
+        {
+          "id": "GEO_OPEN_SURFACE_PENETRATION",
+          "mode": "observe",
+          "status": "evaluated"
+        },
+        {
+          "id": "REF_COMPARISON",
+          "mode": "observe",
+          "status": "notEvaluated",
+          "reason": "Neutral measurement adapter remains to be qualified; no category fallback is used."
+        },
+        {
+          "id": "SWEEP_SELF_INTERSECTION",
+          "mode": "observe",
+          "status": "evaluated"
+        },
+        {
+          "id": "HOST_VALIDATION_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        }
+      ],
+      "unevaluatedRequirements": []
+    }
+  },
+  "warnings": [],
+  "materialMetrics": {
+    "schemaVersion": 1,
+    "materialCount": 2,
+    "opaqueMaterials": 2,
+    "maskedMaterials": 0,
+    "blendedMaterials": 0,
+    "singleSidedMaterials": 2,
+    "doubleSidedMaterials": 0,
+    "texturedMaterials": 2,
+    "untexturedMaterials": 0,
+    "extensionCount": 0,
+    "extensionsUsed": [],
+    "materialExtensionCount": 0,
+    "materialExtensionsUsed": [],
+    "imageCount": 4,
+    "images": [
+      {
+        "name": "reboot-tree-bark-albedo",
+        "width": 256,
+        "height": 256,
+        "maxDimension": 256,
+        "decodedBytesRgba8": 262144,
+        "estimatedGpuBytesWithMipmaps": 349526
+      },
+      {
+        "name": "reboot-tree-bark-normal",
+        "width": 128,
+        "height": 128,
+        "maxDimension": 128,
+        "decodedBytesRgba8": 65536,
+        "estimatedGpuBytesWithMipmaps": 87382
+      },
+      {
+        "name": "reboot-canopy-painterly",
+        "width": 256,
+        "height": 256,
+        "maxDimension": 256,
+        "decodedBytesRgba8": 262144,
+        "estimatedGpuBytesWithMipmaps": 349526
+      },
+      {
+        "name": "reboot-canopy-normal",
+        "width": 128,
+        "height": 128,
+        "maxDimension": 128,
+        "decodedBytesRgba8": 65536,
+        "estimatedGpuBytesWithMipmaps": 87382
+      }
+    ],
+    "maxImageDimension": 256,
+    "totalImagePixels": 163840,
+    "decodedImageBytesRgba8": 655360,
+    "estimatedGpuBytesWithMipmaps": 873816,
+    "totalSurfaceArea": 114.25333592789357,
+    "blendedSurfaceArea": 0,
+    "blendedSurfaceAreaRatio": 0,
+    "blendedMaterialAreas": []
+  },
+  "bakedTextures": [
+    {
+      "schemaVersion": 1,
+      "texture": "reboot-canopy-normal",
+      "node": "Mesh_t1_canopy",
+      "material": "matte-terrain:tree-canopy",
+      "slot": "normalMap",
+      "usage": "normal",
+      "bindings": [
+        {
+          "node": "Mesh_t1_canopy",
+          "material": "matte-terrain:tree-canopy",
+          "slot": "normalMap",
+          "usage": "normal"
+        },
+        {
+          "node": "Mesh_t2_canopy",
+          "material": "matte-terrain:tree-canopy",
+          "slot": "normalMap",
+          "usage": "normal"
+        },
+        {
+          "node": "Mesh_t3_canopy",
+          "material": "matte-terrain:tree-canopy",
+          "slot": "normalMap",
+          "usage": "normal"
+        },
+        {
+          "node": "Mesh_t4_foliage",
+          "material": "matte-terrain:tree-canopy",
+          "slot": "normalMap",
+          "usage": "normal"
+        },
+        {
+          "node": "Mesh_t5_foliage",
+          "material": "matte-terrain:tree-canopy",
+          "slot": "normalMap",
+          "usage": "normal"
+        }
+      ],
+      "width": 128,
+      "height": 128,
+      "channels": 4,
+      "bytes": 4678,
+      "mime": "image/png",
+      "colorSpace": "linear",
+      "imageSha256": "sha256:9800ea153036868380ade5c327a260219dba075a9919c44404f2021cb68018f6",
+      "sha1": "334ff3ecbc66a64bc5c16d21870a0c12dc819511",
+      "procedural": {
+        "schemaVersion": 2,
+        "size": 128,
+        "usage": "normal",
+        "name": "reboot-canopy-normal",
+        "layers": [
+          {
+            "op": "solid",
+            "color": 8421631,
+            "blend": "normal",
+            "opacity": 1
+          },
+          {
+            "op": "noise",
+            "colorA": 7369471,
+            "colorB": 9473791,
+            "scale": 10,
+            "octaves": 3,
+            "seed": 43,
+            "blend": "normal",
+            "opacity": 0.3
+          }
+        ],
+        "canonicalJson": "{\"layers\":[{\"blend\":\"normal\",\"color\":8421631,\"op\":\"solid\",\"opacity\":1},{\"blend\":\"normal\",\"colorA\":7369471,\"colorB\":9473791,\"octaves\":3,\"op\":\"noise\",\"opacity\":0.3,\"scale\":10,\"seed\":43}],\"name\":\"reboot-canopy-normal\",\"schemaVersion\":2,\"size\":128,\"usage\":\"normal\"}",
+        "recipeHash": "sha256:7f01c476c89c2d99a5758cfed4a2468e5a2da3dcdb72032786a60ccaf3f6d357"
+      },
+      "artifactGlbSha256": "sha256:2465728fa8a7dd0b064cbd7c9fa292d61485e6b33f2566aeb5bf09b848d7b650"
+    },
+    {
+      "schemaVersion": 1,
+      "texture": "reboot-canopy-painterly",
+      "node": "Mesh_t1_canopy",
+      "material": "matte-terrain:tree-canopy",
+      "slot": "map",
+      "usage": "albedo",
+      "bindings": [
+        {
+          "node": "Mesh_t1_canopy",
+          "material": "matte-terrain:tree-canopy",
+          "slot": "map",
+          "usage": "albedo"
+        },
+        {
+          "node": "Mesh_t2_canopy",
+          "material": "matte-terrain:tree-canopy",
+          "slot": "map",
+          "usage": "albedo"
+        },
+        {
+          "node": "Mesh_t3_canopy",
+          "material": "matte-terrain:tree-canopy",
+          "slot": "map",
+          "usage": "albedo"
+        },
+        {
+          "node": "Mesh_t4_foliage",
+          "material": "matte-terrain:tree-canopy",
+          "slot": "map",
+          "usage": "albedo"
+        },
+        {
+          "node": "Mesh_t5_foliage",
+          "material": "matte-terrain:tree-canopy",
+          "slot": "map",
+          "usage": "albedo"
+        }
+      ],
+      "width": 256,
+      "height": 256,
+      "channels": 4,
+      "bytes": 38759,
+      "mime": "image/png",
+      "colorSpace": "srgb",
+      "imageSha256": "sha256:029bf9d42498c1e39b9e262c18828b90524af95ce9567a7d4a033adf34a32dbc",
+      "sha1": "a659da70354bad5d887e0bae1480e50ef03ed637",
+      "procedural": {
+        "schemaVersion": 2,
+        "size": 256,
+        "usage": "albedo",
+        "name": "reboot-canopy-painterly",
+        "layers": [
+          {
+            "op": "solid",
+            "color": 16447986,
+            "blend": "normal",
+            "opacity": 1
+          },
+          {
+            "op": "noise",
+            "colorA": 13160618,
+            "colorB": 16777215,
+            "scale": 8,
+            "octaves": 4,
+            "seed": 73,
+            "blend": "multiply",
+            "opacity": 0.38
+          },
+          {
+            "op": "cellular",
+            "colorA": 13818036,
+            "colorB": 16777215,
+            "cellsX": 12,
+            "cellsY": 12,
+            "seed": 89,
+            "jitterX": 0.92,
+            "jitterY": 0.92,
+            "metricX": 1,
+            "metricY": 1,
+            "weight": 0,
+            "feature": "f1",
+            "range": 0.8,
+            "borderOpen": 0.5,
+            "borderWidth": 0.05,
+            "facetSlope": 0.5,
+            "facetBlend": 0.1,
+            "blend": "multiply",
+            "opacity": 0.34
+          }
+        ],
+        "canonicalJson": "{\"layers\":[{\"blend\":\"normal\",\"color\":16447986,\"op\":\"solid\",\"opacity\":1},{\"blend\":\"multiply\",\"colorA\":13160618,\"colorB\":16777215,\"octaves\":4,\"op\":\"noise\",\"opacity\":0.38,\"scale\":8,\"seed\":73},{\"blend\":\"multiply\",\"borderOpen\":0.5,\"borderWidth\":0.05,\"cellsX\":12,\"cellsY\":12,\"colorA\":13818036,\"colorB\":16777215,\"facetBlend\":0.1,\"facetSlope\":0.5,\"feature\":\"f1\",\"jitterX\":0.92,\"jitterY\":0.92,\"metricX\":1,\"metricY\":1,\"op\":\"cellular\",\"opacity\":0.34,\"range\":0.8,\"seed\":89,\"weight\":0}],\"name\":\"reboot-canopy-painterly\",\"schemaVersion\":2,\"size\":256,\"usage\":\"albedo\"}",
+        "recipeHash": "sha256:b94d7b83a02130a6bbfefbaffc53c7d04fbe5dda0b79ff3514f596531ada3520"
+      },
+      "artifactGlbSha256": "sha256:2465728fa8a7dd0b064cbd7c9fa292d61485e6b33f2566aeb5bf09b848d7b650"
+    },
+    {
+      "schemaVersion": 1,
+      "texture": "reboot-tree-bark-albedo",
+      "node": "Mesh_t1_trunk",
+      "material": "painted-wood:tree-bark",
+      "slot": "map",
+      "usage": "albedo",
+      "bindings": [
+        {
+          "node": "Mesh_t1_trunk",
+          "material": "painted-wood:tree-bark",
+          "slot": "map",
+          "usage": "albedo"
+        },
+        {
+          "node": "Mesh_t2_trunk",
+          "material": "painted-wood:tree-bark",
+          "slot": "map",
+          "usage": "albedo"
+        },
+        {
+          "node": "Mesh_t3_trunk",
+          "material": "painted-wood:tree-bark",
+          "slot": "map",
+          "usage": "albedo"
+        },
+        {
+          "node": "Mesh_t4_stems",
+          "material": "painted-wood:tree-bark",
+          "slot": "map",
+          "usage": "albedo"
+        },
+        {
+          "node": "Mesh_t5_stems",
+          "material": "painted-wood:tree-bark",
+          "slot": "map",
+          "usage": "albedo"
+        }
+      ],
+      "width": 256,
+      "height": 256,
+      "channels": 4,
+      "bytes": 35431,
+      "mime": "image/png",
+      "colorSpace": "srgb",
+      "imageSha256": "sha256:eadbf42edc000911f7af4c8cc5b92e83a3fd3247e57a3e2a62c2c142be84839e",
+      "sha1": "81168208043d5f866b39e888ce7b2213c484ec22",
+      "procedural": {
+        "schemaVersion": 2,
+        "size": 256,
+        "usage": "albedo",
+        "name": "reboot-tree-bark-albedo",
+        "layers": [
+          {
+            "op": "solid",
+            "color": 16183785,
+            "blend": "normal",
+            "opacity": 1
+          },
+          {
+            "op": "stripes",
+            "colorA": 16777215,
+            "colorB": 13023138,
+            "count": 18,
+            "angleDeg": 0,
+            "blend": "multiply",
+            "opacity": 0.42
+          },
+          {
+            "op": "noise",
+            "colorA": 12891293,
+            "colorB": 16777215,
+            "scale": 8,
+            "octaves": 4,
+            "seed": 31,
+            "blend": "multiply",
+            "opacity": 0.34
+          },
+          {
+            "op": "cellular",
+            "colorA": 16777215,
+            "colorB": 6181445,
+            "cellsX": 8,
+            "cellsY": 3,
+            "seed": 59,
+            "jitterX": 0.85,
+            "jitterY": 0.85,
+            "metricX": 2.8,
+            "metricY": 1,
+            "weight": 0,
+            "feature": "border",
+            "range": 1,
+            "borderOpen": 0.35,
+            "borderWidth": 0.028,
+            "facetSlope": 0.5,
+            "facetBlend": 0.1,
+            "blend": "multiply",
+            "opacity": 0.36
+          }
+        ],
+        "canonicalJson": "{\"layers\":[{\"blend\":\"normal\",\"color\":16183785,\"op\":\"solid\",\"opacity\":1},{\"angleDeg\":0,\"blend\":\"multiply\",\"colorA\":16777215,\"colorB\":13023138,\"count\":18,\"op\":\"stripes\",\"opacity\":0.42},{\"blend\":\"multiply\",\"colorA\":12891293,\"colorB\":16777215,\"octaves\":4,\"op\":\"noise\",\"opacity\":0.34,\"scale\":8,\"seed\":31},{\"blend\":\"multiply\",\"borderOpen\":0.35,\"borderWidth\":0.028,\"cellsX\":8,\"cellsY\":3,\"colorA\":16777215,\"colorB\":6181445,\"facetBlend\":0.1,\"facetSlope\":0.5,\"feature\":\"border\",\"jitterX\":0.85,\"jitterY\":0.85,\"metricX\":2.8,\"metricY\":1,\"op\":\"cellular\",\"opacity\":0.36,\"range\":1,\"seed\":59,\"weight\":0}],\"name\":\"reboot-tree-bark-albedo\",\"schemaVersion\":2,\"size\":256,\"usage\":\"albedo\"}",
+        "recipeHash": "sha256:a511d20035f0531f22649a05c1f5f6473f1b31ce7d62609a1dfbc263cc10b11d"
+      },
+      "artifactGlbSha256": "sha256:2465728fa8a7dd0b064cbd7c9fa292d61485e6b33f2566aeb5bf09b848d7b650"
+    },
+    {
+      "schemaVersion": 1,
+      "texture": "reboot-tree-bark-normal",
+      "node": "Mesh_t1_trunk",
+      "material": "painted-wood:tree-bark",
+      "slot": "normalMap",
+      "usage": "normal",
+      "bindings": [
+        {
+          "node": "Mesh_t1_trunk",
+          "material": "painted-wood:tree-bark",
+          "slot": "normalMap",
+          "usage": "normal"
+        },
+        {
+          "node": "Mesh_t2_trunk",
+          "material": "painted-wood:tree-bark",
+          "slot": "normalMap",
+          "usage": "normal"
+        },
+        {
+          "node": "Mesh_t3_trunk",
+          "material": "painted-wood:tree-bark",
+          "slot": "normalMap",
+          "usage": "normal"
+        },
+        {
+          "node": "Mesh_t4_stems",
+          "material": "painted-wood:tree-bark",
+          "slot": "normalMap",
+          "usage": "normal"
+        },
+        {
+          "node": "Mesh_t5_stems",
+          "material": "painted-wood:tree-bark",
+          "slot": "normalMap",
+          "usage": "normal"
+        }
+      ],
+      "width": 128,
+      "height": 128,
+      "channels": 4,
+      "bytes": 3847,
+      "mime": "image/png",
+      "colorSpace": "linear",
+      "imageSha256": "sha256:aeebd8bf8aaf31d678d7950b1cac5fc62ad5340b6d45d9b35949b71aa9e0d752",
+      "sha1": "612c95724525f0bc018abd328438f53b0f712f02",
+      "procedural": {
+        "schemaVersion": 2,
+        "size": 128,
+        "usage": "normal",
+        "name": "reboot-tree-bark-normal",
+        "layers": [
+          {
+            "op": "solid",
+            "color": 8421631,
+            "blend": "normal",
+            "opacity": 1
+          },
+          {
+            "op": "stripes",
+            "colorA": 9863423,
+            "colorB": 6979839,
+            "count": 16,
+            "angleDeg": 0,
+            "blend": "normal",
+            "opacity": 0.32
+          },
+          {
+            "op": "noise",
+            "colorA": 7632639,
+            "colorB": 9210623,
+            "scale": 8,
+            "octaves": 3,
+            "seed": 19,
+            "blend": "normal",
+            "opacity": 0.22
+          }
+        ],
+        "canonicalJson": "{\"layers\":[{\"blend\":\"normal\",\"color\":8421631,\"op\":\"solid\",\"opacity\":1},{\"angleDeg\":0,\"blend\":\"normal\",\"colorA\":9863423,\"colorB\":6979839,\"count\":16,\"op\":\"stripes\",\"opacity\":0.32},{\"blend\":\"normal\",\"colorA\":7632639,\"colorB\":9210623,\"octaves\":3,\"op\":\"noise\",\"opacity\":0.22,\"scale\":8,\"seed\":19}],\"name\":\"reboot-tree-bark-normal\",\"schemaVersion\":2,\"size\":128,\"usage\":\"normal\"}",
+        "recipeHash": "sha256:3522c60178e9ccf4d2127ada764c52e5d77992986154f88c8af433ed629fa561"
+      },
+      "artifactGlbSha256": "sha256:2465728fa8a7dd0b064cbd7c9fa292d61485e6b33f2566aeb5bf09b848d7b650"
+    }
+  ],
+  "integrationManifest": {
+    "schemaVersion": "kiln.integration-manifest.v1",
+    "analyzerVersion": 1,
+    "artifactSha256": "2465728fa8a7dd0b064cbd7c9fa292d61485e6b33f2566aeb5bf09b848d7b650",
+    "units": "m",
+    "axes": {
+      "forward": "+X",
+      "up": "+Y",
+      "right": "+Z"
+    },
+    "bounds": {
+      "min": [
+        -7.638593602180481,
+        0,
+        -1.2158647775650024
+      ],
+      "max": [
+        7.227411234378815,
+        4.411200046539307,
+        1.204092025756836
+      ],
+      "size": [
+        14.866004836559295,
+        4.411200046539307,
+        2.4199568033218384
+      ],
+      "center": [
+        -0.20559118390083286,
+        2.2056000232696533,
+        -0.005886375904083252
+      ]
+    },
+    "pivot": {
+      "convention": "author-origin",
+      "position": [
+        0,
+        0,
+        0
+      ]
+    },
+    "ground": {
+      "groundY": 0,
+      "contactTolerance": 0.02,
+      "minY": 0,
+      "offsetToGround": 0,
+      "grounded": true
+    },
+    "defaultScene": {
+      "index": 0,
+      "name": "p1-sparse-trees-shrubs"
+    },
+    "renderMetrics": {
+      "triangles": 4432,
+      "drawCalls": 10,
+      "uniqueGeometries": 10,
+      "uniqueMaterials": 2,
+      "textureCount": 4,
+      "transparentMaterials": 0,
+      "skinned": false
+    },
+    "budget": {
+      "status": "pass",
+      "tiers": [
+        {
+          "tier": "LOD0",
+          "declared": {
+            "triangles": 8000
+          },
+          "measured": {
+            "triangles": 4432
+          },
+          "status": "pass"
+        }
+      ]
+    },
+    "structuralQa": {
+      "hasDefaultScene": true,
+      "finiteBounds": true,
+      "validatorErrors": 0,
+      "validatorWarnings": 0
+    },
+    "visualQa": "not_assessed"
+  },
+  "buildCache": {
+    "key": "sha256:31fc91315bd765f9ea8993bcf9cd27c1c586a0547c566b3c6742955ba05274e3",
+    "hit": false
+  }
+}

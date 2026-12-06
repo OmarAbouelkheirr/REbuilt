@@ -1,0 +1,780 @@
+{
+  "version": "kiln.asset.v1",
+  "assetId": "a_6bfe31bddf014cd0aec55978b17690b8",
+  "revisionId": "r_61a001ae1d4e46f5bed5c1f17e4c2e24",
+  "parentRevision": "r_a6dd82f3a8c54088a12bdeee02f18dfe",
+  "name": "p1-rocks-earth-details",
+  "tags": [],
+  "createdAt": "2026-12-06T00:19:27.081Z",
+  "description": "High-fidelity Phase 1 rework v3: custom non-indexed BufferGeometry, multi-scale cellular cracked stone & painterly earth textures, subtle normal maps, edge rim highlights, and crevice AO across all 6 variants.",
+  "editable": true,
+  "files": {
+    "asset.glb": {
+      "sha256": "sha256:10769dd9a62879d0d7d271304b74dc87e313c5224e508248bb655777fa5ad2dd",
+      "bytes": 559160
+    },
+    "source.kiln.js": {
+      "sha256": "sha256:145efb7e8873edfb7530616c454da7a83d4d5a2b832e6f27106524e28f809e26",
+      "bytes": 39354
+    },
+    "preview.png": {
+      "sha256": "sha256:0e351dd944d9424eca42ee3379ea81095ad1f15d0c72770eb3d9cc8ac88758cc",
+      "bytes": 155455
+    }
+  },
+  "build": {
+    "engine": "sha256:c306719fb7b36b5e59fcfc354a43ed520b2c125444b5c511a3b61e55242842ed",
+    "options": {
+      "gltfExporter": "legacy",
+      "optimize": "off",
+      "instance": "auto",
+      "geometryPolicy": "warn",
+      "indexPolicy": "indexed",
+      "qaMode": "enforce",
+      "evaluatorMode": "subprocess",
+      "projectId": "reboot",
+      "projectRevision": "r_0000000001_969b2d30b9a2932cf2adb60dfce4d4a68fbedc7ed8a22df1e88284ab2cf7b83b",
+      "requirements": {
+        "kind": "kiln.requirements-context.v1",
+        "requirements": {
+          "kind": "kiln.asset-requirements",
+          "schemaVersion": 1,
+          "labels": [],
+          "frame": {
+            "units": "m",
+            "forward": "+X",
+            "up": "+Y",
+            "right": "+Z",
+            "groundY": 0
+          },
+          "requirements": {}
+        },
+        "policyHash": "sha256:9efcec929bf8a510c7dd0e18b687381e3824ff3d26cc20307f601d17535e5f34",
+        "adviceHash": "sha256:ca1f59b45e82e712e06149909000e2bc37b8cf159af70e32847088cecf153268"
+      }
+    },
+    "warnings": [
+      "Floating parts (no mesh overlap with any sibling, 2cm tol): Mesh_gravel_stone_5 — Fix: shift \"Mesh_gravel_stone_5\" by [0.000, 0.000, 0.041] toward \"Mesh_gravel_stone_11\", or call snapTo(part, hostPart) to do it automatically. | Mesh_gravel_stone_11 — Fix: shift \"Mesh_gravel_stone_11\" by [0.000, 0.000, -0.041] toward \"Mesh_gravel_stone_5\", or call snapTo(part, hostPart) to do it automatically. — Coverage: drawn meshes only, at 2cm. Welded components inside one mesh are compared the same way, box to box. A smaller gap reads as contact, so a silent pass is not a fit audit; measure contacts in the destination."
+    ],
+    "integration": {
+      "schemaVersion": "kiln.integration-manifest.v1",
+      "analyzerVersion": 1,
+      "artifactSha256": "10769dd9a62879d0d7d271304b74dc87e313c5224e508248bb655777fa5ad2dd",
+      "units": "m",
+      "axes": {
+        "forward": "+X",
+        "up": "+Y",
+        "right": "+Z"
+      },
+      "bounds": {
+        "min": [
+          -6.479586744308472,
+          0,
+          -4.507426404953003
+        ],
+        "max": [
+          6.1416174411773685,
+          2.1021440029144287,
+          4.06232442855835
+        ],
+        "size": [
+          12.62120418548584,
+          2.1021440029144287,
+          8.569750833511353
+        ],
+        "center": [
+          -0.16898465156555176,
+          1.0510720014572144,
+          -0.22255098819732666
+        ]
+      },
+      "pivot": {
+        "convention": "author-origin",
+        "position": [
+          0,
+          0,
+          0
+        ]
+      },
+      "ground": {
+        "groundY": 0,
+        "contactTolerance": 0.02,
+        "minY": 0,
+        "offsetToGround": 0,
+        "grounded": true
+      },
+      "defaultScene": {
+        "index": 0,
+        "name": "p1-rocks-earth-details"
+      },
+      "renderMetrics": {
+        "triangles": 2452,
+        "drawCalls": 35,
+        "uniqueGeometries": 35,
+        "uniqueMaterials": 2,
+        "textureCount": 5,
+        "transparentMaterials": 0,
+        "skinned": false
+      },
+      "budget": {
+        "status": "pass",
+        "tiers": [
+          {
+            "tier": "LOD0",
+            "declared": {
+              "triangles": 4800
+            },
+            "measured": {
+              "triangles": 2452
+            },
+            "status": "pass"
+          }
+        ]
+      },
+      "materialAdvice": [
+        {
+          "code": "MATERIAL_IMAGE_COUNT_ADVICE",
+          "disposition": "advisory",
+          "reference": "web.portable.v1/standard",
+          "message": "5 images; the reference figure is 4. This is an optimization note from the web.portable.v1/standard reference profile, not a requirement; keep what carries the look. To make a limit binding, declare defineBudget({ images }).",
+          "measurement": {
+            "name": "imageCount",
+            "actual": 5,
+            "reference": 4,
+            "unit": "images"
+          },
+          "advice": "To reduce it, reuse approved resource IDs, remove unused images, or atlas compatible same-color-space slots; never atlas normal/data maps into an sRGB image."
+        }
+      ],
+      "structuralQa": {
+        "hasDefaultScene": true,
+        "finiteBounds": true,
+        "validatorErrors": 0,
+        "validatorWarnings": 0
+      },
+      "visualQa": "not_assessed"
+    },
+    "qa": {
+      "kind": "kiln.asset-qa-report",
+      "schemaVersion": 2,
+      "qaProfile": "asset.requirements.v1",
+      "policyHash": "sha256:9efcec929bf8a510c7dd0e18b687381e3824ff3d26cc20307f601d17535e5f34",
+      "adviceHash": "sha256:ca1f59b45e82e712e06149909000e2bc37b8cf159af70e32847088cecf153268",
+      "acceptance": "accepted",
+      "disposition": "pass",
+      "dimensions": {
+        "exportIntegrity": {
+          "status": "pass",
+          "findings": [],
+          "metrics": {
+            "gltfErrors": 0,
+            "gltfWarnings": 0
+          }
+        },
+        "requirementReadiness": {
+          "status": "pass",
+          "findings": []
+        },
+        "promptAlignment": {
+          "status": "notEvaluated",
+          "findings": []
+        },
+        "visualQuality": {
+          "status": "pass",
+          "findings": [
+            {
+              "code": "GEO_PART_CONNECTIVITY",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.partConnectivity",
+              "message": "A group of 6 parts (\"Mesh_outcrop_main_ridge\", \"Mesh_outcrop_front_right_buttress\", \"Mesh_outcrop_rear_right_corner\", \"Mesh_outcrop_front_left_fin_a\", \"Mesh_outcrop_front_left_fin_b\", \"Mesh_outcrop_back_left_buttress\") is separate from the largest component in the rest-pose bounding boxes of visible parts; the nearest box gap is 3.633 m. This may be intentional. Box adjacency is not physical attachment evidence: a gap under 0.02 m reads as contact.",
+              "affected": {
+                "node": "Mesh_outcrop_main_ridge"
+              },
+              "measurement": {
+                "name": "gapToMainComponent",
+                "actual": 3.632973,
+                "expected": 0.02
+              },
+              "repairText": "Check whether the separation is intentional. If the brief requires attachment, inspect the named group and its intended interface before moving it. snapTo aligns bounding boxes; verify actual surfaces and required clearances afterward."
+            },
+            {
+              "code": "GEO_PART_CONNECTIVITY",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.partConnectivity",
+              "message": "A group of 5 parts (\"Mesh_mound_earth_body\", \"Mesh_mound_rock_front_left\", \"Mesh_mound_rock_right\", \"Mesh_mound_rock_rear\", \"Mesh_mound_pebble_edge\") is separate from the largest component in the rest-pose bounding boxes of visible parts; the nearest box gap is 1.707 m. This may be intentional. Box adjacency is not physical attachment evidence: a gap under 0.02 m reads as contact.",
+              "affected": {
+                "node": "Mesh_mound_earth_body"
+              },
+              "measurement": {
+                "name": "gapToMainComponent",
+                "actual": 1.706915,
+                "expected": 0.02
+              },
+              "repairText": "Check whether the separation is intentional. If the brief requires attachment, inspect the named group and its intended interface before moving it. snapTo aligns bounding boxes; verify actual surfaces and required clearances afterward."
+            },
+            {
+              "code": "GEO_PART_CONNECTIVITY",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.partConnectivity",
+              "message": "A group of 5 parts (\"Mesh_cluster_tall_peak\", \"Mesh_cluster_left_stone\", \"Mesh_cluster_right_stone\", \"Mesh_cluster_pebble_a\", \"Mesh_cluster_pebble_b\") is separate from the largest component in the rest-pose bounding boxes of visible parts; the nearest box gap is 4.174 m. This may be intentional. Box adjacency is not physical attachment evidence: a gap under 0.02 m reads as contact.",
+              "affected": {
+                "node": "Mesh_cluster_tall_peak"
+              },
+              "measurement": {
+                "name": "gapToMainComponent",
+                "actual": 4.173654,
+                "expected": 0.02
+              },
+              "repairText": "Check whether the separation is intentional. If the brief requires attachment, inspect the named group and its intended interface before moving it. snapTo aligns bounding boxes; verify actual surfaces and required clearances afterward."
+            },
+            {
+              "code": "GEO_PART_CONNECTIVITY",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.partConnectivity",
+              "message": "A group of 3 parts (\"Mesh_slate_earth_skirt\", \"Mesh_slate_main_slab\", \"Mesh_slate_corner_chip\") is separate from the largest component in the rest-pose bounding boxes of visible parts; the nearest box gap is 1.934 m. This may be intentional. Box adjacency is not physical attachment evidence: a gap under 0.02 m reads as contact.",
+              "affected": {
+                "node": "Mesh_slate_earth_skirt"
+              },
+              "measurement": {
+                "name": "gapToMainComponent",
+                "actual": 1.934129,
+                "expected": 0.02
+              },
+              "repairText": "Check whether the separation is intentional. If the brief requires attachment, inspect the named group and its intended interface before moving it. snapTo aligns bounding boxes; verify actual surfaces and required clearances afterward."
+            },
+            {
+              "code": "GEO_PART_CONNECTIVITY",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.partConnectivity",
+              "message": "A group of 2 parts (\"Mesh_boulder_main\", \"Mesh_boulder_shoulder\") is separate from the largest component in the rest-pose bounding boxes of visible parts; the nearest box gap is 3.171 m. This may be intentional. Box adjacency is not physical attachment evidence: a gap under 0.02 m reads as contact.",
+              "affected": {
+                "node": "Mesh_boulder_main"
+              },
+              "measurement": {
+                "name": "gapToMainComponent",
+                "actual": 3.170764,
+                "expected": 0.02
+              },
+              "repairText": "Check whether the separation is intentional. If the brief requires attachment, inspect the named group and its intended interface before moving it. snapTo aligns bounding boxes; verify actual surfaces and required clearances afterward."
+            },
+            {
+              "code": "GEO_PART_CONNECTIVITY",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.partConnectivity",
+              "message": "Part \"Mesh_gravel_stone_5\" is separate from the largest component in the rest-pose bounding boxes of visible parts; the nearest box gap is 0.048 m. This may be intentional. Box adjacency is not physical attachment evidence: a gap under 0.02 m reads as contact.",
+              "affected": {
+                "node": "Mesh_gravel_stone_5"
+              },
+              "measurement": {
+                "name": "gapToMainComponent",
+                "actual": 0.048389,
+                "expected": 0.02
+              },
+              "repairText": "Check whether the separation is intentional. If the brief requires attachment, inspect the named group and its intended interface before moving it. snapTo aligns bounding boxes; verify actual surfaces and required clearances afterward."
+            },
+            {
+              "code": "GEO_PART_CONNECTIVITY",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.partConnectivity",
+              "message": "Part \"Mesh_gravel_stone_11\" is separate from the largest component in the rest-pose bounding boxes of visible parts; the nearest box gap is 0.074 m. This may be intentional. Box adjacency is not physical attachment evidence: a gap under 0.02 m reads as contact.",
+              "affected": {
+                "node": "Mesh_gravel_stone_11"
+              },
+              "measurement": {
+                "name": "gapToMainComponent",
+                "actual": 0.073557,
+                "expected": 0.02
+              },
+              "repairText": "Check whether the separation is intentional. If the brief requires attachment, inspect the named group and its intended interface before moving it. snapTo aligns bounding boxes; verify actual surfaces and required clearances afterward."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_mound_earth_body\" and \"Mesh_mound_pebble_edge\" occupy the same space: they share 0.00348 m³, which is 100.0% of the smaller part.",
+              "affected": {
+                "node": "Mesh_mound_earth_body"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 1,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_boulder_main\" and \"Mesh_boulder_shoulder\" occupy the same space: they share 0.147 m³, which is 100.0% of the smaller part.",
+              "affected": {
+                "node": "Mesh_boulder_main"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.999995508,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_outcrop_main_ridge\" and \"Mesh_outcrop_front_left_fin_b\" occupy the same space: they share 0.189 m³, which is 80.4% of the smaller part.",
+              "affected": {
+                "node": "Mesh_outcrop_main_ridge"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.80431466,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_mound_earth_body\" and \"Mesh_mound_rock_rear\" occupy the same space: they share 0.0155 m³, which is 80.1% of the smaller part.",
+              "affected": {
+                "node": "Mesh_mound_earth_body"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.801091537,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_outcrop_main_ridge\" and \"Mesh_outcrop_back_left_buttress\" occupy the same space: they share 0.341 m³, which is 76.2% of the smaller part.",
+              "affected": {
+                "node": "Mesh_outcrop_main_ridge"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.761580056,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_outcrop_main_ridge\" and \"Mesh_outcrop_rear_right_corner\" occupy the same space: they share 0.177 m³, which is 73.2% of the smaller part.",
+              "affected": {
+                "node": "Mesh_outcrop_main_ridge"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.731670261,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_mound_earth_body\" and \"Mesh_mound_rock_front_left\" occupy the same space: they share 0.0317 m³, which is 73.1% of the smaller part.",
+              "affected": {
+                "node": "Mesh_mound_earth_body"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.730874963,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_mound_earth_body\" and \"Mesh_mound_rock_right\" occupy the same space: they share 0.0178 m³, which is 72.8% of the smaller part.",
+              "affected": {
+                "node": "Mesh_mound_earth_body"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.727992195,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_slate_main_slab\" and \"Mesh_slate_corner_chip\" occupy the same space: they share 0.0127 m³, which is 56.6% of the smaller part.",
+              "affected": {
+                "node": "Mesh_slate_main_slab"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.566319969,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_outcrop_main_ridge\" and \"Mesh_outcrop_front_right_buttress\" occupy the same space: they share 0.339 m³, which is 56.6% of the smaller part.",
+              "affected": {
+                "node": "Mesh_outcrop_main_ridge"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.566093694,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_outcrop_main_ridge\" and \"Mesh_outcrop_front_left_fin_a\" occupy the same space: they share 0.188 m³, which is 50.0% of the smaller part.",
+              "affected": {
+                "node": "Mesh_outcrop_main_ridge"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.499824067,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_slate_earth_skirt\" and \"Mesh_slate_main_slab\" occupy the same space: they share 0.259 m³, which is 36.8% of the smaller part.",
+              "affected": {
+                "node": "Mesh_slate_earth_skirt"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.368428133,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_slate_earth_skirt\" and \"Mesh_slate_corner_chip\" occupy the same space: they share 0.00259 m³, which is 11.6% of the smaller part.",
+              "affected": {
+                "node": "Mesh_slate_earth_skirt"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.115755217,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_cluster_tall_peak\" and \"Mesh_cluster_left_stone\" occupy the same space: they share 0.00564 m³, which is 2.0% of the smaller part.",
+              "affected": {
+                "node": "Mesh_cluster_tall_peak"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.019869564,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_cluster_tall_peak\" and \"Mesh_cluster_right_stone\" occupy the same space: they share 0.00122 m³, which is 0.7% of the smaller part.",
+              "affected": {
+                "node": "Mesh_cluster_tall_peak"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.007295308,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            }
+          ],
+          "metrics": {
+            "partVolumeCoverage": "complete-static-pairs",
+            "partVolumeScope": "Visible static closed mesh pairs, except alternates on different LOD levels; excludes intra-mesh intersections, motion, open surfaces and usable passage space. Positive overlap may be intentional.",
+            "partVolumeEligibleParts": 35,
+            "partVolumeCandidatePairs": 31,
+            "partVolumeCandidatesLowerBound": false,
+            "partVolumePairsTested": 31,
+            "partVolumeUnmeasurablePairs": 0,
+            "partVolumePairsNotReached": 0,
+            "partVolumeLodAlternatePairs": 0,
+            "partVolumeSkipped": 0,
+            "openSurfaceCoverage": "complete-surface-pairs",
+            "openSurfaceScope": "Visible static open surfaces sampled at their vertices against visible static closed solids, except alternates on different LOD levels; excludes open-vs-open pairs, motion, and any solid thinner than the sampled surface's facet spacing. Penetration within the contact tolerance is treated as intended contact, and penetration beyond it may still be intentional, as a fitting socketed into a shell is.",
+            "openSurfaceContactTolerance": 0.005,
+            "openSurfaceOpenParts": 0,
+            "openSurfaceClosedParts": 35,
+            "openSurfaceCandidatePairs": 0,
+            "openSurfacePairsSampled": 0,
+            "openSurfacePairsNotReached": 0,
+            "openSurfaceVerticesUnresolved": 0,
+            "openSurfaceLodAlternatePairs": 0,
+            "openSurfaceSkipped": 0
+          }
+        },
+        "runtimeCost": {
+          "status": "pass",
+          "findings": [
+            {
+              "code": "MATERIAL_IMAGE_COUNT_ADVICE",
+              "disposition": "observe",
+              "dimension": "runtimeCost",
+              "profile": "web.portable.v1/standard",
+              "message": "5 images; the reference figure is 4. This is an optimization note from the web.portable.v1/standard reference profile, not a requirement; keep what carries the look. To make a limit binding, declare defineBudget({ images }). To reduce it, reuse approved resource IDs, remove unused images, or atlas compatible same-color-space slots; never atlas normal/data maps into an sRGB image.",
+              "measurement": {
+                "name": "imageCount",
+                "actual": 5,
+                "expected": 4,
+                "unit": "images"
+              }
+            }
+          ],
+          "metrics": {
+            "instanceabilityGrade": "C",
+            "instanceabilitySummary": "C (informational, not a QA verdict), set by 5 textures (over 4 lowers A/B to C). Also: 2 distinct materials (B at 2-3); 35 geometries; 35 draw calls.",
+            "uniqueGeometries": 35,
+            "uniqueMaterials": 2,
+            "meshNodes": 35,
+            "meshInstances": 35,
+            "drawCalls": 35,
+            "textureCount": 5,
+            "skinned": false,
+            "transparentMaterials": 0,
+            "triangles": 2452,
+            "materialCount": 2,
+            "opaqueMaterials": 2,
+            "maskedMaterials": 0,
+            "blendedMaterials": 0,
+            "singleSidedMaterials": 2,
+            "doubleSidedMaterials": 0,
+            "texturedMaterials": 2,
+            "materialExtensionCount": 0,
+            "materialExtensionsUsed": "",
+            "imageCount": 5,
+            "maxImageDimension": 256,
+            "decodedImageBytesRgba8": 720896,
+            "estimatedGpuBytesWithMipmaps": 961198,
+            "blendedSurfaceAreaRatio": 0
+          }
+        }
+      },
+      "rules": [
+        {
+          "id": "UNIVERSAL_SCENE_CONTENT_RULE",
+          "mode": "enforce",
+          "status": "evaluated"
+        },
+        {
+          "id": "UNIVERSAL_FINITE_DATA_RULE",
+          "mode": "enforce",
+          "status": "evaluated"
+        },
+        {
+          "id": "UNIVERSAL_INDEX_RULE",
+          "mode": "enforce",
+          "status": "evaluated"
+        },
+        {
+          "id": "UNIVERSAL_ZERO_SCALE_RULE",
+          "mode": "enforce",
+          "status": "evaluated"
+        },
+        {
+          "id": "UNIVERSAL_NODE_NAME_RULE",
+          "mode": "enforce",
+          "status": "evaluated"
+        },
+        {
+          "id": "UNIVERSAL_ANIMATION_TARGET_RULE",
+          "mode": "enforce",
+          "status": "evaluated"
+        },
+        {
+          "id": "MATERIAL_PORTABLE_PBR_RULE",
+          "mode": "enforce",
+          "status": "evaluated"
+        },
+        {
+          "id": "ARCHITECTURE_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        },
+        {
+          "id": "ARCHITECTURE_ADVISORY_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "CHARACTER_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        },
+        {
+          "id": "CHARACTER_ADVISORY_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "VEHICLE_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        },
+        {
+          "id": "VEHICLE_ADVISORY_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "VEHICLE_W6_ADVISORY_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "VEGETATION_CONTACT_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        },
+        {
+          "id": "VEGETATION_ADVISORY_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "PROP_CAPABILITY_EXACT_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        },
+        {
+          "id": "PROP_ADVISORY_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "ENVIRONMENT_EXACT_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        },
+        {
+          "id": "ENVIRONMENT_ADVISORY_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "VFX_EXACT_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        },
+        {
+          "id": "VFX_ADVISORY_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "MODULAR_JOIN_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        },
+        {
+          "id": "ASSET_SCOPE_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "GEO_PART_SELF_INTERSECTION",
+          "mode": "observe",
+          "status": "evaluated"
+        },
+        {
+          "id": "GEO_PART_CONNECTIVITY",
+          "mode": "observe",
+          "status": "evaluated"
+        },
+        {
+          "id": "GEO_OPEN_SURFACE_PENETRATION",
+          "mode": "observe",
+          "status": "evaluated"
+        },
+        {
+          "id": "REF_COMPARISON",
+          "mode": "observe",
+          "status": "notEvaluated",
+          "reason": "Neutral measurement adapter remains to be qualified; no category fallback is used."
+        },
+        {
+          "id": "SWEEP_SELF_INTERSECTION",
+          "mode": "observe",
+          "status": "evaluated"
+        },
+        {
+          "id": "HOST_VALIDATION_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        }
+      ],
+      "unevaluatedRequirements": []
+    },
+    "dependencies": [],
+    "rebuild": "engine-required"
+  },
+  "preview": {
+    "fidelity": {
+      "version": "kiln.view-fidelity.v1",
+      "requested": "full-preferred",
+      "delivered": "full-material",
+      "materialFaithful": true,
+      "exactArtifact": true,
+      "rendererId": "dawn-d3d12:nvidia-geforce-gtx-1650-super:D3D12 driver version 32.0.16.1062",
+      "inputGlbSha256": "sha256:10769dd9a62879d0d7d271304b74dc87e313c5224e508248bb655777fa5ad2dd",
+      "degraded": false,
+      "reasonCodes": []
+    },
+    "backdrop": "light"
+  }
+}

@@ -1,0 +1,996 @@
+{
+  "rebuildOptions": {
+    "indexPolicy": "indexed",
+    "gltfExporter": "legacy",
+    "geometryPolicy": "warn",
+    "optimize": "off",
+    "instance": "auto"
+  },
+  "requirements": {
+    "kind": "kiln.requirements-context.v1",
+    "requirements": {
+      "kind": "kiln.asset-requirements",
+      "schemaVersion": 1,
+      "labels": [],
+      "frame": {
+        "units": "m",
+        "forward": "+X",
+        "up": "+Y",
+        "right": "+Z",
+        "groundY": 0
+      },
+      "requirements": {}
+    },
+    "policyHash": "sha256:9efcec929bf8a510c7dd0e18b687381e3824ff3d26cc20307f601d17535e5f34",
+    "adviceHash": "sha256:ca1f59b45e82e712e06149909000e2bc37b8cf159af70e32847088cecf153268"
+  },
+  "artifactGlbSha256": "sha256:dad23f2e57ef115e1b5a09728d31f4e60cf7b7e81c2b50f07d900b303cedf064",
+  "tris": 791,
+  "meta": {
+    "name": "p1-geological-landmarks",
+    "description": "Phase 1.5 Geological Landmarks & Woodland Features Kit: monumental fractured limestone cliff spire, modular cliff escarpment wall, rocky scree apron, and sculpted fallen woodland tree trunk with exposed roots.",
+    "indexBuffers": {
+      "version": "kiln.index-buffers.v1",
+      "policy": "indexed",
+      "primitivesConverted": 4,
+      "bufferBytesBefore": 131820,
+      "bufferBytesAfter": 135606
+    },
+    "tris": 791,
+    "primitiveUsage": {
+      "gameMaterial": 17,
+      "glassMaterial": 1,
+      "createRoot": 2,
+      "proceduralTexture": 4,
+      "createPart": 9,
+      "defineBudget": 1
+    },
+    "instanceability": {
+      "grade": "B",
+      "summary": "B (informational, not a QA verdict), set by 2 distinct materials (B at 2-3). Also: 9 geometries; 9 draw calls.",
+      "reasons": [
+        "grade B set by 2 distinct materials (B at 2-3)",
+        "2 materials, 9 geometries, 9 draw calls"
+      ],
+      "metrics": {
+        "uniqueGeometries": 9,
+        "uniqueMaterials": 2,
+        "meshNodes": 9,
+        "meshInstances": 9,
+        "drawCalls": 9,
+        "textureCount": 4,
+        "skinned": false,
+        "transparentMaterials": 0,
+        "triangles": 791
+      }
+    },
+    "tier": "B",
+    "gltfValidation": {
+      "uri": "model.glb",
+      "mimeType": "model/gltf-binary",
+      "validatorVersion": "2.0.0-dev.3.10",
+      "validatedAt": "2026-12-06T13:26:18.961Z",
+      "issues": {
+        "numErrors": 0,
+        "numWarnings": 0,
+        "numInfos": 0,
+        "numHints": 0,
+        "messages": [],
+        "truncated": false
+      },
+      "info": {
+        "version": "2.0",
+        "generator": "Kiln",
+        "resources": [
+          {
+            "pointer": "/buffers/0",
+            "mimeType": "application/gltf-buffer",
+            "storage": "glb",
+            "byteLength": 180792
+          },
+          {
+            "pointer": "/images/0",
+            "mimeType": "image/png",
+            "storage": "buffer-view",
+            "image": {
+              "width": 256,
+              "height": 256,
+              "format": "rgba",
+              "primaries": "srgb",
+              "transfer": "srgb",
+              "bits": 8
+            }
+          },
+          {
+            "pointer": "/images/1",
+            "mimeType": "image/png",
+            "storage": "buffer-view",
+            "image": {
+              "width": 128,
+              "height": 128,
+              "format": "rgba",
+              "primaries": "srgb",
+              "transfer": "srgb",
+              "bits": 8
+            }
+          },
+          {
+            "pointer": "/images/2",
+            "mimeType": "image/png",
+            "storage": "buffer-view",
+            "image": {
+              "width": 256,
+              "height": 256,
+              "format": "rgba",
+              "primaries": "srgb",
+              "transfer": "srgb",
+              "bits": 8
+            }
+          },
+          {
+            "pointer": "/images/3",
+            "mimeType": "image/png",
+            "storage": "buffer-view",
+            "image": {
+              "width": 128,
+              "height": 128,
+              "format": "rgba",
+              "primaries": "srgb",
+              "transfer": "srgb",
+              "bits": 8
+            }
+          }
+        ],
+        "animationCount": 0,
+        "materialCount": 2,
+        "hasMorphTargets": false,
+        "hasSkins": false,
+        "hasTextures": true,
+        "hasDefaultScene": true,
+        "drawCallCount": 9,
+        "totalVertexCount": 2181,
+        "totalTriangleCount": 791,
+        "maxUVs": 1,
+        "maxInfluences": 0,
+        "maxAttributes": 5
+      }
+    },
+    "qaReport": {
+      "kind": "kiln.asset-qa-report",
+      "schemaVersion": 2,
+      "qaProfile": "asset.requirements.v1",
+      "policyHash": "sha256:9efcec929bf8a510c7dd0e18b687381e3824ff3d26cc20307f601d17535e5f34",
+      "adviceHash": "sha256:ca1f59b45e82e712e06149909000e2bc37b8cf159af70e32847088cecf153268",
+      "acceptance": "accepted",
+      "disposition": "pass",
+      "dimensions": {
+        "exportIntegrity": {
+          "status": "pass",
+          "findings": [],
+          "metrics": {
+            "gltfErrors": 0,
+            "gltfWarnings": 0
+          }
+        },
+        "requirementReadiness": {
+          "status": "pass",
+          "findings": []
+        },
+        "promptAlignment": {
+          "status": "notEvaluated",
+          "findings": []
+        },
+        "visualQuality": {
+          "status": "notEvaluated",
+          "findings": [
+            {
+              "code": "GEO_PART_CONNECTIVITY",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.partConnectivity",
+              "message": "Mesh \"Mesh_rock_talus_scree_apron\" is one drawn part, but 5 of its 5 welded components are separate from the largest component in the rest-pose bounding boxes of visible parts; the nearest box gap is 5.640 m. Nearest detached: [-6.0848, -0.2559, 3.8077] to [-3.3827, 1.0946, 5.2319]. It is nearest to \"Mesh_root_branch_1\" at [2.2574, -0.0714, 4.0604] to [3.4975, 0.8021, 5.0555]. This may be intentional. Box adjacency is not physical attachment evidence: a gap under 0.02 m reads as contact.",
+              "affected": {
+                "node": "Mesh_rock_talus_scree_apron"
+              },
+              "measurement": {
+                "name": "gapToMainComponent",
+                "actual": 5.640105,
+                "expected": 0.02,
+                "breakdown": {
+                  "weldedComponents": 5,
+                  "detachedComponents": 5
+                }
+              },
+              "repairText": "Check whether the separation is intentional. One mesh moves and hides as one, so a component meant to attach needs its gap closed in the merged geometry; one meant to stand apart reads better as its own part."
+            },
+            {
+              "code": "GEO_PART_CONNECTIVITY",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.partConnectivity",
+              "message": "Mesh \"Mesh_cliff_ridge_wall_segment\" is one drawn part, but 2 of its 2 welded components are separate from the largest component in the rest-pose bounding boxes of visible parts; the nearest box gap is 6.527 m. Nearest detached: [4.925, -0.4593, -5.4925] to [11.136, 3.7751, -2.3083]. It is nearest to \"Mesh_root_branch_1\" at [2.2574, -0.0714, 4.0604] to [3.4975, 0.8021, 5.0555]. This may be intentional. Box adjacency is not physical attachment evidence: a gap under 0.02 m reads as contact.",
+              "affected": {
+                "node": "Mesh_cliff_ridge_wall_segment"
+              },
+              "measurement": {
+                "name": "gapToMainComponent",
+                "actual": 6.526694,
+                "expected": 0.02,
+                "breakdown": {
+                  "weldedComponents": 2,
+                  "detachedComponents": 2
+                }
+              },
+              "repairText": "Check whether the separation is intentional. One mesh moves and hides as one, so a component meant to attach needs its gap closed in the merged geometry; one meant to stand apart reads better as its own part."
+            },
+            {
+              "code": "GEO_PART_CONNECTIVITY",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.partConnectivity",
+              "message": "Mesh \"Mesh_cliff_monolith_spire\" is one drawn part, but 2 of its 2 welded components are separate from the largest component in the rest-pose bounding boxes of visible parts; the nearest box gap is 9.066 m. Nearest detached: [-7.9623, -0.3848, -5.1132] to [-4.7932, 2.9888, -1.6385]. It is nearest to \"Mesh_root_branch_1\" at [2.2574, -0.0714, 4.0604] to [3.4975, 0.8021, 5.0555]. This may be intentional. Box adjacency is not physical attachment evidence: a gap under 0.02 m reads as contact.",
+              "affected": {
+                "node": "Mesh_cliff_monolith_spire"
+              },
+              "measurement": {
+                "name": "gapToMainComponent",
+                "actual": 9.065783,
+                "expected": 0.02,
+                "breakdown": {
+                  "weldedComponents": 2,
+                  "detachedComponents": 2
+                }
+              },
+              "repairText": "Check whether the separation is intentional. One mesh moves and hides as one, so a component meant to attach needs its gap closed in the merged geometry; one meant to stand apart reads better as its own part."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_root_branch_0\" and \"Mesh_root_branch_2\" occupy the same space: they share 0.000644 m³, which is 1.1% of the smaller part.",
+              "affected": {
+                "node": "Mesh_root_branch_0"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.010895202,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION_UNMEASURED",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "1 part-volume measurement was unavailable. 1 because a valid closed solid could not be measured (Not manifold): \"Mesh_fallen_trunk\". 5 overlapping part pairs include this part and were not measured. This part is not certified clear."
+            },
+            {
+              "code": "GEO_OPEN_SURFACE_PENETRATION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.openSurfacePenetration",
+              "message": "Open surface \"Mesh_fallen_trunk\" reaches 0.0348 m inside solid \"Mesh_root_branch_2\": 5 of 384 sampled vertices lie deeper inside it than the 0.005 m contact tolerance.",
+              "affected": {
+                "node": "Mesh_fallen_trunk"
+              },
+              "measurement": {
+                "name": "openSurfacePenetrationDepth",
+                "actual": 0.0347880616,
+                "expected": 0.005,
+                "unit": "m",
+                "breakdown": {
+                  "penetratingVertices": 5,
+                  "sampledVertices": 384
+                }
+              },
+              "repairText": "A positive here is not a defect. Most are intentional: a fitting set into a structural shell -- a lamp recess in a hull, a strut landing, a ridge into a cap -- puts shell vertices inside the solid by design, exactly as a bolt in a hole shares volume. Review the ones you did not intend, such as a cloth crossing a wall or a canopy pierced by a mast, and move the surface clear or cut it back to the solid. Vertices are the samples, so a solid thinner than this surface’s facet spacing can pass between two of them."
+            }
+          ],
+          "metrics": {
+            "partVolumeCoverage": "partial",
+            "partVolumeScope": "Visible static closed mesh pairs, except alternates on different LOD levels; excludes intra-mesh intersections, motion, open surfaces and usable passage space. Positive overlap may be intentional.",
+            "partVolumeEligibleParts": 9,
+            "partVolumeCandidatePairs": 8,
+            "partVolumeCandidatesLowerBound": false,
+            "partVolumePairsTested": 3,
+            "partVolumeUnmeasurablePairs": 5,
+            "partVolumePairsNotReached": 0,
+            "partVolumeLodAlternatePairs": 0,
+            "partVolumeSkipped": 1,
+            "openSurfaceCoverage": "complete-surface-pairs",
+            "openSurfaceScope": "Visible static open surfaces sampled at their vertices against visible static closed solids, except alternates on different LOD levels; excludes open-vs-open pairs, motion, and any solid thinner than the sampled surface's facet spacing. Penetration within the contact tolerance is treated as intended contact, and penetration beyond it may still be intentional, as a fitting socketed into a shell is.",
+            "openSurfaceContactTolerance": 0.005,
+            "openSurfaceOpenParts": 4,
+            "openSurfaceClosedParts": 5,
+            "openSurfaceCandidatePairs": 5,
+            "openSurfacePairsSampled": 5,
+            "openSurfacePairsNotReached": 0,
+            "openSurfaceVerticesUnresolved": 0,
+            "openSurfaceLodAlternatePairs": 0,
+            "openSurfaceSkipped": 0
+          }
+        },
+        "runtimeCost": {
+          "status": "pass",
+          "findings": [],
+          "metrics": {
+            "instanceabilityGrade": "B",
+            "instanceabilitySummary": "B (informational, not a QA verdict), set by 2 distinct materials (B at 2-3). Also: 9 geometries; 9 draw calls.",
+            "uniqueGeometries": 9,
+            "uniqueMaterials": 2,
+            "meshNodes": 9,
+            "meshInstances": 9,
+            "drawCalls": 9,
+            "textureCount": 4,
+            "skinned": false,
+            "transparentMaterials": 0,
+            "triangles": 791,
+            "materialCount": 2,
+            "opaqueMaterials": 2,
+            "maskedMaterials": 0,
+            "blendedMaterials": 0,
+            "singleSidedMaterials": 2,
+            "doubleSidedMaterials": 0,
+            "texturedMaterials": 2,
+            "materialExtensionCount": 0,
+            "materialExtensionsUsed": "",
+            "imageCount": 4,
+            "maxImageDimension": 256,
+            "decodedImageBytesRgba8": 655360,
+            "estimatedGpuBytesWithMipmaps": 873816,
+            "blendedSurfaceAreaRatio": 0
+          }
+        }
+      },
+      "rules": [
+        {
+          "id": "UNIVERSAL_SCENE_CONTENT_RULE",
+          "mode": "enforce",
+          "status": "evaluated"
+        },
+        {
+          "id": "UNIVERSAL_FINITE_DATA_RULE",
+          "mode": "enforce",
+          "status": "evaluated"
+        },
+        {
+          "id": "UNIVERSAL_INDEX_RULE",
+          "mode": "enforce",
+          "status": "evaluated"
+        },
+        {
+          "id": "UNIVERSAL_ZERO_SCALE_RULE",
+          "mode": "enforce",
+          "status": "evaluated"
+        },
+        {
+          "id": "UNIVERSAL_NODE_NAME_RULE",
+          "mode": "enforce",
+          "status": "evaluated"
+        },
+        {
+          "id": "UNIVERSAL_ANIMATION_TARGET_RULE",
+          "mode": "enforce",
+          "status": "evaluated"
+        },
+        {
+          "id": "MATERIAL_PORTABLE_PBR_RULE",
+          "mode": "enforce",
+          "status": "evaluated"
+        },
+        {
+          "id": "ARCHITECTURE_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        },
+        {
+          "id": "ARCHITECTURE_ADVISORY_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "CHARACTER_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        },
+        {
+          "id": "CHARACTER_ADVISORY_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "VEHICLE_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        },
+        {
+          "id": "VEHICLE_ADVISORY_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "VEHICLE_W6_ADVISORY_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "VEGETATION_CONTACT_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        },
+        {
+          "id": "VEGETATION_ADVISORY_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "PROP_CAPABILITY_EXACT_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        },
+        {
+          "id": "PROP_ADVISORY_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "ENVIRONMENT_EXACT_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        },
+        {
+          "id": "ENVIRONMENT_ADVISORY_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "VFX_EXACT_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        },
+        {
+          "id": "VFX_ADVISORY_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "MODULAR_JOIN_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        },
+        {
+          "id": "ASSET_SCOPE_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "GEO_PART_SELF_INTERSECTION",
+          "mode": "observe",
+          "status": "notEvaluated"
+        },
+        {
+          "id": "GEO_PART_CONNECTIVITY",
+          "mode": "observe",
+          "status": "evaluated"
+        },
+        {
+          "id": "GEO_OPEN_SURFACE_PENETRATION",
+          "mode": "observe",
+          "status": "evaluated"
+        },
+        {
+          "id": "REF_COMPARISON",
+          "mode": "observe",
+          "status": "notEvaluated",
+          "reason": "Neutral measurement adapter remains to be qualified; no category fallback is used."
+        },
+        {
+          "id": "SWEEP_SELF_INTERSECTION",
+          "mode": "observe",
+          "status": "evaluated"
+        },
+        {
+          "id": "HOST_VALIDATION_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        }
+      ],
+      "unevaluatedRequirements": []
+    }
+  },
+  "warnings": [],
+  "materialMetrics": {
+    "schemaVersion": 1,
+    "materialCount": 2,
+    "opaqueMaterials": 2,
+    "maskedMaterials": 0,
+    "blendedMaterials": 0,
+    "singleSidedMaterials": 2,
+    "doubleSidedMaterials": 0,
+    "texturedMaterials": 2,
+    "untexturedMaterials": 0,
+    "extensionCount": 0,
+    "extensionsUsed": [],
+    "materialExtensionCount": 0,
+    "materialExtensionsUsed": [],
+    "imageCount": 4,
+    "images": [
+      {
+        "name": "reboot-cliff-limestone",
+        "width": 256,
+        "height": 256,
+        "maxDimension": 256,
+        "decodedBytesRgba8": 262144,
+        "estimatedGpuBytesWithMipmaps": 349526
+      },
+      {
+        "name": "reboot-cliff-limestone-nrm",
+        "width": 128,
+        "height": 128,
+        "maxDimension": 128,
+        "decodedBytesRgba8": 65536,
+        "estimatedGpuBytesWithMipmaps": 87382
+      },
+      {
+        "name": "reboot-log-bark",
+        "width": 256,
+        "height": 256,
+        "maxDimension": 256,
+        "decodedBytesRgba8": 262144,
+        "estimatedGpuBytesWithMipmaps": 349526
+      },
+      {
+        "name": "reboot-log-bark-nrm",
+        "width": 128,
+        "height": 128,
+        "maxDimension": 128,
+        "decodedBytesRgba8": 65536,
+        "estimatedGpuBytesWithMipmaps": 87382
+      }
+    ],
+    "maxImageDimension": 256,
+    "totalImagePixels": 163840,
+    "decodedImageBytesRgba8": 655360,
+    "estimatedGpuBytesWithMipmaps": 873816,
+    "totalSurfaceArea": 248.57001046764046,
+    "blendedSurfaceArea": 0,
+    "blendedSurfaceAreaRatio": 0,
+    "blendedMaterialAreas": []
+  },
+  "bakedTextures": [
+    {
+      "schemaVersion": 1,
+      "texture": "reboot-cliff-limestone-nrm",
+      "node": "Mesh_cliff_monolith_spire",
+      "material": "weathered-ruin:geological-limestone",
+      "slot": "normalMap",
+      "usage": "normal",
+      "bindings": [
+        {
+          "node": "Mesh_cliff_monolith_spire",
+          "material": "weathered-ruin:geological-limestone",
+          "slot": "normalMap",
+          "usage": "normal"
+        },
+        {
+          "node": "Mesh_cliff_ridge_wall_segment",
+          "material": "weathered-ruin:geological-limestone",
+          "slot": "normalMap",
+          "usage": "normal"
+        },
+        {
+          "node": "Mesh_rock_talus_scree_apron",
+          "material": "weathered-ruin:geological-limestone",
+          "slot": "normalMap",
+          "usage": "normal"
+        }
+      ],
+      "width": 128,
+      "height": 128,
+      "channels": 4,
+      "bytes": 3708,
+      "mime": "image/png",
+      "colorSpace": "linear",
+      "imageSha256": "sha256:add43186e5a16a38e030eb459c46571fb232a1262ba81675e42824517fb95294",
+      "sha1": "c5473bfa8f945e8247dbe1502d73819bafb724f0",
+      "procedural": {
+        "schemaVersion": 2,
+        "size": 128,
+        "usage": "normal",
+        "name": "reboot-cliff-limestone-nrm",
+        "layers": [
+          {
+            "op": "solid",
+            "color": 8421631,
+            "blend": "normal",
+            "opacity": 1
+          },
+          {
+            "op": "stripes",
+            "colorA": 8427263,
+            "colorB": 8415999,
+            "count": 16,
+            "angleDeg": 90,
+            "blend": "normal",
+            "opacity": 0.32
+          },
+          {
+            "op": "noise",
+            "colorA": 7501055,
+            "colorB": 9342207,
+            "scale": 8,
+            "octaves": 4,
+            "seed": 31,
+            "blend": "normal",
+            "opacity": 0.28
+          }
+        ],
+        "canonicalJson": "{\"layers\":[{\"blend\":\"normal\",\"color\":8421631,\"op\":\"solid\",\"opacity\":1},{\"angleDeg\":90,\"blend\":\"normal\",\"colorA\":8427263,\"colorB\":8415999,\"count\":16,\"op\":\"stripes\",\"opacity\":0.32},{\"blend\":\"normal\",\"colorA\":7501055,\"colorB\":9342207,\"octaves\":4,\"op\":\"noise\",\"opacity\":0.28,\"scale\":8,\"seed\":31}],\"name\":\"reboot-cliff-limestone-nrm\",\"schemaVersion\":2,\"size\":128,\"usage\":\"normal\"}",
+        "recipeHash": "sha256:841f2a6ab3f7a25fde795c657be09ff2106a3afa36fe46f9cf46b13aa1282cee"
+      },
+      "artifactGlbSha256": "sha256:dad23f2e57ef115e1b5a09728d31f4e60cf7b7e81c2b50f07d900b303cedf064"
+    },
+    {
+      "schemaVersion": 1,
+      "texture": "reboot-cliff-limestone",
+      "node": "Mesh_cliff_monolith_spire",
+      "material": "weathered-ruin:geological-limestone",
+      "slot": "map",
+      "usage": "albedo",
+      "bindings": [
+        {
+          "node": "Mesh_cliff_monolith_spire",
+          "material": "weathered-ruin:geological-limestone",
+          "slot": "map",
+          "usage": "albedo"
+        },
+        {
+          "node": "Mesh_cliff_ridge_wall_segment",
+          "material": "weathered-ruin:geological-limestone",
+          "slot": "map",
+          "usage": "albedo"
+        },
+        {
+          "node": "Mesh_rock_talus_scree_apron",
+          "material": "weathered-ruin:geological-limestone",
+          "slot": "map",
+          "usage": "albedo"
+        }
+      ],
+      "width": 256,
+      "height": 256,
+      "channels": 4,
+      "bytes": 25128,
+      "mime": "image/png",
+      "colorSpace": "srgb",
+      "imageSha256": "sha256:a32ff0c58b5b9f3d619d6cb68570cb8352c12d76c11d4bd99e2d6006265bdf9c",
+      "sha1": "30a929979e33b92d70a6d1a1c2aaf153babcd939",
+      "procedural": {
+        "schemaVersion": 2,
+        "size": 256,
+        "usage": "albedo",
+        "name": "reboot-cliff-limestone",
+        "layers": [
+          {
+            "op": "solid",
+            "color": 16315887,
+            "blend": "normal",
+            "opacity": 1
+          },
+          {
+            "op": "stripes",
+            "colorA": 16777215,
+            "colorB": 14471874,
+            "count": 16,
+            "angleDeg": 90,
+            "blend": "multiply",
+            "opacity": 0.34
+          },
+          {
+            "op": "noise",
+            "colorA": 13550256,
+            "colorB": 16777215,
+            "scale": 6,
+            "octaves": 4,
+            "seed": 17,
+            "blend": "multiply",
+            "opacity": 0.36
+          },
+          {
+            "op": "cellular",
+            "colorA": 16777215,
+            "colorB": 6181961,
+            "cellsX": 5,
+            "cellsY": 3,
+            "seed": 42,
+            "jitterX": 0.92,
+            "jitterY": 0.92,
+            "metricX": 1,
+            "metricY": 2.6,
+            "weight": 0.35,
+            "feature": "border",
+            "range": 1,
+            "borderOpen": 0.36,
+            "borderWidth": 0.026,
+            "facetSlope": 0.5,
+            "facetBlend": 0.1,
+            "blend": "multiply",
+            "opacity": 0.42
+          }
+        ],
+        "canonicalJson": "{\"layers\":[{\"blend\":\"normal\",\"color\":16315887,\"op\":\"solid\",\"opacity\":1},{\"angleDeg\":90,\"blend\":\"multiply\",\"colorA\":16777215,\"colorB\":14471874,\"count\":16,\"op\":\"stripes\",\"opacity\":0.34},{\"blend\":\"multiply\",\"colorA\":13550256,\"colorB\":16777215,\"octaves\":4,\"op\":\"noise\",\"opacity\":0.36,\"scale\":6,\"seed\":17},{\"blend\":\"multiply\",\"borderOpen\":0.36,\"borderWidth\":0.026,\"cellsX\":5,\"cellsY\":3,\"colorA\":16777215,\"colorB\":6181961,\"facetBlend\":0.1,\"facetSlope\":0.5,\"feature\":\"border\",\"jitterX\":0.92,\"jitterY\":0.92,\"metricX\":1,\"metricY\":2.6,\"op\":\"cellular\",\"opacity\":0.42,\"range\":1,\"seed\":42,\"weight\":0.35}],\"name\":\"reboot-cliff-limestone\",\"schemaVersion\":2,\"size\":256,\"usage\":\"albedo\"}",
+        "recipeHash": "sha256:e20a880ee8119d55314af60a4eeb250fd53ba631b797a33cbc26e2ef672466a7"
+      },
+      "artifactGlbSha256": "sha256:dad23f2e57ef115e1b5a09728d31f4e60cf7b7e81c2b50f07d900b303cedf064"
+    },
+    {
+      "schemaVersion": 1,
+      "texture": "reboot-log-bark-nrm",
+      "node": "Mesh_fallen_trunk",
+      "material": "painted-wood:weathered-log-bark",
+      "slot": "normalMap",
+      "usage": "normal",
+      "bindings": [
+        {
+          "node": "Mesh_fallen_trunk",
+          "material": "painted-wood:weathered-log-bark",
+          "slot": "normalMap",
+          "usage": "normal"
+        },
+        {
+          "node": "Mesh_root_branch_0",
+          "material": "painted-wood:weathered-log-bark",
+          "slot": "normalMap",
+          "usage": "normal"
+        },
+        {
+          "node": "Mesh_root_branch_1",
+          "material": "painted-wood:weathered-log-bark",
+          "slot": "normalMap",
+          "usage": "normal"
+        },
+        {
+          "node": "Mesh_root_branch_2",
+          "material": "painted-wood:weathered-log-bark",
+          "slot": "normalMap",
+          "usage": "normal"
+        },
+        {
+          "node": "Mesh_root_branch_3",
+          "material": "painted-wood:weathered-log-bark",
+          "slot": "normalMap",
+          "usage": "normal"
+        },
+        {
+          "node": "Mesh_root_branch_4",
+          "material": "painted-wood:weathered-log-bark",
+          "slot": "normalMap",
+          "usage": "normal"
+        }
+      ],
+      "width": 128,
+      "height": 128,
+      "channels": 4,
+      "bytes": 3178,
+      "mime": "image/png",
+      "colorSpace": "linear",
+      "imageSha256": "sha256:e8f23b1eab3e003e5360f2619dd9ae9367c8fdcc35f511ba445d541990d26626",
+      "sha1": "3f189ccc953f54c72db67d28b0b0c9856dc69007",
+      "procedural": {
+        "schemaVersion": 2,
+        "size": 128,
+        "usage": "normal",
+        "name": "reboot-log-bark-nrm",
+        "layers": [
+          {
+            "op": "solid",
+            "color": 8421631,
+            "blend": "normal",
+            "opacity": 1
+          },
+          {
+            "op": "stripes",
+            "colorA": 6979839,
+            "colorB": 9863423,
+            "count": 22,
+            "angleDeg": 88,
+            "blend": "normal",
+            "opacity": 0.4
+          },
+          {
+            "op": "noise",
+            "colorA": 7632639,
+            "colorB": 9210623,
+            "scale": 10,
+            "octaves": 2,
+            "seed": 71,
+            "blend": "normal",
+            "opacity": 0.22
+          }
+        ],
+        "canonicalJson": "{\"layers\":[{\"blend\":\"normal\",\"color\":8421631,\"op\":\"solid\",\"opacity\":1},{\"angleDeg\":88,\"blend\":\"normal\",\"colorA\":6979839,\"colorB\":9863423,\"count\":22,\"op\":\"stripes\",\"opacity\":0.4},{\"blend\":\"normal\",\"colorA\":7632639,\"colorB\":9210623,\"octaves\":2,\"op\":\"noise\",\"opacity\":0.22,\"scale\":10,\"seed\":71}],\"name\":\"reboot-log-bark-nrm\",\"schemaVersion\":2,\"size\":128,\"usage\":\"normal\"}",
+        "recipeHash": "sha256:703dc1e5991f2297e1b93314be9d32c051de1b8ac5ac16a22749a4c4503763be"
+      },
+      "artifactGlbSha256": "sha256:dad23f2e57ef115e1b5a09728d31f4e60cf7b7e81c2b50f07d900b303cedf064"
+    },
+    {
+      "schemaVersion": 1,
+      "texture": "reboot-log-bark",
+      "node": "Mesh_fallen_trunk",
+      "material": "painted-wood:weathered-log-bark",
+      "slot": "map",
+      "usage": "albedo",
+      "bindings": [
+        {
+          "node": "Mesh_fallen_trunk",
+          "material": "painted-wood:weathered-log-bark",
+          "slot": "map",
+          "usage": "albedo"
+        },
+        {
+          "node": "Mesh_root_branch_0",
+          "material": "painted-wood:weathered-log-bark",
+          "slot": "map",
+          "usage": "albedo"
+        },
+        {
+          "node": "Mesh_root_branch_1",
+          "material": "painted-wood:weathered-log-bark",
+          "slot": "map",
+          "usage": "albedo"
+        },
+        {
+          "node": "Mesh_root_branch_2",
+          "material": "painted-wood:weathered-log-bark",
+          "slot": "map",
+          "usage": "albedo"
+        },
+        {
+          "node": "Mesh_root_branch_3",
+          "material": "painted-wood:weathered-log-bark",
+          "slot": "map",
+          "usage": "albedo"
+        },
+        {
+          "node": "Mesh_root_branch_4",
+          "material": "painted-wood:weathered-log-bark",
+          "slot": "map",
+          "usage": "albedo"
+        }
+      ],
+      "width": 256,
+      "height": 256,
+      "channels": 4,
+      "bytes": 17505,
+      "mime": "image/png",
+      "colorSpace": "srgb",
+      "imageSha256": "sha256:365d96c6e2b4c580fc3d82af3810a8b2bae91cee4798ccca2b91d80ebadf6929",
+      "sha1": "4399767753e73f1441831cffd0452fba2bc1b5c6",
+      "procedural": {
+        "schemaVersion": 2,
+        "size": 256,
+        "usage": "albedo",
+        "name": "reboot-log-bark",
+        "layers": [
+          {
+            "op": "solid",
+            "color": 9074790,
+            "blend": "normal",
+            "opacity": 1
+          },
+          {
+            "op": "stripes",
+            "colorA": 5391674,
+            "colorB": 11048318,
+            "count": 22,
+            "angleDeg": 88,
+            "blend": "multiply",
+            "opacity": 0.45
+          },
+          {
+            "op": "noise",
+            "colorA": 6970445,
+            "colorB": 12101264,
+            "scale": 12,
+            "octaves": 3,
+            "seed": 61,
+            "blend": "multiply",
+            "opacity": 0.32
+          }
+        ],
+        "canonicalJson": "{\"layers\":[{\"blend\":\"normal\",\"color\":9074790,\"op\":\"solid\",\"opacity\":1},{\"angleDeg\":88,\"blend\":\"multiply\",\"colorA\":5391674,\"colorB\":11048318,\"count\":22,\"op\":\"stripes\",\"opacity\":0.45},{\"blend\":\"multiply\",\"colorA\":6970445,\"colorB\":12101264,\"octaves\":3,\"op\":\"noise\",\"opacity\":0.32,\"scale\":12,\"seed\":61}],\"name\":\"reboot-log-bark\",\"schemaVersion\":2,\"size\":256,\"usage\":\"albedo\"}",
+        "recipeHash": "sha256:25b600e219b39366352b351f7aceaa1d95d27e608ba0a72cc2638eab219c677b"
+      },
+      "artifactGlbSha256": "sha256:dad23f2e57ef115e1b5a09728d31f4e60cf7b7e81c2b50f07d900b303cedf064"
+    }
+  ],
+  "integrationManifest": {
+    "schemaVersion": "kiln.integration-manifest.v1",
+    "analyzerVersion": 1,
+    "artifactSha256": "dad23f2e57ef115e1b5a09728d31f4e60cf7b7e81c2b50f07d900b303cedf064",
+    "units": "m",
+    "axes": {
+      "forward": "+X",
+      "up": "+Y",
+      "right": "+Z"
+    },
+    "bounds": {
+      "min": [
+        -10.88376235961914,
+        -0.4617660939693451,
+        -7.466136455535889
+      ],
+      "max": [
+        11.135990142822266,
+        5.796778202056885,
+        6.8433531522750854
+      ],
+      "size": [
+        22.019752502441406,
+        6.25854429602623,
+        14.309489607810974
+      ],
+      "center": [
+        0.1261138916015625,
+        2.66750605404377,
+        -0.3113916516304016
+      ]
+    },
+    "pivot": {
+      "convention": "author-origin",
+      "position": [
+        0,
+        0,
+        0
+      ]
+    },
+    "ground": {
+      "groundY": 0,
+      "contactTolerance": 0.02,
+      "minY": -0.4617660939693451,
+      "offsetToGround": 0.4617660939693451,
+      "grounded": false
+    },
+    "defaultScene": {
+      "index": 0,
+      "name": "p1-geological-landmarks"
+    },
+    "renderMetrics": {
+      "triangles": 791,
+      "drawCalls": 9,
+      "uniqueGeometries": 9,
+      "uniqueMaterials": 2,
+      "textureCount": 4,
+      "transparentMaterials": 0,
+      "skinned": false
+    },
+    "budget": {
+      "status": "pass",
+      "tiers": [
+        {
+          "tier": "LOD0",
+          "declared": {
+            "triangles": 2400
+          },
+          "measured": {
+            "triangles": 791
+          },
+          "status": "pass"
+        }
+      ]
+    },
+    "structuralQa": {
+      "hasDefaultScene": true,
+      "finiteBounds": true,
+      "validatorErrors": 0,
+      "validatorWarnings": 0
+    },
+    "visualQa": "not_assessed"
+  },
+  "buildCache": {
+    "key": "sha256:414898d80294c41dc5719904b85eb6e7aa1476043b956800925e4da38a76c726",
+    "hit": true
+  }
+}

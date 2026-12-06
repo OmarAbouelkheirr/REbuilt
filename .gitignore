@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.kiln/programs/
+.kiln/render-service/
+.kiln/tmp/
+assets/exports/
+assets/style/.kiln-project.patch.json
+assets/validation/
+*.log
+.DS_Store
+Thumbs.db

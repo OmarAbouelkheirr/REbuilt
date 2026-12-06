@@ -1,0 +1,26 @@
+---
+description: REBOOT project overview, architecture, stack, verification discipline, and core rules
+alwaysApply: true
+---
+
+# REBOOT — Project Core Rules
+
+REBOOT is a post-collapse industrial rebuilding RTS game. Currently in **Pre-Production (Pipeline & Architecture Ready)** — gameplay implementation and production asset generation have not started.
+
+## Stack & Architecture
+
+- See `docs/tech/TECH_STACK.md` and `docs/tech/ARCHITECTURE.md` for the authoritative core stack, planned dependencies, deferred optional technologies, and architectural principles.
+- **Keep It Lean:** Build specifically for REBOOT. Avoid premature abstractions, ECS frameworks, empty placeholder directories, and installing planned/optional libraries before their system is being implemented.
+- **Simulation Isolation:** `src/sim/**` must remain 100% independent of React and Three.js (enforced by `eslint.config.js`). Separate fixed simulation ticks from rendering frames.
+- **Shared Render Layer:** Asset Previewer (`src/previewer/`) and future game share `src/render/` (GLTF/Meshopt loader, isometric camera + auto-framing, lighting rig, outlines) and `src/style/tokens.json`.
+- **State Discipline:** Keep per-frame simulation and transform state in TypeScript modules or refs — never in Zustand.
+
+## Core Rules
+
+1. **Single source of truth for style:** All colors, materials, lighting, camera, scale, and triangle budgets live in `src/style/tokens.json`. Never hardcode hex values or inherit Mars/external style conventions.
+2. **No hardcoded machine paths:** Never write absolute user/machine paths into scripts, rules, docs, or manifests. Use project-relative paths or `npm run kiln:repair` after moving workspaces.
+3. **Never edit Kiln-managed files:** `AGENTS.md`, `CLAUDE.md`, `START.md`, `kiln.mjs`, `agy.mjs`, `.kiln/*.md`, `.kiln/workspace.json`, `skills/kiln-*`, `.agents/skills/kiln-*`. Put REBOOT rules in `.cursor/rules/` (inlined by `.agents/rules/`) and custom skills in `.agents/skills/reboot-*`.
+4. **Never hand-edit generated files:** `assets/style/*` (run `npm run style:sync`), `src/assets/assetManifest.json` (run `npm run asset:ingest` / `asset:remove` / `catalog:sync-preview`).
+5. **Do not mass-generate assets, start production phases, or install optional technologies without explicit user approval.**
+6. **Always use `kiln_workspace`** (never a global `kiln` MCP server) and pass `projectId: "reboot"`.
+7. **Verify, never assume:** Consult official library documentation, inspect actual rendered output in the browser/previewer or GPU renders, and verify changes with `npm run typecheck`, `npm run lint`, `npm run test`, `npm run pipeline:validate`, and `npm run build` before claiming completion.

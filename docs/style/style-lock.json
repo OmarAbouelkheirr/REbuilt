@@ -1,0 +1,45 @@
+{
+  "$comment": "LOCKED REBOOT Visual Style Authority. Do NOT modify this file or any locked file below without explicit user approval.",
+  "schemaVersion": 1,
+  "project": "reboot",
+  "styleVersion": 1,
+  "locked": true,
+  "lockedAt": "2026-12-06",
+  "masterReferences": [
+    {
+      "id": "01-base-overview",
+      "path": "docs/style/references/01-base-overview.webp",
+      "sha256": "sha256:28a5c0caf9085c5c2d9575525448e6955a2f5f588750bed8485e60cb587b6e56"
+    },
+    {
+      "id": "02-outpost-ruins",
+      "path": "docs/style/references/02-outpost-ruins.jpg",
+      "sha256": "sha256:3f2e37cdcb94876846c31a5cbf2e6c64c19a37592ac3e0ba949349d8a4836e6b"
+    },
+    {
+      "id": "03-industrial-yard",
+      "path": "docs/style/references/03-industrial-yard.webp",
+      "sha256": "sha256:112bf529b1333701e27b8a889e00fa26f93935027d1a0f8a1caaefcc35365d08"
+    }
+  ],
+  "lockedStandards": [
+    {
+      "id": "style-tokens",
+      "path": "src/style/tokens.json",
+      "scope": "Color palette, material roles, lighting, orthographic isometric camera, outlines, geometry chamfers, radial segments, triangle budgets, scale standards",
+      "sha256": "sha256:c697ca64d7af73a302b77b3239c59c6755a8d8a524a302b9d8a76af147292013"
+    },
+    {
+      "id": "kiln-style-header",
+      "path": "assets/style/reboot-style.header.kiln.js",
+      "scope": "Reusable Kiln palette, materials, bevel(), segments, budgets, and scale header",
+      "sha256": "sha256:7e9555db6ae7abd8a3ebb45cf78edf2018fb0792e0a760f24840c5f681559e67"
+    },
+    {
+      "id": "kiln-project-profile",
+      "path": "assets/style/kiln-project.json",
+      "scope": "Kiln project 'reboot' design profile and reference hashes",
+      "sha256": "sha256:a3271e1783805969777599c16c94fed90555eeb84e6fbbbac9a02a8d8578dcf8"
+    }
+  ]
+}

@@ -1,0 +1,1531 @@
+{
+  "version": "kiln.asset.v1",
+  "assetId": "a_0ce8c15c2a4c426e807b4a23a2f7b12a",
+  "revisionId": "r_2c19753c5ef0405780634da33bb17754",
+  "name": "p2-maintenance-workshop",
+  "tags": [],
+  "createdAt": "2026-12-06T18:14:31.818Z",
+  "editable": true,
+  "files": {
+    "asset.glb": {
+      "sha256": "sha256:641e29a53899f5a37388e46ddc05a1d33b0fe79bf92cdea2d56712f5ca0a4eff",
+      "bytes": 123128
+    },
+    "source.kiln.js": {
+      "sha256": "sha256:7bfd01a7c183ffec5500729b03db9570425eaa6219c35b5051a45a33816e3fe7",
+      "bytes": 15347
+    },
+    "preview.png": {
+      "sha256": "sha256:e156376b2370e5b4f5869e6ef0e30ad26805b1cdb74752f4051d2a9a76c7ba50",
+      "bytes": 135607
+    }
+  },
+  "build": {
+    "engine": "sha256:c306719fb7b36b5e59fcfc354a43ed520b2c125444b5c511a3b61e55242842ed",
+    "options": {
+      "gltfExporter": "legacy",
+      "optimize": "off",
+      "instance": "auto",
+      "geometryPolicy": "warn",
+      "indexPolicy": "indexed",
+      "qaMode": "enforce",
+      "evaluatorMode": "subprocess",
+      "projectId": "reboot",
+      "projectRevision": "r_0000000002_b2295d7018f6f2d249b7935722effe4ca1b98dacf218efb7d8196248238ff8d9",
+      "requirements": {
+        "kind": "kiln.requirements-context.v1",
+        "requirements": {
+          "kind": "kiln.asset-requirements",
+          "schemaVersion": 1,
+          "labels": [],
+          "frame": {
+            "units": "m",
+            "forward": "+X",
+            "up": "+Y",
+            "right": "+Z",
+            "groundY": 0
+          },
+          "requirements": {}
+        },
+        "policyHash": "sha256:9efcec929bf8a510c7dd0e18b687381e3824ff3d26cc20307f601d17535e5f34",
+        "adviceHash": "sha256:ca1f59b45e82e712e06149909000e2bc37b8cf159af70e32847088cecf153268"
+      }
+    },
+    "warnings": [
+      "Floating parts (no mesh overlap with any sibling, 2cm tol): Mesh_BayLamp_0 — Fix: shift \"Mesh_BayLamp_0\" by [0.390, 0.000, 0.000] toward \"Mesh_Front_Header\", or call snapTo(part, hostPart) to do it automatically. | Mesh_BayLamp_1 — Fix: shift \"Mesh_BayLamp_1\" by [0.390, 0.000, 0.000] toward \"Mesh_Front_Header\", or call snapTo(part, hostPart) to do it automatically. | Mesh_Stair_Step_2 — Fix: shift \"Mesh_Stair_Step_2\" by [0.000, 0.068, 0.000] toward \"Mesh_Stair_RailOuter\", or call snapTo(part, hostPart) to do it automatically. | Mesh_Stair_Step_3 — Fix: shift \"Mesh_Stair_Step_3\" by [0.000, 0.000, 0.035] toward \"Mesh_Skirt_Left\", or call snapTo(part, hostPart) to do it automatically. | Mesh_Stair_Step_4 — Fix: shift \"Mesh_Stair_Step_4\" by [0.000, 0.000, 0.035] toward \"Mesh_Skirt_Left\", or call snapTo(part, hostPart) to do it automatically. — Coverage: drawn meshes only, at 2cm. Welded components inside one mesh are compared the same way, box to box. A smaller gap reads as contact, so a silent pass is not a fit audit; measure contacts in the destination.",
+      "FLUSH_FACES: 10 pairs of parts have faces on one plane that will flicker (z-fighting) in any renderer. Worst: Mesh_Wall_Back and Mesh_Wall_Left, on one plane, sharing 1.95 m² near [-3.3992, 2.75253, -3.1], normal (0, 0, -1). Also: Mesh_Wall_Back and Mesh_Wall_Right (1.95 m²); Mesh_Wall_Right and Mesh_Front_PierR (1.89 m²); and 7 more. For each pair, move the smaller face at least 2 mm along the shared normal, remove the covered face, or cut the opening it sits in."
+    ],
+    "integration": {
+      "schemaVersion": "kiln.integration-manifest.v1",
+      "analyzerVersion": 1,
+      "artifactSha256": "641e29a53899f5a37388e46ddc05a1d33b0fe79bf92cdea2d56712f5ca0a4eff",
+      "units": "m",
+      "axes": {
+        "forward": "+X",
+        "up": "+Y",
+        "right": "+Z"
+      },
+      "bounds": {
+        "min": [
+          -4,
+          4.768371586472142e-9,
+          -4.094999994039536
+        ],
+        "max": [
+          4,
+          5.385000011920929,
+          4
+        ],
+        "size": [
+          8,
+          5.3850000071525574,
+          8.094999994039537
+        ],
+        "center": [
+          0,
+          2.69250000834465,
+          -0.047499997019767815
+        ]
+      },
+      "pivot": {
+        "convention": "author-origin",
+        "position": [
+          0,
+          0,
+          0
+        ]
+      },
+      "ground": {
+        "groundY": 0,
+        "contactTolerance": 0.02,
+        "minY": 4.768371586472142e-9,
+        "offsetToGround": -4.768371586472142e-9,
+        "grounded": true
+      },
+      "defaultScene": {
+        "index": 0,
+        "name": "p2-maintenance-workshop"
+      },
+      "renderMetrics": {
+        "triangles": 1372,
+        "drawCalls": 64,
+        "uniqueGeometries": 42,
+        "uniqueMaterials": 15,
+        "textureCount": 5,
+        "transparentMaterials": 1,
+        "skinned": false
+      },
+      "budget": {
+        "status": "pass",
+        "tiers": [
+          {
+            "tier": "LOD0",
+            "declared": {
+              "triangles": 14000
+            },
+            "measured": {
+              "triangles": 1372
+            },
+            "status": "pass"
+          }
+        ]
+      },
+      "materialAdvice": [
+        {
+          "code": "MATERIAL_IMAGE_COUNT_ADVICE",
+          "disposition": "advisory",
+          "reference": "web.portable.v1/standard",
+          "message": "5 images; the reference figure is 4. This is an optimization note from the web.portable.v1/standard reference profile, not a requirement; keep what carries the look. To make a limit binding, declare defineBudget({ images }).",
+          "measurement": {
+            "name": "imageCount",
+            "actual": 5,
+            "reference": 4,
+            "unit": "images"
+          },
+          "advice": "To reduce it, reuse approved resource IDs, remove unused images, or atlas compatible same-color-space slots; never atlas normal/data maps into an sRGB image."
+        }
+      ],
+      "structuralQa": {
+        "hasDefaultScene": true,
+        "finiteBounds": true,
+        "validatorErrors": 0,
+        "validatorWarnings": 0
+      },
+      "visualQa": "not_assessed"
+    },
+    "qa": {
+      "kind": "kiln.asset-qa-report",
+      "schemaVersion": 2,
+      "qaProfile": "asset.requirements.v1",
+      "policyHash": "sha256:9efcec929bf8a510c7dd0e18b687381e3824ff3d26cc20307f601d17535e5f34",
+      "adviceHash": "sha256:ca1f59b45e82e712e06149909000e2bc37b8cf159af70e32847088cecf153268",
+      "acceptance": "accepted",
+      "disposition": "pass",
+      "dimensions": {
+        "exportIntegrity": {
+          "status": "pass",
+          "findings": [],
+          "metrics": {
+            "gltfErrors": 0,
+            "gltfWarnings": 0
+          }
+        },
+        "requirementReadiness": {
+          "status": "pass",
+          "findings": []
+        },
+        "promptAlignment": {
+          "status": "notEvaluated",
+          "findings": []
+        },
+        "visualQuality": {
+          "status": "notEvaluated",
+          "findings": [
+            {
+              "code": "GEO_PART_CONNECTIVITY",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.partConnectivity",
+              "message": "Part \"Mesh_Stair_Step_3\" is separate from the largest component in the rest-pose bounding boxes of visible parts; the nearest box gap is 0.035 m. This may be intentional. Box adjacency is not physical attachment evidence: a gap under 0.02 m reads as contact.",
+              "affected": {
+                "node": "Mesh_Stair_Step_3"
+              },
+              "measurement": {
+                "name": "gapToMainComponent",
+                "actual": 0.035,
+                "expected": 0.02
+              },
+              "repairText": "Check whether the separation is intentional. If the brief requires attachment, inspect the named group and its intended interface before moving it. snapTo aligns bounding boxes; verify actual surfaces and required clearances afterward."
+            },
+            {
+              "code": "GEO_PART_CONNECTIVITY",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.partConnectivity",
+              "message": "Part \"Mesh_Stair_Step_4\" is separate from the largest component in the rest-pose bounding boxes of visible parts; the nearest box gap is 0.035 m. This may be intentional. Box adjacency is not physical attachment evidence: a gap under 0.02 m reads as contact.",
+              "affected": {
+                "node": "Mesh_Stair_Step_4"
+              },
+              "measurement": {
+                "name": "gapToMainComponent",
+                "actual": 0.035,
+                "expected": 0.02
+              },
+              "repairText": "Check whether the separation is intentional. If the brief requires attachment, inspect the named group and its intended interface before moving it. snapTo aligns bounding boxes; verify actual surfaces and required clearances afterward."
+            },
+            {
+              "code": "GEO_PART_CONNECTIVITY",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.partConnectivity",
+              "message": "Part \"Mesh_Stair_Step_2\" is separate from the largest component in the rest-pose bounding boxes of visible parts; the nearest box gap is 0.068 m. This may be intentional. Box adjacency is not physical attachment evidence: a gap under 0.02 m reads as contact.",
+              "affected": {
+                "node": "Mesh_Stair_Step_2"
+              },
+              "measurement": {
+                "name": "gapToMainComponent",
+                "actual": 0.068465,
+                "expected": 0.02
+              },
+              "repairText": "Check whether the separation is intentional. If the brief requires attachment, inspect the named group and its intended interface before moving it. snapTo aligns bounding boxes; verify actual surfaces and required clearances afterward."
+            },
+            {
+              "code": "GEO_PART_CONNECTIVITY",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.partConnectivity",
+              "message": "Part \"Mesh_BayLamp_0\" is separate from the largest component in the rest-pose bounding boxes of visible parts; the nearest box gap is 0.390 m. This may be intentional. Box adjacency is not physical attachment evidence: a gap under 0.02 m reads as contact.",
+              "affected": {
+                "node": "Mesh_BayLamp_0"
+              },
+              "measurement": {
+                "name": "gapToMainComponent",
+                "actual": 0.39,
+                "expected": 0.02
+              },
+              "repairText": "Check whether the separation is intentional. If the brief requires attachment, inspect the named group and its intended interface before moving it. snapTo aligns bounding boxes; verify actual surfaces and required clearances afterward."
+            },
+            {
+              "code": "GEO_PART_CONNECTIVITY",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.partConnectivity",
+              "message": "Part \"Mesh_BayLamp_1\" is separate from the largest component in the rest-pose bounding boxes of visible parts; the nearest box gap is 0.390 m. This may be intentional. Box adjacency is not physical attachment evidence: a gap under 0.02 m reads as contact.",
+              "affected": {
+                "node": "Mesh_BayLamp_1"
+              },
+              "measurement": {
+                "name": "gapToMainComponent",
+                "actual": 0.39,
+                "expected": 0.02
+              },
+              "repairText": "Check whether the separation is intentional. If the brief requires attachment, inspect the named group and its intended interface before moving it. snapTo aligns bounding boxes; verify actual surfaces and required clearances afterward."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_Front_Header\" and \"Mesh_BayHeader_0\" occupy the same space: they share 0.0636 m³, which is 62.5% of the smaller part.",
+              "affected": {
+                "node": "Mesh_Front_Header"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.624999857,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_Front_Header\" and \"Mesh_BayHeader_1\" occupy the same space: they share 0.0636 m³, which is 62.5% of the smaller part.",
+              "affected": {
+                "node": "Mesh_Front_Header"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.624999857,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_Front_PierL\" and \"Mesh_BayJambL_0\" occupy the same space: they share 0.0576 m³, which is 60.4% of the smaller part.",
+              "affected": {
+                "node": "Mesh_Front_PierL"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.604395561,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_Front_PierR\" and \"Mesh_BayJambR_1\" occupy the same space: they share 0.0576 m³, which is 60.4% of the smaller part.",
+              "affected": {
+                "node": "Mesh_Front_PierR"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.604395561,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_Front_PierMid\" and \"Mesh_BayJambL_1\" occupy the same space: they share 0.0461 m³, which is 48.4% of the smaller part.",
+              "affected": {
+                "node": "Mesh_Front_PierMid"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.483516632,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_Front_PierMid\" and \"Mesh_BayJambR_0\" occupy the same space: they share 0.0461 m³, which is 48.4% of the smaller part.",
+              "affected": {
+                "node": "Mesh_Front_PierMid"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.483516632,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_Front_PierL\" and \"Mesh_Col_1_-1\" occupy the same space: they share 0.181 m³, which is 46.6% of the smaller part.",
+              "affected": {
+                "node": "Mesh_Front_PierL"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.466437088,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_Front_PierR\" and \"Mesh_Col_1_1\" occupy the same space: they share 0.181 m³, which is 46.6% of the smaller part.",
+              "affected": {
+                "node": "Mesh_Front_PierR"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.466437088,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_Wall_Left\" and \"Mesh_Col_-1_-1\" occupy the same space: they share 0.180 m³, which is 46.3% of the smaller part.",
+              "affected": {
+                "node": "Mesh_Wall_Left"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.463490579,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_Wall_Left\" and \"Mesh_Col_1_-1\" occupy the same space: they share 0.180 m³, which is 46.3% of the smaller part.",
+              "affected": {
+                "node": "Mesh_Wall_Left"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.463490579,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_Wall_Right\" and \"Mesh_Col_-1_1\" occupy the same space: they share 0.180 m³, which is 46.3% of the smaller part.",
+              "affected": {
+                "node": "Mesh_Wall_Right"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.463490579,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_Wall_Right\" and \"Mesh_Col_1_1\" occupy the same space: they share 0.180 m³, which is 46.3% of the smaller part.",
+              "affected": {
+                "node": "Mesh_Wall_Right"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.463490579,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_Wall_Back\" and \"Mesh_Col_-1_-1\" occupy the same space: they share 0.180 m³, which is 46.3% of the smaller part.",
+              "affected": {
+                "node": "Mesh_Wall_Back"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.463490513,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_Wall_Back\" and \"Mesh_Col_-1_1\" occupy the same space: they share 0.180 m³, which is 46.3% of the smaller part.",
+              "affected": {
+                "node": "Mesh_Wall_Back"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.463490513,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_Wall_Left\" and \"Mesh_Front_PierL\" occupy the same space: they share 0.292 m³, which is 44.8% of the smaller part.",
+              "affected": {
+                "node": "Mesh_Wall_Left"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.448121182,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_Wall_Right\" and \"Mesh_Front_PierR\" occupy the same space: they share 0.292 m³, which is 44.8% of the smaller part.",
+              "affected": {
+                "node": "Mesh_Wall_Right"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.448121182,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_Roof_Deck\" and \"Mesh_Wall_TealBand\" occupy the same space: they share 1.63 m³, which is 43.8% of the smaller part.",
+              "affected": {
+                "node": "Mesh_Roof_Deck"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.437500003,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_Annex_Body\" and \"Mesh_Annex_Door\" occupy the same space: they share 0.0613 m³, which is 42.2% of the smaller part.",
+              "affected": {
+                "node": "Mesh_Annex_Body"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.422414078,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_Roof_TankDrum\" and \"Mesh_Roof_TankCradle_-0.55\" occupy the same space: they share 0.0305 m³, which is 36.3% of the smaller part.",
+              "affected": {
+                "node": "Mesh_Roof_TankDrum"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.36267943,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_Roof_TankDrum\" and \"Mesh_Roof_TankCradle_0.55\" occupy the same space: they share 0.0305 m³, which is 36.3% of the smaller part.",
+              "affected": {
+                "node": "Mesh_Roof_TankDrum"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.36267943,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_Front_PierMid\" and \"Mesh_Front_Header\" occupy the same space: they share 0.213 m³, which is 30.7% of the smaller part.",
+              "affected": {
+                "node": "Mesh_Front_PierMid"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.306666651,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_Win_Frame_-1\" and \"Mesh_Win_Glass_-1\" occupy the same space: they share 0.0182 m³, which is 30.0% of the smaller part.",
+              "affected": {
+                "node": "Mesh_Win_Frame_-1"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.300000035,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_Win_Frame_1\" and \"Mesh_Win_Glass_1\" occupy the same space: they share 0.0182 m³, which is 30.0% of the smaller part.",
+              "affected": {
+                "node": "Mesh_Win_Frame_1"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.300000035,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_Win_Frame_-1\" and \"Mesh_SideLanding_Door\" occupy the same space: they share 0.0393 m³, which is 28.9% of the smaller part.",
+              "affected": {
+                "node": "Mesh_Win_Frame_-1"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.288719184,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_Front_PierL\" and \"Mesh_Front_Header\" occupy the same space: they share 0.167 m³, which is 25.7% of the smaller part.",
+              "affected": {
+                "node": "Mesh_Front_PierL"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.257204337,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_Front_PierR\" and \"Mesh_Front_Header\" occupy the same space: they share 0.167 m³, which is 25.7% of the smaller part.",
+              "affected": {
+                "node": "Mesh_Front_PierR"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.257204337,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_Wall_Back\" and \"Mesh_Skirt_Back\" occupy the same space: they share 0.0665 m³, which is 24.1% of the smaller part.",
+              "affected": {
+                "node": "Mesh_Wall_Back"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.241258477,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_Wall_Left\" and \"Mesh_Skirt_Left\" occupy the same space: they share 0.0592 m³, which is 24.1% of the smaller part.",
+              "affected": {
+                "node": "Mesh_Wall_Left"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.240805897,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_Wall_Right\" and \"Mesh_Skirt_Right\" occupy the same space: they share 0.0592 m³, which is 24.1% of the smaller part.",
+              "affected": {
+                "node": "Mesh_Wall_Right"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.240805897,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_Bench_Back\" and \"Mesh_Bench_Top\" occupy the same space: they share 0.0748 m³, which is 22.8% of the smaller part.",
+              "affected": {
+                "node": "Mesh_Bench_Back"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.227870891,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_Front_Header\" and \"Mesh_Front_AmberSign\" occupy the same space: they share 0.0489 m³, which is 21.0% of the smaller part.",
+              "affected": {
+                "node": "Mesh_Front_Header"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.209712379,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_Wall_Left\" and \"Mesh_Win_Frame_-1\" occupy the same space: they share 0.0367 m³, which is 20.0% of the smaller part.",
+              "affected": {
+                "node": "Mesh_Wall_Left"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.200000045,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_Wall_Right\" and \"Mesh_Win_Frame_1\" occupy the same space: they share 0.0367 m³, which is 20.0% of the smaller part.",
+              "affected": {
+                "node": "Mesh_Wall_Right"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.200000045,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_Front_Header\" and \"Mesh_Wall_TealBand\" occupy the same space: they share 0.326 m³, which is 19.1% of the smaller part.",
+              "affected": {
+                "node": "Mesh_Front_Header"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.191304359,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_Wall_Back\" and \"Mesh_Parapet_Back\" occupy the same space: they share 0.0777 m³, which is 12.1% of the smaller part.",
+              "affected": {
+                "node": "Mesh_Wall_Back"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.121252587,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_Wall_Left\" and \"Mesh_Parapet_Left\" occupy the same space: they share 0.0692 m³, which is 12.1% of the smaller part.",
+              "affected": {
+                "node": "Mesh_Wall_Left"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.120861615,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_Wall_Right\" and \"Mesh_Parapet_Right\" occupy the same space: they share 0.0692 m³, which is 12.1% of the smaller part.",
+              "affected": {
+                "node": "Mesh_Wall_Right"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.120861615,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_Front_Header\" and \"Mesh_Parapet_Front\" occupy the same space: they share 0.0763 m³, which is 11.9% of the smaller part.",
+              "affected": {
+                "node": "Mesh_Front_Header"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.11911544,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_SideLanding_Deck\" and \"Mesh_Stair_PostTop\" occupy the same space: they share 0.000255 m³, which is 8.9% of the smaller part.",
+              "affected": {
+                "node": "Mesh_SideLanding_Deck"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.088888876,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_Front_AmberSign\" and \"Mesh_Wall_TealBand\" occupy the same space: they share 0.0199 m³, which is 8.5% of the smaller part.",
+              "affected": {
+                "node": "Mesh_Front_AmberSign"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.085242514,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_Skirt_Right\" and \"Mesh_Annex_Body\" occupy the same space: they share 0.0204 m³, which is 8.3% of the smaller part.",
+              "affected": {
+                "node": "Mesh_Skirt_Right"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.082968056,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_Front_Header\" and \"Mesh_Col_1_-1\" occupy the same space: they share 0.0304 m³, which is 7.8% of the smaller part.",
+              "affected": {
+                "node": "Mesh_Front_Header"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.078022262,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_Front_Header\" and \"Mesh_Col_1_1\" occupy the same space: they share 0.0304 m³, which is 7.8% of the smaller part.",
+              "affected": {
+                "node": "Mesh_Front_Header"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.078022262,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_Win_Glass_-1\" and \"Mesh_SideLanding_Door\" occupy the same space: they share 0.00462 m³, which is 7.6% of the smaller part.",
+              "affected": {
+                "node": "Mesh_Win_Glass_-1"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.075937492,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_Wall_Left\" and \"Mesh_Wall_TealBand\" occupy the same space: they share 0.302 m³, which is 5.9% of the smaller part.",
+              "affected": {
+                "node": "Mesh_Wall_Left"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.058725358,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_Wall_Right\" and \"Mesh_Wall_TealBand\" occupy the same space: they share 0.302 m³, which is 5.9% of the smaller part.",
+              "affected": {
+                "node": "Mesh_Wall_Right"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.058725358,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_Wall_Back\" and \"Mesh_Wall_TealBand\" occupy the same space: they share 0.339 m³, which is 5.9% of the smaller part.",
+              "affected": {
+                "node": "Mesh_Wall_Back"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.058725078,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_Front_PierL\" and \"Mesh_Wall_TealBand\" occupy the same space: they share 0.0382 m³, which is 5.9% of the smaller part.",
+              "affected": {
+                "node": "Mesh_Front_PierL"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.058666667,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_Front_PierMid\" and \"Mesh_Wall_TealBand\" occupy the same space: they share 0.0407 m³, which is 5.9% of the smaller part.",
+              "affected": {
+                "node": "Mesh_Front_PierMid"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.058666667,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_Front_PierR\" and \"Mesh_Wall_TealBand\" occupy the same space: they share 0.0382 m³, which is 5.9% of the smaller part.",
+              "affected": {
+                "node": "Mesh_Front_PierR"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.058666667,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_Wall_Back\" and \"Mesh_Wall_Left\" occupy the same space: they share 0.291 m³, which is 5.7% of the smaller part.",
+              "affected": {
+                "node": "Mesh_Wall_Back"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.056593165,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_Wall_Back\" and \"Mesh_Wall_Right\" occupy the same space: they share 0.291 m³, which is 5.7% of the smaller part.",
+              "affected": {
+                "node": "Mesh_Wall_Back"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.056593165,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_Parapet_Back\" and \"Mesh_Parapet_Left\" occupy the same space: they share 0.0306 m³, which is 5.3% of the smaller part.",
+              "affected": {
+                "node": "Mesh_Parapet_Back"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.053457458,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_Parapet_Back\" and \"Mesh_Parapet_Right\" occupy the same space: they share 0.0306 m³, which is 5.3% of the smaller part.",
+              "affected": {
+                "node": "Mesh_Parapet_Back"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.053457458,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_Parapet_Front\" and \"Mesh_Parapet_Left\" occupy the same space: they share 0.0306 m³, which is 5.3% of the smaller part.",
+              "affected": {
+                "node": "Mesh_Parapet_Front"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.053457458,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_Parapet_Front\" and \"Mesh_Parapet_Right\" occupy the same space: they share 0.0306 m³, which is 5.3% of the smaller part.",
+              "affected": {
+                "node": "Mesh_Parapet_Front"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.053457458,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_Stair_Step_5\" and \"Mesh_Stair_PostBot\" occupy the same space: they share 0.000152 m³, which is 5.2% of the smaller part.",
+              "affected": {
+                "node": "Mesh_Stair_Step_5"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.051759852,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_Skirt_Left\" and \"Mesh_Col_-1_-1\" occupy the same space: they share 0.0124 m³, which is 5.0% of the smaller part.",
+              "affected": {
+                "node": "Mesh_Skirt_Left"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.050403227,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_Skirt_Left\" and \"Mesh_Col_1_-1\" occupy the same space: they share 0.0124 m³, which is 5.0% of the smaller part.",
+              "affected": {
+                "node": "Mesh_Skirt_Left"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.050403227,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_Skirt_Right\" and \"Mesh_Col_-1_1\" occupy the same space: they share 0.0124 m³, which is 5.0% of the smaller part.",
+              "affected": {
+                "node": "Mesh_Skirt_Right"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.050403227,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_Skirt_Right\" and \"Mesh_Col_1_1\" occupy the same space: they share 0.0124 m³, which is 5.0% of the smaller part.",
+              "affected": {
+                "node": "Mesh_Skirt_Right"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.050403227,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_Annex_Body\" and \"Mesh_Annex_SlopedRoof\" occupy the same space: they share 0.0250 m³, which is 3.9% of the smaller part.",
+              "affected": {
+                "node": "Mesh_Annex_Body"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.038887192,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Parts \"Mesh_Stair_RailOuter\" and \"Mesh_Stair_PostTop\" occupy the same space: they share 0.0000868 m³, which is 3.0% of the smaller part.",
+              "affected": {
+                "node": "Mesh_Stair_RailOuter"
+              },
+              "measurement": {
+                "name": "intersectionVolumeFraction",
+                "actual": 0.03030022,
+                "expected": 0.001
+              },
+              "repairText": "Check whether this overlap is intentional, such as a joined beam or embedded detail. For unintended solid overlap, move a part or use boolDiff to cut clearance. This observation does not test intersections within a single mesh, open surfaces, empty passage space or motion."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION_TRUNCATED",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "Tested 64 of 158 overlapping part pairs: 0 involve parts that could not be measured, 94 were beyond the analysis budget (64 booleans, 128 solids). Unreached pairs were not examined; the most overlapping bounding boxes were tested first.",
+              "measurement": {
+                "name": "overlappingPartPairsTested",
+                "actual": 64,
+                "expected": 158,
+                "breakdown": {
+                  "pairsUnmeasurable": 0,
+                  "pairsNotReached": 94
+                }
+              }
+            }
+          ],
+          "metrics": {
+            "partVolumeCoverage": "partial",
+            "partVolumeScope": "Visible static closed mesh pairs, except alternates on different LOD levels; excludes intra-mesh intersections, motion, open surfaces and usable passage space. Positive overlap may be intentional.",
+            "partVolumeEligibleParts": 64,
+            "partVolumeCandidatePairs": 158,
+            "partVolumeCandidatesLowerBound": false,
+            "partVolumePairsTested": 64,
+            "partVolumeUnmeasurablePairs": 0,
+            "partVolumePairsNotReached": 94,
+            "partVolumeLodAlternatePairs": 0,
+            "partVolumeSkipped": 0,
+            "openSurfaceCoverage": "complete-surface-pairs",
+            "openSurfaceScope": "Visible static open surfaces sampled at their vertices against visible static closed solids, except alternates on different LOD levels; excludes open-vs-open pairs, motion, and any solid thinner than the sampled surface's facet spacing. Penetration within the contact tolerance is treated as intended contact, and penetration beyond it may still be intentional, as a fitting socketed into a shell is.",
+            "openSurfaceContactTolerance": 0.005,
+            "openSurfaceOpenParts": 0,
+            "openSurfaceClosedParts": 64,
+            "openSurfaceCandidatePairs": 0,
+            "openSurfacePairsSampled": 0,
+            "openSurfacePairsNotReached": 0,
+            "openSurfaceVerticesUnresolved": 0,
+            "openSurfaceLodAlternatePairs": 0,
+            "openSurfaceSkipped": 0
+          }
+        },
+        "runtimeCost": {
+          "status": "pass",
+          "findings": [
+            {
+              "code": "MATERIAL_IMAGE_COUNT_ADVICE",
+              "disposition": "observe",
+              "dimension": "runtimeCost",
+              "profile": "web.portable.v1/standard",
+              "message": "5 images; the reference figure is 4. This is an optimization note from the web.portable.v1/standard reference profile, not a requirement; keep what carries the look. To make a limit binding, declare defineBudget({ images }). To reduce it, reuse approved resource IDs, remove unused images, or atlas compatible same-color-space slots; never atlas normal/data maps into an sRGB image.",
+              "measurement": {
+                "name": "imageCount",
+                "actual": 5,
+                "expected": 4,
+                "unit": "images"
+              }
+            }
+          ],
+          "metrics": {
+            "instanceabilityGrade": "F",
+            "instanceabilitySummary": "F (informational, not a QA verdict), set by 15 distinct materials (F at 13+). Also: 1 transparent material (lowers only A/B to C); 5 textures (over 4 lowers only A/B to C); 42 geometries; 64 draw calls. Optional advice, not a requirement: merging painted-concrete:concrete-mid + dark-machinery + industrial-steel + emissive-amber and 5 more (differ in baseColorFactor, emissiveFactor, metallicFactor, roughnessFactor) would leave 7 materials (D at 7-12).",
+            "uniqueGeometries": 42,
+            "uniqueMaterials": 15,
+            "meshNodes": 64,
+            "meshInstances": 64,
+            "drawCalls": 64,
+            "textureCount": 5,
+            "skinned": false,
+            "transparentMaterials": 1,
+            "triangles": 1372,
+            "materialCount": 15,
+            "opaqueMaterials": 14,
+            "maskedMaterials": 0,
+            "blendedMaterials": 1,
+            "singleSidedMaterials": 14,
+            "doubleSidedMaterials": 1,
+            "texturedMaterials": 5,
+            "materialExtensionCount": 0,
+            "materialExtensionsUsed": "",
+            "imageCount": 5,
+            "maxImageDimension": 256,
+            "decodedImageBytesRgba8": 917504,
+            "estimatedGpuBytesWithMipmaps": 1223342,
+            "blendedSurfaceAreaRatio": 0.008269936595109311
+          }
+        }
+      },
+      "rules": [
+        {
+          "id": "UNIVERSAL_SCENE_CONTENT_RULE",
+          "mode": "enforce",
+          "status": "evaluated"
+        },
+        {
+          "id": "UNIVERSAL_FINITE_DATA_RULE",
+          "mode": "enforce",
+          "status": "evaluated"
+        },
+        {
+          "id": "UNIVERSAL_INDEX_RULE",
+          "mode": "enforce",
+          "status": "evaluated"
+        },
+        {
+          "id": "UNIVERSAL_ZERO_SCALE_RULE",
+          "mode": "enforce",
+          "status": "evaluated"
+        },
+        {
+          "id": "UNIVERSAL_NODE_NAME_RULE",
+          "mode": "enforce",
+          "status": "evaluated"
+        },
+        {
+          "id": "UNIVERSAL_ANIMATION_TARGET_RULE",
+          "mode": "enforce",
+          "status": "evaluated"
+        },
+        {
+          "id": "MATERIAL_PORTABLE_PBR_RULE",
+          "mode": "enforce",
+          "status": "evaluated"
+        },
+        {
+          "id": "ARCHITECTURE_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        },
+        {
+          "id": "ARCHITECTURE_ADVISORY_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "CHARACTER_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        },
+        {
+          "id": "CHARACTER_ADVISORY_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "VEHICLE_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        },
+        {
+          "id": "VEHICLE_ADVISORY_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "VEHICLE_W6_ADVISORY_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "VEGETATION_CONTACT_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        },
+        {
+          "id": "VEGETATION_ADVISORY_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "PROP_CAPABILITY_EXACT_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        },
+        {
+          "id": "PROP_ADVISORY_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "ENVIRONMENT_EXACT_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        },
+        {
+          "id": "ENVIRONMENT_ADVISORY_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "VFX_EXACT_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        },
+        {
+          "id": "VFX_ADVISORY_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "MODULAR_JOIN_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        },
+        {
+          "id": "ASSET_SCOPE_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "GEO_PART_SELF_INTERSECTION",
+          "mode": "observe",
+          "status": "notEvaluated"
+        },
+        {
+          "id": "GEO_PART_CONNECTIVITY",
+          "mode": "observe",
+          "status": "evaluated"
+        },
+        {
+          "id": "GEO_OPEN_SURFACE_PENETRATION",
+          "mode": "observe",
+          "status": "evaluated"
+        },
+        {
+          "id": "REF_COMPARISON",
+          "mode": "observe",
+          "status": "notEvaluated",
+          "reason": "Neutral measurement adapter remains to be qualified; no category fallback is used."
+        },
+        {
+          "id": "SWEEP_SELF_INTERSECTION",
+          "mode": "observe",
+          "status": "evaluated"
+        },
+        {
+          "id": "HOST_VALIDATION_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        }
+      ],
+      "unevaluatedRequirements": []
+    },
+    "dependencies": [],
+    "rebuild": "engine-required"
+  },
+  "preview": {
+    "fidelity": {
+      "version": "kiln.view-fidelity.v1",
+      "requested": "full-preferred",
+      "delivered": "full-material",
+      "materialFaithful": true,
+      "exactArtifact": true,
+      "rendererId": "dawn-d3d12:nvidia-geforce-gtx-1650-super:D3D12 driver version 32.0.16.1062",
+      "inputGlbSha256": "sha256:641e29a53899f5a37388e46ddc05a1d33b0fe79bf92cdea2d56712f5ca0a4eff",
+      "degraded": false,
+      "reasonCodes": []
+    },
+    "backdrop": "neutral"
+  }
+}

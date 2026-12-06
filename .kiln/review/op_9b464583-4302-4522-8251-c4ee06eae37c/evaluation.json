@@ -1,0 +1,727 @@
+{
+  "rebuildOptions": {
+    "indexPolicy": "indexed",
+    "gltfExporter": "legacy",
+    "geometryPolicy": "warn",
+    "optimize": "off",
+    "instance": "auto"
+  },
+  "requirements": {
+    "kind": "kiln.requirements-context.v1",
+    "requirements": {
+      "kind": "kiln.asset-requirements",
+      "schemaVersion": 1,
+      "labels": [],
+      "frame": {
+        "units": "m",
+        "forward": "+X",
+        "up": "+Y",
+        "right": "+Z",
+        "groundY": 0
+      },
+      "requirements": {}
+    },
+    "policyHash": "sha256:9efcec929bf8a510c7dd0e18b687381e3824ff3d26cc20307f601d17535e5f34",
+    "adviceHash": "sha256:ca1f59b45e82e712e06149909000e2bc37b8cf159af70e32847088cecf153268"
+  },
+  "artifactGlbSha256": "sha256:86d010dd393ddf53ee575bea59b44efeabe7a230e2aea256c5b72ef58745534c",
+  "tris": 945,
+  "meta": {
+    "name": "p1-low-vegetation-details",
+    "description": "Phase 1 Low Vegetation & Ground Details Kit (all 6 variants matching assets/references/p1-low-vegetation-details/ref-v1.png): Olive Grass Tuft, Dry Wheat-Grass Clump, Broadleaf Rosette Weed, Moss & Clover Patch, Tall Reed Tuft, and Fallen Branch with Dry Leaves.",
+    "indexBuffers": {
+      "version": "kiln.index-buffers.v1",
+      "policy": "indexed",
+      "primitivesConverted": 6,
+      "bufferBytesBefore": 124740,
+      "bufferBytesAfter": 129442
+    },
+    "tris": 945,
+    "primitiveUsage": {
+      "createRoot": 1,
+      "gameMaterial": 17,
+      "glassMaterial": 1,
+      "proceduralTexture": 2,
+      "createPart": 6,
+      "defineBudget": 1
+    },
+    "instanceability": {
+      "grade": "B",
+      "summary": "B (informational, not a QA verdict), set by 2 distinct materials (B at 2-3). Also: 6 geometries; 6 draw calls.",
+      "reasons": [
+        "grade B set by 2 distinct materials (B at 2-3)",
+        "2 materials, 6 geometries, 6 draw calls"
+      ],
+      "metrics": {
+        "uniqueGeometries": 6,
+        "uniqueMaterials": 2,
+        "meshNodes": 6,
+        "meshInstances": 6,
+        "drawCalls": 6,
+        "textureCount": 2,
+        "skinned": false,
+        "transparentMaterials": 0,
+        "triangles": 945
+      }
+    },
+    "tier": "B",
+    "gltfValidation": {
+      "uri": "model.glb",
+      "mimeType": "model/gltf-binary",
+      "validatorVersion": "2.0.0-dev.3.10",
+      "validatedAt": "2026-12-06T00:23:58.947Z",
+      "issues": {
+        "numErrors": 0,
+        "numWarnings": 0,
+        "numInfos": 0,
+        "numHints": 0,
+        "messages": [],
+        "truncated": false
+      },
+      "info": {
+        "version": "2.0",
+        "generator": "Kiln",
+        "resources": [
+          {
+            "pointer": "/buffers/0",
+            "mimeType": "application/gltf-buffer",
+            "storage": "glb",
+            "byteLength": 148816
+          },
+          {
+            "pointer": "/images/0",
+            "mimeType": "image/png",
+            "storage": "buffer-view",
+            "image": {
+              "width": 128,
+              "height": 128,
+              "format": "rgba",
+              "primaries": "srgb",
+              "transfer": "srgb",
+              "bits": 8
+            }
+          },
+          {
+            "pointer": "/images/1",
+            "mimeType": "image/png",
+            "storage": "buffer-view",
+            "image": {
+              "width": 128,
+              "height": 128,
+              "format": "rgba",
+              "primaries": "srgb",
+              "transfer": "srgb",
+              "bits": 8
+            }
+          }
+        ],
+        "animationCount": 0,
+        "materialCount": 2,
+        "hasMorphTargets": false,
+        "hasSkins": false,
+        "hasTextures": true,
+        "hasDefaultScene": true,
+        "drawCallCount": 6,
+        "totalVertexCount": 2813,
+        "totalTriangleCount": 945,
+        "maxUVs": 1,
+        "maxInfluences": 0,
+        "maxAttributes": 4
+      }
+    },
+    "qaReport": {
+      "kind": "kiln.asset-qa-report",
+      "schemaVersion": 2,
+      "qaProfile": "asset.requirements.v1",
+      "policyHash": "sha256:9efcec929bf8a510c7dd0e18b687381e3824ff3d26cc20307f601d17535e5f34",
+      "adviceHash": "sha256:ca1f59b45e82e712e06149909000e2bc37b8cf159af70e32847088cecf153268",
+      "acceptance": "accepted",
+      "disposition": "pass",
+      "dimensions": {
+        "exportIntegrity": {
+          "status": "pass",
+          "findings": [],
+          "metrics": {
+            "gltfErrors": 0,
+            "gltfWarnings": 0
+          }
+        },
+        "requirementReadiness": {
+          "status": "pass",
+          "findings": []
+        },
+        "promptAlignment": {
+          "status": "notEvaluated",
+          "findings": []
+        },
+        "visualQuality": {
+          "status": "pass",
+          "findings": [
+            {
+              "code": "GEO_PART_CONNECTIVITY",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.partConnectivity",
+              "message": "Mesh \"Mesh_veg_tall_reed_tuft\" is one drawn part, but 20 of its 20 welded components are separate from the largest component in the rest-pose bounding boxes of visible parts; the nearest box gap is 1.767 m. Nearest detached: [-0.0486, 1.0406, 1.0177] to [0.0354, 1.2276, 1.2201]. It is nearest to \"Mesh_veg_dry_wheat_clump (welded component 22 of 28)\" at [-0.0474, 0.8536, -0.97] to [0.0626, 1.0576, -0.7493]. This may be intentional. Box adjacency is not physical attachment evidence: a gap under 0.02 m reads as contact.",
+              "affected": {
+                "node": "Mesh_veg_tall_reed_tuft"
+              },
+              "measurement": {
+                "name": "gapToMainComponent",
+                "actual": 1.766972,
+                "expected": 0.02,
+                "breakdown": {
+                  "weldedComponents": 20,
+                  "detachedComponents": 20
+                }
+              },
+              "repairText": "Check whether the separation is intentional. One mesh moves and hides as one, so a component meant to attach needs its gap closed in the merged geometry; one meant to stand apart reads better as its own part."
+            },
+            {
+              "code": "GEO_PART_CONNECTIVITY",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.partConnectivity",
+              "message": "Mesh \"Mesh_veg_olive_grass_tuft\" is one drawn part, but 15 of its 15 welded components are separate from the largest component in the rest-pose bounding boxes of visible parts; the nearest box gap is 1.242 m. Nearest detached: [-2.3275, 0, -1.5224] to [-1.8539, 0.5787, -1.3694]. It is nearest to \"Mesh_veg_dry_wheat_clump (welded component 9 of 28)\" at [-0.6117, 0, -1.3583] to [-0.1146, 0.6773, -1.0656]. This may be intentional. Box adjacency is not physical attachment evidence: a gap under 0.02 m reads as contact.",
+              "affected": {
+                "node": "Mesh_veg_olive_grass_tuft"
+              },
+              "measurement": {
+                "name": "gapToMainComponent",
+                "actual": 1.242296,
+                "expected": 0.02,
+                "breakdown": {
+                  "weldedComponents": 15,
+                  "detachedComponents": 15
+                }
+              },
+              "repairText": "Check whether the separation is intentional. One mesh moves and hides as one, so a component meant to attach needs its gap closed in the merged geometry; one meant to stand apart reads better as its own part."
+            },
+            {
+              "code": "GEO_PART_CONNECTIVITY",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.partConnectivity",
+              "message": "Mesh \"Mesh_veg_moss_clover_patch\" is one drawn part, but 6 of its 6 welded components are separate from the largest component in the rest-pose bounding boxes of visible parts; the nearest box gap is 2.070 m. Nearest detached: [-3.3272, 0, 0.7583] to [-1.5907, 0.2654, 2.0759]. It is nearest to \"Mesh_veg_dry_wheat_clump (welded component 9 of 28)\" at [-0.6117, 0, -1.3583] to [-0.1146, 0.6773, -1.0656]. This may be intentional. Box adjacency is not physical attachment evidence: a gap under 0.02 m reads as contact.",
+              "affected": {
+                "node": "Mesh_veg_moss_clover_patch"
+              },
+              "measurement": {
+                "name": "gapToMainComponent",
+                "actual": 2.070077,
+                "expected": 0.02,
+                "breakdown": {
+                  "weldedComponents": 6,
+                  "detachedComponents": 6
+                }
+              },
+              "repairText": "Check whether the separation is intentional. One mesh moves and hides as one, so a component meant to attach needs its gap closed in the merged geometry; one meant to stand apart reads better as its own part."
+            },
+            {
+              "code": "GEO_PART_CONNECTIVITY",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.partConnectivity",
+              "message": "Part \"Mesh_veg_broadleaf_rosette\" is separate from the largest component in the rest-pose bounding boxes of visible parts; the nearest box gap is 1.018 m. This may be intentional. Box adjacency is not physical attachment evidence: a gap under 0.02 m reads as contact.",
+              "affected": {
+                "node": "Mesh_veg_broadleaf_rosette"
+              },
+              "measurement": {
+                "name": "gapToMainComponent",
+                "actual": 1.017754,
+                "expected": 0.02
+              },
+              "repairText": "Check whether the separation is intentional. If the brief requires attachment, inspect the named group and its intended interface before moving it. snapTo aligns bounding boxes; verify actual surfaces and required clearances afterward."
+            }
+          ],
+          "metrics": {
+            "partVolumeCoverage": "complete-static-pairs",
+            "partVolumeScope": "Visible static closed mesh pairs, except alternates on different LOD levels; excludes intra-mesh intersections, motion, open surfaces and usable passage space. Positive overlap may be intentional.",
+            "partVolumeEligibleParts": 6,
+            "partVolumeCandidatePairs": 0,
+            "partVolumeCandidatesLowerBound": false,
+            "partVolumePairsTested": 0,
+            "partVolumeUnmeasurablePairs": 0,
+            "partVolumePairsNotReached": 0,
+            "partVolumeLodAlternatePairs": 0,
+            "partVolumeSkipped": 0,
+            "openSurfaceCoverage": "complete-surface-pairs",
+            "openSurfaceScope": "Visible static open surfaces sampled at their vertices against visible static closed solids, except alternates on different LOD levels; excludes open-vs-open pairs, motion, and any solid thinner than the sampled surface's facet spacing. Penetration within the contact tolerance is treated as intended contact, and penetration beyond it may still be intentional, as a fitting socketed into a shell is.",
+            "openSurfaceContactTolerance": 0.005,
+            "openSurfaceOpenParts": 6,
+            "openSurfaceClosedParts": 0,
+            "openSurfaceCandidatePairs": 0,
+            "openSurfacePairsSampled": 0,
+            "openSurfacePairsNotReached": 0,
+            "openSurfaceVerticesUnresolved": 0,
+            "openSurfaceLodAlternatePairs": 0,
+            "openSurfaceSkipped": 0
+          }
+        },
+        "runtimeCost": {
+          "status": "pass",
+          "findings": [],
+          "metrics": {
+            "instanceabilityGrade": "B",
+            "instanceabilitySummary": "B (informational, not a QA verdict), set by 2 distinct materials (B at 2-3). Also: 6 geometries; 6 draw calls.",
+            "uniqueGeometries": 6,
+            "uniqueMaterials": 2,
+            "meshNodes": 6,
+            "meshInstances": 6,
+            "drawCalls": 6,
+            "textureCount": 2,
+            "skinned": false,
+            "transparentMaterials": 0,
+            "triangles": 945,
+            "materialCount": 2,
+            "opaqueMaterials": 2,
+            "maskedMaterials": 0,
+            "blendedMaterials": 0,
+            "singleSidedMaterials": 1,
+            "doubleSidedMaterials": 1,
+            "texturedMaterials": 2,
+            "materialExtensionCount": 0,
+            "materialExtensionsUsed": "",
+            "imageCount": 2,
+            "maxImageDimension": 128,
+            "decodedImageBytesRgba8": 131072,
+            "estimatedGpuBytesWithMipmaps": 174764,
+            "blendedSurfaceAreaRatio": 0
+          }
+        }
+      },
+      "rules": [
+        {
+          "id": "UNIVERSAL_SCENE_CONTENT_RULE",
+          "mode": "enforce",
+          "status": "evaluated"
+        },
+        {
+          "id": "UNIVERSAL_FINITE_DATA_RULE",
+          "mode": "enforce",
+          "status": "evaluated"
+        },
+        {
+          "id": "UNIVERSAL_INDEX_RULE",
+          "mode": "enforce",
+          "status": "evaluated"
+        },
+        {
+          "id": "UNIVERSAL_ZERO_SCALE_RULE",
+          "mode": "enforce",
+          "status": "evaluated"
+        },
+        {
+          "id": "UNIVERSAL_NODE_NAME_RULE",
+          "mode": "enforce",
+          "status": "evaluated"
+        },
+        {
+          "id": "UNIVERSAL_ANIMATION_TARGET_RULE",
+          "mode": "enforce",
+          "status": "evaluated"
+        },
+        {
+          "id": "MATERIAL_PORTABLE_PBR_RULE",
+          "mode": "enforce",
+          "status": "evaluated"
+        },
+        {
+          "id": "ARCHITECTURE_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        },
+        {
+          "id": "ARCHITECTURE_ADVISORY_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "CHARACTER_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        },
+        {
+          "id": "CHARACTER_ADVISORY_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "VEHICLE_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        },
+        {
+          "id": "VEHICLE_ADVISORY_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "VEHICLE_W6_ADVISORY_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "VEGETATION_CONTACT_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        },
+        {
+          "id": "VEGETATION_ADVISORY_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "PROP_CAPABILITY_EXACT_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        },
+        {
+          "id": "PROP_ADVISORY_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "ENVIRONMENT_EXACT_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        },
+        {
+          "id": "ENVIRONMENT_ADVISORY_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "VFX_EXACT_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        },
+        {
+          "id": "VFX_ADVISORY_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "MODULAR_JOIN_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        },
+        {
+          "id": "ASSET_SCOPE_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "GEO_PART_SELF_INTERSECTION",
+          "mode": "observe",
+          "status": "evaluated"
+        },
+        {
+          "id": "GEO_PART_CONNECTIVITY",
+          "mode": "observe",
+          "status": "evaluated"
+        },
+        {
+          "id": "GEO_OPEN_SURFACE_PENETRATION",
+          "mode": "observe",
+          "status": "evaluated"
+        },
+        {
+          "id": "REF_COMPARISON",
+          "mode": "observe",
+          "status": "notEvaluated",
+          "reason": "Neutral measurement adapter remains to be qualified; no category fallback is used."
+        },
+        {
+          "id": "SWEEP_SELF_INTERSECTION",
+          "mode": "observe",
+          "status": "evaluated"
+        },
+        {
+          "id": "HOST_VALIDATION_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        }
+      ],
+      "unevaluatedRequirements": []
+    }
+  },
+  "warnings": [
+    "Floating parts (no mesh overlap with any sibling, 2cm tol): Mesh_veg_broadleaf_rosette — Fix: shift \"Mesh_veg_broadleaf_rosette\" by [-1.018, 0.000, 0.000] toward \"Mesh_veg_dry_wheat_clump\", or call snapTo(part, hostPart) to do it automatically. | Mesh_veg_fallen_branch_leaves — Fix: shift \"Mesh_veg_fallen_branch_leaves\" by [-1.450, 0.000, 0.000] toward \"Mesh_veg_tall_reed_tuft\", or call snapTo(part, hostPart) to do it automatically. — Coverage: drawn meshes only, at 2cm. Welded components inside one mesh are compared the same way, box to box. A smaller gap reads as contact, so a silent pass is not a fit audit; measure contacts in the destination."
+  ],
+  "materialMetrics": {
+    "schemaVersion": 1,
+    "materialCount": 2,
+    "opaqueMaterials": 2,
+    "maskedMaterials": 0,
+    "blendedMaterials": 0,
+    "singleSidedMaterials": 1,
+    "doubleSidedMaterials": 1,
+    "texturedMaterials": 2,
+    "untexturedMaterials": 0,
+    "extensionCount": 0,
+    "extensionsUsed": [],
+    "materialExtensionCount": 0,
+    "materialExtensionsUsed": [],
+    "imageCount": 2,
+    "images": [
+      {
+        "name": "reboot-foliage-grain",
+        "width": 128,
+        "height": 128,
+        "maxDimension": 128,
+        "decodedBytesRgba8": 65536,
+        "estimatedGpuBytesWithMipmaps": 87382
+      },
+      {
+        "name": "reboot-bark-grain",
+        "width": 128,
+        "height": 128,
+        "maxDimension": 128,
+        "decodedBytesRgba8": 65536,
+        "estimatedGpuBytesWithMipmaps": 87382
+      }
+    ],
+    "maxImageDimension": 128,
+    "totalImagePixels": 32768,
+    "decodedImageBytesRgba8": 131072,
+    "estimatedGpuBytesWithMipmaps": 174764,
+    "totalSurfaceArea": 5.912507574455882,
+    "blendedSurfaceArea": 0,
+    "blendedSurfaceAreaRatio": 0,
+    "blendedMaterialAreas": []
+  },
+  "bakedTextures": [
+    {
+      "schemaVersion": 1,
+      "texture": "reboot-bark-grain",
+      "node": "Mesh_veg_fallen_branch_leaves",
+      "material": "painted-wood:painterly-bark",
+      "slot": "map",
+      "usage": "albedo",
+      "bindings": [
+        {
+          "node": "Mesh_veg_fallen_branch_leaves",
+          "material": "painted-wood:painterly-bark",
+          "slot": "map",
+          "usage": "albedo"
+        }
+      ],
+      "width": 128,
+      "height": 128,
+      "channels": 4,
+      "bytes": 11870,
+      "mime": "image/png",
+      "colorSpace": "srgb",
+      "imageSha256": "sha256:f7ea1e19b1ec7a671290f4c14b0ecf40e4d54f2dd90916890075bdbf2999ad62",
+      "sha1": "dde9888b82c2f982a164ee3a194d19ae961a4f33",
+      "procedural": {
+        "schemaVersion": 2,
+        "size": 128,
+        "usage": "albedo",
+        "name": "reboot-bark-grain",
+        "layers": [
+          {
+            "op": "solid",
+            "color": 16249836,
+            "blend": "normal",
+            "opacity": 1
+          },
+          {
+            "op": "stripes",
+            "colorA": 16777215,
+            "colorB": 13615792,
+            "count": 14,
+            "angleDeg": 0,
+            "blend": "multiply",
+            "opacity": 0.36
+          },
+          {
+            "op": "noise",
+            "colorA": 13154466,
+            "colorB": 16777215,
+            "scale": 9,
+            "octaves": 4,
+            "seed": 41,
+            "blend": "multiply",
+            "opacity": 0.3
+          }
+        ],
+        "canonicalJson": "{\"layers\":[{\"blend\":\"normal\",\"color\":16249836,\"op\":\"solid\",\"opacity\":1},{\"angleDeg\":0,\"blend\":\"multiply\",\"colorA\":16777215,\"colorB\":13615792,\"count\":14,\"op\":\"stripes\",\"opacity\":0.36},{\"blend\":\"multiply\",\"colorA\":13154466,\"colorB\":16777215,\"octaves\":4,\"op\":\"noise\",\"opacity\":0.3,\"scale\":9,\"seed\":41}],\"name\":\"reboot-bark-grain\",\"schemaVersion\":2,\"size\":128,\"usage\":\"albedo\"}",
+        "recipeHash": "sha256:042d41bfe8796def81f47f8f69b8e2e16ea0165086ef9eac556b4169e41359b9"
+      },
+      "artifactGlbSha256": "sha256:86d010dd393ddf53ee575bea59b44efeabe7a230e2aea256c5b72ef58745534c"
+    },
+    {
+      "schemaVersion": 1,
+      "texture": "reboot-foliage-grain",
+      "node": "Mesh_veg_olive_grass_tuft",
+      "material": "matte-terrain:painterly-foliage",
+      "slot": "map",
+      "usage": "albedo",
+      "bindings": [
+        {
+          "node": "Mesh_veg_olive_grass_tuft",
+          "material": "matte-terrain:painterly-foliage",
+          "slot": "map",
+          "usage": "albedo"
+        },
+        {
+          "node": "Mesh_veg_dry_wheat_clump",
+          "material": "matte-terrain:painterly-foliage",
+          "slot": "map",
+          "usage": "albedo"
+        },
+        {
+          "node": "Mesh_veg_broadleaf_rosette",
+          "material": "matte-terrain:painterly-foliage",
+          "slot": "map",
+          "usage": "albedo"
+        },
+        {
+          "node": "Mesh_veg_moss_clover_patch",
+          "material": "matte-terrain:painterly-foliage",
+          "slot": "map",
+          "usage": "albedo"
+        },
+        {
+          "node": "Mesh_veg_tall_reed_tuft",
+          "material": "matte-terrain:painterly-foliage",
+          "slot": "map",
+          "usage": "albedo"
+        }
+      ],
+      "width": 128,
+      "height": 128,
+      "channels": 4,
+      "bytes": 7493,
+      "mime": "image/png",
+      "colorSpace": "srgb",
+      "imageSha256": "sha256:e0042d99df27b4380c221e1739d2505e18c3018dee99e0e92961302cb0f9f4b0",
+      "sha1": "2fcef2ff076d19d14fdcf3b1e4b915ee857b3882",
+      "procedural": {
+        "schemaVersion": 2,
+        "size": 128,
+        "usage": "albedo",
+        "name": "reboot-foliage-grain",
+        "layers": [
+          {
+            "op": "solid",
+            "color": 16447988,
+            "blend": "normal",
+            "opacity": 1
+          },
+          {
+            "op": "stripes",
+            "colorA": 16777215,
+            "colorB": 14935766,
+            "count": 12,
+            "angleDeg": 0,
+            "blend": "multiply",
+            "opacity": 0.28
+          },
+          {
+            "op": "noise",
+            "colorA": 14475208,
+            "colorB": 16777215,
+            "scale": 8,
+            "octaves": 3,
+            "seed": 33,
+            "blend": "multiply",
+            "opacity": 0.26
+          }
+        ],
+        "canonicalJson": "{\"layers\":[{\"blend\":\"normal\",\"color\":16447988,\"op\":\"solid\",\"opacity\":1},{\"angleDeg\":0,\"blend\":\"multiply\",\"colorA\":16777215,\"colorB\":14935766,\"count\":12,\"op\":\"stripes\",\"opacity\":0.28},{\"blend\":\"multiply\",\"colorA\":14475208,\"colorB\":16777215,\"octaves\":3,\"op\":\"noise\",\"opacity\":0.26,\"scale\":8,\"seed\":33}],\"name\":\"reboot-foliage-grain\",\"schemaVersion\":2,\"size\":128,\"usage\":\"albedo\"}",
+        "recipeHash": "sha256:ee353cbd918649a1fe91502344729f4b02c51586f61465bf0721c0d59c5bdf99"
+      },
+      "artifactGlbSha256": "sha256:86d010dd393ddf53ee575bea59b44efeabe7a230e2aea256c5b72ef58745534c"
+    }
+  ],
+  "integrationManifest": {
+    "schemaVersion": "kiln.integration-manifest.v1",
+    "analyzerVersion": 1,
+    "artifactSha256": "86d010dd393ddf53ee575bea59b44efeabe7a230e2aea256c5b72ef58745534c",
+    "units": "m",
+    "axes": {
+      "forward": "+X",
+      "up": "+Y",
+      "right": "+Z"
+    },
+    "bounds": {
+      "min": [
+        -3.3271549582481383,
+        -0.014000000432133675,
+        -2.06339635848999
+      ],
+      "max": [
+        3.1090479135513305,
+        1.2275999784469604,
+        2.0758776903152465
+      ],
+      "size": [
+        6.436202871799469,
+        1.2415999788790941,
+        4.139274048805237
+      ],
+      "center": [
+        -0.10905352234840393,
+        0.6067999890074134,
+        0.006240665912628174
+      ]
+    },
+    "pivot": {
+      "convention": "author-origin",
+      "position": [
+        0,
+        0,
+        0
+      ]
+    },
+    "ground": {
+      "groundY": 0,
+      "contactTolerance": 0.02,
+      "minY": -0.014000000432133675,
+      "offsetToGround": 0.014000000432133675,
+      "grounded": true
+    },
+    "defaultScene": {
+      "index": 0,
+      "name": "p1-low-vegetation-details"
+    },
+    "renderMetrics": {
+      "triangles": 945,
+      "drawCalls": 6,
+      "uniqueGeometries": 6,
+      "uniqueMaterials": 2,
+      "textureCount": 2,
+      "transparentMaterials": 0,
+      "skinned": false
+    },
+    "budget": {
+      "status": "pass",
+      "tiers": [
+        {
+          "tier": "LOD0",
+          "declared": {
+            "triangles": 3200
+          },
+          "measured": {
+            "triangles": 945
+          },
+          "status": "pass"
+        }
+      ]
+    },
+    "structuralQa": {
+      "hasDefaultScene": true,
+      "finiteBounds": true,
+      "validatorErrors": 0,
+      "validatorWarnings": 0
+    },
+    "visualQa": "not_assessed"
+  },
+  "buildCache": {
+    "key": "sha256:3ccc3fa47a61df0b6a5013e424d9ace48cc7b8131e6743b4c03e8048698a0b90",
+    "hit": false
+  }
+}

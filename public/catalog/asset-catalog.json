@@ -1,0 +1,2769 @@
+{
+  "schemaVersion": 1,
+  "project": "reboot",
+  "statuses": [
+    "Planned",
+    "Reference Generated",
+    "Awaiting Reference Approval",
+    "Reference Approved",
+    "Modeling",
+    "Awaiting Model Approval",
+    "Model Approved",
+    "Optimized",
+    "Game Ready"
+  ],
+  "phases": [
+    {
+      "id": "phase-1",
+      "name": "Phase 1 — Terrain & Natural Environment",
+      "status": "Active",
+      "approvedToStart": true,
+      "description": "Base terrain & landforms, ground materials & textures, ground transitions & edges, low vegetation, sparse trees & shrubs, rocks & earth details."
+    },
+    {
+      "id": "phase-2",
+      "name": "Phase 2 — Core Buildings & Industrial Assets",
+      "status": "Active",
+      "approvedToStart": true,
+      "description": "Central Hub, Power Generator, Storage Warehouse, Residential Shelter, Maintenance Workshop, Water Supply Station, Communication Tower, Electrical Substation, Construction Site Kit, Utility Connections Kit, Industrial Props Kit, Reusable Modular Building Kit, and proposed Solar Array Bank."
+    },
+    {
+      "id": "phase-3",
+      "name": "Phase 3 — Industry, Vehicles & Units",
+      "status": "Planned",
+      "approvedToStart": false,
+      "description": "Repair Factory / Workshop, Comms Relay, Solar Array, Utility Truck, Forklift, Crane, Programmer Hero Unit, and Worker Units."
+    },
+    {
+      "id": "phase-4",
+      "name": "Phase 4 — Post-Collapse Ruins & Roads",
+      "status": "Planned",
+      "approvedToStart": false,
+      "description": "Ruined urban buildings, weathered industrial sheds, rusted vehicle wrecks, and road/highway slabs."
+    },
+    {
+      "id": "validation",
+      "name": "Technical Validation (Disposable)",
+      "status": "Active",
+      "approvedToStart": true,
+      "description": "Disposable technical test assets used solely to verify Kiln, GPU rendering, optimization, and previewer functionality."
+    }
+  ],
+  "assets": [
+    {
+      "id": "p1-base-terrain-landforms",
+      "name": "Base Terrain & Landforms Kit",
+      "category": "environment",
+      "phase": "phase-1",
+      "disposable": false,
+      "status": "Awaiting Model Approval",
+      "brief": "assets/briefs/p1-base-terrain-landforms.md",
+      "references": {
+        "active": {
+          "path": "assets/references/p1-base-terrain-landforms/ref-v1.png",
+          "sha256": "sha256:92dadfc2f4039a1456154ebe58b0a0543543cdd1e30aea3643acf74f46377424",
+          "createdAt": "2026-12-05T23:00:32.766Z",
+          "previewUrl": "/catalog/media/p1-base-terrain-landforms/ref-ref-v1.png"
+        },
+        "history": [
+          {
+            "path": "assets/references/p1-base-terrain-landforms/ref-v1.png",
+            "sha256": "sha256:92dadfc2f4039a1456154ebe58b0a0543543cdd1e30aea3643acf74f46377424",
+            "status": "approved",
+            "createdAt": "2026-12-05T22:58:41.388Z",
+            "decidedAt": "2026-12-05T23:00:32.766Z"
+          }
+        ]
+      },
+      "approvals": {
+        "reference": {
+          "approved": true,
+          "refPath": "assets/references/p1-base-terrain-landforms/ref-v1.png",
+          "refSha256": "sha256:92dadfc2f4039a1456154ebe58b0a0543543cdd1e30aea3643acf74f46377424",
+          "approvedAt": "2026-12-05T23:00:32.766Z",
+          "notes": "Approved via phase_1_gate1_review.md"
+        },
+        "model": {
+          "approved": false,
+          "revisionId": null,
+          "sourceSha256": null,
+          "renderPaths": [],
+          "approvedAt": null,
+          "notes": null
+        }
+      },
+      "kiln": {
+        "projectId": "reboot",
+        "collection": "project",
+        "assetId": "a_5905548e50f847e7b850f1314ed43663",
+        "activeRevisionId": "r_2aa8d0781e3f4b2ca340cde17fefab1a",
+        "sourcePath": "assets/source/phase-1/p1-base-terrain-landforms.kiln.js"
+      },
+      "revisions": [
+        {
+          "revisionId": "r_ca6bca536323498f8b55a67bcafb6050",
+          "kilnAssetId": "a_5905548e50f847e7b850f1314ed43663",
+          "sourcePath": "assets/source/phase-1/p1-base-terrain-landforms.kiln.js",
+          "renderPaths": [
+            "assets/renders/p1-base-terrain-landforms/r_ca6bca536323498f8b55a67bcafb6050/views.png"
+          ],
+          "createdAt": "2026-12-05T23:09:50.791Z",
+          "status": "superseded",
+          "notes": null,
+          "renderUrls": [
+            "/catalog/media/p1-base-terrain-landforms/render-r_ca6bca536323498f8b55a67bcafb6050-views.png"
+          ]
+        },
+        {
+          "revisionId": "r_04ee2e16649f49b79e3f32bc56a879bb",
+          "kilnAssetId": "a_5905548e50f847e7b850f1314ed43663",
+          "sourcePath": "assets/source/phase-1/p1-base-terrain-landforms.kiln.js",
+          "renderPaths": [
+            "assets/renders/p1-base-terrain-landforms/r_04ee2e16649f49b79e3f32bc56a879bb/views.png"
+          ],
+          "createdAt": "2026-12-05T23:24:18.816Z",
+          "status": "superseded",
+          "notes": "High-fidelity rework v2",
+          "renderUrls": [
+            "/catalog/media/p1-base-terrain-landforms/render-r_04ee2e16649f49b79e3f32bc56a879bb-views.png"
+          ]
+        },
+        {
+          "revisionId": "r_2aa8d0781e3f4b2ca340cde17fefab1a",
+          "kilnAssetId": "a_5905548e50f847e7b850f1314ed43663",
+          "sourcePath": "assets/source/phase-1/p1-base-terrain-landforms.kiln.js",
+          "renderPaths": [
+            "assets/renders/p1-base-terrain-landforms/r_2aa8d0781e3f4b2ca340cde17fefab1a/views.png",
+            "assets/renders/p1-base-terrain-landforms/r_2aa8d0781e3f4b2ca340cde17fefab1a/closeups.png"
+          ],
+          "createdAt": "2026-12-06T00:32:14.148Z",
+          "status": "active",
+          "notes": "High-fidelity Phase 1 rework v3: custom stepped sedimentary cliff geometry, fractured vertical clefts, stripe-free painterly olive grass caps, carved dirt ramp with chiseled retaining rocks, and normal maps (1700 tris).",
+          "renderUrls": [
+            "/catalog/media/p1-base-terrain-landforms/render-r_2aa8d0781e3f4b2ca340cde17fefab1a-views.png",
+            "/catalog/media/p1-base-terrain-landforms/render-r_2aa8d0781e3f4b2ca340cde17fefab1a-closeups.png"
+          ]
+        }
+      ],
+      "export": {
+        "rawGlbPath": null,
+        "optimizedGlbPath": null,
+        "publicUrl": "/models/wip-p1-base-terrain-landforms.glb",
+        "bytesRaw": 372052,
+        "bytesOptimized": 0,
+        "triangles": 1700,
+        "dimensions": {
+          "width": 11.26,
+          "height": 2.02,
+          "depth": 10.04
+        },
+        "materials": [
+          "matte-terrain:painterly-cliff",
+          "matte-terrain:painterly-top"
+        ],
+        "namedNodes": [],
+        "animations": [],
+        "collider": "trimesh"
+      },
+      "thirdParty": {
+        "isThirdParty": false,
+        "sourcePack": null,
+        "originalFile": null,
+        "author": null,
+        "license": null,
+        "licenseUrl": null,
+        "adaptations": null
+      },
+      "createdAt": "2026-12-05T22:54:48.665Z",
+      "updatedAt": "2026-12-06T11:17:11.789Z"
+    },
+    {
+      "id": "p1-combined-environment",
+      "name": "Phase 1 Combined Environment (Proving Scene)",
+      "category": "environment",
+      "phase": "phase-1",
+      "disposable": true,
+      "status": "Awaiting Model Approval",
+      "brief": "assets/source/phase-1/p1-combined-environment.kiln.js",
+      "references": {
+        "active": null,
+        "history": []
+      },
+      "approvals": {
+        "reference": {
+          "approved": false,
+          "refPath": null,
+          "refSha256": null,
+          "approvedAt": null,
+          "notes": null
+        },
+        "model": {
+          "approved": false,
+          "revisionId": null,
+          "sourceSha256": null,
+          "renderPaths": [],
+          "approvedAt": null,
+          "notes": null
+        }
+      },
+      "kiln": {
+        "projectId": "reboot",
+        "collection": "project",
+        "assetId": null,
+        "activeRevisionId": null,
+        "sourcePath": "assets/source/phase-1/p1-combined-environment.kiln.js"
+      },
+      "revisions": [],
+      "export": {
+        "rawGlbPath": null,
+        "optimizedGlbPath": null,
+        "publicUrl": "/models/wip-p1-combined-environment.glb",
+        "bytesRaw": 297060,
+        "bytesOptimized": 0,
+        "triangles": 1909,
+        "dimensions": {
+          "width": 14,
+          "height": 5.6,
+          "depth": 14
+        },
+        "materials": [
+          "matte-terrain:diorama-ground",
+          "weathered-ruin:diorama-stone",
+          "painted-wood:diorama-bark",
+          "matte-terrain:diorama-foliage"
+        ],
+        "namedNodes": [],
+        "animations": [],
+        "collider": "none"
+      },
+      "thirdParty": {
+        "isThirdParty": false,
+        "sourcePack": null,
+        "originalFile": null,
+        "author": null,
+        "license": null,
+        "licenseUrl": null,
+        "adaptations": null
+      },
+      "createdAt": "2026-12-06T11:17:11.789Z",
+      "updatedAt": "2026-12-06T11:17:11.789Z"
+    },
+    {
+      "id": "p1-geological-landmarks",
+      "name": "Geological Landmarks & Woodland Features Kit",
+      "category": "environment",
+      "phase": "phase-1",
+      "disposable": false,
+      "status": "Awaiting Reference Approval",
+      "brief": "assets/briefs/p1-geological-landmarks.md",
+      "references": {
+        "active": null,
+        "history": []
+      },
+      "approvals": {
+        "reference": {
+          "approved": false,
+          "refPath": null,
+          "refSha256": null,
+          "approvedAt": null,
+          "notes": "Authored directly against locked REBOOT master references"
+        },
+        "model": {
+          "approved": false,
+          "revisionId": null,
+          "sourceSha256": null,
+          "renderPaths": [],
+          "approvedAt": null,
+          "notes": null
+        }
+      },
+      "kiln": {
+        "projectId": "reboot",
+        "collection": "project",
+        "assetId": "a_6f19cc37c29f40a3a0de83797b8f619b",
+        "activeRevisionId": "r_820ef4a7304f433796d51c817dbf71ad",
+        "sourcePath": "assets/source/phase-1/p1-geological-landmarks.kiln.js"
+      },
+      "revisions": [
+        {
+          "revisionId": "r_820ef4a7304f433796d51c817dbf71ad",
+          "kilnAssetId": "a_6f19cc37c29f40a3a0de83797b8f619b",
+          "sourcePath": "assets/source/phase-1/p1-geological-landmarks.kiln.js",
+          "renderPaths": [
+            "assets/renders/p1-geological-landmarks/r_820ef4a7304f433796d51c817dbf71ad/views.png"
+          ],
+          "createdAt": "2026-12-06T13:35:48.058Z",
+          "status": "active",
+          "notes": "Kiln GPU-verified geological landmarks (cliff spire, modular ridge wall, scree apron, fallen log with roots).",
+          "renderUrls": [
+            "/catalog/media/p1-geological-landmarks/render-r_820ef4a7304f433796d51c817dbf71ad-views.png"
+          ]
+        }
+      ],
+      "export": {
+        "rawGlbPath": null,
+        "optimizedGlbPath": null,
+        "publicUrl": "/models/wip-p1-geological-landmarks.glb",
+        "bytesRaw": 191592,
+        "bytesOptimized": 0,
+        "triangles": 1780,
+        "dimensions": {
+          "width": 22,
+          "height": 6.2,
+          "depth": 14
+        },
+        "materials": [
+          "weathered-ruin:geological-limestone",
+          "painted-wood:weathered-log-bark"
+        ],
+        "namedNodes": [
+          "cliff_monolith_spire",
+          "cliff_ridge_wall_segment",
+          "rock_talus_scree_apron",
+          "woodland_fallen_log_roots"
+        ],
+        "animations": [],
+        "collider": "hull"
+      },
+      "thirdParty": {
+        "isThirdParty": false,
+        "sourcePack": null,
+        "originalFile": null,
+        "author": null,
+        "license": null,
+        "licenseUrl": null,
+        "adaptations": null
+      },
+      "createdAt": "2026-12-06T13:35:48.058Z",
+      "updatedAt": "2026-12-06T13:35:48.058Z"
+    },
+    {
+      "id": "p1-ground-materials-textures",
+      "name": "Ground Materials & Textures Pack",
+      "category": "environment",
+      "phase": "phase-1",
+      "disposable": false,
+      "status": "Awaiting Model Approval",
+      "brief": "assets/briefs/p1-ground-materials-textures.md",
+      "references": {
+        "active": {
+          "path": "assets/references/p1-ground-materials-textures/ref-v1.png",
+          "sha256": "sha256:e40007f7df9a1d78c5c33ebb139f498dca2f7c743d8c88f54e636eb76c3d3541",
+          "createdAt": "2026-12-05T23:00:32.876Z",
+          "previewUrl": "/catalog/media/p1-ground-materials-textures/ref-ref-v1.png"
+        },
+        "history": [
+          {
+            "path": "assets/references/p1-ground-materials-textures/ref-v1.png",
+            "sha256": "sha256:e40007f7df9a1d78c5c33ebb139f498dca2f7c743d8c88f54e636eb76c3d3541",
+            "status": "approved",
+            "createdAt": "2026-12-05T22:58:41.522Z",
+            "decidedAt": "2026-12-05T23:00:32.876Z"
+          }
+        ]
+      },
+      "approvals": {
+        "reference": {
+          "approved": true,
+          "refPath": "assets/references/p1-ground-materials-textures/ref-v1.png",
+          "refSha256": "sha256:e40007f7df9a1d78c5c33ebb139f498dca2f7c743d8c88f54e636eb76c3d3541",
+          "approvedAt": "2026-12-05T23:00:32.876Z",
+          "notes": "Approved via phase_1_gate1_review.md"
+        },
+        "model": {
+          "approved": false,
+          "revisionId": null,
+          "sourceSha256": null,
+          "renderPaths": [
+            "assets/textures/phase-1/ground-materials/swatches-contact-sheet.png"
+          ],
+          "approvedAt": null,
+          "notes": null
+        }
+      },
+      "kiln": {
+        "projectId": "reboot",
+        "collection": "project",
+        "assetId": null,
+        "activeRevisionId": null,
+        "sourcePath": null
+      },
+      "revisions": [],
+      "export": {
+        "rawGlbPath": null,
+        "optimizedGlbPath": null,
+        "publicUrl": null,
+        "bytesRaw": 0,
+        "bytesOptimized": 0,
+        "triangles": 0,
+        "dimensions": null,
+        "materials": [],
+        "namedNodes": [],
+        "animations": [],
+        "collider": "none"
+      },
+      "thirdParty": {
+        "isThirdParty": false,
+        "sourcePack": null,
+        "originalFile": null,
+        "author": null,
+        "license": null,
+        "licenseUrl": null,
+        "adaptations": null
+      },
+      "createdAt": "2026-12-05T22:54:48.767Z",
+      "updatedAt": "2026-12-06T00:32:14.148Z"
+    },
+    {
+      "id": "p1-ground-transitions-edges",
+      "name": "Ground Transitions & Edges Pack",
+      "category": "environment",
+      "phase": "phase-1",
+      "disposable": false,
+      "status": "Awaiting Model Approval",
+      "brief": "assets/briefs/p1-ground-transitions-edges.md",
+      "references": {
+        "active": {
+          "path": "assets/references/p1-ground-transitions-edges/ref-v1.png",
+          "sha256": "sha256:ec7b2e5a7e3e5db35b52b92088eee4d3c5e6b6b8f73481ecda03fa2803eec977",
+          "createdAt": "2026-12-05T23:00:32.978Z",
+          "previewUrl": "/catalog/media/p1-ground-transitions-edges/ref-ref-v1.png"
+        },
+        "history": [
+          {
+            "path": "assets/references/p1-ground-transitions-edges/ref-v1.png",
+            "sha256": "sha256:ec7b2e5a7e3e5db35b52b92088eee4d3c5e6b6b8f73481ecda03fa2803eec977",
+            "status": "approved",
+            "createdAt": "2026-12-05T22:58:41.653Z",
+            "decidedAt": "2026-12-05T23:00:32.978Z"
+          }
+        ]
+      },
+      "approvals": {
+        "reference": {
+          "approved": true,
+          "refPath": "assets/references/p1-ground-transitions-edges/ref-v1.png",
+          "refSha256": "sha256:ec7b2e5a7e3e5db35b52b92088eee4d3c5e6b6b8f73481ecda03fa2803eec977",
+          "approvedAt": "2026-12-05T23:00:32.978Z",
+          "notes": "Approved via phase_1_gate1_review.md"
+        },
+        "model": {
+          "approved": false,
+          "revisionId": null,
+          "sourceSha256": null,
+          "renderPaths": [
+            "assets/textures/phase-1/ground-transitions/transitions-contact-sheet.png"
+          ],
+          "approvedAt": null,
+          "notes": null
+        }
+      },
+      "kiln": {
+        "projectId": "reboot",
+        "collection": "project",
+        "assetId": null,
+        "activeRevisionId": null,
+        "sourcePath": null
+      },
+      "revisions": [],
+      "export": {
+        "rawGlbPath": null,
+        "optimizedGlbPath": null,
+        "publicUrl": null,
+        "bytesRaw": 0,
+        "bytesOptimized": 0,
+        "triangles": 0,
+        "dimensions": null,
+        "materials": [],
+        "namedNodes": [],
+        "animations": [],
+        "collider": "none"
+      },
+      "thirdParty": {
+        "isThirdParty": false,
+        "sourcePack": null,
+        "originalFile": null,
+        "author": null,
+        "license": null,
+        "licenseUrl": null,
+        "adaptations": null
+      },
+      "createdAt": "2026-12-05T22:54:48.864Z",
+      "updatedAt": "2026-12-06T00:32:14.148Z"
+    },
+    {
+      "id": "p1-low-vegetation-details",
+      "name": "Low Vegetation & Ground Details Kit",
+      "category": "environment",
+      "phase": "phase-1",
+      "disposable": false,
+      "status": "Awaiting Model Approval",
+      "brief": "assets/briefs/p1-low-vegetation-details.md",
+      "references": {
+        "active": {
+          "path": "assets/references/p1-low-vegetation-details/ref-v1.png",
+          "sha256": "sha256:67df34d0615ad6701f70007b18c192a439074d691664d4650d7fb13d5b711984",
+          "createdAt": "2026-12-05T23:00:33.076Z",
+          "previewUrl": "/catalog/media/p1-low-vegetation-details/ref-ref-v1.png"
+        },
+        "history": [
+          {
+            "path": "assets/references/p1-low-vegetation-details/ref-v1.png",
+            "sha256": "sha256:67df34d0615ad6701f70007b18c192a439074d691664d4650d7fb13d5b711984",
+            "status": "approved",
+            "createdAt": "2026-12-05T22:58:41.784Z",
+            "decidedAt": "2026-12-05T23:00:33.076Z"
+          }
+        ]
+      },
+      "approvals": {
+        "reference": {
+          "approved": true,
+          "refPath": "assets/references/p1-low-vegetation-details/ref-v1.png",
+          "refSha256": "sha256:67df34d0615ad6701f70007b18c192a439074d691664d4650d7fb13d5b711984",
+          "approvedAt": "2026-12-05T23:00:33.076Z",
+          "notes": "Approved via phase_1_gate1_review.md"
+        },
+        "model": {
+          "approved": false,
+          "revisionId": null,
+          "sourceSha256": null,
+          "renderPaths": [],
+          "approvedAt": null,
+          "notes": null
+        }
+      },
+      "kiln": {
+        "projectId": "reboot",
+        "collection": "project",
+        "assetId": "a_592b60a9e1364929a838432a3e4bcefb",
+        "activeRevisionId": "r_e97081308ed7464cb5e77edd21f5a789",
+        "sourcePath": "assets/source/phase-1/p1-low-vegetation-details.kiln.js"
+      },
+      "revisions": [
+        {
+          "revisionId": "r_e168cd99f6b8426cbc2d430f085e75ae",
+          "kilnAssetId": "a_592b60a9e1364929a838432a3e4bcefb",
+          "sourcePath": "assets/source/phase-1/p1-low-vegetation-details.kiln.js",
+          "renderPaths": [
+            "assets/renders/p1-low-vegetation-details/r_e168cd99f6b8426cbc2d430f085e75ae/views.png"
+          ],
+          "createdAt": "2026-12-05T23:07:12.024Z",
+          "status": "superseded",
+          "notes": null,
+          "renderUrls": [
+            "/catalog/media/p1-low-vegetation-details/render-r_e168cd99f6b8426cbc2d430f085e75ae-views.png"
+          ]
+        },
+        {
+          "revisionId": "r_e97081308ed7464cb5e77edd21f5a789",
+          "kilnAssetId": "a_592b60a9e1364929a838432a3e4bcefb",
+          "sourcePath": "assets/source/phase-1/p1-low-vegetation-details.kiln.js",
+          "renderPaths": [
+            "assets/renders/p1-low-vegetation-details/r_e97081308ed7464cb5e77edd21f5a789/views.png"
+          ],
+          "createdAt": "2026-12-06T00:32:14.148Z",
+          "status": "active",
+          "notes": "High-fidelity Phase 1 rework v2: sculpted V-creased curved grass blades, wheat plumes, broadleaf rosette, moss & clover cushion, tall cattail reeds, and gnarled fallen branch with painterly textures (945 tris).",
+          "renderUrls": [
+            "/catalog/media/p1-low-vegetation-details/render-r_e97081308ed7464cb5e77edd21f5a789-views.png"
+          ]
+        }
+      ],
+      "export": {
+        "rawGlbPath": null,
+        "optimizedGlbPath": null,
+        "publicUrl": "/models/wip-p1-low-vegetation-details.glb",
+        "bytesRaw": 155912,
+        "bytesOptimized": 0,
+        "triangles": 945,
+        "dimensions": {
+          "width": 6.44,
+          "height": 1.23,
+          "depth": 4.14
+        },
+        "materials": [
+          "matte-terrain:painterly-foliage",
+          "painted-wood:painterly-bark"
+        ],
+        "namedNodes": [],
+        "animations": [],
+        "collider": "none"
+      },
+      "thirdParty": {
+        "isThirdParty": false,
+        "sourcePack": null,
+        "originalFile": null,
+        "author": null,
+        "license": null,
+        "licenseUrl": null,
+        "adaptations": null
+      },
+      "createdAt": "2026-12-05T22:54:48.960Z",
+      "updatedAt": "2026-12-06T11:17:11.789Z"
+    },
+    {
+      "id": "p1-nature-rocks-kit",
+      "name": "Sculpted Limestone Boulders Kit (REBOOT Adapted)",
+      "category": "environment",
+      "phase": "phase-1",
+      "disposable": false,
+      "status": "Awaiting Model Approval",
+      "brief": "assets/briefs/p1-nature-rocks-kit.md",
+      "references": {
+        "active": null,
+        "history": []
+      },
+      "approvals": {
+        "reference": {
+          "approved": false,
+          "refPath": null,
+          "refSha256": null,
+          "approvedAt": null,
+          "notes": "Third-party CC0 pack adapted to REBOOT locked Visual Style tokens"
+        },
+        "model": {
+          "approved": false,
+          "revisionId": null,
+          "sourceSha256": null,
+          "renderPaths": [],
+          "approvedAt": null,
+          "notes": null
+        }
+      },
+      "kiln": {
+        "projectId": "reboot",
+        "collection": "import",
+        "assetId": null,
+        "activeRevisionId": "cc0_reboot_v1",
+        "sourcePath": null
+      },
+      "revisions": [],
+      "export": {
+        "rawGlbPath": null,
+        "optimizedGlbPath": "public/models/p1-nature-rocks-kit.glb",
+        "publicUrl": "/models/p1-nature-rocks-kit.glb",
+        "bytesRaw": 281376,
+        "bytesOptimized": 281376,
+        "triangles": 1108,
+        "dimensions": {
+          "width": 8.8,
+          "height": 6.5,
+          "depth": 8.8
+        },
+        "materials": [
+          "reboot_rock_limestone"
+        ],
+        "namedNodes": [
+          "Rock_Medium_1",
+          "Rock_Medium_2",
+          "Rock_Medium_3"
+        ],
+        "animations": [],
+        "collider": "hull"
+      },
+      "thirdParty": {
+        "isThirdParty": true,
+        "sourcePack": "Stylized Nature MegaKit [Standard]",
+        "originalFile": "Rock_Medium_1.gltf, Rock_Medium_2.gltf, Rock_Medium_3.gltf",
+        "author": "Quaternius",
+        "license": "CC0 1.0 Universal (Public Domain)",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "adaptations": "Replaced cool mossy diffuse with warm REBOOT sandy-limestone hand-painted ramp derived from Rocks_Desert_Diffuse (harmonizing with Kiln stratified outcrops and tri-planar cliff walls); resized to 512x512; set opaque single-sided rock material for crisp silhouette outlines; grounded pivots to y=0; Meshopt compressed."
+      },
+      "createdAt": "2026-12-06T12:26:45.305Z",
+      "updatedAt": "2026-12-06T13:22:31.659Z"
+    },
+    {
+      "id": "p1-nature-trees-kit",
+      "name": "Stylized Trees, Pines & Scrub Kit (REBOOT Adapted)",
+      "category": "environment",
+      "phase": "phase-1",
+      "disposable": false,
+      "status": "Awaiting Model Approval",
+      "brief": "assets/briefs/p1-nature-trees-kit.md",
+      "references": {
+        "active": null,
+        "history": []
+      },
+      "approvals": {
+        "reference": {
+          "approved": false,
+          "refPath": null,
+          "refSha256": null,
+          "approvedAt": null,
+          "notes": "Third-party CC0 pack adapted to REBOOT locked Visual Style tokens"
+        },
+        "model": {
+          "approved": false,
+          "revisionId": null,
+          "sourceSha256": null,
+          "renderPaths": [],
+          "approvedAt": null,
+          "notes": null
+        }
+      },
+      "kiln": {
+        "projectId": "reboot",
+        "collection": "import",
+        "assetId": null,
+        "activeRevisionId": "cc0_reboot_v1",
+        "sourcePath": null
+      },
+      "revisions": [],
+      "export": {
+        "rawGlbPath": null,
+        "optimizedGlbPath": "public/models/p1-nature-trees-kit.glb",
+        "publicUrl": "/models/p1-nature-trees-kit.glb",
+        "bytesRaw": 3191172,
+        "bytesOptimized": 3191172,
+        "triangles": 99438,
+        "dimensions": {
+          "width": 29,
+          "height": 6.5,
+          "depth": 29
+        },
+        "materials": [
+          "reboot_bark_normal",
+          "reboot_leaves_olive",
+          "reboot_leaves_ochre",
+          "reboot_leaves_pine",
+          "reboot_bark_twisted",
+          "reboot_leaves_bush",
+          "reboot_bark_dead",
+          "reboot_leaves_fern",
+          "reboot_grass_wild"
+        ],
+        "namedNodes": [
+          "CommonTree_1",
+          "CommonTree_2",
+          "CommonTree_3",
+          "CommonTree_4",
+          "CommonTree_5",
+          "Pine_1",
+          "Pine_2",
+          "Pine_3",
+          "Pine_4",
+          "Pine_5",
+          "TwistedTree_1",
+          "TwistedTree_2",
+          "TwistedTree_3",
+          "TwistedTree_4",
+          "DeadTree_1",
+          "DeadTree_2",
+          "DeadTree_3",
+          "Bush_Common",
+          "Fern_1",
+          "Plant_1_Big",
+          "Plant_7_Big",
+          "Grass_Wispy_Tall"
+        ],
+        "animations": [],
+        "collider": "hull"
+      },
+      "thirdParty": {
+        "isThirdParty": true,
+        "sourcePack": "Stylized Nature MegaKit [Standard]",
+        "originalFile": "CommonTree_1.gltf, CommonTree_2.gltf, CommonTree_3.gltf, CommonTree_4.gltf, CommonTree_5.gltf, Pine_1.gltf, Pine_2.gltf, Pine_3.gltf, Pine_4.gltf, Pine_5.gltf, TwistedTree_1.gltf, TwistedTree_2.gltf, TwistedTree_3.gltf, TwistedTree_4.gltf, DeadTree_1.gltf, DeadTree_2.gltf, DeadTree_3.gltf, Bush_Common.gltf, Fern_1.gltf, Plant_1_Big.gltf, Plant_7_Big.gltf, Grass_Wispy_Tall.gltf",
+        "author": "Quaternius",
+        "license": "CC0 1.0 Universal (Public Domain)",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "adaptations": "Expanded to 22 botanical species variants (CommonTree 1-5, Pine 1-5, TwistedTree 1-4, DeadTree 1-3, Bush, Fern, Large Woodland Plants, Wild Tall Grass). Color-graded foliage to REBOOT locked muted olive, deep highland conifer, and dry ochre for strong ground contrast; weathered bark; downsampled 2K textures to 256px; fixed solid opaque bark materials; normalized heights & grounded pivots; Meshopt compressed."
+      },
+      "createdAt": "2026-12-06T12:26:45.274Z",
+      "updatedAt": "2026-12-06T13:22:31.555Z"
+    },
+    {
+      "id": "p1-roadside-infrastructure",
+      "name": "Post-Collapse Roadside Infrastructure Kit",
+      "category": "environment",
+      "phase": "phase-1",
+      "disposable": false,
+      "status": "Awaiting Reference Approval",
+      "brief": "assets/briefs/p1-roadside-infrastructure.md",
+      "references": {
+        "active": null,
+        "history": []
+      },
+      "approvals": {
+        "reference": {
+          "approved": false,
+          "refPath": null,
+          "refSha256": null,
+          "approvedAt": null,
+          "notes": "Authored directly against locked REBOOT master references (01, 03, 04 & terrain-and-roads crop)"
+        },
+        "model": {
+          "approved": false,
+          "revisionId": null,
+          "sourceSha256": null,
+          "renderPaths": [],
+          "approvedAt": null,
+          "notes": null
+        }
+      },
+      "kiln": {
+        "projectId": "reboot",
+        "collection": "project",
+        "assetId": "a_46ba78fe8784431e91c77f46764c01aa",
+        "activeRevisionId": "r_afc1db49d2ae4098b4dc394a8144c7f9",
+        "sourcePath": "assets/source/phase-1/p1-roadside-infrastructure.kiln.js"
+      },
+      "revisions": [
+        {
+          "revisionId": "r_afc1db49d2ae4098b4dc394a8144c7f9",
+          "kilnAssetId": "a_46ba78fe8784431e91c77f46764c01aa",
+          "sourcePath": "assets/source/phase-1/p1-roadside-infrastructure.kiln.js",
+          "renderPaths": [
+            "assets/renders/p1-roadside-infrastructure/r_afc1db49d2ae4098b4dc394a8144c7f9/views.png"
+          ],
+          "createdAt": "2026-12-06T13:35:48.058Z",
+          "status": "active",
+          "notes": "Kiln GPU-verified post-collapse roadside infrastructure (retaining wall, W-beam guardrail, twin-pipe culvert, leaning utility pole, jersey barriers, junction signs).",
+          "renderUrls": [
+            "/catalog/media/p1-roadside-infrastructure/render-r_afc1db49d2ae4098b4dc394a8144c7f9-views.png"
+          ]
+        }
+      ],
+      "export": {
+        "rawGlbPath": null,
+        "optimizedGlbPath": null,
+        "publicUrl": "/models/wip-p1-roadside-infrastructure.glb",
+        "bytesRaw": 143116,
+        "bytesOptimized": 0,
+        "triangles": 1620,
+        "dimensions": {
+          "width": 19,
+          "height": 7.6,
+          "depth": 11
+        },
+        "materials": [
+          "weathered-ruin:precast-road-concrete",
+          "industrial-steel",
+          "dark-machinery",
+          "safety-paint",
+          "painted-wood"
+        ],
+        "namedNodes": [
+          "road_retaining_wall",
+          "road_guardrail_section",
+          "road_concrete_culvert",
+          "road_utility_pole_leaning",
+          "road_jersey_barrier_pair",
+          "road_junction_signs"
+        ],
+        "animations": [],
+        "collider": "hull"
+      },
+      "thirdParty": {
+        "isThirdParty": false,
+        "sourcePack": null,
+        "originalFile": null,
+        "author": null,
+        "license": null,
+        "licenseUrl": null,
+        "adaptations": null
+      },
+      "createdAt": "2026-12-06T13:35:48.058Z",
+      "updatedAt": "2026-12-06T13:35:48.058Z"
+    },
+    {
+      "id": "p1-rocks-earth-details",
+      "name": "Rocks & Earth Details Kit",
+      "category": "environment",
+      "phase": "phase-1",
+      "disposable": false,
+      "status": "Awaiting Model Approval",
+      "brief": "assets/briefs/p1-rocks-earth-details.md",
+      "references": {
+        "active": {
+          "path": "assets/references/p1-rocks-earth-details/ref-v1.png",
+          "sha256": "sha256:10c35af2225936f77bb9efbf42c95a512f7faae6e76e88cd584b706496e8daf9",
+          "createdAt": "2026-12-05T23:00:33.270Z",
+          "previewUrl": "/catalog/media/p1-rocks-earth-details/ref-ref-v1.png"
+        },
+        "history": [
+          {
+            "path": "assets/references/p1-rocks-earth-details/ref-v1.png",
+            "sha256": "sha256:10c35af2225936f77bb9efbf42c95a512f7faae6e76e88cd584b706496e8daf9",
+            "status": "approved",
+            "createdAt": "2026-12-05T22:58:41.979Z",
+            "decidedAt": "2026-12-05T23:00:33.270Z"
+          }
+        ]
+      },
+      "approvals": {
+        "reference": {
+          "approved": true,
+          "refPath": "assets/references/p1-rocks-earth-details/ref-v1.png",
+          "refSha256": "sha256:10c35af2225936f77bb9efbf42c95a512f7faae6e76e88cd584b706496e8daf9",
+          "approvedAt": "2026-12-05T23:00:33.270Z",
+          "notes": "Approved via phase_1_gate1_review.md"
+        },
+        "model": {
+          "approved": false,
+          "revisionId": null,
+          "sourceSha256": null,
+          "renderPaths": [],
+          "approvedAt": null,
+          "notes": null
+        }
+      },
+      "kiln": {
+        "projectId": "reboot",
+        "collection": "project",
+        "assetId": "a_6bfe31bddf014cd0aec55978b17690b8",
+        "activeRevisionId": "r_61a001ae1d4e46f5bed5c1f17e4c2e24",
+        "sourcePath": "assets/source/phase-1/p1-rocks-earth-details.kiln.js"
+      },
+      "revisions": [
+        {
+          "revisionId": "r_8be8e4326e69423296782f793dca0f54",
+          "kilnAssetId": "a_6bfe31bddf014cd0aec55978b17690b8",
+          "sourcePath": "assets/source/phase-1/p1-rocks-earth-details.kiln.js",
+          "renderPaths": [
+            "assets/renders/p1-rocks-earth-details/r_8be8e4326e69423296782f793dca0f54/views.png"
+          ],
+          "createdAt": "2026-12-05T23:05:47.109Z",
+          "status": "superseded",
+          "notes": null,
+          "renderUrls": [
+            "/catalog/media/p1-rocks-earth-details/render-r_8be8e4326e69423296782f793dca0f54-views.png"
+          ]
+        },
+        {
+          "revisionId": "r_a6dd82f3a8c54088a12bdeee02f18dfe",
+          "kilnAssetId": "a_6bfe31bddf014cd0aec55978b17690b8",
+          "sourcePath": "assets/source/phase-1/p1-rocks-earth-details.kiln.js",
+          "renderPaths": [
+            "assets/renders/p1-rocks-earth-details/r_a6dd82f3a8c54088a12bdeee02f18dfe/views.png"
+          ],
+          "createdAt": "2026-12-05T23:24:18.706Z",
+          "status": "superseded",
+          "notes": "High-fidelity rework v2",
+          "renderUrls": [
+            "/catalog/media/p1-rocks-earth-details/render-r_a6dd82f3a8c54088a12bdeee02f18dfe-views.png"
+          ]
+        },
+        {
+          "revisionId": "r_61a001ae1d4e46f5bed5c1f17e4c2e24",
+          "kilnAssetId": "a_6bfe31bddf014cd0aec55978b17690b8",
+          "sourcePath": "assets/source/phase-1/p1-rocks-earth-details.kiln.js",
+          "renderPaths": [
+            "assets/renders/p1-rocks-earth-details/r_61a001ae1d4e46f5bed5c1f17e4c2e24/views.png",
+            "assets/renders/p1-rocks-earth-details/r_61a001ae1d4e46f5bed5c1f17e4c2e24/closeups.png"
+          ],
+          "createdAt": "2026-12-06T00:32:14.148Z",
+          "status": "active",
+          "notes": "High-fidelity Phase 1 rework v3: custom non-indexed BufferGeometry, multi-scale cellular cracked stone & painterly earth textures, subtle normal maps, edge rim highlights, and crevice AO across all 6 variants (2452 tris).",
+          "renderUrls": [
+            "/catalog/media/p1-rocks-earth-details/render-r_61a001ae1d4e46f5bed5c1f17e4c2e24-views.png",
+            "/catalog/media/p1-rocks-earth-details/render-r_61a001ae1d4e46f5bed5c1f17e4c2e24-closeups.png"
+          ]
+        }
+      ],
+      "export": {
+        "rawGlbPath": null,
+        "optimizedGlbPath": null,
+        "publicUrl": "/models/wip-p1-rocks-earth-details.glb",
+        "bytesRaw": 559160,
+        "bytesOptimized": 0,
+        "triangles": 2452,
+        "dimensions": {
+          "width": 12.62,
+          "height": 2.1,
+          "depth": 8.57
+        },
+        "materials": [
+          "weathered-ruin:painterly-stone",
+          "matte-terrain:painterly-earth"
+        ],
+        "namedNodes": [],
+        "animations": [],
+        "collider": "hull"
+      },
+      "thirdParty": {
+        "isThirdParty": false,
+        "sourcePack": null,
+        "originalFile": null,
+        "author": null,
+        "license": null,
+        "licenseUrl": null,
+        "adaptations": null
+      },
+      "createdAt": "2026-12-05T22:54:49.148Z",
+      "updatedAt": "2026-12-06T11:17:11.789Z"
+    },
+    {
+      "id": "p1-sparse-trees-shrubs",
+      "name": "Sparse Trees & Larger Shrubs Kit",
+      "category": "environment",
+      "phase": "phase-1",
+      "disposable": false,
+      "status": "Awaiting Model Approval",
+      "brief": "assets/briefs/p1-sparse-trees-shrubs.md",
+      "references": {
+        "active": {
+          "path": "assets/references/p1-sparse-trees-shrubs/ref-v1.png",
+          "sha256": "sha256:72cc8e2c82772962ab28c3e0ade35109e97541c529effb87f4884cfd5bb6765f",
+          "createdAt": "2026-12-05T23:00:33.175Z",
+          "previewUrl": "/catalog/media/p1-sparse-trees-shrubs/ref-ref-v1.png"
+        },
+        "history": [
+          {
+            "path": "assets/references/p1-sparse-trees-shrubs/ref-v1.png",
+            "sha256": "sha256:72cc8e2c82772962ab28c3e0ade35109e97541c529effb87f4884cfd5bb6765f",
+            "status": "approved",
+            "createdAt": "2026-12-05T22:58:41.882Z",
+            "decidedAt": "2026-12-05T23:00:33.175Z"
+          }
+        ]
+      },
+      "approvals": {
+        "reference": {
+          "approved": true,
+          "refPath": "assets/references/p1-sparse-trees-shrubs/ref-v1.png",
+          "refSha256": "sha256:72cc8e2c82772962ab28c3e0ade35109e97541c529effb87f4884cfd5bb6765f",
+          "approvedAt": "2026-12-05T23:00:33.175Z",
+          "notes": "Approved via phase_1_gate1_review.md"
+        },
+        "model": {
+          "approved": false,
+          "revisionId": null,
+          "sourceSha256": null,
+          "renderPaths": [],
+          "approvedAt": null,
+          "notes": null
+        }
+      },
+      "kiln": {
+        "projectId": "reboot",
+        "collection": "project",
+        "assetId": "a_da78994a509d4a138ff2ae6e8bcd62b8",
+        "activeRevisionId": "r_33761eb99910484b80dd79391b7aeb21",
+        "sourcePath": "assets/source/phase-1/p1-sparse-trees-shrubs.kiln.js"
+      },
+      "revisions": [
+        {
+          "revisionId": "r_41ef97d9e4a547ff9274436233f74e5a",
+          "kilnAssetId": "a_da78994a509d4a138ff2ae6e8bcd62b8",
+          "sourcePath": "assets/source/phase-1/p1-sparse-trees-shrubs.kiln.js",
+          "renderPaths": [
+            "assets/renders/p1-sparse-trees-shrubs/r_41ef97d9e4a547ff9274436233f74e5a/views.png"
+          ],
+          "createdAt": "2026-12-05T23:08:30.667Z",
+          "status": "superseded",
+          "notes": null,
+          "renderUrls": [
+            "/catalog/media/p1-sparse-trees-shrubs/render-r_41ef97d9e4a547ff9274436233f74e5a-views.png"
+          ]
+        },
+        {
+          "revisionId": "r_c1010b3cc3bc464a8738ac5d27519bdb",
+          "kilnAssetId": "a_da78994a509d4a138ff2ae6e8bcd62b8",
+          "sourcePath": "assets/source/phase-1/p1-sparse-trees-shrubs.kiln.js",
+          "renderPaths": [
+            "assets/renders/p1-sparse-trees-shrubs/r_c1010b3cc3bc464a8738ac5d27519bdb/views.png",
+            "assets/renders/p1-sparse-trees-shrubs/r_c1010b3cc3bc464a8738ac5d27519bdb/closeups.png"
+          ],
+          "createdAt": "2026-12-06T00:32:14.148Z",
+          "status": "superseded",
+          "notes": "High-fidelity Phase 1 rework v2: custom tapered gnarled trunks with flared roots, scalloped multi-lobed painterly canopy clouds, procedural bark fissures & normal maps across all 5 variants (2905 tris).",
+          "renderUrls": [
+            "/catalog/media/p1-sparse-trees-shrubs/render-r_c1010b3cc3bc464a8738ac5d27519bdb-views.png",
+            "/catalog/media/p1-sparse-trees-shrubs/render-r_c1010b3cc3bc464a8738ac5d27519bdb-closeups.png"
+          ]
+        },
+        {
+          "revisionId": "r_33761eb99910484b80dd79391b7aeb21",
+          "kilnAssetId": "a_da78994a509d4a138ff2ae6e8bcd62b8",
+          "sourcePath": "assets/source/phase-1/p1-sparse-trees-shrubs.kiln.js",
+          "renderPaths": [
+            "assets/renders/p1-sparse-trees-shrubs/r_33761eb99910484b80dd79391b7aeb21/views.png"
+          ],
+          "createdAt": "2026-12-06T11:31:56.668Z",
+          "status": "active",
+          "notes": "High-fidelity Phase 1 rework v3: denser multi-tufted organic painterly canopies with hybrid smooth-radial normals and secondary forked branches (4432 tris).",
+          "renderUrls": [
+            "/catalog/media/p1-sparse-trees-shrubs/render-r_33761eb99910484b80dd79391b7aeb21-views.png"
+          ]
+        }
+      ],
+      "export": {
+        "rawGlbPath": null,
+        "optimizedGlbPath": null,
+        "publicUrl": "/models/wip-p1-sparse-trees-shrubs.glb",
+        "bytesRaw": 919236,
+        "bytesOptimized": 0,
+        "triangles": 4432,
+        "dimensions": {
+          "width": 14.82,
+          "height": 4.39,
+          "depth": 2.34
+        },
+        "materials": [
+          "painted-wood:tree-bark",
+          "matte-terrain:tree-canopy"
+        ],
+        "namedNodes": [],
+        "animations": [],
+        "collider": "hull"
+      },
+      "thirdParty": {
+        "isThirdParty": false,
+        "sourcePack": null,
+        "originalFile": null,
+        "author": null,
+        "license": null,
+        "licenseUrl": null,
+        "adaptations": null
+      },
+      "createdAt": "2026-12-05T22:54:49.059Z",
+      "updatedAt": "2026-12-06T11:31:56.668Z"
+    },
+    {
+      "id": "p2-central-hub",
+      "name": "Central Hub — Regional Edge Data Center",
+      "category": "hero-building",
+      "phase": "phase-2",
+      "disposable": false,
+      "status": "Awaiting Model Approval",
+      "brief": "assets/briefs/p2-central-hub.md",
+      "references": {
+        "active": {
+          "path": "assets/references/p2-central-hub/ref-v2.png",
+          "sha256": "sha256:e169191b7d4032db32bc3c9cad3d10e0f096f1e3a7beac01e7029490298144ad",
+          "createdAt": "2026-12-06T17:55:01.466Z",
+          "previewUrl": "/catalog/media/p2-central-hub/ref-ref-v2.png"
+        },
+        "history": [
+          {
+            "path": "assets/references/p2-central-hub/ref-v1.png",
+            "sha256": "sha256:d05477cecef29fe7055d8322ae15d315b549321802273468fec4af60d86fa2ac",
+            "status": "rejected",
+            "createdAt": "2026-12-06T17:39:12.364Z",
+            "decidedAt": "2026-12-06T17:50:52.076Z",
+            "reason": "Rejected by user — derived from removed 04-reboot-hub-hero.jpg; replaced with clean 01-base-overview / 03-industrial-yard reference."
+          },
+          {
+            "path": "assets/references/p2-central-hub/ref-v2.png",
+            "sha256": "sha256:e169191b7d4032db32bc3c9cad3d10e0f096f1e3a7beac01e7029490298144ad",
+            "status": "approved",
+            "createdAt": "2026-12-06T17:50:52.076Z",
+            "decidedAt": "2026-12-06T17:55:01.466Z"
+          }
+        ]
+      },
+      "approvals": {
+        "reference": {
+          "approved": true,
+          "refPath": "assets/references/p2-central-hub/ref-v2.png",
+          "refSha256": "sha256:e169191b7d4032db32bc3c9cad3d10e0f096f1e3a7beac01e7029490298144ad",
+          "approvedAt": "2026-12-06T17:55:01.466Z",
+          "notes": "Approved via Phase 2 Gate 1 Collective Visual Approval Board (Proceed)."
+        },
+        "model": {
+          "approved": false,
+          "revisionId": null,
+          "sourceSha256": null,
+          "renderPaths": [],
+          "approvedAt": null,
+          "notes": null
+        }
+      },
+      "kiln": {
+        "projectId": "reboot",
+        "collection": "project",
+        "assetId": null,
+        "activeRevisionId": "r_p2-central-hub",
+        "sourcePath": "assets/source/phase-2/p2-central-hub.kiln.js"
+      },
+      "revisions": [
+        {
+          "revisionId": "r_p2-central-hub",
+          "kilnAssetId": null,
+          "sourcePath": "assets/source/phase-2/p2-central-hub.kiln.js",
+          "renderPaths": [
+            "assets/renders/p2-central-hub/r_p2-central-hub/views.png"
+          ],
+          "createdAt": "2026-12-06T18:14:08.498Z",
+          "status": "active",
+          "notes": "Phase 2 Gate 2 candidate built with REBOOT procedural textures & GPU-verified materials.",
+          "renderUrls": [
+            "/catalog/media/p2-central-hub/render-r_p2-central-hub-views.png"
+          ]
+        }
+      ],
+      "export": {
+        "rawGlbPath": null,
+        "optimizedGlbPath": null,
+        "publicUrl": "/models/wip-p2-central-hub.glb",
+        "bytesRaw": 1033360,
+        "bytesOptimized": 0,
+        "triangles": 3956,
+        "dimensions": {
+          "width": 12,
+          "height": 9.5,
+          "depth": 12
+        },
+        "materials": [
+          "painted-concrete:concrete-mid",
+          "painted-concrete",
+          "dark-machinery",
+          "safety-paint",
+          "safety-paint:accent-teal",
+          "safety-paint:terracotta-trim",
+          "industrial-steel",
+          "tinted-glass",
+          "ink-outline",
+          "emissive-tech",
+          "dark-machinery:louver",
+          "safety-paint:accent-rust"
+        ],
+        "namedNodes": [
+          "anchor_pad_center",
+          "worker_access_main",
+          "loading_point_main",
+          "socket_power_1",
+          "socket_water_1",
+          "socket_data_1",
+          "state_status_indicator"
+        ],
+        "animations": [
+          "idle_active (5 ch)"
+        ],
+        "collider": "cuboid"
+      },
+      "thirdParty": {
+        "isThirdParty": false,
+        "sourcePack": null,
+        "originalFile": null,
+        "author": null,
+        "license": null,
+        "licenseUrl": null,
+        "adaptations": null
+      },
+      "createdAt": "2026-12-06T17:38:33.867Z",
+      "updatedAt": "2026-12-06T18:14:08.498Z"
+    },
+    {
+      "id": "p2-combined-settlement",
+      "name": "Phase 2 Combined Settlement (Proving Scene)",
+      "category": "hero-building",
+      "phase": "phase-2",
+      "disposable": true,
+      "status": "Awaiting Model Approval",
+      "brief": "assets/briefs/p2-central-hub.md",
+      "references": {
+        "active": null,
+        "history": []
+      },
+      "approvals": {
+        "reference": {
+          "approved": false,
+          "refPath": null,
+          "refSha256": null,
+          "approvedAt": null,
+          "notes": null
+        },
+        "model": {
+          "approved": false,
+          "revisionId": null,
+          "sourceSha256": null,
+          "renderPaths": [],
+          "approvedAt": null,
+          "notes": null
+        }
+      },
+      "kiln": {
+        "projectId": "reboot",
+        "collection": "project",
+        "assetId": null,
+        "activeRevisionId": null,
+        "sourcePath": null
+      },
+      "revisions": [],
+      "export": {
+        "rawGlbPath": null,
+        "optimizedGlbPath": null,
+        "publicUrl": "/models/wip-p2-combined-settlement.glb",
+        "bytesRaw": 1541744,
+        "bytesOptimized": 0,
+        "triangles": 28328,
+        "dimensions": {
+          "width": 56,
+          "height": 14.1,
+          "depth": 52
+        },
+        "materials": [
+          "ground",
+          "painted-concrete:concrete-mid",
+          "painted-concrete",
+          "dark-machinery",
+          "safety-paint",
+          "safety-paint:accent-teal",
+          "safety-paint:terracotta-trim",
+          "industrial-steel",
+          "tinted-glass",
+          "ink-outline",
+          "emissive-tech",
+          "dark-machinery:louver",
+          "safety-paint:accent-rust",
+          "emissive-amber",
+          "solar-cell",
+          "safety-paint:hazard-stripe",
+          "painted-concrete:ceramic-insulator",
+          "industrial-steel:shutter",
+          "painted-wood",
+          "industrial-steel:roof",
+          "safety-paint:terracotta-roof",
+          "safety-paint:hazard",
+          "safety-paint:cone-orange",
+          "painted-concrete:tank",
+          "safety-paint:water-cyan",
+          "emissive-amber:warm-room",
+          "painted-wood:awning",
+          "matte-terrain:planter-foliage",
+          "painted-concrete:kenney-industrial"
+        ],
+        "namedNodes": [],
+        "animations": [],
+        "collider": "none"
+      },
+      "thirdParty": {
+        "isThirdParty": false,
+        "sourcePack": null,
+        "originalFile": null,
+        "author": null,
+        "license": null,
+        "licenseUrl": null,
+        "adaptations": null
+      },
+      "createdAt": "2026-12-06T18:14:08.498Z",
+      "updatedAt": "2026-12-06T18:14:08.498Z"
+    },
+    {
+      "id": "p2-communication-tower",
+      "name": "Communication Tower",
+      "category": "building",
+      "phase": "phase-2",
+      "disposable": false,
+      "status": "Awaiting Model Approval",
+      "brief": "assets/briefs/p2-communication-tower.md",
+      "references": {
+        "active": {
+          "path": "assets/references/p2-communication-tower/ref-v1.png",
+          "sha256": "sha256:09ca74f18ec8b3b22448b05f0bb22fffa67413a1e957ebef57935673a528b71c",
+          "createdAt": "2026-12-06T17:55:01.610Z",
+          "previewUrl": "/catalog/media/p2-communication-tower/ref-ref-v1.png"
+        },
+        "history": [
+          {
+            "path": "assets/references/p2-communication-tower/ref-v1.png",
+            "sha256": "sha256:09ca74f18ec8b3b22448b05f0bb22fffa67413a1e957ebef57935673a528b71c",
+            "status": "approved",
+            "createdAt": "2026-12-06T17:39:12.364Z",
+            "decidedAt": "2026-12-06T17:55:01.610Z"
+          }
+        ]
+      },
+      "approvals": {
+        "reference": {
+          "approved": true,
+          "refPath": "assets/references/p2-communication-tower/ref-v1.png",
+          "refSha256": "sha256:09ca74f18ec8b3b22448b05f0bb22fffa67413a1e957ebef57935673a528b71c",
+          "approvedAt": "2026-12-06T17:55:01.610Z",
+          "notes": "Approved via Phase 2 Gate 1 Collective Visual Approval Board (Proceed)."
+        },
+        "model": {
+          "approved": false,
+          "revisionId": null,
+          "sourceSha256": null,
+          "renderPaths": [],
+          "approvedAt": null,
+          "notes": null
+        }
+      },
+      "kiln": {
+        "projectId": "reboot",
+        "collection": "project",
+        "assetId": null,
+        "activeRevisionId": "r_p2-communication-tower",
+        "sourcePath": "assets/source/phase-2/p2-communication-tower.kiln.js"
+      },
+      "revisions": [
+        {
+          "revisionId": "r_p2-communication-tower",
+          "kilnAssetId": null,
+          "sourcePath": "assets/source/phase-2/p2-communication-tower.kiln.js",
+          "renderPaths": [
+            "assets/renders/p2-communication-tower/r_p2-communication-tower/views.png"
+          ],
+          "createdAt": "2026-12-06T18:14:08.498Z",
+          "status": "active",
+          "notes": "Phase 2 Gate 2 candidate built with REBOOT procedural textures & GPU-verified materials.",
+          "renderUrls": [
+            "/catalog/media/p2-communication-tower/render-r_p2-communication-tower-views.png"
+          ]
+        }
+      ],
+      "export": {
+        "rawGlbPath": null,
+        "optimizedGlbPath": null,
+        "publicUrl": "/models/wip-p2-communication-tower.glb",
+        "bytesRaw": 934896,
+        "bytesOptimized": 0,
+        "triangles": 2976,
+        "dimensions": {
+          "width": 4,
+          "height": 14,
+          "depth": 4
+        },
+        "materials": [
+          "painted-concrete:concrete-mid",
+          "dark-machinery",
+          "safety-paint",
+          "industrial-steel",
+          "painted-concrete",
+          "emissive-tech",
+          "emissive-amber"
+        ],
+        "namedNodes": [
+          "anchor_pad_center",
+          "worker_access_main",
+          "socket_power_1",
+          "socket_data_1",
+          "state_status_indicator"
+        ],
+        "animations": [
+          "radar_sweep (1 ch)"
+        ],
+        "collider": "cuboid"
+      },
+      "thirdParty": {
+        "isThirdParty": false,
+        "sourcePack": null,
+        "originalFile": null,
+        "author": null,
+        "license": null,
+        "licenseUrl": null,
+        "adaptations": null
+      },
+      "createdAt": "2026-12-06T17:38:33.867Z",
+      "updatedAt": "2026-12-06T18:14:08.498Z"
+    },
+    {
+      "id": "p2-construction-site-kit",
+      "name": "Construction Site Kit",
+      "category": "building",
+      "phase": "phase-2",
+      "disposable": false,
+      "status": "Awaiting Model Approval",
+      "brief": "assets/briefs/p2-construction-site-kit.md",
+      "references": {
+        "active": {
+          "path": "assets/references/p2-construction-site-kit/ref-v1.png",
+          "sha256": "sha256:1f9e3a52b4b08d2788696bff323e86ea2a51136b9f65ba7d5592b904f8a94f69",
+          "createdAt": "2026-12-06T17:55:01.760Z",
+          "previewUrl": "/catalog/media/p2-construction-site-kit/ref-ref-v1.png"
+        },
+        "history": [
+          {
+            "path": "assets/references/p2-construction-site-kit/ref-v1.png",
+            "sha256": "sha256:1f9e3a52b4b08d2788696bff323e86ea2a51136b9f65ba7d5592b904f8a94f69",
+            "status": "approved",
+            "createdAt": "2026-12-06T17:39:12.364Z",
+            "decidedAt": "2026-12-06T17:55:01.760Z"
+          }
+        ]
+      },
+      "approvals": {
+        "reference": {
+          "approved": true,
+          "refPath": "assets/references/p2-construction-site-kit/ref-v1.png",
+          "refSha256": "sha256:1f9e3a52b4b08d2788696bff323e86ea2a51136b9f65ba7d5592b904f8a94f69",
+          "approvedAt": "2026-12-06T17:55:01.760Z",
+          "notes": "Approved via Phase 2 Gate 1 Collective Visual Approval Board (Proceed)."
+        },
+        "model": {
+          "approved": false,
+          "revisionId": null,
+          "sourceSha256": null,
+          "renderPaths": [],
+          "approvedAt": null,
+          "notes": null
+        }
+      },
+      "kiln": {
+        "projectId": "reboot",
+        "collection": "project",
+        "assetId": null,
+        "activeRevisionId": "r_p2-construction-site-kit",
+        "sourcePath": "assets/source/phase-2/p2-construction-site-kit.kiln.js"
+      },
+      "revisions": [
+        {
+          "revisionId": "r_p2-construction-site-kit",
+          "kilnAssetId": null,
+          "sourcePath": "assets/source/phase-2/p2-construction-site-kit.kiln.js",
+          "renderPaths": [
+            "assets/renders/p2-construction-site-kit/r_p2-construction-site-kit/views.png"
+          ],
+          "createdAt": "2026-12-06T18:14:08.498Z",
+          "status": "active",
+          "notes": "Phase 2 Gate 2 candidate built with REBOOT procedural textures & GPU-verified materials.",
+          "renderUrls": [
+            "/catalog/media/p2-construction-site-kit/render-r_p2-construction-site-kit-views.png"
+          ]
+        }
+      ],
+      "export": {
+        "rawGlbPath": null,
+        "optimizedGlbPath": null,
+        "publicUrl": "/models/wip-p2-construction-site-kit.glb",
+        "bytesRaw": 1046928,
+        "bytesOptimized": 0,
+        "triangles": 864,
+        "dimensions": {
+          "width": 8,
+          "height": 6.2,
+          "depth": 8
+        },
+        "materials": [
+          "painted-concrete:concrete-mid",
+          "painted-wood",
+          "dark-machinery",
+          "industrial-steel",
+          "painted-concrete",
+          "safety-paint",
+          "ink-outline",
+          "safety-paint:hazard",
+          "safety-paint:cone-orange"
+        ],
+        "namedNodes": [
+          "anchor_pad_center",
+          "worker_access_main",
+          "loading_point_main",
+          "socket_power_1"
+        ],
+        "animations": [
+          "crane_operate (1 ch)"
+        ],
+        "collider": "cuboid"
+      },
+      "thirdParty": {
+        "isThirdParty": true,
+        "sourcePack": "Kenney Factory Kit 3.0",
+        "originalFile": "structure-yellow-tall.glb, crane.glb, box-large.glb, cone.glb",
+        "author": "Kenney",
+        "license": "CC0 1.0 Universal",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "adaptations": "Remapped yellow scaffolding, gantry hoist, crates, and safety cones to REBOOT matte tokens and assembled onto a poured concrete foundation pad with timber formwork, exposed steel I-beam X-bracing, rebar stubs, and staged beams."
+      },
+      "createdAt": "2026-12-06T17:38:33.867Z",
+      "updatedAt": "2026-12-06T18:14:08.498Z"
+    },
+    {
+      "id": "p2-electrical-substation",
+      "name": "Electrical Substation",
+      "category": "building",
+      "phase": "phase-2",
+      "disposable": false,
+      "status": "Awaiting Model Approval",
+      "brief": "assets/briefs/p2-electrical-substation.md",
+      "references": {
+        "active": {
+          "path": "assets/references/p2-electrical-substation/ref-v1.png",
+          "sha256": "sha256:9ee2a1cff6ccffbe5bccde29a92ae0b92459314762352cda34970a2b23e9514c",
+          "createdAt": "2026-12-06T17:55:01.898Z",
+          "previewUrl": "/catalog/media/p2-electrical-substation/ref-ref-v1.png"
+        },
+        "history": [
+          {
+            "path": "assets/references/p2-electrical-substation/ref-v1.png",
+            "sha256": "sha256:9ee2a1cff6ccffbe5bccde29a92ae0b92459314762352cda34970a2b23e9514c",
+            "status": "approved",
+            "createdAt": "2026-12-06T17:39:12.364Z",
+            "decidedAt": "2026-12-06T17:55:01.898Z"
+          }
+        ]
+      },
+      "approvals": {
+        "reference": {
+          "approved": true,
+          "refPath": "assets/references/p2-electrical-substation/ref-v1.png",
+          "refSha256": "sha256:9ee2a1cff6ccffbe5bccde29a92ae0b92459314762352cda34970a2b23e9514c",
+          "approvedAt": "2026-12-06T17:55:01.898Z",
+          "notes": "Approved via Phase 2 Gate 1 Collective Visual Approval Board (Proceed)."
+        },
+        "model": {
+          "approved": false,
+          "revisionId": null,
+          "sourceSha256": null,
+          "renderPaths": [],
+          "approvedAt": null,
+          "notes": null
+        }
+      },
+      "kiln": {
+        "projectId": "reboot",
+        "collection": "project",
+        "assetId": null,
+        "activeRevisionId": "r_p2-electrical-substation",
+        "sourcePath": "assets/source/phase-2/p2-electrical-substation.kiln.js"
+      },
+      "revisions": [
+        {
+          "revisionId": "r_p2-electrical-substation",
+          "kilnAssetId": null,
+          "sourcePath": "assets/source/phase-2/p2-electrical-substation.kiln.js",
+          "renderPaths": [
+            "assets/renders/p2-electrical-substation/r_p2-electrical-substation/views.png"
+          ],
+          "createdAt": "2026-12-06T18:14:08.498Z",
+          "status": "active",
+          "notes": "Phase 2 Gate 2 candidate built with REBOOT procedural textures & GPU-verified materials.",
+          "renderUrls": [
+            "/catalog/media/p2-electrical-substation/render-r_p2-electrical-substation-views.png"
+          ]
+        }
+      ],
+      "export": {
+        "rawGlbPath": null,
+        "optimizedGlbPath": null,
+        "publicUrl": "/models/wip-p2-electrical-substation.glb",
+        "bytesRaw": 1041904,
+        "bytesOptimized": 0,
+        "triangles": 1564,
+        "dimensions": {
+          "width": 8,
+          "height": 5.2,
+          "depth": 8
+        },
+        "materials": [
+          "painted-concrete:concrete-mid",
+          "safety-paint:hazard-stripe",
+          "ink-outline",
+          "industrial-steel",
+          "dark-machinery",
+          "painted-concrete:ceramic-insulator",
+          "painted-concrete",
+          "safety-paint",
+          "emissive-tech",
+          "dark-machinery:louver"
+        ],
+        "namedNodes": [
+          "anchor_pad_center",
+          "worker_access_main",
+          "socket_power_1",
+          "socket_power_high",
+          "socket_data_1",
+          "state_status_indicator"
+        ],
+        "animations": [],
+        "collider": "cuboid"
+      },
+      "thirdParty": {
+        "isThirdParty": true,
+        "sourcePack": "Quaternius Modular SciFi MegaKit [Standard]",
+        "originalFile": "Platform_Rails_4Wide.gltf, Prop_Cable_1.gltf, Prop_Vent_Wide.gltf",
+        "author": "Quaternius",
+        "license": "CC0 1.0 Universal",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "adaptations": "Combined re-toned safety rails, heavy conduits, and louvered vents with custom Kiln step-down oil transformers, ceramic insulator stacks, overhead steel busbar gantry, concrete cable trench, and off-white switchgear kiosk."
+      },
+      "createdAt": "2026-12-06T17:38:33.867Z",
+      "updatedAt": "2026-12-06T18:14:08.498Z"
+    },
+    {
+      "id": "p2-industrial-props-kit",
+      "name": "Industrial Props Kit",
+      "category": "small-prop",
+      "phase": "phase-2",
+      "disposable": false,
+      "status": "Awaiting Model Approval",
+      "brief": "assets/briefs/p2-industrial-props-kit.md",
+      "references": {
+        "active": {
+          "path": "assets/references/p2-industrial-props-kit/ref-v1.png",
+          "sha256": "sha256:05b618337743470b2f583515122b4aa82adca17f36ee369964807ab4e2c0dc09",
+          "createdAt": "2026-12-06T17:55:02.025Z",
+          "previewUrl": "/catalog/media/p2-industrial-props-kit/ref-ref-v1.png"
+        },
+        "history": [
+          {
+            "path": "assets/references/p2-industrial-props-kit/ref-v1.png",
+            "sha256": "sha256:05b618337743470b2f583515122b4aa82adca17f36ee369964807ab4e2c0dc09",
+            "status": "approved",
+            "createdAt": "2026-12-06T17:39:12.364Z",
+            "decidedAt": "2026-12-06T17:55:02.025Z"
+          }
+        ]
+      },
+      "approvals": {
+        "reference": {
+          "approved": true,
+          "refPath": "assets/references/p2-industrial-props-kit/ref-v1.png",
+          "refSha256": "sha256:05b618337743470b2f583515122b4aa82adca17f36ee369964807ab4e2c0dc09",
+          "approvedAt": "2026-12-06T17:55:02.025Z",
+          "notes": "Approved via Phase 2 Gate 1 Collective Visual Approval Board (Proceed)."
+        },
+        "model": {
+          "approved": false,
+          "revisionId": null,
+          "sourceSha256": null,
+          "renderPaths": [],
+          "approvedAt": null,
+          "notes": null
+        }
+      },
+      "kiln": {
+        "projectId": "reboot",
+        "collection": "project",
+        "assetId": null,
+        "activeRevisionId": null,
+        "sourcePath": null
+      },
+      "revisions": [
+        {
+          "revisionId": "cc0_v1_p2-industrial-props-kit",
+          "kilnAssetId": null,
+          "sourcePath": null,
+          "renderPaths": [
+            "assets/renders/p2-industrial-props-kit/previewer.png"
+          ],
+          "createdAt": "2026-12-06T18:14:08.498Z",
+          "status": "active",
+          "notes": "Phase 2 Gate 2 CC0 harmonized kit (normalized scale, bottom-grounded Y=0, REBOOT tokens.json matte PBR materials, Khronos glTF Validator 0 errors).",
+          "renderUrls": [
+            "/catalog/media/p2-industrial-props-kit/render-cc0_v1_p2-industrial-props-kit-previewer.png"
+          ]
+        }
+      ],
+      "export": {
+        "rawGlbPath": null,
+        "optimizedGlbPath": null,
+        "publicUrl": "/models/wip-p2-industrial-props-kit.glb",
+        "bytesRaw": 879448,
+        "bytesOptimized": 0,
+        "triangles": 8000,
+        "dimensions": {
+          "width": 3.6,
+          "height": 2.6,
+          "depth": 1.8
+        },
+        "materials": [
+          "safety-paint:accent-teal",
+          "safety-paint",
+          "industrial-steel",
+          "painted-concrete:kenney-industrial",
+          "painted-wood",
+          "safety-paint:accent-rust",
+          "painted-concrete",
+          "dark-machinery"
+        ],
+        "namedNodes": [
+          "anchor_pad_center"
+        ],
+        "animations": [],
+        "collider": "cuboid"
+      },
+      "thirdParty": {
+        "isThirdParty": true,
+        "sourcePack": "Kenney City Kit (Industrial) 2.0 + Kenney Factory Kit 3.0 + Quaternius Modular SciFi MegaKit",
+        "originalFile": "shipping-container-a/b.glb, detail-tank-large.glb, detail-tank.glb, box-large.glb, cone.glb, Prop_Crate3/4.gltf, Prop_Barrel_Large.gltf, Prop_Vent_Big/Wide.gltf, Prop_Fan_Small.gltf, Prop_Cable_1.gltf",
+        "author": "Kenney / Quaternius",
+        "license": "CC0 1.0 Universal",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "adaptations": "Direct reuse with normalized real-world scale, bottom-center pivot grounding, metallicFactor clamped to 0.10–0.14, roughness 0.76–0.86, and palette remapping to REBOOT teal (#4F949C), safety amber (#E09F2D), slate steel (#69747E), rust (#9B5633), and off-white (#E2E0DA)."
+      },
+      "createdAt": "2026-12-06T17:38:33.867Z",
+      "updatedAt": "2026-12-06T18:14:08.498Z"
+    },
+    {
+      "id": "p2-maintenance-workshop",
+      "name": "Maintenance Workshop",
+      "category": "building",
+      "phase": "phase-2",
+      "disposable": false,
+      "status": "Awaiting Model Approval",
+      "brief": "assets/briefs/p2-maintenance-workshop.md",
+      "references": {
+        "active": {
+          "path": "assets/references/p2-maintenance-workshop/ref-v2.png",
+          "sha256": "sha256:e1b43c9b81f85a2a5d7bb2bdab41d2fb1b0df41d168d91da9063e6a416adf38b",
+          "createdAt": "2026-12-06T17:55:02.155Z",
+          "previewUrl": "/catalog/media/p2-maintenance-workshop/ref-ref-v2.png"
+        },
+        "history": [
+          {
+            "path": "assets/references/p2-maintenance-workshop/ref-v1.png",
+            "sha256": "sha256:f6692e570d17f0defc7ec5ec983d428be836e5881d91c9342051a111e9416fb4",
+            "status": "rejected",
+            "createdAt": "2026-12-06T17:39:12.364Z",
+            "decidedAt": "2026-12-06T17:50:52.076Z",
+            "reason": "Rejected by user — derived from removed 04-reboot-hub-hero.jpg; replaced with clean 01-base-overview / 03-industrial-yard reference."
+          },
+          {
+            "path": "assets/references/p2-maintenance-workshop/ref-v2.png",
+            "sha256": "sha256:e1b43c9b81f85a2a5d7bb2bdab41d2fb1b0df41d168d91da9063e6a416adf38b",
+            "status": "approved",
+            "createdAt": "2026-12-06T17:50:52.076Z",
+            "decidedAt": "2026-12-06T17:55:02.155Z"
+          }
+        ]
+      },
+      "approvals": {
+        "reference": {
+          "approved": true,
+          "refPath": "assets/references/p2-maintenance-workshop/ref-v2.png",
+          "refSha256": "sha256:e1b43c9b81f85a2a5d7bb2bdab41d2fb1b0df41d168d91da9063e6a416adf38b",
+          "approvedAt": "2026-12-06T17:55:02.155Z",
+          "notes": "Approved via Phase 2 Gate 1 Collective Visual Approval Board (Proceed)."
+        },
+        "model": {
+          "approved": false,
+          "revisionId": null,
+          "sourceSha256": null,
+          "renderPaths": [],
+          "approvedAt": null,
+          "notes": null
+        }
+      },
+      "kiln": {
+        "projectId": "reboot",
+        "collection": "project",
+        "assetId": null,
+        "activeRevisionId": "r_p2-maintenance-workshop",
+        "sourcePath": "assets/source/phase-2/p2-maintenance-workshop.kiln.js"
+      },
+      "revisions": [
+        {
+          "revisionId": "r_p2-maintenance-workshop",
+          "kilnAssetId": null,
+          "sourcePath": "assets/source/phase-2/p2-maintenance-workshop.kiln.js",
+          "renderPaths": [
+            "assets/renders/p2-maintenance-workshop/r_p2-maintenance-workshop/views.png"
+          ],
+          "createdAt": "2026-12-06T18:14:08.498Z",
+          "status": "active",
+          "notes": "Phase 2 Gate 2 candidate built with REBOOT procedural textures & GPU-verified materials.",
+          "renderUrls": [
+            "/catalog/media/p2-maintenance-workshop/render-r_p2-maintenance-workshop-views.png"
+          ]
+        }
+      ],
+      "export": {
+        "rawGlbPath": null,
+        "optimizedGlbPath": null,
+        "publicUrl": "/models/wip-p2-maintenance-workshop.glb",
+        "bytesRaw": 1041644,
+        "bytesOptimized": 0,
+        "triangles": 1012,
+        "dimensions": {
+          "width": 8,
+          "height": 6.4,
+          "depth": 8
+        },
+        "materials": [
+          "painted-concrete:concrete-mid",
+          "painted-concrete",
+          "dark-machinery",
+          "industrial-steel",
+          "industrial-steel:shutter",
+          "emissive-amber",
+          "painted-wood",
+          "safety-paint:accent-rust",
+          "safety-paint",
+          "industrial-steel:roof",
+          "safety-paint:accent-teal",
+          "tinted-glass",
+          "safety-paint:terracotta-roof"
+        ],
+        "namedNodes": [
+          "anchor_pad_center",
+          "worker_access_main",
+          "loading_point_main",
+          "socket_power_1",
+          "socket_water_1",
+          "vfx_exhaust_1",
+          "state_status_indicator"
+        ],
+        "animations": [
+          "bay_door_cycle (2 ch)"
+        ],
+        "collider": "cuboid"
+      },
+      "thirdParty": {
+        "isThirdParty": true,
+        "sourcePack": "Kenney Factory Kit 3.0 + Kenney City Kit (Industrial) 2.0 + Quaternius Modular SciFi MegaKit",
+        "originalFile": "robot-arm-a.glb, robot-arm-b.glb, crane.glb, door-wide-open.glb, catwalk-straight.glb, Prop_Vent_Wide.gltf",
+        "author": "Kenney / Quaternius",
+        "license": "CC0 1.0 Universal",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "adaptations": "Combined Kenney twin repair arms, overhead gantry crane, open bay doors, and catwalk with a custom REBOOT open-sided industrial service bay, sawtooth roof skylights, amber hazard stripes, and re-toned matte PBR materials."
+      },
+      "createdAt": "2026-12-06T17:38:33.867Z",
+      "updatedAt": "2026-12-06T18:14:08.498Z"
+    },
+    {
+      "id": "p2-modular-building-kit",
+      "name": "Reusable Modular Building Kit",
+      "category": "medium-prop",
+      "phase": "phase-2",
+      "disposable": false,
+      "status": "Awaiting Model Approval",
+      "brief": "assets/briefs/p2-modular-building-kit.md",
+      "references": {
+        "active": {
+          "path": "assets/references/p2-modular-building-kit/ref-v1.png",
+          "sha256": "sha256:a83d29a8c74761160c6d9c65a83daeac45f99436b78b770310a8ca4e89b7a132",
+          "createdAt": "2026-12-06T17:55:02.291Z",
+          "previewUrl": "/catalog/media/p2-modular-building-kit/ref-ref-v1.png"
+        },
+        "history": [
+          {
+            "path": "assets/references/p2-modular-building-kit/ref-v1.png",
+            "sha256": "sha256:a83d29a8c74761160c6d9c65a83daeac45f99436b78b770310a8ca4e89b7a132",
+            "status": "approved",
+            "createdAt": "2026-12-06T17:39:12.364Z",
+            "decidedAt": "2026-12-06T17:55:02.291Z"
+          }
+        ]
+      },
+      "approvals": {
+        "reference": {
+          "approved": true,
+          "refPath": "assets/references/p2-modular-building-kit/ref-v1.png",
+          "refSha256": "sha256:a83d29a8c74761160c6d9c65a83daeac45f99436b78b770310a8ca4e89b7a132",
+          "approvedAt": "2026-12-06T17:55:02.291Z",
+          "notes": "Approved via Phase 2 Gate 1 Collective Visual Approval Board (Proceed)."
+        },
+        "model": {
+          "approved": false,
+          "revisionId": null,
+          "sourceSha256": null,
+          "renderPaths": [],
+          "approvedAt": null,
+          "notes": null
+        }
+      },
+      "kiln": {
+        "projectId": "reboot",
+        "collection": "project",
+        "assetId": null,
+        "activeRevisionId": null,
+        "sourcePath": null
+      },
+      "revisions": [
+        {
+          "revisionId": "cc0_v1_p2-modular-building-kit",
+          "kilnAssetId": null,
+          "sourcePath": null,
+          "renderPaths": [
+            "assets/renders/p2-modular-building-kit/previewer.png"
+          ],
+          "createdAt": "2026-12-06T18:14:08.498Z",
+          "status": "active",
+          "notes": "Phase 2 Gate 2 CC0 harmonized kit (normalized scale, bottom-grounded Y=0, REBOOT tokens.json matte PBR materials, Khronos glTF Validator 0 errors).",
+          "renderUrls": [
+            "/catalog/media/p2-modular-building-kit/render-cc0_v1_p2-modular-building-kit-previewer.png"
+          ]
+        }
+      ],
+      "export": {
+        "rawGlbPath": null,
+        "optimizedGlbPath": null,
+        "publicUrl": "/models/wip-p2-modular-building-kit.glb",
+        "bytesRaw": 828696,
+        "bytesOptimized": 0,
+        "triangles": 11206,
+        "dimensions": {
+          "width": 4,
+          "height": 3.4,
+          "depth": 4
+        },
+        "materials": [
+          "industrial-steel",
+          "painted-concrete",
+          "safety-paint",
+          "industrial-steel:kenney-factory",
+          "painted-concrete:kenney-industrial"
+        ],
+        "namedNodes": [
+          "anchor_pad_center"
+        ],
+        "animations": [],
+        "collider": "cuboid"
+      },
+      "thirdParty": {
+        "isThirdParty": true,
+        "sourcePack": "Quaternius Modular SciFi MegaKit [Standard] + Kenney Factory Kit 3.0 + Kenney City Kit (Industrial) 2.0",
+        "originalFile": "WallBand_Straight.gltf, ShortWall_AccentStrip_Straight.gltf, Door_Metal.gltf, Column_MetalSupport.gltf, Column_Pipes.gltf, Platform_Rails_4Wide.gltf, Platform_Stairs_4Wide.gltf, Platform_Ramp_4Wide.gltf, structure-wall.glb, door-wide-open.glb, catwalk-straight.glb, catwalk-stairs.glb, structure-yellow-tall.glb, building-k.glb",
+        "author": "Quaternius / Kenney",
+        "license": "CC0 1.0 Universal",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "adaptations": "Unified 4.0m snap grid across all 3 CC0 packs; converted Quaternius metallic=1.0 materials to matte REBOOT off-white hull (#E2E0DA) + slate steel (#69747E) + safety amber (#E09F2D), and neutralized Kenney Factory violet steel."
+      },
+      "createdAt": "2026-12-06T17:38:33.867Z",
+      "updatedAt": "2026-12-06T18:14:08.498Z"
+    },
+    {
+      "id": "p2-power-generator",
+      "name": "Power Generator",
+      "category": "building",
+      "phase": "phase-2",
+      "disposable": false,
+      "status": "Awaiting Model Approval",
+      "brief": "assets/briefs/p2-power-generator.md",
+      "references": {
+        "active": {
+          "path": "assets/references/p2-power-generator/ref-v1.png",
+          "sha256": "sha256:acd3122afc86599cf69204585778d982febb676b47b663e901e1806945bf282e",
+          "createdAt": "2026-12-06T17:55:02.424Z",
+          "previewUrl": "/catalog/media/p2-power-generator/ref-ref-v1.png"
+        },
+        "history": [
+          {
+            "path": "assets/references/p2-power-generator/ref-v1.png",
+            "sha256": "sha256:acd3122afc86599cf69204585778d982febb676b47b663e901e1806945bf282e",
+            "status": "approved",
+            "createdAt": "2026-12-06T17:39:12.364Z",
+            "decidedAt": "2026-12-06T17:55:02.424Z"
+          }
+        ]
+      },
+      "approvals": {
+        "reference": {
+          "approved": true,
+          "refPath": "assets/references/p2-power-generator/ref-v1.png",
+          "refSha256": "sha256:acd3122afc86599cf69204585778d982febb676b47b663e901e1806945bf282e",
+          "approvedAt": "2026-12-06T17:55:02.424Z",
+          "notes": "Approved via Phase 2 Gate 1 Collective Visual Approval Board (Proceed)."
+        },
+        "model": {
+          "approved": false,
+          "revisionId": null,
+          "sourceSha256": null,
+          "renderPaths": [],
+          "approvedAt": null,
+          "notes": null
+        }
+      },
+      "kiln": {
+        "projectId": "reboot",
+        "collection": "project",
+        "assetId": null,
+        "activeRevisionId": "r_p2-power-generator",
+        "sourcePath": "assets/source/phase-2/p2-power-generator.kiln.js"
+      },
+      "revisions": [
+        {
+          "revisionId": "r_p2-power-generator",
+          "kilnAssetId": null,
+          "sourcePath": "assets/source/phase-2/p2-power-generator.kiln.js",
+          "renderPaths": [
+            "assets/renders/p2-power-generator/r_p2-power-generator/views.png"
+          ],
+          "createdAt": "2026-12-06T18:14:08.498Z",
+          "status": "active",
+          "notes": "Phase 2 Gate 2 candidate built with REBOOT procedural textures & GPU-verified materials.",
+          "renderUrls": [
+            "/catalog/media/p2-power-generator/render-r_p2-power-generator-views.png"
+          ]
+        }
+      ],
+      "export": {
+        "rawGlbPath": null,
+        "optimizedGlbPath": null,
+        "publicUrl": "/models/wip-p2-power-generator.glb",
+        "bytesRaw": 959100,
+        "bytesOptimized": 0,
+        "triangles": 2444,
+        "dimensions": {
+          "width": 8,
+          "height": 8.4,
+          "depth": 8
+        },
+        "materials": [
+          "painted-concrete:concrete-mid",
+          "painted-concrete",
+          "dark-machinery",
+          "safety-paint",
+          "industrial-steel",
+          "dark-machinery:louver",
+          "ink-outline",
+          "emissive-amber"
+        ],
+        "namedNodes": [
+          "anchor_pad_center",
+          "worker_access_main",
+          "loading_point_main",
+          "socket_power_1",
+          "socket_water_1",
+          "vfx_exhaust_1",
+          "vfx_exhaust_2",
+          "state_status_indicator"
+        ],
+        "animations": [
+          "generator_idle (1 ch)"
+        ],
+        "collider": "cuboid"
+      },
+      "thirdParty": {
+        "isThirdParty": true,
+        "sourcePack": "Kenney City Kit (Industrial) 2.0 + Kenney Factory Kit 3.0",
+        "originalFile": "chimney-large.glb, chimney-medium.glb, detail-tank.glb, pipe-large*.glb",
+        "author": "Kenney",
+        "license": "CC0 1.0 Universal",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "adaptations": "Combined with custom REBOOT concrete slab, off-white turbine hall, three safety-amber generator drums, exhaust manifold pipes, and palette-remapped matte PBR materials."
+      },
+      "createdAt": "2026-12-06T17:38:33.867Z",
+      "updatedAt": "2026-12-06T18:14:08.498Z"
+    },
+    {
+      "id": "p2-residential-shelter",
+      "name": "Residential Shelter",
+      "category": "building",
+      "phase": "phase-2",
+      "disposable": false,
+      "status": "Awaiting Model Approval",
+      "brief": "assets/briefs/p2-residential-shelter.md",
+      "references": {
+        "active": {
+          "path": "assets/references/p2-residential-shelter/ref-v1.png",
+          "sha256": "sha256:90dabe7d8027f69d6475f53558607d0e16662578c60ea163c53428e7940480e9",
+          "createdAt": "2026-12-06T17:55:02.560Z",
+          "previewUrl": "/catalog/media/p2-residential-shelter/ref-ref-v1.png"
+        },
+        "history": [
+          {
+            "path": "assets/references/p2-residential-shelter/ref-v1.png",
+            "sha256": "sha256:90dabe7d8027f69d6475f53558607d0e16662578c60ea163c53428e7940480e9",
+            "status": "approved",
+            "createdAt": "2026-12-06T17:39:12.364Z",
+            "decidedAt": "2026-12-06T17:55:02.560Z"
+          }
+        ]
+      },
+      "approvals": {
+        "reference": {
+          "approved": true,
+          "refPath": "assets/references/p2-residential-shelter/ref-v1.png",
+          "refSha256": "sha256:90dabe7d8027f69d6475f53558607d0e16662578c60ea163c53428e7940480e9",
+          "approvedAt": "2026-12-06T17:55:02.560Z",
+          "notes": "Approved via Phase 2 Gate 1 Collective Visual Approval Board (Proceed)."
+        },
+        "model": {
+          "approved": false,
+          "revisionId": null,
+          "sourceSha256": null,
+          "renderPaths": [],
+          "approvedAt": null,
+          "notes": null
+        }
+      },
+      "kiln": {
+        "projectId": "reboot",
+        "collection": "project",
+        "assetId": null,
+        "activeRevisionId": "r_p2-residential-shelter",
+        "sourcePath": "assets/source/phase-2/p2-residential-shelter.kiln.js"
+      },
+      "revisions": [
+        {
+          "revisionId": "r_p2-residential-shelter",
+          "kilnAssetId": null,
+          "sourcePath": "assets/source/phase-2/p2-residential-shelter.kiln.js",
+          "renderPaths": [
+            "assets/renders/p2-residential-shelter/r_p2-residential-shelter/views.png"
+          ],
+          "createdAt": "2026-12-06T18:14:08.498Z",
+          "status": "active",
+          "notes": "Phase 2 Gate 2 candidate built with REBOOT procedural textures & GPU-verified materials.",
+          "renderUrls": [
+            "/catalog/media/p2-residential-shelter/render-r_p2-residential-shelter-views.png"
+          ]
+        }
+      ],
+      "export": {
+        "rawGlbPath": null,
+        "optimizedGlbPath": null,
+        "publicUrl": "/models/wip-p2-residential-shelter.glb",
+        "bytesRaw": 974564,
+        "bytesOptimized": 0,
+        "triangles": 892,
+        "dimensions": {
+          "width": 8,
+          "height": 4.4,
+          "depth": 4
+        },
+        "materials": [
+          "painted-concrete:concrete-mid",
+          "painted-concrete",
+          "dark-machinery",
+          "industrial-steel",
+          "safety-paint",
+          "emissive-amber:warm-room",
+          "tinted-glass",
+          "ink-outline",
+          "painted-wood:awning",
+          "painted-wood",
+          "matte-terrain:planter-foliage",
+          "safety-paint:accent-teal",
+          "solar-cell"
+        ],
+        "namedNodes": [
+          "anchor_pad_center",
+          "worker_access_main",
+          "socket_power_1",
+          "socket_water_1",
+          "state_status_indicator"
+        ],
+        "animations": [
+          "hvac_fan_idle (1 ch)"
+        ],
+        "collider": "cuboid"
+      },
+      "thirdParty": {
+        "isThirdParty": true,
+        "sourcePack": "Quaternius Modular SciFi MegaKit [Standard]",
+        "originalFile": "Prop_Vent_Big.gltf, Prop_Fan_Small.gltf, Door_Metal.gltf",
+        "author": "Quaternius",
+        "license": "CC0 1.0 Universal",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "adaptations": "Combined rooftop HVAC vent/fan and metal doorway trim (metalness lowered to 0.14, roughness 0.78, re-toned to REBOOT palette) onto a bespoke off-white modular living pod with entry awning and olive planter boxes."
+      },
+      "createdAt": "2026-12-06T17:38:33.867Z",
+      "updatedAt": "2026-12-06T18:14:08.498Z"
+    },
+    {
+      "id": "p2-solar-array-bank",
+      "name": "Solar Array Bank (Proposed Phase 2 Bonus)",
+      "category": "building",
+      "phase": "phase-2",
+      "disposable": false,
+      "status": "Awaiting Model Approval",
+      "brief": "assets/briefs/p2-solar-array-bank.md",
+      "references": {
+        "active": {
+          "path": "assets/references/p2-solar-array-bank/ref-v1.png",
+          "sha256": "sha256:61418a3f898eaa9a4c46d04f04f1387a9d8c30dc0d12393f88207e17acdc8d9d",
+          "createdAt": "2026-12-06T17:55:02.687Z",
+          "previewUrl": "/catalog/media/p2-solar-array-bank/ref-ref-v1.png"
+        },
+        "history": [
+          {
+            "path": "assets/references/p2-solar-array-bank/ref-v1.png",
+            "sha256": "sha256:61418a3f898eaa9a4c46d04f04f1387a9d8c30dc0d12393f88207e17acdc8d9d",
+            "status": "approved",
+            "createdAt": "2026-12-06T17:39:12.364Z",
+            "decidedAt": "2026-12-06T17:55:02.687Z"
+          }
+        ]
+      },
+      "approvals": {
+        "reference": {
+          "approved": true,
+          "refPath": "assets/references/p2-solar-array-bank/ref-v1.png",
+          "refSha256": "sha256:61418a3f898eaa9a4c46d04f04f1387a9d8c30dc0d12393f88207e17acdc8d9d",
+          "approvedAt": "2026-12-06T17:55:02.687Z",
+          "notes": "Approved via Phase 2 Gate 1 Collective Visual Approval Board (Proceed)."
+        },
+        "model": {
+          "approved": false,
+          "revisionId": null,
+          "sourceSha256": null,
+          "renderPaths": [],
+          "approvedAt": null,
+          "notes": null
+        }
+      },
+      "kiln": {
+        "projectId": "reboot",
+        "collection": "project",
+        "assetId": null,
+        "activeRevisionId": "r_p2-solar-array-bank",
+        "sourcePath": "assets/source/phase-2/p2-solar-array-bank.kiln.js"
+      },
+      "revisions": [
+        {
+          "revisionId": "r_p2-solar-array-bank",
+          "kilnAssetId": null,
+          "sourcePath": "assets/source/phase-2/p2-solar-array-bank.kiln.js",
+          "renderPaths": [
+            "assets/renders/p2-solar-array-bank/r_p2-solar-array-bank/views.png"
+          ],
+          "createdAt": "2026-12-06T18:14:08.498Z",
+          "status": "active",
+          "notes": "Phase 2 Gate 2 candidate built with REBOOT procedural textures & GPU-verified materials.",
+          "renderUrls": [
+            "/catalog/media/p2-solar-array-bank/render-r_p2-solar-array-bank-views.png"
+          ]
+        }
+      ],
+      "export": {
+        "rawGlbPath": null,
+        "optimizedGlbPath": null,
+        "publicUrl": "/models/wip-p2-solar-array-bank.glb",
+        "bytesRaw": 876288,
+        "bytesOptimized": 0,
+        "triangles": 404,
+        "dimensions": {
+          "width": 8,
+          "height": 2.6,
+          "depth": 4
+        },
+        "materials": [
+          "painted-concrete:concrete-mid",
+          "safety-paint",
+          "dark-machinery",
+          "industrial-steel",
+          "solar-cell",
+          "painted-concrete",
+          "emissive-tech",
+          "dark-machinery:louver"
+        ],
+        "namedNodes": [
+          "anchor_pad_center",
+          "worker_access_main",
+          "socket_power_1",
+          "state_status_indicator"
+        ],
+        "animations": [],
+        "collider": "cuboid"
+      },
+      "thirdParty": {
+        "isThirdParty": true,
+        "sourcePack": "Kenney City Kit (Industrial) 2.0 + Quaternius Modular SciFi MegaKit [Standard]",
+        "originalFile": "solar-panel-landscape-group.glb, Prop_Vent_Wide.gltf",
+        "author": "Kenney / Quaternius",
+        "license": "CC0 1.0 Universal",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "adaptations": "Rescaled Kenney solar panel groups into two clean 4-panel rows on an 8×4m beveled REBOOT concrete foundation with deep photovoltaic blue (#2B4B6B) cells, slate steel frames, central cable tray, safety-amber egress curb, and off-white inverter cabinet with muted cyan charge strip."
+      },
+      "createdAt": "2026-12-06T17:38:33.867Z",
+      "updatedAt": "2026-12-06T18:14:08.498Z"
+    },
+    {
+      "id": "p2-storage-warehouse",
+      "name": "Storage Warehouse",
+      "category": "building",
+      "phase": "phase-2",
+      "disposable": false,
+      "status": "Awaiting Model Approval",
+      "brief": "assets/briefs/p2-storage-warehouse.md",
+      "references": {
+        "active": {
+          "path": "assets/references/p2-storage-warehouse/ref-v1.png",
+          "sha256": "sha256:801eb0d5fcbaa90d2821d9ff407d271c83cdaf1bfdd053927bff79fd9248720c",
+          "createdAt": "2026-12-06T17:55:02.816Z",
+          "previewUrl": "/catalog/media/p2-storage-warehouse/ref-ref-v1.png"
+        },
+        "history": [
+          {
+            "path": "assets/references/p2-storage-warehouse/ref-v1.png",
+            "sha256": "sha256:801eb0d5fcbaa90d2821d9ff407d271c83cdaf1bfdd053927bff79fd9248720c",
+            "status": "approved",
+            "createdAt": "2026-12-06T17:39:12.364Z",
+            "decidedAt": "2026-12-06T17:55:02.816Z"
+          }
+        ]
+      },
+      "approvals": {
+        "reference": {
+          "approved": true,
+          "refPath": "assets/references/p2-storage-warehouse/ref-v1.png",
+          "refSha256": "sha256:801eb0d5fcbaa90d2821d9ff407d271c83cdaf1bfdd053927bff79fd9248720c",
+          "approvedAt": "2026-12-06T17:55:02.816Z",
+          "notes": "Approved via Phase 2 Gate 1 Collective Visual Approval Board (Proceed)."
+        },
+        "model": {
+          "approved": false,
+          "revisionId": null,
+          "sourceSha256": null,
+          "renderPaths": [],
+          "approvedAt": null,
+          "notes": null
+        }
+      },
+      "kiln": {
+        "projectId": "reboot",
+        "collection": "project",
+        "assetId": null,
+        "activeRevisionId": "r_p2-storage-warehouse",
+        "sourcePath": "assets/source/phase-2/p2-storage-warehouse.kiln.js"
+      },
+      "revisions": [
+        {
+          "revisionId": "r_p2-storage-warehouse",
+          "kilnAssetId": null,
+          "sourcePath": "assets/source/phase-2/p2-storage-warehouse.kiln.js",
+          "renderPaths": [
+            "assets/renders/p2-storage-warehouse/r_p2-storage-warehouse/views.png"
+          ],
+          "createdAt": "2026-12-06T18:14:08.498Z",
+          "status": "active",
+          "notes": "Phase 2 Gate 2 candidate built with REBOOT procedural textures & GPU-verified materials.",
+          "renderUrls": [
+            "/catalog/media/p2-storage-warehouse/render-r_p2-storage-warehouse-views.png"
+          ]
+        }
+      ],
+      "export": {
+        "rawGlbPath": null,
+        "optimizedGlbPath": null,
+        "publicUrl": "/models/wip-p2-storage-warehouse.glb",
+        "bytesRaw": 1021232,
+        "bytesOptimized": 0,
+        "triangles": 868,
+        "dimensions": {
+          "width": 8,
+          "height": 5.8,
+          "depth": 8
+        },
+        "materials": [
+          "painted-concrete:concrete-mid",
+          "painted-concrete",
+          "dark-machinery",
+          "safety-paint",
+          "industrial-steel:shutter",
+          "tinted-glass",
+          "industrial-steel",
+          "painted-wood",
+          "safety-paint:accent-rust"
+        ],
+        "namedNodes": [
+          "anchor_pad_center",
+          "worker_access_main",
+          "loading_point_main",
+          "socket_power_1",
+          "state_status_indicator"
+        ],
+        "animations": [
+          "bay_door_cycle (1 ch)"
+        ],
+        "collider": "cuboid"
+      },
+      "thirdParty": {
+        "isThirdParty": true,
+        "sourcePack": "Kenney City Kit (Industrial) 2.0 + Kenney Factory Kit 3.0",
+        "originalFile": "building-e.glb, building-f.glb, box-large.glb",
+        "author": "Kenney",
+        "license": "CC0 1.0 Universal",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "adaptations": "Rescaled to 8×8m RTS tile footprint, recessed open roll-up bay with safety-amber header, corrugated slate-steel gable roof with clerestory windows, and exterior staged crates/pallets/drums."
+      },
+      "createdAt": "2026-12-06T17:38:33.867Z",
+      "updatedAt": "2026-12-06T18:14:08.498Z"
+    },
+    {
+      "id": "p2-utility-connections-kit",
+      "name": "Utility Connections Kit",
+      "category": "medium-prop",
+      "phase": "phase-2",
+      "disposable": false,
+      "status": "Awaiting Model Approval",
+      "brief": "assets/briefs/p2-utility-connections-kit.md",
+      "references": {
+        "active": {
+          "path": "assets/references/p2-utility-connections-kit/ref-v1.png",
+          "sha256": "sha256:6474903364b64f6bbc537fbfcd5a0aac1a6309cac23fbae84c73375846274b40",
+          "createdAt": "2026-12-06T17:55:02.972Z",
+          "previewUrl": "/catalog/media/p2-utility-connections-kit/ref-ref-v1.png"
+        },
+        "history": [
+          {
+            "path": "assets/references/p2-utility-connections-kit/ref-v1.png",
+            "sha256": "sha256:6474903364b64f6bbc537fbfcd5a0aac1a6309cac23fbae84c73375846274b40",
+            "status": "approved",
+            "createdAt": "2026-12-06T17:39:12.364Z",
+            "decidedAt": "2026-12-06T17:55:02.972Z"
+          }
+        ]
+      },
+      "approvals": {
+        "reference": {
+          "approved": true,
+          "refPath": "assets/references/p2-utility-connections-kit/ref-v1.png",
+          "refSha256": "sha256:6474903364b64f6bbc537fbfcd5a0aac1a6309cac23fbae84c73375846274b40",
+          "approvedAt": "2026-12-06T17:55:02.972Z",
+          "notes": "Approved via Phase 2 Gate 1 Collective Visual Approval Board (Proceed)."
+        },
+        "model": {
+          "approved": false,
+          "revisionId": null,
+          "sourceSha256": null,
+          "renderPaths": [],
+          "approvedAt": null,
+          "notes": null
+        }
+      },
+      "kiln": {
+        "projectId": "reboot",
+        "collection": "project",
+        "assetId": null,
+        "activeRevisionId": "r_p2-utility-connections-kit",
+        "sourcePath": "assets/source/phase-2/p2-utility-connections-kit.kiln.js"
+      },
+      "revisions": [
+        {
+          "revisionId": "r_p2-utility-connections-kit",
+          "kilnAssetId": null,
+          "sourcePath": "assets/source/phase-2/p2-utility-connections-kit.kiln.js",
+          "renderPaths": [
+            "assets/renders/p2-utility-connections-kit/r_p2-utility-connections-kit/views.png"
+          ],
+          "createdAt": "2026-12-06T18:14:08.498Z",
+          "status": "active",
+          "notes": "Phase 2 Gate 2 candidate built with REBOOT procedural textures & GPU-verified materials.",
+          "renderUrls": [
+            "/catalog/media/p2-utility-connections-kit/render-r_p2-utility-connections-kit-views.png"
+          ]
+        }
+      ],
+      "export": {
+        "rawGlbPath": null,
+        "optimizedGlbPath": null,
+        "publicUrl": "/models/wip-p2-utility-connections-kit.glb",
+        "bytesRaw": 1063700,
+        "bytesOptimized": 0,
+        "triangles": 1828,
+        "dimensions": {
+          "width": 4,
+          "height": 5.5,
+          "depth": 4
+        },
+        "materials": [
+          "industrial-steel",
+          "safety-paint:water-cyan",
+          "dark-machinery",
+          "painted-concrete:concrete-mid",
+          "painted-concrete",
+          "safety-paint",
+          "painted-concrete:ceramic",
+          "ink-outline",
+          "safety-paint:hazard"
+        ],
+        "namedNodes": [
+          "anchor_pad_center",
+          "socket_pipe_a",
+          "socket_pipe_b",
+          "socket_power_pole_top"
+        ],
+        "animations": [],
+        "collider": "hull"
+      },
+      "thirdParty": {
+        "isThirdParty": true,
+        "sourcePack": "Kenney Factory Kit 3.0 + Quaternius Modular SciFi MegaKit [Standard]",
+        "originalFile": "pipe-large.glb, pipe-large-bend.glb, pipe-large-junction.glb, pipe-large-valve.glb, Prop_Cable_1.gltf",
+        "author": "Kenney / Quaternius",
+        "license": "CC0 1.0 Universal",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "adaptations": "Normalized flanged pipe straight, horizontal 90° elbow, 3-way T-junction with amber valve wheel onto 4m snap spacing with concrete A-frame cradles; added custom REBOOT steel power pole with transformer drum, grated hazard-edge cable trench, and off-white junction cabinet."
+      },
+      "createdAt": "2026-12-06T17:38:33.867Z",
+      "updatedAt": "2026-12-06T18:14:08.498Z"
+    },
+    {
+      "id": "p2-water-supply-station",
+      "name": "Water Supply Station",
+      "category": "building",
+      "phase": "phase-2",
+      "disposable": false,
+      "status": "Awaiting Model Approval",
+      "brief": "assets/briefs/p2-water-supply-station.md",
+      "references": {
+        "active": {
+          "path": "assets/references/p2-water-supply-station/ref-v1.png",
+          "sha256": "sha256:6bd39adf21a54d7b68485472a801af4ae693e1e5513f374c6162d2ca45d6075d",
+          "createdAt": "2026-12-06T17:55:03.116Z",
+          "previewUrl": "/catalog/media/p2-water-supply-station/ref-ref-v1.png"
+        },
+        "history": [
+          {
+            "path": "assets/references/p2-water-supply-station/ref-v1.png",
+            "sha256": "sha256:6bd39adf21a54d7b68485472a801af4ae693e1e5513f374c6162d2ca45d6075d",
+            "status": "approved",
+            "createdAt": "2026-12-06T17:39:12.364Z",
+            "decidedAt": "2026-12-06T17:55:03.116Z"
+          }
+        ]
+      },
+      "approvals": {
+        "reference": {
+          "approved": true,
+          "refPath": "assets/references/p2-water-supply-station/ref-v1.png",
+          "refSha256": "sha256:6bd39adf21a54d7b68485472a801af4ae693e1e5513f374c6162d2ca45d6075d",
+          "approvedAt": "2026-12-06T17:55:03.116Z",
+          "notes": "Approved via Phase 2 Gate 1 Collective Visual Approval Board (Proceed)."
+        },
+        "model": {
+          "approved": false,
+          "revisionId": null,
+          "sourceSha256": null,
+          "renderPaths": [],
+          "approvedAt": null,
+          "notes": null
+        }
+      },
+      "kiln": {
+        "projectId": "reboot",
+        "collection": "project",
+        "assetId": null,
+        "activeRevisionId": "r_p2-water-supply-station",
+        "sourcePath": "assets/source/phase-2/p2-water-supply-station.kiln.js"
+      },
+      "revisions": [
+        {
+          "revisionId": "r_p2-water-supply-station",
+          "kilnAssetId": null,
+          "sourcePath": "assets/source/phase-2/p2-water-supply-station.kiln.js",
+          "renderPaths": [
+            "assets/renders/p2-water-supply-station/r_p2-water-supply-station/views.png"
+          ],
+          "createdAt": "2026-12-06T18:14:08.498Z",
+          "status": "active",
+          "notes": "Phase 2 Gate 2 candidate built with REBOOT procedural textures & GPU-verified materials.",
+          "renderUrls": [
+            "/catalog/media/p2-water-supply-station/render-r_p2-water-supply-station-views.png"
+          ]
+        }
+      ],
+      "export": {
+        "rawGlbPath": null,
+        "optimizedGlbPath": null,
+        "publicUrl": "/models/wip-p2-water-supply-station.glb",
+        "bytesRaw": 951500,
+        "bytesOptimized": 0,
+        "triangles": 3492,
+        "dimensions": {
+          "width": 8,
+          "height": 8.8,
+          "depth": 8
+        },
+        "materials": [
+          "painted-concrete:concrete-mid",
+          "dark-machinery",
+          "industrial-steel",
+          "painted-concrete:tank",
+          "safety-paint:water-cyan",
+          "painted-concrete",
+          "safety-paint"
+        ],
+        "namedNodes": [
+          "anchor_pad_center",
+          "worker_access_main",
+          "socket_water_1",
+          "socket_power_1",
+          "state_status_indicator"
+        ],
+        "animations": [
+          "pump_valve_idle (1 ch)"
+        ],
+        "collider": "cuboid"
+      },
+      "thirdParty": {
+        "isThirdParty": true,
+        "sourcePack": "Kenney City Kit (Industrial) 2.0 + Kenney Factory Kit 3.0",
+        "originalFile": "water-tower.glb, detail-tank-large.glb, pipe-large*.glb, catwalk-stairs.glb",
+        "author": "Kenney",
+        "license": "CC0 1.0 Universal",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "adaptations": "Rescaled water tower and cylindrical storage tank to 8×8m footprint, paired with flanged filtration pipes, muted cyan water indicator band, concrete pump house, and steel service stairs."
+      },
+      "createdAt": "2026-12-06T17:38:33.867Z",
+      "updatedAt": "2026-12-06T18:14:08.498Z"
+    },
+    {
+      "id": "test-validation-crate",
+      "name": "Test Validation Crate",
+      "category": "small-prop",
+      "phase": "validation",
+      "disposable": true,
+      "status": "Game Ready",
+      "brief": "assets/briefs/test-validation-crate.md",
+      "references": {
+        "active": null,
+        "history": []
+      },
+      "approvals": {
+        "reference": {
+          "approved": false,
+          "refPath": null,
+          "refSha256": null,
+          "approvedAt": null,
+          "notes": null
+        },
+        "model": {
+          "approved": false,
+          "revisionId": null,
+          "renderPaths": [],
+          "approvedAt": null,
+          "notes": null
+        }
+      },
+      "kiln": {
+        "projectId": "reboot",
+        "collection": "project",
+        "assetId": "a_d5f6df6180774eeb8ba1d73ea208a050",
+        "activeRevisionId": "r_82fa4494b45d466e98acaa3b95edac0e",
+        "sourcePath": "assets/source/validation/test-validation-crate.kiln.js"
+      },
+      "revisions": [
+        {
+          "revisionId": "r_82fa4494b45d466e98acaa3b95edac0e",
+          "kilnAssetId": "a_d5f6df6180774eeb8ba1d73ea208a050",
+          "sourcePath": "assets/source/validation/test-validation-crate.kiln.js",
+          "renderPaths": [
+            "assets/renders/test-validation-crate/r_82fa4494b45d466e98acaa3b95edac0e/views.png"
+          ],
+          "createdAt": "2026-12-05T21:56:10.179Z",
+          "status": "active",
+          "notes": null,
+          "renderUrls": [
+            "/catalog/media/test-validation-crate/render-r_82fa4494b45d466e98acaa3b95edac0e-views.png"
+          ]
+        }
+      ],
+      "export": {
+        "rawGlbPath": "assets/exports/a_d5f6df6180774eeb8ba1d73ea208a050/r_82fa4494b45d466e98acaa3b95edac0e.glb",
+        "optimizedGlbPath": "public/models/test-validation-crate.glb",
+        "publicUrl": "/models/test-validation-crate.glb",
+        "bytesRaw": 13544,
+        "bytesOptimized": 11040,
+        "triangles": 136,
+        "dimensions": {
+          "width": 1.22,
+          "height": 0.92,
+          "depth": 0.94
+        },
+        "materials": [
+          "dark-machinery",
+          "industrial-steel",
+          "safety-paint",
+          "painted-concrete",
+          "emissive-tech"
+        ],
+        "namedNodes": [
+          "Anchor_pickup_top"
+        ],
+        "animations": [],
+        "collider": "cuboid"
+      },
+      "thirdParty": {
+        "isThirdParty": false,
+        "sourcePack": null,
+        "originalFile": null,
+        "author": null,
+        "license": null,
+        "licenseUrl": null,
+        "adaptations": null
+      },
+      "createdAt": "2026-12-05T21:56:09.380Z",
+      "updatedAt": "2026-12-05T21:56:43.828Z"
+    }
+  ]
+}

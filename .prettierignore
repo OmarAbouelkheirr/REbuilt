@@ -1,0 +1,10 @@
+dist/
+node_modules/
+.kiln/
+assets/
+public/
+skills/
+.agents/
+package-lock.json
+kiln.mjs
+agy.mjs

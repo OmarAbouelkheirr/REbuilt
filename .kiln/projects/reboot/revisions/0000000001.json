@@ -1,0 +1,258 @@
+{
+  "version": "kiln.project.v1",
+  "projectId": "reboot",
+  "revisionId": "r_0000000001_969b2d30b9a2932cf2adb60dfce4d4a68fbedc7ed8a22df1e88284ab2cf7b83b",
+  "createdAt": "2026-12-05T21:48:32.247Z",
+  "name": "REBOOT",
+  "brief": "Mature semi-realistic stylized 3D assets for REBOOT, a post-collapse industrial rebuilding RTS game. Hand-painted matte/satin materials, subtle sketch-like edge readability, believable industrial silhouettes, and strict 2-gate human approval.",
+  "design": {
+    "style": "THE REBOOT GAMEPLAY SCREENSHOTS AND PER-ASSET APPROVED REFERENCE IMAGES ARE THE VISUAL AUTHORITY. Before modeling any production asset, Gate 1 (approved individual reference image) MUST be complete.\nLook: mature semi-realistic stylized 3D for a post-collapse industrial rebuilding RTS. Hand-painted matte and satin materials, subtle crisp charcoal sketch-like outlines/seams, believable functional industrial architecture, classic isometric RTS readability.\nPalette: warm precast off-white concrete (#DDD6C7 / #B5AEA0), slate corrugated steel (#69747E), heavy dark gunmetal framing (#3B4148), safety amber-ochre industrial accents (#E09F2D), muted teal (#4C827D), weathered rust (#B85D3B), warm timber (#B68952), and rare controlled cyan (#4FD1E5) tech glow only for hub emblems/holograms/screens.\nShape & silhouette: crisp industrial chamfers (2-6% of smallest dimension, NOT chunky toy bevels). Buildings rest on concrete pads aligned to 4m RTS tiles, with multi-tiered massing and strong rooftop readability (HVAC fans, vents, ducts, smokestacks, radar dishes, corrugated ribs, cranes, stacked crates).\nMaterials: hand-painted matte/satin look, roughness 0.58-0.95 (except glass 0.20 and solar cells 0.32), low metalness (0.0-0.22), never mirror chrome or glossy plastic. Name every material by its style role.\nAvoid: Mars red-planet palette, chunky toy-like octagonal bevels, photorealistic noisy scans, mirror metal, neon cyberpunk glow.\nFull guide: docs/style/STYLE_GUIDE.md. Tokens: src/style/tokens.json.",
+    "scale": "metres; +Y up; assets rest on Y=0; forward is +X. RTS tile 4 m. Character 1.8 m, door 2.4 m, crate 1 m, vehicle 4.2 m, standard building 8 m (2x2 tiles), hero hub 12 m (3x3 tiles).",
+    "palette": [
+      {
+        "role": "concrete-light",
+        "color": "#DDD6C7"
+      },
+      {
+        "role": "concrete-mid",
+        "color": "#B5AEA0"
+      },
+      {
+        "role": "steel-slate",
+        "color": "#69747E"
+      },
+      {
+        "role": "steel-dark",
+        "color": "#3B4148"
+      },
+      {
+        "role": "ink-charcoal",
+        "color": "#24272B"
+      },
+      {
+        "role": "safety-amber",
+        "color": "#E09F2D"
+      },
+      {
+        "role": "accent-rust",
+        "color": "#B85D3B"
+      },
+      {
+        "role": "accent-teal",
+        "color": "#4C827D"
+      },
+      {
+        "role": "tech-cyan",
+        "color": "#4FD1E5"
+      },
+      {
+        "role": "glass-tint",
+        "color": "#8FB2B8"
+      },
+      {
+        "role": "solar-blue",
+        "color": "#355D8C"
+      },
+      {
+        "role": "wood-crate",
+        "color": "#B68952"
+      },
+      {
+        "role": "ground-grass",
+        "color": "#95A068"
+      },
+      {
+        "role": "ground-dirt",
+        "color": "#C9AE7E"
+      },
+      {
+        "role": "ground-asphalt",
+        "color": "#565A61"
+      },
+      {
+        "role": "ruin-concrete",
+        "color": "#8E8477"
+      },
+      {
+        "role": "selection-green",
+        "color": "#5CC25C"
+      }
+    ],
+    "materialRoles": [
+      {
+        "role": "painted-concrete",
+        "description": "Hand-painted matte-eggshell precast concrete walls and slabs. Subtle tonal warmth, never glossy. (colors concrete-light #DDD6C7, concrete-mid #B5AEA0; roughness 0.82; metalness 0)"
+      },
+      {
+        "role": "industrial-steel",
+        "description": "Satin painted or brushed industrial steel for corrugated roofs, HVAC boxes, and structural frames. (colors steel-slate #69747E, steel-dark #3B4148; roughness 0.58; metalness 0.18)"
+      },
+      {
+        "role": "dark-machinery",
+        "description": "Dark gunmetal mechanical components: I-beams, vents, fan blades, chassis, and tires. (colors steel-dark #3B4148, ink-charcoal #24272B; roughness 0.72; metalness 0.22)"
+      },
+      {
+        "role": "safety-paint",
+        "description": "Semi-matte industrial paint for safety amber stripes, cranes, utility teal vehicles, and rust containers. (colors safety-amber #E09F2D, accent-rust #B85D3B, accent-teal #4C827D; roughness 0.62; metalness 0.05)"
+      },
+      {
+        "role": "painted-wood",
+        "description": "Matte hand-painted timber for supply crates, pallets, and construction scaffolding. (colors wood-crate #B68952; roughness 0.86; metalness 0)"
+      },
+      {
+        "role": "weathered-ruin",
+        "description": "Rough, dry post-collapse concrete and rusted metal for background ruins and salvageable wrecks. (colors ruin-concrete #8E8477, accent-rust #B85D3B; roughness 0.92; metalness 0.05)"
+      },
+      {
+        "role": "matte-terrain",
+        "description": "Fully matte olive grass, sandy dirt paths, asphalt, and natural terrain outcrops. (colors ground-grass #95A068, ground-dirt #C9AE7E, ground-asphalt #565A61; roughness 0.95; metalness 0)"
+      },
+      {
+        "role": "tinted-glass",
+        "description": "Semi-transparent teal-tinted architectural glass for control towers and bay windows. (colors glass-tint #8FB2B8; roughness 0.2; metalness 0.08; opacity 0.48)"
+      },
+      {
+        "role": "solar-cell",
+        "description": "Semi-gloss deep photovoltaic blue solar cells framed in slate steel. (colors solar-blue #355D8C; roughness 0.32; metalness 0.12)"
+      },
+      {
+        "role": "emissive-tech",
+        "description": "Controlled cyan glow for the Central Hub emblem, holographic build previews, and tech displays. (colors tech-cyan #4FD1E5; roughness 0.4; metalness 0; emissive #4FD1E5 x1.5)"
+      },
+      {
+        "role": "emissive-amber",
+        "description": "Warm industrial work lamps, bay interior lights, and hazard beacons. (colors safety-amber #E09F2D; roughness 0.45; metalness 0; emissive #E09F2D x1.35)"
+      },
+      {
+        "role": "ink-outline",
+        "description": "Deep charcoal structural seams, window mullions, and subtle sketch-like edge framing. (colors ink-charcoal #24272B; roughness 0.9; metalness 0)"
+      }
+    ],
+    "conventions": [
+      "Gate 1 (human-approved individual reference image) is mandatory before any production 3D modeling.",
+      "Start every .kiln.js source from assets/style/reboot-style.header.kiln.js and use its styleMaterials()/PALETTE.",
+      "Triangle budgets (LOD0): small-prop 150-1200, medium-prop 800-4000, vehicle 2500-8000, building 3500-14000, hero-building 6000-20000, character 2000-6000, ruin 1000-8000, environment 100-2000. Declare the category budget with defineBudget().",
+      "Radial segments: small 8, default 12, large 20.",
+      "Ground contact at Y=0, +X forward, metres. Align building foundations to 4m RTS tiles.",
+      "Preserve named interaction anchors (anchor_*, socket_*, door_*, crane_*, fan_*, radar_*, wheel_*, hologram_*).",
+      "Review with GPU rendering (materialFaithful: true) at isometric 3/4 + multi-angle views and wait for Gate 2 human approval before optimization/export."
+    ],
+    "exceptions": []
+  },
+  "inventory": [],
+  "deliveryProfiles": [
+    {
+      "id": "web-rts-three",
+      "target": "three",
+      "description": "Self-contained GLB optimized with glTF Transform (dedup, weld, prune, meshopt) by scripts/asset-pipeline.mjs for Three.js / React Three Fiber.",
+      "performanceIntent": "Classic RTS readability with many buildings and units on screen; clean material roles and preserved interaction nodes.",
+      "constraints": [
+        "Self-contained GLB",
+        "Material names equal REBOOT style roles",
+        "Preserve animations and named anchors"
+      ]
+    }
+  ],
+  "materialDependencies": [],
+  "references": [
+    {
+      "id": "hero-reboot-hub",
+      "title": "04-reboot-hub-hero.jpg",
+      "uri": "docs/style/references/04-reboot-hub-hero.jpg",
+      "description": "PRIMARY HERO BENCHMARK. Central Hub with cyan hologram, safety amber industrial accents, HVAC fans, robotic repair bay, modular residential pods, post-collapse city ruins, warm golden daylight.",
+      "sha256": "sha256:3adaba89c946c3fd107e4e75e2814bd93e2d3e5c85b0c61a4e11805d434a0137"
+    },
+    {
+      "id": "overview-base",
+      "title": "01-base-overview.webp",
+      "uri": "docs/style/references/01-base-overview.webp",
+      "description": "Clean modular industrial base readability on olive-sage grass and sandy dirt roads, paved highway, solar array, warehouse, subtle dark ink outlines.",
+      "sha256": "sha256:28a5c0caf9085c5c2d9575525448e6955a2f5f588750bed8485e60cb587b6e56"
+    },
+    {
+      "id": "outpost-ruins",
+      "title": "02-outpost-ruins.jpg",
+      "uri": "docs/style/references/02-outpost-ruins.jpg",
+      "description": "Post-collapse industrial ruins vs newly rebuilt amber/steel structures, tower cranes, scaffolding, rocky terrain.",
+      "sha256": "sha256:3f2e37cdcb94876846c31a5cbf2e6c64c19a37592ac3e0ba949349d8a4836e6b"
+    },
+    {
+      "id": "industrial-yard",
+      "title": "03-industrial-yard.webp",
+      "uri": "docs/style/references/03-industrial-yard.webp",
+      "description": "Crisp sketch-like edge outlines, muted sage-teal utility vehicles, shipping containers, construction framing, clean orthographic isometric readability.",
+      "sha256": "sha256:112bf529b1333701e27b8a889e00fa26f93935027d1a0f8a1caaefcc35365d08"
+    },
+    {
+      "id": "crop-hero-hub",
+      "title": "crops/hero-central-hub.png",
+      "uri": "docs/style/references/crops/hero-central-hub.png",
+      "description": "Central Hub hero building: layered concrete blocks, heavy steel frames, large circular HVAC fans, comms tower, radar dish, glowing cyan emblem.",
+      "sha256": "sha256:918932000e8466f185396ca9673a604a62936953cf689266caefaa98600d2483"
+    },
+    {
+      "id": "crop-residential",
+      "title": "crops/architecture-residential.png",
+      "uri": "docs/style/references/crops/architecture-residential.png",
+      "description": "Modular residential pods: light concrete chamfered shells, safety amber trim, small awning, rooftop comms unit.",
+      "sha256": "sha256:704a18bddd72ff8fff6b58f8022a7e7c4a53a44c2872a66b585ff23e63c21425"
+    },
+    {
+      "id": "crop-power-gen",
+      "title": "crops/architecture-power-gen.png",
+      "uri": "docs/style/references/crops/architecture-power-gen.png",
+      "description": "Power generator: twin industrial smokestacks, safety amber accents, steel piping, concrete foundation pad.",
+      "sha256": "sha256:c1c1ab752d8a57af23ddd9c8e2356b057bddbe5663496d7d35d6f168a9b39c0c"
+    },
+    {
+      "id": "crop-workshop",
+      "title": "crops/architecture-workshop.png",
+      "uri": "docs/style/references/crops/architecture-workshop.png",
+      "description": "Repair factory / workshop: open bay with robotic arms, steel frame, amber striping, stacked crates, warm interior work light.",
+      "sha256": "sha256:910e5db921869840f9c7cfbe341cf16f28ae1d672f1814de3be399904eddbf18"
+    },
+    {
+      "id": "crop-construction",
+      "title": "crops/architecture-construction.png",
+      "uri": "docs/style/references/crops/architecture-construction.png",
+      "description": "Active construction site: concrete pad, safety barriers, scaffolding, translucent cyan holographic build preview.",
+      "sha256": "sha256:2e7517d0c2373374d5f852cd4e1ca91d65fe5987a253e569e2bae31208779591"
+    },
+    {
+      "id": "crop-ruins",
+      "title": "crops/ruins-post-collapse.png",
+      "uri": "docs/style/references/crops/ruins-post-collapse.png",
+      "description": "Post-collapse concrete ruins, rusted corrugated roofs, crumbled walls, weathered asphalt road.",
+      "sha256": "sha256:bd684fd30a5583729a68472b7992f70979c32ac4450c4f3633497378de561745"
+    },
+    {
+      "id": "crop-vehicles-units",
+      "title": "crops/vehicles-and-units.png",
+      "uri": "docs/style/references/crops/vehicles-and-units.png",
+      "description": "Utility truck, forklift, and survivor/programmer units at isometric RTS scale.",
+      "sha256": "sha256:6c483fba791addd2cc7e1cfca9405786c90eeb3990d51765bbc671ebb0af60e9"
+    },
+    {
+      "id": "crop-solar-storage",
+      "title": "crops/props-solar-and-storage.png",
+      "uri": "docs/style/references/crops/props-solar-and-storage.png",
+      "description": "Warehouse storage, corrugated steel roof, stacked crates and barrels, photovoltaic solar array.",
+      "sha256": "sha256:e5e65e47d5ce41c2b9d2173b1585ffb2d557fb685119fcd6455537b1e3eb4b26"
+    },
+    {
+      "id": "crop-yard-containers",
+      "title": "crops/vehicles-yard-and-containers.png",
+      "uri": "docs/style/references/crops/vehicles-yard-and-containers.png",
+      "description": "Shipping containers, wooden crate stacks, steel silos, utility trucks, yellow loader.",
+      "sha256": "sha256:33431f2014ae01975bb1295ff457b113bc6c4c8e1519f8f09e000dd11a380351"
+    },
+    {
+      "id": "crop-terrain-roads",
+      "title": "crops/terrain-and-roads.png",
+      "uri": "docs/style/references/crops/terrain-and-roads.png",
+      "description": "Dry olive-sage meadow grass, sandy dirt paths, weathered asphalt road with lane markings.",
+      "sha256": "sha256:65f5f66c27068200580f4dd17bc0b0ccb271408664cad9a5b8909e14811c0afc"
+    }
+  ],
+  "reviews": []
+}

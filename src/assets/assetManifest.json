@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "project": "reboot",
+  "assets": [
+    {
+      "id": "test-validation-crate",
+      "name": "Test Validation Crate",
+      "category": "small-prop",
+      "phase": "validation",
+      "disposable": true,
+      "file": "/models/test-validation-crate.glb",
+      "kiln": {
+        "projectId": "reboot",
+        "collection": "project",
+        "assetId": "a_d5f6df6180774eeb8ba1d73ea208a050",
+        "revisionId": "r_82fa4494b45d466e98acaa3b95edac0e"
+      },
+      "collider": "cuboid",
+      "dimensions": {
+        "width": 1.22,
+        "height": 0.92,
+        "depth": 0.94
+      },
+      "stats": {
+        "triangles": 136,
+        "bytes": 11040,
+        "rawBytes": 13544,
+        "materials": [
+          "dark-machinery",
+          "industrial-steel",
+          "safety-paint",
+          "painted-concrete",
+          "emissive-tech"
+        ],
+        "namedNodes": [
+          "Anchor_pickup_top"
+        ],
+        "animations": []
+      },
+      "ingestedAt": "2026-12-05T21:56:43.828Z"
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "mcpServers": {
+    "kiln_workspace": {
+      "command": "C:\\Program Files\\nodejs\\node.exe",
+      "args": [
+        "D:\\Nour Eldeen\\Study\\Self Study\\Projects\\REbuilt\\node_modules\\@instruktlabs\\kiln\\dist\\mcp-server.mjs"
+      ],
+      "env": {
+        "KILN_PROGRAM_STORE": "D:\\Nour Eldeen\\Study\\Self Study\\Projects\\REbuilt\\.kiln\\programs",
+        "KILN_RENDER": "auto",
+        "KILN_WORKSPACE": "D:\\Nour Eldeen\\Study\\Self Study\\Projects\\REbuilt"
+      }
+    },
+    "playwright": {
+      "command": "npx",
+      "args": ["-y", "@playwright/mcp@latest"]
+    },
+    "chrome-devtools": {
+      "command": "npx",
+      "args": ["-y", "chrome-devtools-mcp@latest"]
+    }
+  }
+}

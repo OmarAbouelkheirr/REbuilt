@@ -1,0 +1,100 @@
+# REBOOT — 3D Asset Production Pipeline
+
+A complete, portable, reusable 3D asset production pipeline for **REBOOT** (post-collapse industrial rebuilding RTS), built with **Kiln** (`@instruktlabs/kiln`), **glTF Transform + Meshopt**, a centralized **2-gate human-approved Asset Catalog**, **Local Asset Pack Import**, and a standalone **Isometric 3D Asset Previewer**.
+
+> **Current Status:** Asset pipeline setup & validation complete. Gameplay implementation and production asset generation have **not** started — production begins only when you explicitly approve a phase in [`docs/pipeline/PRODUCTION_PHASES.md`](docs/pipeline/PRODUCTION_PHASES.md).
+
+## Quick Start
+
+```sh
+npm install
+npm run kiln:repair       # Only needed after cloning/moving the repository to a new machine
+npm run style:crops       # Regenerate category crops from the 4 primary REBOOT screenshots
+npm run style:sync        # Sync src/style/tokens.json -> Kiln project "reboot" & style header
+npm run pipeline:validate # Verify style sync, catalog, approvals, GLBs, and portability
+npm run preview:app       # Launch the standalone Isometric 3D Asset Previewer (http://localhost:5173)
+```
+
+## Folder Structure
+
+```text
+.
+├── .agents/
+│   ├── mcp_config.json                 # Antigravity MCP config for kiln_workspace
+│   ├── rules/                          # Antigravity rules (inline .cursor/rules/*.mdc)
+│   └── skills/
+│       ├── kiln-*                      # Kiln-managed skills (do not edit)
+│       └── reboot-asset-workflow/      # REBOOT 2-gate approval & pipeline skill
+├── .cursor/
+│   ├── mcp.json                        # Cursor MCP config for kiln_workspace
+│   └── rules/                          # Single source of truth for persistent project rules
+├── .kiln/                              # Kiln workspace metadata & local project "reboot"
+├── assets/
+│   ├── briefs/                         # Per-asset briefs (from ASSET_BRIEF_TEMPLATE.md)
+│   ├── catalog/asset-catalog.json      # Centralized asset catalog (statuses, approvals, provenance)
+│   ├── exports/                        # Raw reproducible Kiln GLB exports (gitignored)
+│   ├── imports/                        # Raw third-party local pack originals (preserved)
+│   ├── kiln/                           # Saved Kiln project revisions (editable source + GLB)
+│   ├── references/                     # Per-asset Gate 1 reference images (active + rejected)
+│   ├── renders/                        # Multi-angle Gate 2 GPU preview renders
+│   ├── source/                         # Editable .kiln.js source files organized by phase
+│   └── style/                          # Generated Kiln project profile & reboot-style.header.kiln.js
+├── docs/
+│   ├── pipeline/                       # ASSET_PIPELINE.md, ASSET_BRIEF_TEMPLATE.md, PRODUCTION_PHASES.md
+│   ├── style/                          # STYLE_GUIDE.md, KILN_STYLE_BRIEF.md, REFERENCE_GENERATION.md, references/
+│   └── tech/                           # kiln.md, agents.md
+├── public/
+│   ├── catalog/                        # Previewer-synced catalog & reference/render media
+│   └── models/                         # Optimized, Meshopt-compressed GLBs
+├── scripts/
+│   ├── asset-catalog.mjs               # Catalog & 2-gate approval CLI
+│   ├── asset-pipeline.mjs              # Export, glTF Transform + Meshopt, ingest, local pack import
+│   ├── crop-references.mjs             # Generates category crops from primary REBOOT screenshots
+│   ├── kiln-mcp-launcher.mjs           # Portable MCP server launcher (zero hardcoded paths)
+│   ├── kiln-style-sync.mjs             # Syncs src/style/tokens.json -> Kiln project "reboot"
+│   └── validate-pipeline.mjs           # Automated end-to-end pipeline validator
+└── src/
+    ├── assets/assetManifest.json       # Runtime GLB manifest for Previewer & future game
+    ├── previewer/                      # Standalone Isometric RTS 3D Asset Previewer
+    └── style/tokens.json               # Single source of truth for REBOOT visual style
+```
+
+## Available Commands
+
+| Command | Purpose |
+| --- | --- |
+| `npm run preview:app` | Start the standalone 3D Asset Previewer (`vite`) |
+| `npm run build` | Typecheck and build the Asset Previewer |
+| `npm run kiln -- <args>` | Run workspace-pinned Kiln CLI |
+| `npm run kiln:status` | Check Kiln capabilities and local GPU render service |
+| `npm run kiln:view` | Open Kiln's local Live Review / Library dashboard |
+| `npm run kiln:check` / `kiln:repair` | Check or repair Kiln workspace paths after moving machines |
+| `npm run style:crops` | Regenerate category crops from `docs/style/references/` |
+| `npm run style:sync` | Sync `src/style/tokens.json` into Kiln project `reboot` & header |
+| `npm run catalog:list` | List all cataloged assets, statuses, and Gate 1/2 approvals |
+| `npm run catalog:add -- ...` | Register a new planned asset in the catalog |
+| `npm run catalog:status -- ...` | Update an asset's production status & attach ref/revision |
+| `npm run catalog:approve-ref -- ...` | Record Gate 1 human approval against exact reference SHA-256 |
+| `npm run catalog:reject-ref -- ...` | Record rejected reference (preserved in history) |
+| `npm run catalog:approve-model -- ...` | Record Gate 2 human approval against exact model revision |
+| `npm run asset:list-kiln` | List saved Kiln assets in project `reboot` |
+| `npm run asset:export -- ...` | Export raw GLB from Kiln into `assets/exports/` |
+| `npm run asset:optimize -- <in> <out>` | Optimize any GLB with glTF Transform + Meshopt |
+| `npm run asset:ingest -- <id>` | Export, optimize, update manifest & catalog (requires Gate 1 & 2) |
+| `npm run asset:import-pack -- ...` | Import, normalize, optimize & register a local asset pack GLB/glTF |
+| `npm run asset:list` / `asset:remove` | List or remove runtime manifest GLBs (catalog/Kiln preserved) |
+| `npm run asset:inspect -- <glb>` | Inspect a GLB with `gltf-transform inspect` |
+| `npm run pipeline:validate` | Validate tokens, style sync, catalog, approvals, GLBs, portability |
+
+## Documentation Index
+
+- **Technology Stack & Optional Systems:** [`docs/tech/TECH_STACK.md`](docs/tech/TECH_STACK.md)
+- **Project Architecture:** [`docs/tech/ARCHITECTURE.md`](docs/tech/ARCHITECTURE.md)
+- **Visual Style Lock (Authority & Hashes):** [`docs/style/VISUAL_STYLE_LOCK.md`](docs/style/VISUAL_STYLE_LOCK.md)
+- **Visual Style Guide:** [`docs/style/STYLE_GUIDE.md`](docs/style/STYLE_GUIDE.md)
+- **Kiln Style Brief:** [`docs/style/KILN_STYLE_BRIEF.md`](docs/style/KILN_STYLE_BRIEF.md)
+- **Reference Generation Guide:** [`docs/style/REFERENCE_GENERATION.md`](docs/style/REFERENCE_GENERATION.md)
+- **Asset Pipeline & Approval Workflow:** [`docs/pipeline/ASSET_PIPELINE.md`](docs/pipeline/ASSET_PIPELINE.md)
+- **Production Phases:** [`docs/pipeline/PRODUCTION_PHASES.md`](docs/pipeline/PRODUCTION_PHASES.md)
+- **Kiln Setup & Limitations:** [`docs/tech/kiln.md`](docs/tech/kiln.md)
+- **Agent Harnesses & MCP Servers:** [`docs/tech/agents.md`](docs/tech/agents.md)
