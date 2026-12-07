@@ -10,7 +10,7 @@ Copy to `assets/briefs/<id>.md` (`<id>` = lowercase-with-dashes) and complete **
 - **Overall Dimensions (m):** `<L> × <H> × <W>` (rests on `Y = 0`, faces `+X`, RTS tile footprint `<e.g. 2×2 tiles = 8×8 m>`)
 - **Collider Type:** `hull | cuboid | trimesh | none`
 - **Visual Style Lock:** `docs/style/VISUAL_STYLE_LOCK.md` (v1 — locked; individual reference supplements master references)
-- **Primary Style Reference:** `docs/style/references/04-reboot-hub-hero.jpg` + `<closest crop in docs/style/references/crops/>`
+- **Primary Style Reference:** `docs/style/references/01-base-overview.webp` + `<closest crop in docs/style/references/crops/>`
 - **Source / Licensing:** `Original (Kiln)` or `<Local Pack Name / Author / License / Original File>`
 
 ## Purpose & Gameplay Role

@@ -5,7 +5,7 @@ alwaysApply: true
 
 # REBOOT — Project Core Rules
 
-REBOOT is a post-collapse industrial rebuilding RTS game. Currently in **Pre-Production (Pipeline & Architecture Ready)** — gameplay implementation and production asset generation have not started.
+REBOOT is a post-collapse industrial rebuilding RTS game. Phase 1 and Phase 2 assets are in review. The previewer includes a procedural world and settlement layouts. The simulation foundation is independent of the previewer.
 
 ## Stack & Architecture
 

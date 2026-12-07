@@ -1,12 +1,22 @@
 import * as THREE from 'three';
 import { STYLE_TOKENS } from '../style/tokens';
 
+const SILHOUETTE_GEO_CACHE = new WeakMap<THREE.BufferGeometry, Map<number, THREE.BufferGeometry>>();
+
 /**
  * Computes smooth averaged vertex normals by position bucket so inverted-hull silhouette
  * outlines extrude cleanly even on non-indexed flat-faceted stylized geometry (zero crack seams,
- * zero internal triangle wireframe clutter).
+ * zero internal triangle wireframe clutter). Cached by (sourceGeometry, quantizedThickness).
  */
-export function buildSmoothSilhouetteGeometry(source: THREE.BufferGeometry, thickness: number): THREE.BufferGeometry {
+export function buildSmoothSilhouetteGeometry(
+  source: THREE.BufferGeometry,
+  thickness: number,
+): THREE.BufferGeometry {
+  const key = Math.round(thickness * 10000);
+  let byThickness = SILHOUETTE_GEO_CACHE.get(source);
+  const cached = byThickness?.get(key);
+  if (cached) return cached;
+
   const pos = source.getAttribute('position');
   const accum = new Map<string, THREE.Vector3>();
   const vA = new THREE.Vector3();
@@ -63,15 +73,25 @@ export function buildSmoothSilhouetteGeometry(source: THREE.BufferGeometry, thic
 
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(outPos, 3));
+  const skinIndex = source.getAttribute('skinIndex');
+  const skinWeight = source.getAttribute('skinWeight');
+  if (skinIndex) geo.setAttribute('skinIndex', skinIndex.clone());
+  if (skinWeight) geo.setAttribute('skinWeight', skinWeight.clone());
   if (idx) geo.setIndex(idx.clone());
+  if (!byThickness) {
+    byThickness = new Map();
+    SILHOUETTE_GEO_CACHE.set(source, byThickness);
+  }
+  byThickness.set(key, geo);
   return geo;
 }
 
+const _inkColor = new THREE.Color(STYLE_TOKENS.outline.color).lerp(new THREE.Color('#4B4E4B'), 0.28);
+
 export const SHARED_SILHOUETTE_MAT = new THREE.MeshBasicMaterial({
-  color: new THREE.Color(STYLE_TOKENS.outline.color),
+  color: _inkColor,
   side: THREE.BackSide,
-  transparent: true,
-  opacity: 0.72,
+  transparent: false,
   depthWrite: true,
 });
 
@@ -82,29 +102,67 @@ export const SHARED_SILHOUETTE_MAT = new THREE.MeshBasicMaterial({
 export function applyRebootSurfaceStyle(
   root: THREE.Object3D,
   showOutline: boolean,
-  options?: { outlineThickness?: number; skipSilhouette?: boolean },
-): void {
+  options?: { outlineThickness?: number; skipSilhouette?: boolean; shadowMinRadius?: number },
+): () => void {
   const thickness = options?.outlineThickness ?? 0.022;
-  const toAttach: Array<{ parent: THREE.Mesh; hull: THREE.Mesh }> = [];
+  const shadowMinRadius = options?.shadowMinRadius ?? 0.22;
+  const toAttach: Array<{ parent: THREE.Object3D; hull: THREE.Mesh }> = [];
+  const worldScale = new THREE.Vector3();
+  root.updateMatrixWorld(true);
 
   root.traverse((obj) => {
     if (obj instanceof THREE.Mesh && obj.name !== '__reboot_outline') {
-      obj.castShadow = true;
+      if (obj.geometry && !obj.geometry.boundingSphere) obj.geometry.computeBoundingSphere();
+      const radius = obj.geometry?.boundingSphere?.radius ?? 1;
+      obj.castShadow =
+        obj instanceof THREE.SkinnedMesh
+          ? radius >= Math.max(0.28, shadowMinRadius)
+          : radius >= shadowMinRadius;
       obj.receiveShadow = true;
 
-      // Skip silhouette hull on thin double-sided foliage blades or terrain ground sheets
+      // Skip silhouette hull on thin double-sided foliage blades, tiny <0.24m sub-parts, or terrain ground sheets
       const mat = Array.isArray(obj.material) ? obj.material[0] : obj.material;
       const isDoubleSided = mat && (mat as THREE.Material).side === THREE.DoubleSide;
-      const isGround = obj.name.toLowerCase().includes('terrain') || obj.name.toLowerCase().includes('ground');
+      const isGround =
+        obj.name.toLowerCase().includes('terrain') || obj.name.toLowerCase().includes('ground');
+      const isTinySubpart = !(obj instanceof THREE.SkinnedMesh) && radius < 0.24;
 
-      if (showOutline && !options?.skipSilhouette && obj.geometry && !isDoubleSided && !isGround) {
-        const hullGeo = buildSmoothSilhouetteGeometry(obj.geometry, thickness);
-        const hull = new THREE.Mesh(hullGeo, SHARED_SILHOUETTE_MAT);
-        hull.name = '__reboot_outline';
-        hull.castShadow = false;
-        hull.receiveShadow = false;
-        hull.raycast = () => {};
-        toAttach.push({ parent: obj, hull });
+      if (
+        showOutline &&
+        !options?.skipSilhouette &&
+        obj.geometry &&
+        !isDoubleSided &&
+        !isGround &&
+        !isTinySubpart
+      ) {
+        if (obj instanceof THREE.SkinnedMesh && obj.skeleton?.bones.length) {
+          obj.skeleton.bones[0].getWorldScale(worldScale);
+        } else {
+          obj.getWorldScale(worldScale);
+        }
+        const avgScale = Math.max(
+          0.001,
+          (Math.abs(worldScale.x) + Math.abs(worldScale.y) + Math.abs(worldScale.z)) / 3,
+        );
+        const localThickness = thickness / avgScale;
+        const hullGeo = buildSmoothSilhouetteGeometry(obj.geometry, localThickness);
+        if (obj instanceof THREE.SkinnedMesh && obj.skeleton) {
+          const skinnedHull = new THREE.SkinnedMesh(hullGeo, SHARED_SILHOUETTE_MAT);
+          skinnedHull.bind(obj.skeleton, obj.bindMatrix);
+          skinnedHull.frustumCulled = false;
+          skinnedHull.name = '__reboot_outline';
+          skinnedHull.castShadow = false;
+          skinnedHull.receiveShadow = false;
+          skinnedHull.raycast = () => {};
+          toAttach.push({ parent: obj.parent ?? obj, hull: skinnedHull });
+        } else {
+          const hull = new THREE.Mesh(hullGeo, SHARED_SILHOUETTE_MAT);
+          hull.name = '__reboot_outline';
+          hull.castShadow = false;
+          hull.receiveShadow = false;
+          hull.raycast = () => {};
+          toAttach.push({ parent: obj, hull });
+        }
       }
     }
   });
@@ -112,6 +170,11 @@ export function applyRebootSurfaceStyle(
   for (const { parent, hull } of toAttach) {
     parent.add(hull);
   }
+  return () => {
+    for (const { parent, hull } of toAttach) {
+      parent.remove(hull);
+    }
+  };
 }
 
 /**

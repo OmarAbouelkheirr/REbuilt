@@ -17,27 +17,136 @@ import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS, EXTMeshoptCompression } from '@gltf-transform/extensions';
-import { dedup, meshopt, prune } from '@gltf-transform/functions';
-import { MeshoptEncoder } from 'meshoptimizer';
+import { dedup, dequantize, meshopt, prune, tangents, unweld, weld } from '@gltf-transform/functions';
+import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
+import { generateTangents } from 'mikktspace';
+import { validateBytes } from 'gltf-validator';
+import { createHash } from 'node:crypto';
+import { readCatalog, writeAtomically, writeCatalog } from './asset-catalog.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const tokens = JSON.parse(readFileSync(join(root, 'src/style/tokens.json'), 'utf8'));
-const catalogPath = join(root, 'assets/catalog/asset-catalog.json');
 
 function getArg(name) {
   const i = process.argv.indexOf(name);
   return i >= 0 && i + 1 < process.argv.length ? process.argv[i + 1] : null;
 }
 
-const sourceDirArg = getArg('--source-dir');
-if (!sourceDirArg) {
-  console.error('Usage: node scripts/normalize-nature-megakit.mjs --source-dir "<extracted-glTF-folder>"');
-  process.exit(1);
+const sourceDir = getArg('--source-dir') ? resolve(getArg('--source-dir')) : null;
+
+async function kitIO() {
+  await Promise.all([MeshoptDecoder.ready, MeshoptEncoder.ready, MeshoptSimplifier.ready]);
+  return new NodeIO()
+    .registerExtensions(ALL_EXTENSIONS)
+    .registerDependencies({ 'meshopt.decoder': MeshoptDecoder, 'meshopt.encoder': MeshoptEncoder });
 }
-const sourceDir = resolve(sourceDirArg);
-if (!existsSync(sourceDir)) {
-  console.error(`Source directory not found: ${sourceDir}`);
-  process.exit(1);
+
+async function prepareKit(doc, reduceTriangles) {
+  await doc.transform(dequantize(), dedup(), weld());
+  if (reduceTriangles) {
+    const budget = tokens.geometry.triangleBudgets.environment[1];
+    for (const mesh of doc.getRoot().listMeshes()) {
+      const primitives = mesh.listPrimitives();
+      const totalIndices = primitives.reduce((sum, primitive) => sum + primitive.getIndices().getCount(), 0);
+      if (totalIndices <= budget * 3) continue;
+      for (const primitive of primitives) {
+        const indices = primitive.getIndices();
+        const source = indices.getArray();
+        const positions = primitive.getAttribute('POSITION').getArray();
+        const target = Math.max(3, Math.floor((source.length * budget) / totalIndices) * 3);
+        // Limit geometric error and keep seams and disconnected foliage cards.
+        const [simplified] = MeshoptSimplifier.simplify(source, positions, 3, target, 0.02);
+        if (simplified.length >= 3) {
+          primitive.setIndices(
+            doc.createAccessor().setBuffer(indices.getBuffer()).setType('SCALAR').setArray(simplified),
+          );
+        }
+      }
+    }
+  }
+  if (
+    doc
+      .getRoot()
+      .listMaterials()
+      .some((material) => material.getNormalTexture())
+  ) {
+    await doc.transform(unweld(), tangents({ generateTangents, overwrite: true }), weld());
+  }
+  await doc.transform(prune(), meshopt({ encoder: MeshoptEncoder, level: 'medium' }));
+  doc.createExtension(EXTMeshoptCompression).setRequired(true);
+}
+
+async function writeKit(io, doc, id) {
+  const bytes = await io.writeBinary(doc);
+  const report = await validateBytes(bytes);
+  if (report.issues.numErrors) {
+    const errors = report.issues.messages.filter((issue) => issue.severity === 0);
+    throw new Error(`Invalid nature kit: ${errors.map((issue) => issue.message).join(', ')}`);
+  }
+  const version = createHash('sha256').update(bytes).digest('hex').slice(0, 16);
+  const revisionId = `cc0_${version}`;
+  const modelPath = `public/models/review/${id}/${revisionId}.glb`;
+  writeAtomically(join(root, modelPath), bytes);
+  return { revisionId, modelPath, size: bytes.length };
+}
+
+function registerKit(entry, artifact, notes, artifactPaths = []) {
+  const { revisionId, modelPath } = artifact;
+  if (
+    entry.kiln.activeRevisionId === revisionId &&
+    entry.revisions.some((revision) => revision.revisionId === revisionId)
+  )
+    return false;
+  for (const revision of entry.revisions) {
+    if (revision.status === 'active') revision.status = 'superseded';
+  }
+  if (!entry.revisions.some((revision) => revision.revisionId === revisionId)) {
+    entry.revisions.push({
+      revisionId,
+      kilnAssetId: null,
+      sourcePath: null,
+      modelPath,
+      artifactPaths,
+      renderPaths: [],
+      createdAt: new Date().toISOString(),
+      status: 'active',
+      notes,
+    });
+  }
+  entry.kiln.activeRevisionId = revisionId;
+  entry.approvals.model = {
+    approved: false,
+    revisionId: null,
+    renderPaths: [],
+    approvedAt: null,
+    notes: null,
+  };
+  entry.status = 'Awaiting Model Approval';
+  entry.updatedAt = new Date().toISOString();
+  return true;
+}
+
+async function refreshTreeKit() {
+  const catalog = readCatalog();
+  const entry = catalog.assets.find((asset) => asset.id === 'p1-nature-trees-kit');
+  const source = entry.revisions.find((revision) => revision.revisionId === 'cc0_reboot_v1');
+  if (!source?.modelPath) throw new Error('The tracked original tree kit revision is missing.');
+  const io = await kitIO();
+  const doc = await io.read(join(root, source.modelPath));
+  await prepareKit(doc, true);
+  const artifact = await writeKit(io, doc, entry.id);
+  const notes =
+    'Generated MikkTSpace tangents and simplified high-poly variants within a bounded geometric error.';
+  if (!registerKit(entry, artifact, notes, [source.modelPath])) return;
+  entry.export = {
+    ...entry.export,
+    optimizedGlbPath: artifact.modelPath,
+    publicUrl: artifact.modelPath.slice('public'.length),
+    bytesOptimized: artifact.size,
+    triangles: countTriangles(doc),
+  };
+  writeCatalog(catalog);
+  console.log(`Registered ${entry.id} @ ${artifact.revisionId} (${entry.export.triangles} triangles).`);
 }
 
 function hexToRgb(hex) {
@@ -139,10 +248,7 @@ async function restyleOpaqueRampTexture(inputPath, darkRgb, midRgb, lightRgb, si
 }
 
 async function resizeNormalTexture(inputPath, size = 512) {
-  return sharp(inputPath)
-    .resize(size, size, { fit: 'fill' })
-    .png({ compressionLevel: 9 })
-    .toBuffer();
+  return sharp(inputPath).resize(size, size, { fit: 'fill' }).png({ compressionLevel: 9 }).toBuffer();
 }
 
 /**
@@ -221,19 +327,8 @@ function countTriangles(doc) {
  * spaced neatly for single-kit Previewer inspection (while RebootWorldMap extracts each part
  * by name and recenters it individually for InstancedMesh rendering!).
  */
-async function buildKit({
-  id,
-  name,
-  outGlbPath,
-  items,
-  texturesMap,
-  briefPath,
-  adaptations,
-}) {
-  await MeshoptEncoder.ready;
-  const io = new NodeIO()
-    .registerExtensions(ALL_EXTENSIONS)
-    .registerDependencies({ 'meshopt.encoder': MeshoptEncoder });
+async function buildKit({ id, name, items, texturesMap, briefPath, adaptations }) {
+  const io = await kitIO();
 
   const { Document } = await import('@gltf-transform/core');
   const kitDoc = new Document();
@@ -293,14 +388,14 @@ async function buildKit({
         .setDoubleSided(true);
     } else if (matKind === 'reboot_leaves_bush') {
       m.setBaseColorTexture(createdTextures.get('leavesBush'))
-        .setEmissiveFactor([0.048, 0.058, 0.030])
+        .setEmissiveFactor([0.048, 0.058, 0.03])
         .setRoughnessFactor(0.92)
         .setAlphaMode('MASK')
         .setAlphaCutoff(0.42)
         .setDoubleSided(true);
     } else if (matKind === 'reboot_leaves_fern') {
       m.setBaseColorTexture(createdTextures.get('leavesFern'))
-        .setEmissiveFactor([0.050, 0.060, 0.032])
+        .setEmissiveFactor([0.05, 0.06, 0.032])
         .setRoughnessFactor(0.92)
         .setAlphaMode('MASK')
         .setAlphaCutoff(0.42)
@@ -374,19 +469,14 @@ async function buildKit({
     partNode.setMesh(mesh);
   }
 
-  await kitDoc.transform(
-    dedup(),
-    prune(),
-    meshopt({ encoder: MeshoptEncoder, level: 'medium' }),
-  );
-  kitDoc.createExtension(EXTMeshoptCompression).setRequired(true);
-
-  mkdirSync(dirname(outGlbPath), { recursive: true });
-  await io.write(outGlbPath, kitDoc);
-
-  const bytesOut = readFileSync(outGlbPath).length;
+  await prepareKit(kitDoc, id === 'p1-nature-trees-kit');
+  const artifact = await writeKit(io, kitDoc, id);
+  const { size: bytesOut, modelPath } = artifact;
   const tris = countTriangles(kitDoc);
-  const materials = kitDoc.getRoot().listMaterials().map((m) => m.getName());
+  const materials = kitDoc
+    .getRoot()
+    .listMaterials()
+    .map((m) => m.getName());
 
   // Write concise REBOOT asset brief
   mkdirSync(dirname(briefPath), { recursive: true });
@@ -402,9 +492,9 @@ async function buildKit({
   );
 
   // Register / update in centralized asset catalog (preserving Gate 2 human approval requirement!)
-  const catalog = JSON.parse(readFileSync(catalogPath, 'utf8'));
+  const catalog = readCatalog();
   const now = new Date().toISOString();
-  const revId = `cc0_reboot_v1`;
+
   let entry = catalog.assets.find((a) => a.id === id);
   if (!entry) {
     entry = {
@@ -437,7 +527,7 @@ async function buildKit({
         projectId: 'reboot',
         collection: 'import',
         assetId: null,
-        activeRevisionId: revId,
+        activeRevisionId: null,
         sourcePath: null,
       },
       revisions: [],
@@ -450,17 +540,20 @@ async function buildKit({
   }
 
   entry.name = name;
-  entry.status = 'Awaiting Model Approval';
+  if (!registerKit(entry, artifact, adaptations)) return;
   entry.brief = relative(root, briefPath).replaceAll('\\', '/');
-  entry.kiln.activeRevisionId = revId;
   entry.export = {
     rawGlbPath: null,
-    optimizedGlbPath: relative(root, outGlbPath).replaceAll('\\', '/'),
-    publicUrl: `/models/${id}.glb`,
+    optimizedGlbPath: modelPath,
+    publicUrl: modelPath.slice('public'.length),
     bytesRaw: bytesOut,
     bytesOptimized: bytesOut,
     triangles: tris,
-    dimensions: { width: +(cols * spacing).toFixed(1), height: 6.5, depth: +(Math.ceil(items.length / cols) * spacing).toFixed(1) },
+    dimensions: {
+      width: +(cols * spacing).toFixed(1),
+      height: 6.5,
+      depth: +(Math.ceil(items.length / cols) * spacing).toFixed(1),
+    },
     materials,
     namedNodes,
     animations: [],
@@ -476,12 +569,17 @@ async function buildKit({
     adaptations,
   };
   entry.updatedAt = now;
-  writeFileSync(catalogPath, `${JSON.stringify(catalog, null, 2)}\n`);
+  writeCatalog(catalog);
 
-  console.log(`Built ${id}.glb: ${(bytesOut / 1024).toFixed(1)} KB, ${tris} tris, ${namedNodes.length} named parts`);
+  console.log(
+    `Built ${id}.glb: ${(bytesOut / 1024).toFixed(1)} KB, ${tris} tris, ${namedNodes.length} named parts`,
+  );
 }
 
 async function main() {
+  if (!sourceDir || !existsSync(sourceDir)) {
+    throw new Error('Pass --source-dir with the extracted glTF folder, or use --refresh-tree-kit.');
+  }
   console.log('Re-grading Stylized Nature MegaKit textures to REBOOT locked palette...');
 
   // Richer REBOOT Post-Collapse Botanical & Limestone Ramps (derived from tokens.json)
@@ -492,7 +590,7 @@ async function main() {
 
   const pineDark = mixRgb(PAL.grass, PAL.ink, 0.62);
   const pineMid = mixRgb(PAL.grass, PAL.ink, 0.36);
-  const pineLight = mixRgb(PAL.grass, PAL.ink, 0.10);
+  const pineLight = mixRgb(PAL.grass, PAL.ink, 0.1);
 
   const ochreDark = mixRgb(PAL.ochre, PAL.ink, 0.34);
   const ochreMid = mixRgb(PAL.ochre, PAL.dirt, 0.16);
@@ -502,7 +600,7 @@ async function main() {
   const bushMid = mixRgb(PAL.grass, PAL.ink, 0.14);
   const bushLight = mixRgb(PAL.grass, PAL.concreteLight, 0.22);
 
-  const grassDark = mixRgb(PAL.grass, PAL.ink, 0.30);
+  const grassDark = mixRgb(PAL.grass, PAL.ink, 0.3);
   const grassMid = mixRgb(PAL.grass, PAL.dirt, 0.22);
   const grassLight = mixRgb(PAL.dirt, PAL.concreteLight, 0.25);
 
@@ -553,7 +651,6 @@ async function main() {
   await buildKit({
     id: 'p1-nature-trees-kit',
     name: 'Stylized Trees, Pines & Scrub Kit (REBOOT Adapted)',
-    outGlbPath: join(root, 'public/models/p1-nature-trees-kit.glb'),
     briefPath: join(root, 'assets/briefs/p1-nature-trees-kit.md'),
     adaptations:
       'Expanded to 22 botanical species variants (CommonTree 1-5, Pine 1-5, TwistedTree 1-4, DeadTree 1-3, Bush, Fern, Large Woodland Plants, Wild Tall Grass). Color-graded foliage to REBOOT locked muted olive, deep highland conifer, and dry ochre for strong ground contrast; weathered bark; downsampled 2K textures to 256px; fixed solid opaque bark materials; normalized heights & grounded pivots; Meshopt compressed.',
@@ -572,28 +669,160 @@ async function main() {
       grassWild,
     },
     items: [
-      { file: 'CommonTree_1.gltf', nodeName: 'CommonTree_1', targetHeight: 6.6, spacing: 5.8, mapMaterial: (n) => (n.includes('Bark') ? 'reboot_bark_normal' : 'reboot_leaves_olive') },
-      { file: 'CommonTree_2.gltf', nodeName: 'CommonTree_2', targetHeight: 7.2, spacing: 5.8, mapMaterial: (n) => (n.includes('Bark') ? 'reboot_bark_normal' : 'reboot_leaves_olive') },
-      { file: 'CommonTree_3.gltf', nodeName: 'CommonTree_3', targetHeight: 6.2, spacing: 5.8, mapMaterial: (n) => (n.includes('Bark') ? 'reboot_bark_normal' : 'reboot_leaves_olive') },
-      { file: 'CommonTree_4.gltf', nodeName: 'CommonTree_4', targetHeight: 6.4, spacing: 5.8, mapMaterial: (n) => (n.includes('Bark') ? 'reboot_bark_normal' : 'reboot_leaves_ochre') },
-      { file: 'CommonTree_5.gltf', nodeName: 'CommonTree_5', targetHeight: 7.5, spacing: 5.8, mapMaterial: (n) => (n.includes('Bark') ? 'reboot_bark_normal' : 'reboot_leaves_olive') },
-      { file: 'Pine_1.gltf', nodeName: 'Pine_1', targetHeight: 7.8, spacing: 5.8, mapMaterial: (n) => (n.includes('Bark') ? 'reboot_bark_normal' : 'reboot_leaves_pine') },
-      { file: 'Pine_2.gltf', nodeName: 'Pine_2', targetHeight: 8.4, spacing: 5.8, mapMaterial: (n) => (n.includes('Bark') ? 'reboot_bark_normal' : 'reboot_leaves_pine') },
-      { file: 'Pine_3.gltf', nodeName: 'Pine_3', targetHeight: 7.0, spacing: 5.8, mapMaterial: (n) => (n.includes('Bark') ? 'reboot_bark_normal' : 'reboot_leaves_pine') },
-      { file: 'Pine_4.gltf', nodeName: 'Pine_4', targetHeight: 8.8, spacing: 5.8, mapMaterial: (n) => (n.includes('Bark') ? 'reboot_bark_normal' : 'reboot_leaves_pine') },
-      { file: 'Pine_5.gltf', nodeName: 'Pine_5', targetHeight: 7.4, spacing: 5.8, mapMaterial: (n) => (n.includes('Bark') ? 'reboot_bark_normal' : 'reboot_leaves_pine') },
-      { file: 'TwistedTree_1.gltf', nodeName: 'TwistedTree_1', targetHeight: 5.8, spacing: 5.8, mapMaterial: (n) => (n.includes('Bark') ? 'reboot_bark_twisted' : 'reboot_leaves_bush') },
-      { file: 'TwistedTree_2.gltf', nodeName: 'TwistedTree_2', targetHeight: 6.0, spacing: 5.8, mapMaterial: (n) => (n.includes('Bark') ? 'reboot_bark_twisted' : 'reboot_leaves_ochre') },
-      { file: 'TwistedTree_3.gltf', nodeName: 'TwistedTree_3', targetHeight: 6.4, spacing: 5.8, mapMaterial: (n) => (n.includes('Bark') ? 'reboot_bark_twisted' : 'reboot_leaves_olive') },
-      { file: 'TwistedTree_4.gltf', nodeName: 'TwistedTree_4', targetHeight: 5.6, spacing: 5.8, mapMaterial: (n) => (n.includes('Bark') ? 'reboot_bark_twisted' : 'reboot_leaves_ochre') },
-      { file: 'DeadTree_1.gltf', nodeName: 'DeadTree_1', targetHeight: 5.6, spacing: 5.8, mapMaterial: () => 'reboot_bark_dead' },
-      { file: 'DeadTree_2.gltf', nodeName: 'DeadTree_2', targetHeight: 5.0, spacing: 5.8, mapMaterial: () => 'reboot_bark_dead' },
-      { file: 'DeadTree_3.gltf', nodeName: 'DeadTree_3', targetHeight: 5.8, spacing: 5.8, mapMaterial: () => 'reboot_bark_dead' },
-      { file: 'Bush_Common.gltf', nodeName: 'Bush_Common', targetHeight: 1.85, spacing: 5.8, mapMaterial: () => 'reboot_leaves_bush' },
-      { file: 'Fern_1.gltf', nodeName: 'Fern_1', targetHeight: 1.05, spacing: 5.8, mapMaterial: () => 'reboot_leaves_fern' },
-      { file: 'Plant_1_Big.gltf', nodeName: 'Plant_1_Big', targetHeight: 1.45, spacing: 5.8, mapMaterial: () => 'reboot_leaves_fern' },
-      { file: 'Plant_7_Big.gltf', nodeName: 'Plant_7_Big', targetHeight: 1.35, spacing: 5.8, mapMaterial: () => 'reboot_leaves_bush' },
-      { file: 'Grass_Wispy_Tall.gltf', nodeName: 'Grass_Wispy_Tall', targetHeight: 0.95, spacing: 5.8, mapMaterial: () => 'reboot_grass_wild' },
+      {
+        file: 'CommonTree_1.gltf',
+        nodeName: 'CommonTree_1',
+        targetHeight: 6.6,
+        spacing: 5.8,
+        mapMaterial: (n) => (n.includes('Bark') ? 'reboot_bark_normal' : 'reboot_leaves_olive'),
+      },
+      {
+        file: 'CommonTree_2.gltf',
+        nodeName: 'CommonTree_2',
+        targetHeight: 7.2,
+        spacing: 5.8,
+        mapMaterial: (n) => (n.includes('Bark') ? 'reboot_bark_normal' : 'reboot_leaves_olive'),
+      },
+      {
+        file: 'CommonTree_3.gltf',
+        nodeName: 'CommonTree_3',
+        targetHeight: 6.2,
+        spacing: 5.8,
+        mapMaterial: (n) => (n.includes('Bark') ? 'reboot_bark_normal' : 'reboot_leaves_olive'),
+      },
+      {
+        file: 'CommonTree_4.gltf',
+        nodeName: 'CommonTree_4',
+        targetHeight: 6.4,
+        spacing: 5.8,
+        mapMaterial: (n) => (n.includes('Bark') ? 'reboot_bark_normal' : 'reboot_leaves_ochre'),
+      },
+      {
+        file: 'CommonTree_5.gltf',
+        nodeName: 'CommonTree_5',
+        targetHeight: 7.5,
+        spacing: 5.8,
+        mapMaterial: (n) => (n.includes('Bark') ? 'reboot_bark_normal' : 'reboot_leaves_olive'),
+      },
+      {
+        file: 'Pine_1.gltf',
+        nodeName: 'Pine_1',
+        targetHeight: 7.8,
+        spacing: 5.8,
+        mapMaterial: (n) => (n.includes('Bark') ? 'reboot_bark_normal' : 'reboot_leaves_pine'),
+      },
+      {
+        file: 'Pine_2.gltf',
+        nodeName: 'Pine_2',
+        targetHeight: 8.4,
+        spacing: 5.8,
+        mapMaterial: (n) => (n.includes('Bark') ? 'reboot_bark_normal' : 'reboot_leaves_pine'),
+      },
+      {
+        file: 'Pine_3.gltf',
+        nodeName: 'Pine_3',
+        targetHeight: 7.0,
+        spacing: 5.8,
+        mapMaterial: (n) => (n.includes('Bark') ? 'reboot_bark_normal' : 'reboot_leaves_pine'),
+      },
+      {
+        file: 'Pine_4.gltf',
+        nodeName: 'Pine_4',
+        targetHeight: 8.8,
+        spacing: 5.8,
+        mapMaterial: (n) => (n.includes('Bark') ? 'reboot_bark_normal' : 'reboot_leaves_pine'),
+      },
+      {
+        file: 'Pine_5.gltf',
+        nodeName: 'Pine_5',
+        targetHeight: 7.4,
+        spacing: 5.8,
+        mapMaterial: (n) => (n.includes('Bark') ? 'reboot_bark_normal' : 'reboot_leaves_pine'),
+      },
+      {
+        file: 'TwistedTree_1.gltf',
+        nodeName: 'TwistedTree_1',
+        targetHeight: 5.8,
+        spacing: 5.8,
+        mapMaterial: (n) => (n.includes('Bark') ? 'reboot_bark_twisted' : 'reboot_leaves_bush'),
+      },
+      {
+        file: 'TwistedTree_2.gltf',
+        nodeName: 'TwistedTree_2',
+        targetHeight: 6.0,
+        spacing: 5.8,
+        mapMaterial: (n) => (n.includes('Bark') ? 'reboot_bark_twisted' : 'reboot_leaves_ochre'),
+      },
+      {
+        file: 'TwistedTree_3.gltf',
+        nodeName: 'TwistedTree_3',
+        targetHeight: 6.4,
+        spacing: 5.8,
+        mapMaterial: (n) => (n.includes('Bark') ? 'reboot_bark_twisted' : 'reboot_leaves_olive'),
+      },
+      {
+        file: 'TwistedTree_4.gltf',
+        nodeName: 'TwistedTree_4',
+        targetHeight: 5.6,
+        spacing: 5.8,
+        mapMaterial: (n) => (n.includes('Bark') ? 'reboot_bark_twisted' : 'reboot_leaves_ochre'),
+      },
+      {
+        file: 'DeadTree_1.gltf',
+        nodeName: 'DeadTree_1',
+        targetHeight: 5.6,
+        spacing: 5.8,
+        mapMaterial: () => 'reboot_bark_dead',
+      },
+      {
+        file: 'DeadTree_2.gltf',
+        nodeName: 'DeadTree_2',
+        targetHeight: 5.0,
+        spacing: 5.8,
+        mapMaterial: () => 'reboot_bark_dead',
+      },
+      {
+        file: 'DeadTree_3.gltf',
+        nodeName: 'DeadTree_3',
+        targetHeight: 5.8,
+        spacing: 5.8,
+        mapMaterial: () => 'reboot_bark_dead',
+      },
+      {
+        file: 'Bush_Common.gltf',
+        nodeName: 'Bush_Common',
+        targetHeight: 1.85,
+        spacing: 5.8,
+        mapMaterial: () => 'reboot_leaves_bush',
+      },
+      {
+        file: 'Fern_1.gltf',
+        nodeName: 'Fern_1',
+        targetHeight: 1.05,
+        spacing: 5.8,
+        mapMaterial: () => 'reboot_leaves_fern',
+      },
+      {
+        file: 'Plant_1_Big.gltf',
+        nodeName: 'Plant_1_Big',
+        targetHeight: 1.45,
+        spacing: 5.8,
+        mapMaterial: () => 'reboot_leaves_fern',
+      },
+      {
+        file: 'Plant_7_Big.gltf',
+        nodeName: 'Plant_7_Big',
+        targetHeight: 1.35,
+        spacing: 5.8,
+        mapMaterial: () => 'reboot_leaves_bush',
+      },
+      {
+        file: 'Grass_Wispy_Tall.gltf',
+        nodeName: 'Grass_Wispy_Tall',
+        targetHeight: 0.95,
+        spacing: 5.8,
+        mapMaterial: () => 'reboot_grass_wild',
+      },
     ],
   });
 
@@ -601,7 +830,6 @@ async function main() {
   await buildKit({
     id: 'p1-nature-rocks-kit',
     name: 'Sculpted Limestone Boulders Kit (REBOOT Adapted)',
-    outGlbPath: join(root, 'public/models/p1-nature-rocks-kit.glb'),
     briefPath: join(root, 'assets/briefs/p1-nature-rocks-kit.md'),
     adaptations:
       'Replaced cool mossy diffuse with warm REBOOT sandy-limestone hand-painted ramp derived from Rocks_Desert_Diffuse (harmonizing with Kiln stratified outcrops and tri-planar cliff walls); resized to 512x512; set opaque single-sided rock material for crisp silhouette outlines; grounded pivots to y=0; Meshopt compressed.',
@@ -634,7 +862,7 @@ async function main() {
   });
 }
 
-main().catch((err) => {
+(process.argv.includes('--refresh-tree-kit') ? refreshTreeKit() : main()).catch((err) => {
   console.error(err);
   process.exit(1);
 });

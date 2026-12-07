@@ -1,0 +1,915 @@
+{
+  "rebuildOptions": {
+    "indexPolicy": "indexed",
+    "gltfExporter": "legacy",
+    "geometryPolicy": "warn",
+    "optimize": "off",
+    "instance": "auto"
+  },
+  "requirements": {
+    "kind": "kiln.requirements-context.v1",
+    "requirements": {
+      "kind": "kiln.asset-requirements",
+      "schemaVersion": 1,
+      "labels": [],
+      "frame": {
+        "units": "m",
+        "forward": "+X",
+        "up": "+Y",
+        "right": "+Z",
+        "groundY": 0
+      },
+      "requirements": {}
+    },
+    "policyHash": "sha256:9efcec929bf8a510c7dd0e18b687381e3824ff3d26cc20307f601d17535e5f34",
+    "adviceHash": "sha256:ca1f59b45e82e712e06149909000e2bc37b8cf159af70e32847088cecf153268"
+  },
+  "artifactGlbSha256": "sha256:f4eda3fe89468fa35d45f1f5024a964f404790070e340f81dae4bcc948247b33",
+  "tris": 1700,
+  "meta": {
+    "name": "p1-base-terrain-landforms",
+    "description": "Phase 1 Base Terrain & Landforms Kit (all 4 modular RTS pieces matching assets/references/p1-base-terrain-landforms/ref-v1.png): Straight Stepped Cliff, Inner Curved Cove Corner, Stepped Corner Cliff, and Carved Dirt Ramp with rock edge framing.",
+    "indexBuffers": {
+      "version": "kiln.index-buffers.v1",
+      "policy": "indexed",
+      "primitivesConverted": 7,
+      "bufferBytesBefore": 306000,
+      "bufferBytesAfter": 316200
+    },
+    "tris": 1700,
+    "primitiveUsage": {
+      "createRoot": 1,
+      "gameMaterial": 17,
+      "glassMaterial": 1,
+      "proceduralTexture": 4,
+      "createPart": 7,
+      "defineBudget": 1
+    },
+    "instanceability": {
+      "grade": "B",
+      "summary": "B (informational, not a QA verdict), set by 2 distinct materials (B at 2-3). Also: 7 geometries; 7 draw calls.",
+      "reasons": [
+        "grade B set by 2 distinct materials (B at 2-3)",
+        "2 materials, 7 geometries, 7 draw calls"
+      ],
+      "metrics": {
+        "uniqueGeometries": 7,
+        "uniqueMaterials": 2,
+        "meshNodes": 7,
+        "meshInstances": 7,
+        "drawCalls": 7,
+        "textureCount": 4,
+        "skinned": false,
+        "transparentMaterials": 0,
+        "triangles": 1700
+      }
+    },
+    "tier": "B",
+    "gltfValidation": {
+      "uri": "model.glb",
+      "mimeType": "model/gltf-binary",
+      "validatorVersion": "2.0.0-dev.3.10",
+      "validatedAt": "2026-12-06T20:57:51.363Z",
+      "issues": {
+        "numErrors": 0,
+        "numWarnings": 0,
+        "numInfos": 0,
+        "numHints": 0,
+        "messages": [],
+        "truncated": false
+      },
+      "info": {
+        "version": "2.0",
+        "generator": "Kiln",
+        "resources": [
+          {
+            "pointer": "/buffers/0",
+            "mimeType": "application/gltf-buffer",
+            "storage": "glb",
+            "byteLength": 363040
+          },
+          {
+            "pointer": "/images/0",
+            "mimeType": "image/png",
+            "storage": "buffer-view",
+            "image": {
+              "width": 256,
+              "height": 256,
+              "format": "rgba",
+              "primaries": "srgb",
+              "transfer": "srgb",
+              "bits": 8
+            }
+          },
+          {
+            "pointer": "/images/1",
+            "mimeType": "image/png",
+            "storage": "buffer-view",
+            "image": {
+              "width": 128,
+              "height": 128,
+              "format": "rgba",
+              "primaries": "srgb",
+              "transfer": "srgb",
+              "bits": 8
+            }
+          },
+          {
+            "pointer": "/images/2",
+            "mimeType": "image/png",
+            "storage": "buffer-view",
+            "image": {
+              "width": 256,
+              "height": 256,
+              "format": "rgba",
+              "primaries": "srgb",
+              "transfer": "srgb",
+              "bits": 8
+            }
+          },
+          {
+            "pointer": "/images/3",
+            "mimeType": "image/png",
+            "storage": "buffer-view",
+            "image": {
+              "width": 128,
+              "height": 128,
+              "format": "rgba",
+              "primaries": "srgb",
+              "transfer": "srgb",
+              "bits": 8
+            }
+          }
+        ],
+        "animationCount": 0,
+        "materialCount": 2,
+        "hasMorphTargets": false,
+        "hasSkins": false,
+        "hasTextures": true,
+        "hasDefaultScene": true,
+        "drawCallCount": 7,
+        "totalVertexCount": 5100,
+        "totalTriangleCount": 1700,
+        "maxUVs": 1,
+        "maxInfluences": 0,
+        "maxAttributes": 5
+      }
+    },
+    "qaReport": {
+      "kind": "kiln.asset-qa-report",
+      "schemaVersion": 2,
+      "qaProfile": "asset.requirements.v1",
+      "policyHash": "sha256:9efcec929bf8a510c7dd0e18b687381e3824ff3d26cc20307f601d17535e5f34",
+      "adviceHash": "sha256:ca1f59b45e82e712e06149909000e2bc37b8cf159af70e32847088cecf153268",
+      "acceptance": "accepted",
+      "disposition": "pass",
+      "dimensions": {
+        "exportIntegrity": {
+          "status": "pass",
+          "findings": [],
+          "metrics": {
+            "gltfErrors": 0,
+            "gltfWarnings": 0
+          }
+        },
+        "requirementReadiness": {
+          "status": "pass",
+          "findings": []
+        },
+        "promptAlignment": {
+          "status": "notEvaluated",
+          "findings": []
+        },
+        "visualQuality": {
+          "status": "notEvaluated",
+          "findings": [
+            {
+              "code": "GEO_PART_CONNECTIVITY",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.partConnectivity",
+              "message": "A group of 2 parts (\"Mesh_cove_cliff_wall\", \"Mesh_cove_cliff_grass\") is separate from the largest component in the rest-pose bounding boxes of visible parts; the nearest box gap is 1.960 m. This may be intentional. Box adjacency is not physical attachment evidence: a gap under 0.02 m reads as contact.",
+              "affected": {
+                "node": "Mesh_cove_cliff_wall"
+              },
+              "measurement": {
+                "name": "gapToMainComponent",
+                "actual": 1.960303,
+                "expected": 0.02
+              },
+              "repairText": "Check whether the separation is intentional. If the brief requires attachment, inspect the named group and its intended interface before moving it. snapTo aligns bounding boxes; verify actual surfaces and required clearances afterward."
+            },
+            {
+              "code": "GEO_PART_CONNECTIVITY",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.partConnectivity",
+              "message": "A group of 2 parts (\"Mesh_stepped_cliff_wall\", \"Mesh_stepped_cliff_grass\") is separate from the largest component in the rest-pose bounding boxes of visible parts; the nearest box gap is 2.340 m. This may be intentional. Box adjacency is not physical attachment evidence: a gap under 0.02 m reads as contact.",
+              "affected": {
+                "node": "Mesh_stepped_cliff_wall"
+              },
+              "measurement": {
+                "name": "gapToMainComponent",
+                "actual": 2.339785,
+                "expected": 0.02
+              },
+              "repairText": "Check whether the separation is intentional. If the brief requires attachment, inspect the named group and its intended interface before moving it. snapTo aligns bounding boxes; verify actual surfaces and required clearances afterward."
+            },
+            {
+              "code": "GEO_PART_CONNECTIVITY",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.partConnectivity",
+              "message": "A group of 2 parts (\"Mesh_straight_cliff_wall\", \"Mesh_straight_cliff_grass\") is separate from the largest component in the rest-pose bounding boxes of visible parts; the nearest box gap is 3.428 m. This may be intentional. Box adjacency is not physical attachment evidence: a gap under 0.02 m reads as contact.",
+              "affected": {
+                "node": "Mesh_straight_cliff_wall"
+              },
+              "measurement": {
+                "name": "gapToMainComponent",
+                "actual": 3.428287,
+                "expected": 0.02
+              },
+              "repairText": "Check whether the separation is intentional. If the brief requires attachment, inspect the named group and its intended interface before moving it. snapTo aligns bounding boxes; verify actual surfaces and required clearances afterward."
+            },
+            {
+              "code": "GEO_PART_SELF_INTERSECTION_UNMEASURED",
+              "disposition": "observe",
+              "dimension": "visualQuality",
+              "profile": "geometry.selfIntersection",
+              "message": "6 part-volume measurements were unavailable. 6 because a valid closed solid could not be measured (Not manifold): \"Mesh_straight_cliff_wall\", \"Mesh_straight_cliff_grass\", \"Mesh_cove_cliff_wall\", \"Mesh_cove_cliff_grass\", \"Mesh_stepped_cliff_wall\" and 1 more. 3 overlapping part pairs include one of these parts and were not measured. These parts are not certified clear."
+            }
+          ],
+          "metrics": {
+            "partVolumeCoverage": "partial",
+            "partVolumeScope": "Visible static closed mesh pairs, except alternates on different LOD levels; excludes intra-mesh intersections, motion, open surfaces and usable passage space. Positive overlap may be intentional.",
+            "partVolumeEligibleParts": 7,
+            "partVolumeCandidatePairs": 3,
+            "partVolumeCandidatesLowerBound": false,
+            "partVolumePairsTested": 0,
+            "partVolumeUnmeasurablePairs": 3,
+            "partVolumePairsNotReached": 0,
+            "partVolumeLodAlternatePairs": 0,
+            "partVolumeSkipped": 6,
+            "openSurfaceCoverage": "complete-surface-pairs",
+            "openSurfaceScope": "Visible static open surfaces sampled at their vertices against visible static closed solids, except alternates on different LOD levels; excludes open-vs-open pairs, motion, and any solid thinner than the sampled surface's facet spacing. Penetration within the contact tolerance is treated as intended contact, and penetration beyond it may still be intentional, as a fitting socketed into a shell is.",
+            "openSurfaceContactTolerance": 0.005,
+            "openSurfaceOpenParts": 7,
+            "openSurfaceClosedParts": 0,
+            "openSurfaceCandidatePairs": 0,
+            "openSurfacePairsSampled": 0,
+            "openSurfacePairsNotReached": 0,
+            "openSurfaceVerticesUnresolved": 0,
+            "openSurfaceLodAlternatePairs": 0,
+            "openSurfaceSkipped": 0
+          }
+        },
+        "runtimeCost": {
+          "status": "pass",
+          "findings": [],
+          "metrics": {
+            "instanceabilityGrade": "B",
+            "instanceabilitySummary": "B (informational, not a QA verdict), set by 2 distinct materials (B at 2-3). Also: 7 geometries; 7 draw calls.",
+            "uniqueGeometries": 7,
+            "uniqueMaterials": 2,
+            "meshNodes": 7,
+            "meshInstances": 7,
+            "drawCalls": 7,
+            "textureCount": 4,
+            "skinned": false,
+            "transparentMaterials": 0,
+            "triangles": 1700,
+            "materialCount": 2,
+            "opaqueMaterials": 2,
+            "maskedMaterials": 0,
+            "blendedMaterials": 0,
+            "singleSidedMaterials": 2,
+            "doubleSidedMaterials": 0,
+            "texturedMaterials": 2,
+            "materialExtensionCount": 0,
+            "materialExtensionsUsed": "",
+            "imageCount": 4,
+            "maxImageDimension": 256,
+            "decodedImageBytesRgba8": 655360,
+            "estimatedGpuBytesWithMipmaps": 873816,
+            "blendedSurfaceAreaRatio": 0
+          }
+        }
+      },
+      "rules": [
+        {
+          "id": "UNIVERSAL_SCENE_CONTENT_RULE",
+          "mode": "enforce",
+          "status": "evaluated"
+        },
+        {
+          "id": "UNIVERSAL_FINITE_DATA_RULE",
+          "mode": "enforce",
+          "status": "evaluated"
+        },
+        {
+          "id": "UNIVERSAL_INDEX_RULE",
+          "mode": "enforce",
+          "status": "evaluated"
+        },
+        {
+          "id": "UNIVERSAL_ZERO_SCALE_RULE",
+          "mode": "enforce",
+          "status": "evaluated"
+        },
+        {
+          "id": "UNIVERSAL_NODE_NAME_RULE",
+          "mode": "enforce",
+          "status": "evaluated"
+        },
+        {
+          "id": "UNIVERSAL_ANIMATION_TARGET_RULE",
+          "mode": "enforce",
+          "status": "evaluated"
+        },
+        {
+          "id": "MATERIAL_PORTABLE_PBR_RULE",
+          "mode": "enforce",
+          "status": "evaluated"
+        },
+        {
+          "id": "ARCHITECTURE_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        },
+        {
+          "id": "ARCHITECTURE_ADVISORY_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "CHARACTER_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        },
+        {
+          "id": "CHARACTER_ADVISORY_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "VEHICLE_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        },
+        {
+          "id": "VEHICLE_ADVISORY_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "VEHICLE_W6_ADVISORY_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "VEGETATION_CONTACT_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        },
+        {
+          "id": "VEGETATION_ADVISORY_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "PROP_CAPABILITY_EXACT_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        },
+        {
+          "id": "PROP_ADVISORY_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "ENVIRONMENT_EXACT_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        },
+        {
+          "id": "ENVIRONMENT_ADVISORY_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "VFX_EXACT_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        },
+        {
+          "id": "VFX_ADVISORY_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "MODULAR_JOIN_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        },
+        {
+          "id": "ASSET_SCOPE_PROFILE",
+          "mode": "observe",
+          "status": "notRequested"
+        },
+        {
+          "id": "GEO_PART_SELF_INTERSECTION",
+          "mode": "observe",
+          "status": "notEvaluated"
+        },
+        {
+          "id": "GEO_PART_CONNECTIVITY",
+          "mode": "observe",
+          "status": "evaluated"
+        },
+        {
+          "id": "GEO_OPEN_SURFACE_PENETRATION",
+          "mode": "observe",
+          "status": "evaluated"
+        },
+        {
+          "id": "REF_COMPARISON",
+          "mode": "observe",
+          "status": "notEvaluated",
+          "reason": "Neutral measurement adapter remains to be qualified; no category fallback is used."
+        },
+        {
+          "id": "SWEEP_SELF_INTERSECTION",
+          "mode": "observe",
+          "status": "evaluated"
+        },
+        {
+          "id": "HOST_VALIDATION_PROFILE",
+          "mode": "enforce",
+          "status": "notRequested"
+        }
+      ],
+      "unevaluatedRequirements": []
+    }
+  },
+  "warnings": [],
+  "materialMetrics": {
+    "schemaVersion": 1,
+    "materialCount": 2,
+    "opaqueMaterials": 2,
+    "maskedMaterials": 0,
+    "blendedMaterials": 0,
+    "singleSidedMaterials": 2,
+    "doubleSidedMaterials": 0,
+    "texturedMaterials": 2,
+    "untexturedMaterials": 0,
+    "extensionCount": 0,
+    "extensionsUsed": [],
+    "materialExtensionCount": 0,
+    "materialExtensionsUsed": [],
+    "imageCount": 4,
+    "images": [
+      {
+        "name": "reboot-landform-cliff-grain",
+        "width": 256,
+        "height": 256,
+        "maxDimension": 256,
+        "decodedBytesRgba8": 262144,
+        "estimatedGpuBytesWithMipmaps": 349526
+      },
+      {
+        "name": "reboot-landform-normal",
+        "width": 128,
+        "height": 128,
+        "maxDimension": 128,
+        "decodedBytesRgba8": 65536,
+        "estimatedGpuBytesWithMipmaps": 87382
+      },
+      {
+        "name": "reboot-terrain-top-painterly",
+        "width": 256,
+        "height": 256,
+        "maxDimension": 256,
+        "decodedBytesRgba8": 262144,
+        "estimatedGpuBytesWithMipmaps": 349526
+      },
+      {
+        "name": "reboot-terrain-top-normal",
+        "width": 128,
+        "height": 128,
+        "maxDimension": 128,
+        "decodedBytesRgba8": 65536,
+        "estimatedGpuBytesWithMipmaps": 87382
+      }
+    ],
+    "maxImageDimension": 256,
+    "totalImagePixels": 163840,
+    "decodedImageBytesRgba8": 655360,
+    "estimatedGpuBytesWithMipmaps": 873816,
+    "totalSurfaceArea": 233.74588700023907,
+    "blendedSurfaceArea": 0,
+    "blendedSurfaceAreaRatio": 0,
+    "blendedMaterialAreas": []
+  },
+  "bakedTextures": [
+    {
+      "schemaVersion": 1,
+      "texture": "reboot-terrain-top-normal",
+      "node": "Mesh_straight_cliff_grass",
+      "material": "matte-terrain:painterly-top",
+      "slot": "normalMap",
+      "usage": "normal",
+      "bindings": [
+        {
+          "node": "Mesh_straight_cliff_grass",
+          "material": "matte-terrain:painterly-top",
+          "slot": "normalMap",
+          "usage": "normal"
+        },
+        {
+          "node": "Mesh_cove_cliff_grass",
+          "material": "matte-terrain:painterly-top",
+          "slot": "normalMap",
+          "usage": "normal"
+        },
+        {
+          "node": "Mesh_stepped_cliff_grass",
+          "material": "matte-terrain:painterly-top",
+          "slot": "normalMap",
+          "usage": "normal"
+        },
+        {
+          "node": "Mesh_dirt_ramp_body",
+          "material": "matte-terrain:painterly-top",
+          "slot": "normalMap",
+          "usage": "normal"
+        }
+      ],
+      "width": 128,
+      "height": 128,
+      "channels": 4,
+      "bytes": 2291,
+      "mime": "image/png",
+      "colorSpace": "linear",
+      "imageSha256": "sha256:ea08e74deaad5593cc7dd3461522b7d8247e72c70e0987be04fd13d1ae4d76a6",
+      "sha1": "a197ff1c5518aca961314ec58369c58cc42fca7b",
+      "procedural": {
+        "schemaVersion": 2,
+        "size": 128,
+        "usage": "normal",
+        "name": "reboot-terrain-top-normal",
+        "layers": [
+          {
+            "op": "solid",
+            "color": 8421631,
+            "blend": "normal",
+            "opacity": 1
+          },
+          {
+            "op": "noise",
+            "colorA": 7895807,
+            "colorB": 8947455,
+            "scale": 10,
+            "octaves": 3,
+            "seed": 73,
+            "blend": "normal",
+            "opacity": 0.22
+          }
+        ],
+        "canonicalJson": "{\"layers\":[{\"blend\":\"normal\",\"color\":8421631,\"op\":\"solid\",\"opacity\":1},{\"blend\":\"normal\",\"colorA\":7895807,\"colorB\":8947455,\"octaves\":3,\"op\":\"noise\",\"opacity\":0.22,\"scale\":10,\"seed\":73}],\"name\":\"reboot-terrain-top-normal\",\"schemaVersion\":2,\"size\":128,\"usage\":\"normal\"}",
+        "recipeHash": "sha256:be8611461c89cab03a583342663b4fa619b4725bedbe147f0c368e14597eab3d"
+      },
+      "artifactGlbSha256": "sha256:f4eda3fe89468fa35d45f1f5024a964f404790070e340f81dae4bcc948247b33"
+    },
+    {
+      "schemaVersion": 1,
+      "texture": "reboot-terrain-top-painterly",
+      "node": "Mesh_straight_cliff_grass",
+      "material": "matte-terrain:painterly-top",
+      "slot": "map",
+      "usage": "albedo",
+      "bindings": [
+        {
+          "node": "Mesh_straight_cliff_grass",
+          "material": "matte-terrain:painterly-top",
+          "slot": "map",
+          "usage": "albedo"
+        },
+        {
+          "node": "Mesh_cove_cliff_grass",
+          "material": "matte-terrain:painterly-top",
+          "slot": "map",
+          "usage": "albedo"
+        },
+        {
+          "node": "Mesh_stepped_cliff_grass",
+          "material": "matte-terrain:painterly-top",
+          "slot": "map",
+          "usage": "albedo"
+        },
+        {
+          "node": "Mesh_dirt_ramp_body",
+          "material": "matte-terrain:painterly-top",
+          "slot": "map",
+          "usage": "albedo"
+        }
+      ],
+      "width": 256,
+      "height": 256,
+      "channels": 4,
+      "bytes": 16410,
+      "mime": "image/png",
+      "colorSpace": "srgb",
+      "imageSha256": "sha256:c8d5d58a9221e6fc6dcf4e043addc61cea86727ac5e559fc970b341893e85f0a",
+      "sha1": "4052803e6b16df913c1e9aa5b5efe2e2f420f769",
+      "procedural": {
+        "schemaVersion": 2,
+        "size": 256,
+        "usage": "albedo",
+        "name": "reboot-terrain-top-painterly",
+        "layers": [
+          {
+            "op": "solid",
+            "color": 16316400,
+            "blend": "normal",
+            "opacity": 1
+          },
+          {
+            "op": "noise",
+            "colorA": 14146744,
+            "colorB": 16777215,
+            "scale": 5,
+            "octaves": 5,
+            "seed": 61,
+            "blend": "multiply",
+            "opacity": 0.36
+          },
+          {
+            "op": "noise",
+            "colorA": 15067849,
+            "colorB": 16777215,
+            "scale": 14,
+            "octaves": 3,
+            "seed": 89,
+            "blend": "overlay",
+            "opacity": 0.24
+          }
+        ],
+        "canonicalJson": "{\"layers\":[{\"blend\":\"normal\",\"color\":16316400,\"op\":\"solid\",\"opacity\":1},{\"blend\":\"multiply\",\"colorA\":14146744,\"colorB\":16777215,\"octaves\":5,\"op\":\"noise\",\"opacity\":0.36,\"scale\":5,\"seed\":61},{\"blend\":\"overlay\",\"colorA\":15067849,\"colorB\":16777215,\"octaves\":3,\"op\":\"noise\",\"opacity\":0.24,\"scale\":14,\"seed\":89}],\"name\":\"reboot-terrain-top-painterly\",\"schemaVersion\":2,\"size\":256,\"usage\":\"albedo\"}",
+        "recipeHash": "sha256:2a2449d3a5af603403391475806afc4d2b4d839d8086403e6fc5bfd55b0dbf0d"
+      },
+      "artifactGlbSha256": "sha256:f4eda3fe89468fa35d45f1f5024a964f404790070e340f81dae4bcc948247b33"
+    },
+    {
+      "schemaVersion": 1,
+      "texture": "reboot-landform-cliff-grain",
+      "node": "Mesh_straight_cliff_wall",
+      "material": "matte-terrain:painterly-cliff",
+      "slot": "map",
+      "usage": "albedo",
+      "bindings": [
+        {
+          "node": "Mesh_straight_cliff_wall",
+          "material": "matte-terrain:painterly-cliff",
+          "slot": "map",
+          "usage": "albedo"
+        },
+        {
+          "node": "Mesh_cove_cliff_wall",
+          "material": "matte-terrain:painterly-cliff",
+          "slot": "map",
+          "usage": "albedo"
+        },
+        {
+          "node": "Mesh_stepped_cliff_wall",
+          "material": "matte-terrain:painterly-cliff",
+          "slot": "map",
+          "usage": "albedo"
+        }
+      ],
+      "width": 256,
+      "height": 256,
+      "channels": 4,
+      "bytes": 26350,
+      "mime": "image/png",
+      "colorSpace": "srgb",
+      "imageSha256": "sha256:ec08bbe2aa832afe7567c80451f5ca6a8326b1e5057cf9afcc591dcac8cb0c63",
+      "sha1": "e183d26e776d4e9374543d72d1f1f3ccf6ab5c57",
+      "procedural": {
+        "schemaVersion": 2,
+        "size": 256,
+        "usage": "albedo",
+        "name": "reboot-landform-cliff-grain",
+        "layers": [
+          {
+            "op": "solid",
+            "color": 16316145,
+            "blend": "normal",
+            "opacity": 1
+          },
+          {
+            "op": "stripes",
+            "colorA": 16777215,
+            "colorB": 14669252,
+            "count": 14,
+            "angleDeg": 90,
+            "blend": "multiply",
+            "opacity": 0.28
+          },
+          {
+            "op": "noise",
+            "colorA": 13616306,
+            "colorB": 16777215,
+            "scale": 7,
+            "octaves": 4,
+            "seed": 23,
+            "blend": "multiply",
+            "opacity": 0.34
+          },
+          {
+            "op": "cellular",
+            "colorA": 16777215,
+            "colorB": 6576718,
+            "cellsX": 6,
+            "cellsY": 4,
+            "seed": 47,
+            "jitterX": 0.9,
+            "jitterY": 0.9,
+            "metricX": 1,
+            "metricY": 2.5,
+            "weight": 0.3,
+            "feature": "border",
+            "range": 1,
+            "borderOpen": 0.36,
+            "borderWidth": 0.024,
+            "facetSlope": 0.5,
+            "facetBlend": 0.1,
+            "blend": "multiply",
+            "opacity": 0.38
+          }
+        ],
+        "canonicalJson": "{\"layers\":[{\"blend\":\"normal\",\"color\":16316145,\"op\":\"solid\",\"opacity\":1},{\"angleDeg\":90,\"blend\":\"multiply\",\"colorA\":16777215,\"colorB\":14669252,\"count\":14,\"op\":\"stripes\",\"opacity\":0.28},{\"blend\":\"multiply\",\"colorA\":13616306,\"colorB\":16777215,\"octaves\":4,\"op\":\"noise\",\"opacity\":0.34,\"scale\":7,\"seed\":23},{\"blend\":\"multiply\",\"borderOpen\":0.36,\"borderWidth\":0.024,\"cellsX\":6,\"cellsY\":4,\"colorA\":16777215,\"colorB\":6576718,\"facetBlend\":0.1,\"facetSlope\":0.5,\"feature\":\"border\",\"jitterX\":0.9,\"jitterY\":0.9,\"metricX\":1,\"metricY\":2.5,\"op\":\"cellular\",\"opacity\":0.38,\"range\":1,\"seed\":47,\"weight\":0.3}],\"name\":\"reboot-landform-cliff-grain\",\"schemaVersion\":2,\"size\":256,\"usage\":\"albedo\"}",
+        "recipeHash": "sha256:256ca1648cf58da99ac1777c11665392b0988112789a2eb3c30b34569263b75e"
+      },
+      "artifactGlbSha256": "sha256:f4eda3fe89468fa35d45f1f5024a964f404790070e340f81dae4bcc948247b33"
+    },
+    {
+      "schemaVersion": 1,
+      "texture": "reboot-landform-normal",
+      "node": "Mesh_straight_cliff_wall",
+      "material": "matte-terrain:painterly-cliff",
+      "slot": "normalMap",
+      "usage": "normal",
+      "bindings": [
+        {
+          "node": "Mesh_straight_cliff_wall",
+          "material": "matte-terrain:painterly-cliff",
+          "slot": "normalMap",
+          "usage": "normal"
+        },
+        {
+          "node": "Mesh_cove_cliff_wall",
+          "material": "matte-terrain:painterly-cliff",
+          "slot": "normalMap",
+          "usage": "normal"
+        },
+        {
+          "node": "Mesh_stepped_cliff_wall",
+          "material": "matte-terrain:painterly-cliff",
+          "slot": "normalMap",
+          "usage": "normal"
+        }
+      ],
+      "width": 128,
+      "height": 128,
+      "channels": 4,
+      "bytes": 3311,
+      "mime": "image/png",
+      "colorSpace": "linear",
+      "imageSha256": "sha256:1763ef13118ee0c07414cc8aed65349de66391b3569efd17df6e032d939b0cca",
+      "sha1": "ca5d5d63750a5855d7ffd6b25e1455488072b85f",
+      "procedural": {
+        "schemaVersion": 2,
+        "size": 128,
+        "usage": "normal",
+        "name": "reboot-landform-normal",
+        "layers": [
+          {
+            "op": "solid",
+            "color": 8421631,
+            "blend": "normal",
+            "opacity": 1
+          },
+          {
+            "op": "stripes",
+            "colorA": 8427263,
+            "colorB": 8415999,
+            "count": 14,
+            "angleDeg": 90,
+            "blend": "normal",
+            "opacity": 0.28
+          },
+          {
+            "op": "noise",
+            "colorA": 7632639,
+            "colorB": 9210623,
+            "scale": 8,
+            "octaves": 3,
+            "seed": 37,
+            "blend": "normal",
+            "opacity": 0.24
+          }
+        ],
+        "canonicalJson": "{\"layers\":[{\"blend\":\"normal\",\"color\":8421631,\"op\":\"solid\",\"opacity\":1},{\"angleDeg\":90,\"blend\":\"normal\",\"colorA\":8427263,\"colorB\":8415999,\"count\":14,\"op\":\"stripes\",\"opacity\":0.28},{\"blend\":\"normal\",\"colorA\":7632639,\"colorB\":9210623,\"octaves\":3,\"op\":\"noise\",\"opacity\":0.24,\"scale\":8,\"seed\":37}],\"name\":\"reboot-landform-normal\",\"schemaVersion\":2,\"size\":128,\"usage\":\"normal\"}",
+        "recipeHash": "sha256:7502dc1446db32075da5fc99a812305610168d5c68f6d4138ba137e19f1fe9fe"
+      },
+      "artifactGlbSha256": "sha256:f4eda3fe89468fa35d45f1f5024a964f404790070e340f81dae4bcc948247b33"
+    }
+  ],
+  "integrationManifest": {
+    "schemaVersion": "kiln.integration-manifest.v1",
+    "analyzerVersion": 1,
+    "artifactSha256": "f4eda3fe89468fa35d45f1f5024a964f404790070e340f81dae4bcc948247b33",
+    "units": "m",
+    "axes": {
+      "forward": "+X",
+      "up": "+Y",
+      "right": "+Z"
+    },
+    "bounds": {
+      "min": [
+        -5.4,
+        0,
+        -5
+      ],
+      "max": [
+        5.259979677200318,
+        2.0199999809265137,
+        5.039791107177734
+      ],
+      "size": [
+        10.659979677200319,
+        2.0199999809265137,
+        10.039791107177734
+      ],
+      "center": [
+        -0.0700101613998414,
+        1.0099999904632568,
+        0.019895553588867188
+      ]
+    },
+    "pivot": {
+      "convention": "author-origin",
+      "position": [
+        0,
+        0,
+        0
+      ]
+    },
+    "ground": {
+      "groundY": 0,
+      "contactTolerance": 0.02,
+      "minY": 0,
+      "offsetToGround": 0,
+      "grounded": true
+    },
+    "defaultScene": {
+      "index": 0,
+      "name": "p1-base-terrain-landforms"
+    },
+    "renderMetrics": {
+      "triangles": 1700,
+      "drawCalls": 7,
+      "uniqueGeometries": 7,
+      "uniqueMaterials": 2,
+      "textureCount": 4,
+      "transparentMaterials": 0,
+      "skinned": false
+    },
+    "budget": {
+      "status": "pass",
+      "tiers": [
+        {
+          "tier": "LOD0",
+          "declared": {
+            "triangles": 4800
+          },
+          "measured": {
+            "triangles": 1700
+          },
+          "status": "pass"
+        }
+      ]
+    },
+    "structuralQa": {
+      "hasDefaultScene": true,
+      "finiteBounds": true,
+      "validatorErrors": 0,
+      "validatorWarnings": 0
+    },
+    "visualQa": "not_assessed"
+  },
+  "buildCache": {
+    "key": "sha256:d8a0a864ef63d01d0cbfe1ce56733baeeaea15dec267050cea043dd60acba424",
+    "hit": false
+  }
+}

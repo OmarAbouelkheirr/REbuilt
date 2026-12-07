@@ -14,15 +14,15 @@ const cropsDir = join(refsDir, 'crops');
 
 // [sourceFile, outputFile, [left, top, width, height] normalized 0..1]
 const CROPS = [
-  ['01-base-overview.webp', 'hero-central-hub.png', [0.36, 0.20, 0.26, 0.44]],
-  ['03-industrial-yard.webp', 'hero-central-hub-alt.png', [0.20, 0.06, 0.36, 0.48]],
+  ['01-base-overview.webp', 'hero-central-hub.png', [0.36, 0.2, 0.26, 0.44]],
+  ['03-industrial-yard.webp', 'hero-central-hub-alt.png', [0.2, 0.06, 0.36, 0.48]],
   ['01-base-overview.webp', 'architecture-residential.png', [0.37, 0.65, 0.25, 0.24]],
   ['01-base-overview.webp', 'architecture-power-gen.png', [0.19, 0.09, 0.24, 0.32]],
   ['01-base-overview.webp', 'architecture-workshop.png', [0.62, 0.44, 0.22, 0.34]],
   ['03-industrial-yard.webp', 'architecture-workshop-alt.png', [0.58, 0.24, 0.25, 0.48]],
   ['03-industrial-yard.webp', 'architecture-construction.png', [0.42, 0.56, 0.27, 0.36]],
   ['02-outpost-ruins.jpg', 'ruins-post-collapse.png', [0.65, 0.01, 0.34, 0.36]],
-  ['01-base-overview.webp', 'vehicles-and-units.png', [0.06, 0.36, 0.30, 0.38]],
+  ['01-base-overview.webp', 'vehicles-and-units.png', [0.06, 0.36, 0.3, 0.38]],
   ['01-base-overview.webp', 'buildings-clean-industrial.png', [0.18, 0.1, 0.45, 0.55]],
   ['01-base-overview.webp', 'props-solar-and-storage.png', [0.56, 0.14, 0.24, 0.27]],
   ['02-outpost-ruins.jpg', 'ruins-and-cranes.png', [0.28, 0.15, 0.46, 0.56]],

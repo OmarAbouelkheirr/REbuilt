@@ -23,7 +23,7 @@ Planned
    - Define purpose, dimensions (`L × H × W` in metres, RTS tile footprint), triangle budget, color blocking, named interaction nodes, and functional requirements.
    - Register in the catalog: `npm run catalog:add -- --id <id> --name "<Name>" --category <cat> --phase <phase>`.
 2. **Generate Individual Reference Image (`Reference Generated` → `Awaiting Reference Approval`)**
-   - Follow [`docs/style/REFERENCE_GENERATION.md`](../style/REFERENCE_GENERATION.md), attaching `docs/style/references/04-reboot-hub-hero.jpg` and the closest category crop.
+   - Follow [`docs/style/REFERENCE_GENERATION.md`](../style/REFERENCE_GENERATION.md), attaching the clean master references `01-base-overview.webp` and `03-industrial-yard.webp` and the closest category crop.
    - Save candidate to `assets/references/<id>/ref-v1.png` and register it with `npm run catalog:status`.
 3. **Gate 1 — STOP and Wait for Human Approval**
    - Present the generated image to the user and **STOP**.
@@ -40,18 +40,17 @@ Planned
 6. **Multi-Angle GPU Render & Compare (`Awaiting Model Approval`)**
    - Render with GPU (`materialFaithful: true`) at isometric 3/4, opposite 3/4, and top views.
    - Save revision to Kiln collection `project` (`projectId: "reboot"`).
+   - Register the active revision with `catalog:status`, using `--kiln-rev` and its saved Kiln GLB or an explicit `--model <path.glb>`. Use `--artifact <path>` for the files in a texture or other non-GLB deliverable.
    - Compare renders side-by-side against the Gate 1 approved reference image and `STYLE_GUIDE.md` Section 7.
 7. **Gate 2 — STOP and Wait for Human Approval**
    - Present the multi-angle renders alongside the approved reference to the user and **STOP**.
    - If changes are requested, refine via `kiln_source` + `kiln_edit`, save a new child revision (preserving the old one), and re-submit.
-   - Once explicitly approved, record `npm run catalog:approve-model -- <id> <revisionId>`.
+   - Once explicitly approved, record `npm run catalog:approve-model -- <id> <revisionId>`. Gate 2 records hashes of the candidate GLB or deliverable files, source, and registered renders. A change in these bytes requires an updated revision and approval.
 8. **Optimize, Export, Register & Preview (`Optimized` → `Game Ready`)**
    - Run `npm run asset:ingest -- <id>`.
-   - Pipeline executes:
-     1. `kiln export` → raw reproducible GLB in `assets/exports/<assetId>/<revisionId>.glb`
-     2. `glTF Transform`: `dedup → [instance when safe] → weld → prune(keepLeaves, keepAttributes) → meshopt(medium)` → `public/models/<id>.glb`
-     3. No `flatten`/`join` — animations, named nodes, materials, interaction anchors, and hierarchies are preserved.
-     4. Updates `src/assets/assetManifest.json`, `assets/catalog/asset-catalog.json`, and `public/catalog/asset-catalog.json`.
+   - The pipeline verifies the active approved revision and optimizes its GLB with glTF Transform and Meshopt. It supplies missing tangents for normal-mapped meshes and preserves semantic nodes and animations.
+   - The release is written under `public/models/runtime/<id>/<revisionId>.glb`, then registered in the runtime manifest and catalog. Review files stay available at their candidate URLs.
+   - A texture-only deliverable completes review at `Model Approved`. Its reviewed files are recorded in the catalog and it has no GLB ingest step.
    - Verify in `npm run preview:app` (single-asset and combined-scene modes) and run `npm run pipeline:validate`.
 
 ## High-Fidelity Modeling, Texturing & Artistic Shading Standard
@@ -75,7 +74,8 @@ npm run asset:import-pack -- "<path/to/model.glb>" \
   [--scale 1.0] [--center-ground] [--collider hull]
 ```
 
-- Preserves original raw file in `assets/imports/<id>/<revisionId>/`.
+- Retains the original input in `assets/imports/<id>/<revisionId>/`. For a glTF with external resources it also stores a self-contained GLB source snapshot.
 - Preserves animations, named nodes, materials, and hierarchies (`preserveHierarchy: true`).
 - Stores third-party provenance & license in `assets/catalog/asset-catalog.json` without storing machine-specific paths.
-- Sets status to `Awaiting Model Approval` so it can be inspected in the Asset Previewer before approving (`npm run catalog:approve-model`).
+- Stages the normalized GLB under `public/models/review/<id>/<revisionId>.glb` at `Awaiting Model Approval`. After human approval, run `npm run catalog:approve-model -- <id> <revisionId>` and then `npm run asset:ingest -- <id>` to publish. Staging a replacement preserves the current release.
+- The Nature MegaKit normalizer supports `node scripts/normalize-nature-megakit.mjs --refresh-tree-kit` to regenerate the tree review candidate from the tracked original kit.

@@ -13,15 +13,34 @@
 //   node scripts/asset-pipeline.mjs remove <id>
 
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { basename, dirname, join, relative, resolve } from 'node:path';
+import { randomUUID } from 'node:crypto';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { basename, dirname, extname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { getBounds, NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
-import { dedup, instance, meshopt, prune, weld } from '@gltf-transform/functions';
+import {
+  dedup,
+  dequantize,
+  instance,
+  meshopt,
+  prune,
+  tangents,
+  unweld,
+  weld,
+} from '@gltf-transform/functions';
 import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
 import { validateBytes } from 'gltf-validator';
-import { readCatalog, writeCatalog, syncPreviewCatalog, verifyAssetApprovals } from './asset-catalog.mjs';
+import { generateTangents } from 'mikktspace';
+import {
+  hashFile,
+  readCatalog,
+  requireAssetId,
+  revisionEvidence,
+  verifyAssetApprovals,
+  writeAtomically,
+  writeCatalog,
+} from './asset-catalog.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const manifestPath = join(root, 'src/assets/assetManifest.json');
@@ -55,8 +74,7 @@ function readManifest() {
 
 function writeManifest(manifest) {
   manifest.assets.sort((a, b) => a.id.localeCompare(b.id));
-  mkdirSync(dirname(manifestPath), { recursive: true });
-  writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
+  writeAtomically(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
 }
 
 function flag(args, name) {
@@ -107,6 +125,10 @@ function computeBounds(doc) {
 
 export async function validateGlbFile(glbPath) {
   const bytes = new Uint8Array(readFileSync(glbPath));
+  return validateGlbBytes(bytes);
+}
+
+async function validateGlbBytes(bytes) {
   const report = await validateBytes(bytes);
   const { numErrors = 0, numWarnings = 0, numInfos = 0, messages = [] } = report.issues ?? {};
   return {
@@ -124,6 +146,17 @@ export async function validateGlbFile(glbPath) {
 export async function optimize(input, output, options = {}) {
   const io = await createIO();
   const doc = await io.read(input);
+  const needsTangents = doc
+    .getRoot()
+    .listMeshes()
+    .some((mesh) =>
+      mesh
+        .listPrimitives()
+        .some(
+          (primitive) => primitive.getMaterial()?.getNormalTexture() && !primitive.getAttribute('TANGENT'),
+        ),
+    );
+  if (needsTangents) await doc.transform(dequantize(), unweld(), tangents({ generateTangents }), weld());
 
   if (options.scale && options.scale !== 1) {
     const s = Number(options.scale);
@@ -139,10 +172,9 @@ export async function optimize(input, output, options = {}) {
 
   if (options.centerGround) {
     const b = computeBounds(doc);
-    const scaleFactor = options.scale ? Number(options.scale) : 1;
-    const cx = ((b.min[0] + b.max[0]) / 2) * scaleFactor;
-    const minY = b.min[1] * scaleFactor;
-    const cz = ((b.min[2] + b.max[2]) / 2) * scaleFactor;
+    const cx = (b.min[0] + b.max[0]) / 2;
+    const minY = b.min[1];
+    const cz = (b.min[2] + b.max[2]) / 2;
     for (const scene of doc.getRoot().listScenes()) {
       const wrapper = doc.createNode('reboot_ground_root').setTranslation([-cx, -minY, -cz]);
       for (const child of [...scene.listChildren()]) {
@@ -178,15 +210,15 @@ export async function optimize(input, output, options = {}) {
     meshopt({ encoder: MeshoptEncoder, level: 'medium' }),
   );
 
-  mkdirSync(dirname(output), { recursive: true });
-  await io.write(output, doc);
-
-  const gltfValidation = await validateGlbFile(output);
+  const bytes = await io.writeBinary(doc);
+  const gltfValidation = await validateGlbBytes(bytes);
   if (!gltfValidation.valid) {
     throw new Error(
       `Khronos glTF Validator failed for ${output}: ${gltfValidation.errors.map((e) => e.message).join('; ')}`,
     );
   }
+
+  writeAtomically(output, bytes);
 
   let triangles = 0;
   for (const mesh of doc.getRoot().listMeshes()) {
@@ -243,113 +275,111 @@ async function ingest(args) {
   }
 
   const catalog = readCatalog();
-  const revisions = newestRevisions();
-  const catEntry = catalog.assets.find((a) => a.id === ref || a.kiln?.assetId === ref);
-  const kilnLookup = catEntry?.kiln?.assetId ?? ref;
-  const match =
-    revisions.find((r) => r.assetId === kilnLookup) ??
-    revisions.find((r) => r.name === ref || slug(r.name) === ref);
-  if (!match) throw new Error(`No saved Kiln asset "${ref}". Run list-kiln to see saved Kiln assets.`);
+  const asset = catalog.assets.find(
+    (entry) =>
+      entry.id === ref || entry.kiln.assetId === ref || entry.name === ref || slug(entry.name) === ref,
+  );
+  if (!asset) throw new Error(`No catalog asset "${ref}".`);
+  const revisionId = revisionArg ?? asset.kiln.activeRevisionId;
+  const gameId = idFlag ?? asset.id;
+  requireAssetId(gameId);
+  const isDisposable = Boolean(asset.disposable && disposableTest);
+  const { revision, hashes } = revisionEvidence(asset, revisionId);
+  if (!revision.modelPath) {
+    throw new Error('This deliverable is approved in the catalog and has no runtime GLB to ingest.');
+  }
 
-  const revisionId = revisionArg ?? catEntry?.kiln?.activeRevisionId ?? match.revisionId;
-  const gameId = idFlag ?? catEntry?.id ?? slug(match.name);
-
-  // Enforce mandatory 2-gate human approval for all non-disposable production assets!
-  const isDisposable = Boolean(catEntry?.disposable && disposableTest);
-  if (!isDisposable) {
-    if (!catEntry) {
-      throw new Error(
-        `APPROVAL BLOCKED: "${gameId}" is not registered in assets/catalog/asset-catalog.json. Follow the mandatory human approval workflow first.`,
-      );
+  function assertApproved(candidate) {
+    if (!candidate) throw new Error('Asset was removed while ingesting.');
+    if (isDisposable && candidate.disposable) return;
+    if (candidate.kiln.collection !== 'import' && !candidate.approvals.reference.approved) {
+      throw new Error(`GATE 1 BLOCKED: "${candidate.id}" has no approved reference.`);
     }
-    if (!catEntry.thirdParty?.isThirdParty && !catEntry.approvals?.reference?.approved) {
-      throw new Error(
-        `GATE 1 BLOCKED: "${gameId}" does not have an approved reference image. Run catalog:approve-ref first.`,
-      );
+    if (!candidate.approvals.model.approved || candidate.approvals.model.revisionId !== revisionId) {
+      throw new Error(`GATE 2 BLOCKED: "${candidate.id}" revision "${revisionId}" is not approved.`);
     }
-    if (!catEntry.approvals?.model?.approved || catEntry.approvals.model.revisionId !== revisionId) {
-      throw new Error(
-        `GATE 2 BLOCKED: "${gameId}" revision "${revisionId}" is not approved. Run catalog:approve-model after user review.`,
-      );
-    }
-    const approvalIssues = verifyAssetApprovals(catEntry);
-    if (approvalIssues.length > 0) {
-      throw new Error(
-        `APPROVAL INVALIDATED for "${gameId}": ${approvalIssues.map((i) => i.reason).join(' | ')}`,
-      );
+    const issues = verifyAssetApprovals(candidate);
+    if (issues.length) {
+      throw new Error(`APPROVAL INVALIDATED: ${issues.map((issue) => issue.reason).join(' | ')}`);
     }
   }
 
-  const raw = join(exportsDir, match.assetId, `${revisionId}.glb`);
-  if (!existsSync(raw)) {
-    mkdirSync(dirname(raw), { recursive: true });
-    const receipt = kiln('export', match.assetId, revisionId, '--format', 'glb', '--out', raw, '--json');
-    if (receipt.ok === false) throw new Error(`Kiln export failed: ${JSON.stringify(receipt)}`);
-  }
-
-  const out = join(modelsDir, `${gameId}.glb`);
-  const stats = await optimize(raw, out);
-  const now = new Date().toISOString();
-
-  // Update runtime manifest
+  assertApproved(asset);
+  const raw = join(root, revision.modelPath);
+  const publicUrl = `/models/runtime/${gameId}/${revisionId}.glb`;
   const manifest = readManifest();
-  const prev = manifest.assets.find((a) => a.id === gameId);
-  const entry = {
-    id: gameId,
-    name: catEntry?.name ?? match.name,
-    category: catEntry?.category ?? prev?.category ?? 'small-prop',
-    phase: catEntry?.phase ?? prev?.phase ?? 'validation',
-    disposable: isDisposable,
-    file: `/models/${gameId}.glb`,
-    kiln: { projectId: 'reboot', collection: 'project', assetId: match.assetId, revisionId },
-    collider: collider ?? catEntry?.export?.collider ?? prev?.collider ?? 'hull',
-    dimensions: stats.dimensions,
-    stats: {
-      triangles: stats.triangles,
-      bytes: stats.bytesOut,
-      rawBytes: stats.bytesIn,
-      materials: stats.materials,
-      namedNodes: stats.namedNodes,
-      animations: stats.animations,
-    },
-    ingestedAt: now,
-  };
-  manifest.assets = manifest.assets.filter((a) => a.id !== gameId).concat(entry);
-  writeManifest(manifest);
-
-  // Update catalog record
-  if (catEntry) {
-    catEntry.kiln.assetId = match.assetId;
-    catEntry.kiln.activeRevisionId = revisionId;
-    catEntry.export = {
-      rawGlbPath: relative(root, raw).replaceAll('\\', '/'),
-      optimizedGlbPath: relative(root, out).replaceAll('\\', '/'),
-      publicUrl: `/models/${gameId}.glb`,
-      bytesRaw: stats.bytesIn,
-      bytesOptimized: stats.bytesOut,
-      triangles: stats.triangles,
-      dimensions: stats.dimensions,
-      materials: stats.materials,
-      namedNodes: stats.namedNodes,
-      animations: stats.animations,
-      collider: entry.collider,
-    };
-    catEntry.status = 'Game Ready';
-    catEntry.updatedAt = now;
-    writeCatalog(catalog);
+  const previous = manifest.assets.find((entry) => entry.id === gameId);
+  const otherRelease = manifest.assets.find(
+    (entry) => (entry.catalogId ?? entry.id) === asset.id && entry.id !== gameId,
+  );
+  if (otherRelease) throw new Error(`Asset "${asset.id}" is already published as "${otherRelease.id}".`);
+  if (previous && (previous.catalogId ?? previous.id) !== asset.id) {
+    throw new Error(`Runtime ID "${gameId}" already belongs to another asset.`);
   }
 
-  console.log(`ingested ${gameId} (${match.assetId} @ ${revisionId})`);
-  console.log(`  raw       ${relative(root, raw).replaceAll('\\', '/')}  ${stats.bytesIn} B`);
-  console.log(
-    `  optimized ${relative(root, out).replaceAll('\\', '/')}  ${stats.bytesOut} B, ${stats.triangles} tris`,
-  );
-  console.log(
-    `  size      ${stats.dimensions.width}m x ${stats.dimensions.height}m x ${stats.dimensions.depth}m`,
-  );
-  console.log(`  materials ${stats.materials.join(', ') || '(none)'}`);
-  if (stats.namedNodes.length) console.log(`  anchors   ${stats.namedNodes.join(', ')}`);
-  if (stats.animations.length) console.log(`  clips     ${stats.animations.join(', ')}`);
+  const out = join(root, 'public', publicUrl);
+  const staged = join(exportsDir, `ingest-${randomUUID()}.glb`);
+  try {
+    const stats = await optimize(raw, staged, { preserveHierarchy: asset.kiln.collection === 'import' });
+    const latestCatalog = readCatalog();
+    const latest = latestCatalog.assets.find((entry) => entry.id === asset.id);
+    assertApproved(latest);
+    const current = revisionEvidence(latest, revisionId);
+    if (JSON.stringify(current.hashes) !== JSON.stringify(hashes)) {
+      throw new Error('Revision files changed while ingesting. Retry with the current candidate.');
+    }
+    const latestManifest = readManifest();
+    if (
+      JSON.stringify(latestManifest.assets.find((entry) => entry.id === gameId)) !==
+        JSON.stringify(previous) ||
+      latestManifest.assets.some((entry) => (entry.catalogId ?? entry.id) === asset.id && entry.id !== gameId)
+    ) {
+      throw new Error(`Runtime ID "${gameId}" changed while ingesting. Retry.`);
+    }
+    const now = new Date().toISOString();
+    const entry = {
+      id: gameId,
+      catalogId: asset.id,
+      name: latest.name,
+      category: latest.category,
+      phase: latest.phase,
+      disposable: isDisposable,
+      file: publicUrl,
+      sha256: hashFile(staged),
+      kiln: {
+        projectId: 'reboot',
+        collection: latest.kiln.collection,
+        assetId: revision.kilnAssetId,
+        revisionId,
+      },
+      collider: collider ?? latest.export?.collider ?? 'hull',
+      dimensions: stats.dimensions,
+      stats: {
+        triangles: stats.triangles,
+        bytes: stats.bytesOut,
+        rawBytes: stats.bytesIn,
+        materials: stats.materials,
+        namedNodes: stats.namedNodes,
+        animations: stats.animations,
+      },
+      ingestedAt: now,
+    };
+    if (existsSync(out) && hashFile(out) !== entry.sha256) {
+      throw new Error(
+        'Published path already holds different bytes. Register a new revision before republishing.',
+      );
+    }
+    if (!existsSync(out)) writeAtomically(out, readFileSync(staged));
+    latest.runtime = { id: gameId, revisionId, publicUrl };
+    latest.status = 'Game Ready';
+    latest.updatedAt = now;
+    writeCatalog(latestCatalog);
+    latestManifest.assets = latestManifest.assets.filter((item) => item.id !== gameId).concat(entry);
+    writeManifest(latestManifest);
+    console.log(`ingested ${gameId} @ ${revisionId} -> ${publicUrl} (${stats.triangles} tris)`);
+  } finally {
+    rmSync(staged, { force: true });
+  }
 }
 
 async function importPack(args) {
@@ -373,17 +403,36 @@ async function importPack(args) {
       'usage: import-pack <path.glb|gltf> --id <id> --name "<Name>" --category <cat> --phase <phase> --source-pack "<Pack>" --license "<License>" [--author "<Author>"] [--scale 1.0] [--center-ground] [--collider hull|cuboid|trimesh|none]',
     );
   }
+  requireAssetId(id);
+  const categories = JSON.parse(readFileSync(join(root, 'src/style/tokens.json'), 'utf8')).geometry
+    .triangleBudgets;
+  if (!Object.hasOwn(categories, category)) throw new Error(`Invalid asset category "${category}".`);
+  if (!['hull', 'trimesh', 'cuboid', 'none'].includes(collider))
+    throw new Error(`Invalid collider "${collider}".`);
+  const scale = scaleArg === undefined ? 1 : Number(scaleArg);
+  if (!Number.isFinite(scale) || scale <= 0) throw new Error('--scale must be a finite positive number.');
+  const existing = readCatalog().assets.find((asset) => asset.id === id);
+  if (existing && existing.kiln.collection !== 'import') {
+    throw new Error(`Asset "${id}" already exists outside the import collection. Choose a different ID.`);
+  }
+
   const absInput = resolve(inputPath);
   if (!existsSync(absInput)) throw new Error(`Local asset file not found: ${absInput}`);
 
-  const revId = `import_${Date.now()}`;
+  const revId = `import_${randomUUID()}`;
   const rawDest = join(importsDir, id, revId, basename(absInput));
   mkdirSync(dirname(rawDest), { recursive: true });
   copyFileSync(absInput, rawDest);
 
-  const out = join(modelsDir, `${id}.glb`);
-  const stats = await optimize(rawDest, out, {
-    scale: scaleArg ? Number(scaleArg) : 1,
+  let snapshot = rawDest;
+  if (extname(absInput).toLowerCase() === '.gltf') {
+    const io = await createIO();
+    snapshot = join(dirname(rawDest), 'source.glb');
+    writeAtomically(snapshot, await io.writeBinary(await io.read(absInput)));
+  }
+  const out = join(modelsDir, 'review', id, `${revId}.glb`);
+  const stats = await optimize(snapshot, out, {
+    scale,
     centerGround,
     preserveHierarchy: true,
   });
@@ -427,13 +476,20 @@ async function importPack(args) {
     catalog.assets.push(catEntry);
   }
 
+  if (
+    catEntry.kiln.collection !== 'import' ||
+    catEntry.kiln.activeRevisionId !== (existing?.kiln.activeRevisionId ?? revId)
+  ) {
+    throw new Error(`Asset "${id}" changed while importing. Retry.`);
+  }
   for (const old of catEntry.revisions) {
     if (old.status === 'active') old.status = 'superseded';
   }
   catEntry.revisions.push({
     revisionId: revId,
     kilnAssetId: null,
-    sourcePath: relative(root, rawDest).replaceAll('\\', '/'),
+    sourcePath: relative(root, snapshot).replaceAll('\\', '/'),
+    modelPath: relative(root, out).replaceAll('\\', '/'),
     renderPaths: [],
     createdAt: now,
     status: 'active',
@@ -441,10 +497,17 @@ async function importPack(args) {
   });
   catEntry.kiln.activeRevisionId = revId;
   catEntry.status = 'Awaiting Model Approval';
+  catEntry.approvals.model = {
+    approved: false,
+    revisionId: null,
+    renderPaths: [],
+    approvedAt: null,
+    notes: null,
+  };
   catEntry.export = {
-    rawGlbPath: relative(root, rawDest).replaceAll('\\', '/'),
+    rawGlbPath: relative(root, snapshot).replaceAll('\\', '/'),
     optimizedGlbPath: relative(root, out).replaceAll('\\', '/'),
-    publicUrl: `/models/${id}.glb`,
+    publicUrl: `/models/review/${id}/${revId}.glb`,
     bytesRaw: stats.bytesIn,
     bytesOptimized: stats.bytesOut,
     triangles: stats.triangles,
@@ -465,32 +528,6 @@ async function importPack(args) {
   };
   catEntry.updatedAt = now;
   writeCatalog(catalog);
-
-  // Also register in manifest so it can be inspected immediately in the Asset Previewer
-  const manifest = readManifest();
-  manifest.assets = manifest.assets
-    .filter((a) => a.id !== id)
-    .concat({
-      id,
-      name,
-      category,
-      phase,
-      disposable: false,
-      file: `/models/${id}.glb`,
-      kiln: { projectId: 'reboot', collection: 'import', assetId: null, revisionId: revId },
-      collider,
-      dimensions: stats.dimensions,
-      stats: {
-        triangles: stats.triangles,
-        bytes: stats.bytesOut,
-        rawBytes: stats.bytesIn,
-        materials: stats.materials,
-        namedNodes: stats.namedNodes,
-        animations: stats.animations,
-      },
-      ingestedAt: now,
-    });
-  writeManifest(manifest);
 
   console.log(`imported local pack model -> ${id} (${revId}) [Awaiting Model Approval]`);
   console.log(
@@ -549,9 +586,14 @@ switch (command) {
     if (!entry) throw new Error(`No manifest asset "${gameId}"`);
     manifest.assets = manifest.assets.filter((a) => a.id !== gameId);
     writeManifest(manifest);
-    rmSync(join(root, 'public', entry.file), { force: true });
-    syncPreviewCatalog();
-    console.log(`removed ${gameId} from runtime manifest and public/models (Kiln/catalog history preserved)`);
+    const catalog = readCatalog();
+    const asset = catalog.assets.find((item) => item.id === (entry.catalogId ?? entry.id));
+    if (asset?.runtime?.id === gameId || (asset && asset.export.publicUrl === entry.file)) {
+      delete asset.runtime;
+      if (asset.status === 'Game Ready') asset.status = asset.disposable ? 'Planned' : 'Model Approved';
+      writeCatalog(catalog);
+    }
+    console.log(`removed ${gameId} from runtime manifest (review files preserved)`);
     break;
   }
   default:

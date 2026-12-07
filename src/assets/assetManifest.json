@@ -3,6 +3,773 @@
   "project": "reboot",
   "assets": [
     {
+      "id": "p2-central-hub",
+      "catalogId": "p2-central-hub",
+      "name": "Central Hub — Regional Edge Data Center",
+      "category": "hero-building",
+      "phase": "phase-2",
+      "disposable": false,
+      "file": "/models/runtime/p2-central-hub/r_p2-central-hub_v2.glb",
+      "sha256": "sha256:fad81e1cd5deacc7300d25b3dc01c3f497dbd9714bc6f00dff115ab03813c4c0",
+      "kiln": {
+        "projectId": "reboot",
+        "collection": "project",
+        "assetId": null,
+        "revisionId": "r_p2-central-hub_v2"
+      },
+      "collider": "cuboid",
+      "dimensions": {
+        "width": 16.275,
+        "height": 16.151,
+        "depth": 16.275
+      },
+      "stats": {
+        "triangles": 7588,
+        "bytes": 963376,
+        "rawBytes": 1168532,
+        "materials": [
+          "painted-concrete:concrete-mid",
+          "painted-concrete",
+          "painted-concrete:concrete-mid",
+          "emissive-tech",
+          "dark-machinery",
+          "safety-paint",
+          "painted-concrete",
+          "safety-paint:accent-teal",
+          "safety-paint:terracotta-trim",
+          "industrial-steel",
+          "tinted-glass",
+          "industrial-steel",
+          "safety-paint:accent-rust",
+          "painted-concrete",
+          "industrial-steel",
+          "dark-machinery",
+          "dark-machinery"
+        ],
+        "namedNodes": [
+          "door_main",
+          "fan_1",
+          "fan_2",
+          "fan_3",
+          "fan_4",
+          "radar_main",
+          "anchor_pad_center",
+          "socket_power",
+          "socket_data",
+          "Prop_Vent_Wide",
+          "Prop_Cable_1",
+          "worker_access_main",
+          "loading_point_main",
+          "socket_power_1",
+          "socket_water_1",
+          "socket_data_1",
+          "state_status_indicator"
+        ],
+        "animations": [
+          "idle_active"
+        ]
+      },
+      "ingestedAt": "2026-12-07T00:19:44.911Z"
+    },
+    {
+      "id": "p2-communication-tower",
+      "catalogId": "p2-communication-tower",
+      "name": "Communication Tower",
+      "category": "building",
+      "phase": "phase-2",
+      "disposable": false,
+      "file": "/models/runtime/p2-communication-tower/r_p2-communication-tower.glb",
+      "sha256": "sha256:00fec2df76746f33159508d939673ad278ad1e0deb69af13779e6446f41f7241",
+      "kiln": {
+        "projectId": "reboot",
+        "collection": "project",
+        "assetId": null,
+        "revisionId": "r_p2-communication-tower"
+      },
+      "collider": "cuboid",
+      "dimensions": {
+        "width": 4,
+        "height": 14.08,
+        "depth": 4
+      },
+      "stats": {
+        "triangles": 5816,
+        "bytes": 894940,
+        "rawBytes": 1014600,
+        "materials": [
+          "painted-concrete:concrete-mid",
+          "dark-machinery",
+          "safety-paint",
+          "painted-concrete:concrete-mid",
+          "industrial-steel",
+          "painted-concrete",
+          "emissive-tech",
+          "emissive-amber",
+          "dark-machinery",
+          "painted-concrete",
+          "industrial-steel",
+          "dark-machinery"
+        ],
+        "namedNodes": [
+          "radar_main",
+          "Dish_Primary",
+          "Dish_Secondary",
+          "anchor_pad_center",
+          "socket_power_in",
+          "worker_access_main",
+          "socket_power_1",
+          "socket_data_1",
+          "state_status_indicator",
+          "Prop_Cable_1",
+          "Prop_Vent_Wide"
+        ],
+        "animations": [
+          "radar_sweep"
+        ]
+      },
+      "ingestedAt": "2026-12-07T00:19:45.874Z"
+    },
+    {
+      "id": "p2-construction-site-kit",
+      "catalogId": "p2-construction-site-kit",
+      "name": "Construction Site Kit",
+      "category": "building",
+      "phase": "phase-2",
+      "disposable": false,
+      "file": "/models/runtime/p2-construction-site-kit/r_p2-construction-site-kit.glb",
+      "sha256": "sha256:286a5968767130a03d22bde50ab60290b570ec10edda934c75c72250d2073b96",
+      "kiln": {
+        "projectId": "reboot",
+        "collection": "project",
+        "assetId": null,
+        "revisionId": "r_p2-construction-site-kit"
+      },
+      "collider": "cuboid",
+      "dimensions": {
+        "width": 7.962,
+        "height": 5.927,
+        "depth": 7.88
+      },
+      "stats": {
+        "triangles": 1392,
+        "bytes": 1016128,
+        "rawBytes": 1055000,
+        "materials": [
+          "painted-concrete:concrete-mid",
+          "painted-wood",
+          "dark-machinery",
+          "industrial-steel",
+          "painted-concrete",
+          "safety-paint",
+          "safety-paint:hazard",
+          "safety-paint:cone-orange",
+          "safety-paint",
+          "painted-wood",
+          "safety-paint:cone-orange"
+        ],
+        "namedNodes": [
+          "crane_hoist",
+          "anchor_pad_center",
+          "worker_access_main",
+          "loading_point_main",
+          "socket_power_1"
+        ],
+        "animations": [
+          "crane_operate"
+        ]
+      },
+      "ingestedAt": "2026-12-07T00:19:46.832Z"
+    },
+    {
+      "id": "p2-electrical-substation",
+      "catalogId": "p2-electrical-substation",
+      "name": "Electrical Substation",
+      "category": "building",
+      "phase": "phase-2",
+      "disposable": false,
+      "file": "/models/runtime/p2-electrical-substation/r_p2-electrical-substation.glb",
+      "sha256": "sha256:f221d22dbac97e0883e07b3bfd1bfff5d52f1b02cef5ddade5b2ba7d3f8a7c43",
+      "kiln": {
+        "projectId": "reboot",
+        "collection": "project",
+        "assetId": null,
+        "revisionId": "r_p2-electrical-substation"
+      },
+      "collider": "cuboid",
+      "dimensions": {
+        "width": 8,
+        "height": 5.155,
+        "depth": 8.535
+      },
+      "stats": {
+        "triangles": 5748,
+        "bytes": 988352,
+        "rawBytes": 1113500,
+        "materials": [
+          "painted-concrete:concrete-mid",
+          "safety-paint:hazard-stripe",
+          "painted-concrete:concrete-mid",
+          "ink-outline",
+          "industrial-steel",
+          "painted-concrete:ceramic-insulator",
+          "painted-concrete",
+          "safety-paint",
+          "emissive-tech",
+          "dark-machinery:louver",
+          "dark-machinery",
+          "painted-concrete",
+          "industrial-steel"
+        ],
+        "namedNodes": [
+          "anchor_pad_center",
+          "socket_power_trench",
+          "socket_grid_high",
+          "worker_access_main",
+          "socket_power_1",
+          "socket_power_high",
+          "socket_data_1",
+          "state_status_indicator",
+          "Prop_Cable_1",
+          "Prop_Vent_Big"
+        ],
+        "animations": []
+      },
+      "ingestedAt": "2026-12-07T00:19:47.712Z"
+    },
+    {
+      "id": "p2-industrial-props-kit",
+      "catalogId": "p2-industrial-props-kit",
+      "name": "Industrial Props Kit",
+      "category": "small-prop",
+      "phase": "phase-2",
+      "disposable": false,
+      "file": "/models/runtime/p2-industrial-props-kit/cc0_v1_p2-industrial-props-kit.glb",
+      "sha256": "sha256:a633b04d15aa5655ebce4a4a416d40338c3b5984d7b9cbf2167db2adc1babe70",
+      "kiln": {
+        "projectId": "reboot",
+        "collection": "project",
+        "assetId": null,
+        "revisionId": "cc0_v1_p2-industrial-props-kit"
+      },
+      "collider": "cuboid",
+      "dimensions": {
+        "width": 11.95,
+        "height": 3.047,
+        "depth": 7.775
+      },
+      "stats": {
+        "triangles": 8000,
+        "bytes": 751516,
+        "rawBytes": 986944,
+        "materials": [
+          "safety-paint:accent-teal",
+          "safety-paint",
+          "industrial-steel",
+          "painted-concrete:kenney-industrial",
+          "painted-wood",
+          "safety-paint:accent-rust",
+          "painted-concrete",
+          "dark-machinery"
+        ],
+        "namedNodes": [
+          "Prop_Container_Teal",
+          "Prop_Container_Teal_inner",
+          "Prop_Container_Amber",
+          "Prop_Container_Amber_inner",
+          "Prop_Container_Slate",
+          "Prop_Container_Slate_inner",
+          "Prop_Tank_Large",
+          "Prop_Tank_Large_inner",
+          "Prop_Tank_Small",
+          "Prop_Tank_Small_inner",
+          "Prop_Crate_Wood_A",
+          "Prop_Crate_Wood_A_inner",
+          "Prop_Crate_Wood_B",
+          "Prop_Crate_Wood_B_inner",
+          "Prop_Crate_Wood_Top",
+          "Prop_Crate_Wood_Top_inner",
+          "Prop_Crate3",
+          "Prop_Crate_Steel_A",
+          "Prop_Crate_Steel_A_inner",
+          "Prop_Crate4",
+          "Prop_Crate_Steel_B",
+          "Prop_Crate_Steel_B_inner",
+          "Prop_Barrel_Large",
+          "Prop_Barrel_Slate",
+          "Prop_Barrel_Slate_inner",
+          "Prop_Barrel_Large",
+          "Prop_Barrel_Rust",
+          "Prop_Barrel_Rust_inner",
+          "Prop_Vent_Big",
+          "Prop_Vent_Big",
+          "Prop_Vent_Big_inner",
+          "Prop_Vent_Wide",
+          "Prop_Vent_Wide",
+          "Prop_Vent_Wide_inner",
+          "Prop_Fan_Small",
+          "Prop_Fan_Small_Propeller",
+          "Fan_Armature",
+          "Prop_Fan_Small",
+          "Prop_Fan_Small_inner",
+          "Prop_Cable_1",
+          "Prop_Cable_Coil",
+          "Prop_Cable_Coil_inner",
+          "Prop_Cone_A",
+          "Prop_Cone_A_inner",
+          "Prop_Cone_B",
+          "Prop_Cone_B_inner",
+          "anchor_pad_center"
+        ],
+        "animations": []
+      },
+      "ingestedAt": "2026-12-07T00:19:48.458Z"
+    },
+    {
+      "id": "p2-maintenance-workshop",
+      "catalogId": "p2-maintenance-workshop",
+      "name": "Maintenance Workshop",
+      "category": "building",
+      "phase": "phase-2",
+      "disposable": false,
+      "file": "/models/runtime/p2-maintenance-workshop/r_p2-maintenance-workshop_v2.glb",
+      "sha256": "sha256:ef62142e9f8b8ed3d82a245836fd1efd66847468c5eb5bad028d9e6396217781",
+      "kiln": {
+        "projectId": "reboot",
+        "collection": "project",
+        "assetId": null,
+        "revisionId": "r_p2-maintenance-workshop_v2"
+      },
+      "collider": "cuboid",
+      "dimensions": {
+        "width": 10.055,
+        "height": 7.213,
+        "depth": 9.089
+      },
+      "stats": {
+        "triangles": 3101,
+        "bytes": 1014436,
+        "rawBytes": 1117948,
+        "materials": [
+          "painted-concrete:concrete-mid",
+          "painted-concrete:concrete-mid",
+          "safety-paint",
+          "painted-concrete",
+          "dark-machinery",
+          "industrial-steel",
+          "emissive-amber",
+          "industrial-steel",
+          "painted-wood",
+          "safety-paint:accent-rust",
+          "safety-paint:accent-teal",
+          "tinted-glass",
+          "painted-wood",
+          "safety-paint",
+          "painted-concrete",
+          "dark-machinery",
+          "painted-wood",
+          "safety-paint",
+          "industrial-steel",
+          "industrial-steel"
+        ],
+        "namedNodes": [
+          "pivot_crane",
+          "pivot_arm",
+          "anchor_pad_center",
+          "socket_service_apron",
+          "vfx_exhaust_1",
+          "worker_access_main",
+          "loading_point_main",
+          "socket_power_1",
+          "socket_water_1",
+          "state_status_indicator",
+          "Prop_Computer",
+          "Prop_Barrel_Large"
+        ],
+        "animations": [
+          "arm_sweep"
+        ]
+      },
+      "ingestedAt": "2026-12-07T00:19:49.337Z"
+    },
+    {
+      "id": "p2-modular-building-kit",
+      "catalogId": "p2-modular-building-kit",
+      "name": "Reusable Modular Building Kit",
+      "category": "medium-prop",
+      "phase": "phase-2",
+      "disposable": false,
+      "file": "/models/runtime/p2-modular-building-kit/cc0_v1_p2-modular-building-kit.glb",
+      "sha256": "sha256:847f1fb16c1a79c18fb5d7972629f6f6f31a895ac08ef742a6b087017da2a6cd",
+      "kiln": {
+        "projectId": "reboot",
+        "collection": "project",
+        "assetId": null,
+        "revisionId": "cc0_v1_p2-modular-building-kit"
+      },
+      "collider": "cuboid",
+      "dimensions": {
+        "width": 13.515,
+        "height": 3.4,
+        "depth": 9.7
+      },
+      "stats": {
+        "triangles": 11206,
+        "bytes": 602648,
+        "rawBytes": 1032216,
+        "materials": [
+          "industrial-steel",
+          "painted-concrete",
+          "safety-paint",
+          "industrial-steel:kenney-factory",
+          "painted-concrete:kenney-industrial"
+        ],
+        "namedNodes": [
+          "Door_Metal",
+          "anchor_pad_center"
+        ],
+        "animations": []
+      },
+      "ingestedAt": "2026-12-07T00:19:50.201Z"
+    },
+    {
+      "id": "p2-power-generator",
+      "catalogId": "p2-power-generator",
+      "name": "Power Generator",
+      "category": "building",
+      "phase": "phase-2",
+      "disposable": false,
+      "file": "/models/runtime/p2-power-generator/r_p2-power-generator.glb",
+      "sha256": "sha256:ef2454bd9e697f81e833ace4b4072e37dc7fb05106ed3b9e18a833b180c44b75",
+      "kiln": {
+        "projectId": "reboot",
+        "collection": "project",
+        "assetId": null,
+        "revisionId": "r_p2-power-generator"
+      },
+      "collider": "cuboid",
+      "dimensions": {
+        "width": 8.075,
+        "height": 8.43,
+        "depth": 8
+      },
+      "stats": {
+        "triangles": 3658,
+        "bytes": 854588,
+        "rawBytes": 974576,
+        "materials": [
+          "painted-concrete:concrete-mid",
+          "painted-concrete",
+          "dark-machinery",
+          "safety-paint",
+          "industrial-steel",
+          "dark-machinery:louver",
+          "painted-concrete",
+          "industrial-steel",
+          "emissive-amber",
+          "industrial-steel",
+          "safety-paint",
+          "dark-machinery"
+        ],
+        "namedNodes": [
+          "anchor_pad_center",
+          "socket_power_out",
+          "socket_fuel_in",
+          "worker_access_main",
+          "loading_point_main",
+          "socket_power_1",
+          "socket_water_1",
+          "vfx_exhaust_1",
+          "vfx_exhaust_2",
+          "state_status_indicator"
+        ],
+        "animations": [
+          "generator_idle"
+        ]
+      },
+      "ingestedAt": "2026-12-07T00:19:51.094Z"
+    },
+    {
+      "id": "p2-residential-shelter",
+      "catalogId": "p2-residential-shelter",
+      "name": "Residential Shelter",
+      "category": "building",
+      "phase": "phase-2",
+      "disposable": false,
+      "file": "/models/runtime/p2-residential-shelter/r_p2-residential-shelter.glb",
+      "sha256": "sha256:385e4fcd9caa72a705b4369ca3a46dce644783e4d7bf1e82c0eb8d1675ea0d57",
+      "kiln": {
+        "projectId": "reboot",
+        "collection": "project",
+        "assetId": null,
+        "revisionId": "r_p2-residential-shelter"
+      },
+      "collider": "cuboid",
+      "dimensions": {
+        "width": 8,
+        "height": 3.7,
+        "depth": 4.061
+      },
+      "stats": {
+        "triangles": 1654,
+        "bytes": 955200,
+        "rawBytes": 1023148,
+        "materials": [
+          "painted-concrete:concrete-mid",
+          "painted-concrete",
+          "dark-machinery",
+          "industrial-steel",
+          "safety-paint",
+          "emissive-amber:warm-room",
+          "tinted-glass",
+          "painted-concrete:concrete-mid",
+          "painted-wood:awning",
+          "painted-wood",
+          "matte-terrain:planter-foliage",
+          "safety-paint:accent-teal",
+          "solar-cell",
+          "painted-concrete",
+          "industrial-steel",
+          "industrial-steel",
+          "industrial-steel"
+        ],
+        "namedNodes": [
+          "door_main",
+          "anchor_pad_center",
+          "socket_power_in",
+          "worker_access_main",
+          "socket_power_1",
+          "socket_water_1",
+          "state_status_indicator",
+          "Prop_Fan_Small",
+          "Prop_Fan_Small_Propeller",
+          "Prop_Vent_Big",
+          "Prop_Fan_Small",
+          "Prop_Fan_Small_Propeller",
+          "Fan_Armature"
+        ],
+        "animations": [
+          "hvac_fan_idle"
+        ]
+      },
+      "ingestedAt": "2026-12-07T00:19:51.844Z"
+    },
+    {
+      "id": "p2-solar-array-bank",
+      "catalogId": "p2-solar-array-bank",
+      "name": "Solar Array Bank (Proposed Phase 2 Bonus)",
+      "category": "building",
+      "phase": "phase-2",
+      "disposable": false,
+      "file": "/models/runtime/p2-solar-array-bank/r_p2-solar-array-bank.glb",
+      "sha256": "sha256:d7dfb638aa2e46271b47a06b94721ee74f95bf6cad03fe6be8f5b9d86a46e4c5",
+      "kiln": {
+        "projectId": "reboot",
+        "collection": "project",
+        "assetId": null,
+        "revisionId": "r_p2-solar-array-bank"
+      },
+      "collider": "cuboid",
+      "dimensions": {
+        "width": 8,
+        "height": 2.424,
+        "depth": 4
+      },
+      "stats": {
+        "triangles": 3244,
+        "bytes": 844604,
+        "rawBytes": 919756,
+        "materials": [
+          "painted-concrete:concrete-mid",
+          "safety-paint",
+          "painted-concrete:concrete-mid",
+          "dark-machinery",
+          "industrial-steel",
+          "solar-cell",
+          "painted-concrete",
+          "emissive-tech",
+          "dark-machinery:louver",
+          "painted-concrete",
+          "industrial-steel",
+          "dark-machinery",
+          "dark-machinery"
+        ],
+        "namedNodes": [
+          "anchor_pad_center",
+          "socket_power_out",
+          "worker_access_main",
+          "socket_power_1",
+          "state_status_indicator",
+          "Prop_Vent_Wide",
+          "Prop_Cable_1"
+        ],
+        "animations": []
+      },
+      "ingestedAt": "2026-12-07T00:19:52.699Z"
+    },
+    {
+      "id": "p2-storage-warehouse",
+      "catalogId": "p2-storage-warehouse",
+      "name": "Storage Warehouse",
+      "category": "building",
+      "phase": "phase-2",
+      "disposable": false,
+      "file": "/models/runtime/p2-storage-warehouse/r_p2-storage-warehouse_v2.glb",
+      "sha256": "sha256:f3fdf08460528b976a81e2f0241a5f04571bb4ad21eca5853a99764b8f06689f",
+      "kiln": {
+        "projectId": "reboot",
+        "collection": "project",
+        "assetId": null,
+        "revisionId": "r_p2-storage-warehouse_v2"
+      },
+      "collider": "cuboid",
+      "dimensions": {
+        "width": 12,
+        "height": 5.91,
+        "depth": 8.425
+      },
+      "stats": {
+        "triangles": 2378,
+        "bytes": 1034980,
+        "rawBytes": 1116412,
+        "materials": [
+          "painted-concrete:concrete-mid",
+          "painted-concrete",
+          "painted-concrete:concrete-mid",
+          "dark-machinery",
+          "painted-concrete",
+          "tinted-glass",
+          "safety-paint",
+          "safety-paint:accent-teal",
+          "industrial-steel",
+          "industrial-steel:shutter",
+          "emissive-amber",
+          "industrial-steel",
+          "painted-wood",
+          "painted-wood",
+          "safety-paint:accent-rust",
+          "painted-wood",
+          "industrial-steel",
+          "safety-paint:accent-teal",
+          "safety-paint:accent-rust",
+          "safety-paint:accent-rust"
+        ],
+        "namedNodes": [
+          "door_bay",
+          "anchor_pad_center",
+          "socket_loading_dock",
+          "worker_access_main",
+          "loading_point_main",
+          "socket_power_1",
+          "state_status_indicator",
+          "Prop_Crate3",
+          "Prop_Barrel_Large"
+        ],
+        "animations": [
+          "bay_door_cycle"
+        ]
+      },
+      "ingestedAt": "2026-12-07T00:19:53.591Z"
+    },
+    {
+      "id": "p2-utility-connections-kit",
+      "catalogId": "p2-utility-connections-kit",
+      "name": "Utility Connections Kit",
+      "category": "medium-prop",
+      "phase": "phase-2",
+      "disposable": false,
+      "file": "/models/runtime/p2-utility-connections-kit/r_p2-utility-connections-kit.glb",
+      "sha256": "sha256:4c588b89e583e8d16d8d101cb5d014a578aeff4d0ac9247f4367df44c5f4d66b",
+      "kiln": {
+        "projectId": "reboot",
+        "collection": "project",
+        "assetId": null,
+        "revisionId": "r_p2-utility-connections-kit"
+      },
+      "collider": "hull",
+      "dimensions": {
+        "width": 12.14,
+        "height": 5.525,
+        "depth": 10.377
+      },
+      "stats": {
+        "triangles": 5568,
+        "bytes": 953248,
+        "rawBytes": 1091576,
+        "materials": [
+          "industrial-steel",
+          "safety-paint:water-cyan",
+          "dark-machinery",
+          "painted-concrete:concrete-mid",
+          "painted-concrete",
+          "safety-paint",
+          "painted-concrete:ceramic",
+          "safety-paint:hazard",
+          "industrial-steel",
+          "dark-machinery"
+        ],
+        "namedNodes": [
+          "anchor_pad_center",
+          "socket_pipe_a",
+          "socket_pipe_b",
+          "socket_power_pole_top",
+          "Prop_Cable_1"
+        ],
+        "animations": []
+      },
+      "ingestedAt": "2026-12-07T00:19:54.496Z"
+    },
+    {
+      "id": "p2-water-supply-station",
+      "catalogId": "p2-water-supply-station",
+      "name": "Water Supply Station",
+      "category": "building",
+      "phase": "phase-2",
+      "disposable": false,
+      "file": "/models/runtime/p2-water-supply-station/r_p2-water-supply-station.glb",
+      "sha256": "sha256:e9299c2cb9e0204aeee07a9b940153ea9713c3122b3c990aaafebee0dfde0fca",
+      "kiln": {
+        "projectId": "reboot",
+        "collection": "project",
+        "assetId": null,
+        "revisionId": "r_p2-water-supply-station"
+      },
+      "collider": "cuboid",
+      "dimensions": {
+        "width": 8,
+        "height": 8.9,
+        "depth": 8
+      },
+      "stats": {
+        "triangles": 4514,
+        "bytes": 859464,
+        "rawBytes": 980080,
+        "materials": [
+          "painted-concrete:concrete-mid",
+          "painted-concrete:concrete-mid",
+          "dark-machinery",
+          "industrial-steel",
+          "painted-concrete:tank",
+          "safety-paint:water-cyan",
+          "safety-paint",
+          "industrial-steel",
+          "safety-paint"
+        ],
+        "namedNodes": [
+          "anchor_pad_center",
+          "socket_water_out",
+          "socket_power_in",
+          "worker_access_main",
+          "socket_water_1",
+          "socket_power_1",
+          "state_status_indicator"
+        ],
+        "animations": [
+          "pump_valve_idle"
+        ]
+      },
+      "ingestedAt": "2026-12-07T00:19:55.271Z"
+    },
+    {
       "id": "test-validation-crate",
       "name": "Test Validation Crate",
       "category": "small-prop",

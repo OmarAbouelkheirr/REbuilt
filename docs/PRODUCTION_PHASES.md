@@ -1,8 +1,8 @@
-# REBOOT — Asset Production Phases
+# REBOOT — Proposed Asset Roadmap
 
-> Follow the existing asset pipeline and Visual Style Lock. For each authorized phase: prepare briefs and reference images → stop for Gate 1 approval → produce approved assets → stop for Gate 2 approval → validate and ingest. Do not start the next phase without authorization.
+> These work packages describe proposed future scope. Use the [production phases](pipeline/PRODUCTION_PHASES.md) for catalog IDs and the [catalog](../assets/catalog/asset-catalog.json) for actual authorization and status. The Core Base work package corresponds to active catalog Phase 2.
 
-## Phase 1 — Terrain & Natural Environment
+## Work Package 1 — Terrain & Natural Environment
 
 | Proposed ID | Asset / kit | Required scope / useful variants |
 |---|---|---|
@@ -15,7 +15,7 @@
 
 Review: environment composition reference and an assembled terrain scene; no buildings.
 
-## Phase 2 — Roads, Site Infrastructure & Environmental Props
+## Work Package 2 — Roads, Site Infrastructure & Environmental Props
 
 | Proposed ID | Asset / kit | Required scope / useful variants |
 |---|---|---|
@@ -29,7 +29,7 @@ Review: environment composition reference and an assembled terrain scene; no bui
 
 Review: assembled terrain, roads and infrastructure. Finish Phases 1–2 before building production.
 
-## Phase 3 — Core Base & Hub
+## Work Package 3 — Core Base & Hub
 
 | Proposed ID | Asset | Required scope / useful variants | Proposed footprint |
 |---|---|---|---|
@@ -42,7 +42,7 @@ Review: assembled terrain, roads and infrastructure. Finish Phases 1–2 before 
 
 Review: core buildings together on approved terrain and infrastructure. Footprints are provisional.
 
-## Phase 4 — Characters, Workers & Logistics
+## Work Package 4 — Characters, Workers & Logistics
 
 | Proposed ID | Asset | Required scope / useful variants |
 |---|---|---|
@@ -54,7 +54,7 @@ Review: core buildings together on approved terrain and infrastructure. Footprin
 
 Review: character scale, movement and resource handling at RTS zoom.
 
-## Phase 5 — Old City & Exploration
+## Work Package 5 — Old City & Exploration
 
 | Proposed ID | Asset / kit | Required scope / useful variants |
 |---|---|---|
@@ -69,7 +69,7 @@ Review: character scale, movement and resource handling at RTS zoom.
 
 Review: assembled city street with readable salvage locations.
 
-## Phase 6 — Factories & Production Chain
+## Work Package 6 — Factories & Production Chain
 
 | Proposed ID | Asset / kit | Required scope / useful variants |
 |---|---|---|
@@ -82,7 +82,7 @@ Review: assembled city street with readable salvage locations.
 
 Review: factories, storage and visible input/output flow.
 
-## Phase 7 — Restoration States & Final Asset Coverage
+## Work Package 7 — Restoration States & Final Asset Coverage
 
 | Proposed ID | Asset / deliverable | Required scope / useful variants |
 |---|---|---|

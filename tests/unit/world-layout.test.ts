@@ -22,5 +22,7 @@ describe('REBOOT 560m World Map Scale & Layout Validation', () => {
     const failed = report.buildingChecks.filter((b) => !b.valid);
     expect(failed).toEqual([]);
     expect(report.allBuildingsValid).toBe(true);
+    expect(report.phase2BuildingChecks).toHaveLength(31);
+    expect(report.phase2BuildingChecks.filter((building) => !building.valid)).toEqual([]);
   });
 });

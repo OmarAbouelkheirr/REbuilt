@@ -9,8 +9,19 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isDeepStrictEqual } from 'node:util';
 import { validateBytes } from 'gltf-validator';
-import { hashFile, VALID_STATUSES, verifyAssetApprovals } from './asset-catalog.mjs';
+import { NodeIO } from '@gltf-transform/core';
+import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
+import { getGLPrimitiveCount } from '@gltf-transform/functions';
+import { MeshoptDecoder } from 'meshoptimizer';
+import {
+  buildPreviewCatalog,
+  hashFile,
+  revisionEvidence,
+  VALID_STATUSES,
+  verifyAssetApprovals,
+} from './asset-catalog.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const errors = [];
@@ -92,11 +103,25 @@ for (const f of requiredFiles) {
 // 4. Asset catalog & 2-gate approval enforcement
 const catalogPath = join(root, 'assets/catalog/asset-catalog.json');
 check(existsSync(catalogPath), 'Missing assets/catalog/asset-catalog.json');
+const catalog = existsSync(catalogPath) ? JSON.parse(readFileSync(catalogPath, 'utf8')) : { assets: [] };
 if (existsSync(catalogPath)) {
-  const catalog = JSON.parse(readFileSync(catalogPath, 'utf8'));
+  const publicPath = join(root, 'public/catalog/asset-catalog.json');
+  const preview = buildPreviewCatalog(catalog);
+  check(
+    existsSync(publicPath) && isDeepStrictEqual(JSON.parse(readFileSync(publicPath, 'utf8')), preview),
+    'Public catalog differs from the source catalog. Run npm run catalog:sync-preview.',
+  );
+  for (const asset of preview.assets) {
+    const urls = [
+      asset.export?.publicUrl,
+      asset.references?.active?.previewUrl,
+      ...asset.revisions.flatMap((revision) => revision.renderUrls ?? []),
+    ].filter(Boolean);
+    for (const url of urls) check(existsSync(join(root, 'public', url)), `Preview file missing: ${url}`);
+  }
   for (const asset of catalog.assets ?? []) {
     check(VALID_STATUSES.includes(asset.status), `Invalid status "${asset.status}" on asset "${asset.id}"`);
-    if (!asset.disposable && !asset.thirdParty?.isThirdParty) {
+    if (!asset.disposable && asset.kiln.collection !== 'import') {
       if (
         ['Modeling', 'Awaiting Model Approval', 'Model Approved', 'Optimized', 'Game Ready'].includes(
           asset.status,
@@ -108,32 +133,68 @@ if (existsSync(catalogPath)) {
         );
       }
     }
-    if (!asset.disposable && ['Optimized', 'Game Ready'].includes(asset.status)) {
+    if (!asset.disposable && ['Model Approved', 'Optimized', 'Game Ready'].includes(asset.status)) {
       check(
         asset.approvals?.model?.approved === true,
         `Gate 2 violation: "${asset.id}" is "${asset.status}" without approved 3D model.`,
       );
     }
+    if (asset.kiln.activeRevisionId || asset.status === 'Awaiting Model Approval') {
+      try {
+        revisionEvidence(asset, asset.kiln.activeRevisionId, root);
+      } catch (error) {
+        errors.push(`Review evidence for "${asset.id}": ${error.message}`);
+      }
+    }
     for (const issue of verifyAssetApprovals(asset, root)) {
       errors.push(`Gate ${issue.gate} invalidated on "${asset.id}": ${issue.reason}`);
     }
-    if (asset.export?.optimizedGlbPath) {
-      const absGlb = join(root, asset.export.optimizedGlbPath);
-      check(existsSync(absGlb), `Missing optimized GLB for "${asset.id}": ${asset.export.optimizedGlbPath}`);
-      if (existsSync(absGlb)) {
-        const report = await validateBytes(new Uint8Array(readFileSync(absGlb)));
-        const numErrors = report.issues?.numErrors ?? 0;
-        const numWarnings = report.issues?.numWarnings ?? 0;
-        if (numErrors > 0) {
-          errors.push(`Khronos glTF Validator failed for "${asset.id}" (${numErrors} errors)`);
-        } else if (numWarnings > 0) {
-          warnings.push(`Khronos glTF Validator reported ${numWarnings} warning(s) for "${asset.id}"`);
-        }
+    const revision = asset.revisions.find((entry) => entry.revisionId === asset.kiln.activeRevisionId);
+    if (revision?.modelPath && existsSync(join(root, revision.modelPath))) {
+      const path = join(root, revision.modelPath);
+      const report = await validateBytes(readFileSync(path));
+      if (report.issues.numErrors > 0) {
+        errors.push(`Khronos glTF Validator failed for "${asset.id}" (${report.issues.numErrors} errors).`);
       }
-      const budget = tokens?.geometry?.triangleBudgets?.[asset.category];
-      if (budget && asset.export.triangles > budget[1]) {
+      const findings = Object.groupBy(
+        report.issues.messages.filter((issue) => issue.severity === 1),
+        (issue) => issue.code,
+      );
+      for (const [code, messages] of Object.entries(findings)) {
+        warnings.push(`"${asset.id}": ${messages.length} glTF warning(s) of type ${code}.`);
+      }
+
+      const budget = tokens?.geometry?.triangleBudgets?.[asset.category]?.[1];
+      const isNatureKit = asset.id === 'p1-nature-trees-kit' || asset.id === 'p1-nature-rocks-kit';
+      if (budget && isNatureKit) {
+        await MeshoptDecoder.ready;
+        const doc = await new NodeIO()
+          .registerExtensions(ALL_EXTENSIONS)
+          .registerDependencies({ 'meshopt.decoder': MeshoptDecoder })
+          .read(path);
+        const variants = doc
+          .getRoot()
+          .listScenes()[0]
+          .listChildren()
+          .map((node) => {
+            let triangles = 0;
+            node.traverse((part) => {
+              for (const primitive of part.getMesh()?.listPrimitives() ?? []) {
+                triangles += getGLPrimitiveCount(primitive);
+              }
+            });
+            return { name: node.getName(), triangles };
+          });
+        const overBudget = variants.filter((variant) => variant.triangles > budget);
+        if (overBudget.length) {
+          const worst = overBudget.reduce((a, b) => (a.triangles >= b.triangles ? a : b));
+          warnings.push(
+            `"${asset.id}": ${overBudget.length}/${variants.length} variants exceed ${budget} triangles. Worst: ${worst.name} (${worst.triangles}).`,
+          );
+        }
+      } else if (!asset.disposable && budget && asset.export.triangles > budget) {
         warnings.push(
-          `Asset "${asset.id}" (${asset.export.triangles} tris) exceeds ${asset.category} max budget (${budget[1]} tris).`,
+          `"${asset.id}": ${asset.export.triangles} triangles exceeds category budget (${budget}).`,
         );
       }
     }
@@ -145,9 +206,34 @@ const manifestPath = join(root, 'src/assets/assetManifest.json');
 check(existsSync(manifestPath), 'Missing src/assets/assetManifest.json');
 if (existsSync(manifestPath)) {
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+  for (const asset of catalog.assets) {
+    if (asset.runtime || asset.status === 'Game Ready') {
+      check(
+        manifest.assets.some((entry) => (entry.catalogId ?? entry.id) === asset.id),
+        `Catalog asset "${asset.id}" has no runtime manifest entry.`,
+      );
+    }
+  }
   for (const a of manifest.assets ?? []) {
     const glbPath = join(root, 'public', a.file);
     check(existsSync(glbPath), `Manifest references missing GLB: public${a.file}`);
+    if (a.disposable) continue;
+    const asset = catalog.assets.find((asset) => asset.id === (a.catalogId ?? a.id));
+    const revision = asset?.revisions.find((revision) => revision.revisionId === a.kiln.revisionId);
+    check(
+      revision?.status === 'approved' &&
+        asset.runtime?.id === a.id &&
+        asset.runtime.revisionId === a.kiln.revisionId &&
+        asset.runtime.publicUrl === a.file,
+      `Runtime asset "${a.id}" has no matching approved catalog release.`,
+    );
+    check(
+      a.file.startsWith('/models/runtime/') &&
+        a.sha256 &&
+        existsSync(glbPath) &&
+        hashFile(glbPath) === a.sha256,
+      `Runtime asset "${a.id}" differs from the published GLB.`,
+    );
   }
 }
 

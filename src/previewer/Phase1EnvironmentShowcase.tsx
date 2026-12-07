@@ -27,7 +27,7 @@ function smoothNoise(x: number, z: number): number {
 function fbm(x: number, z: number): number {
   return (
     smoothNoise(x * 0.075, z * 0.075) * 0.55 +
-    smoothNoise(x * 0.18 + 11, z * 0.18 - 7) * 0.30 +
+    smoothNoise(x * 0.18 + 11, z * 0.18 - 7) * 0.3 +
     smoothNoise(x * 0.38 - 5, z * 0.38 + 19) * 0.15
   );
 }
@@ -54,7 +54,7 @@ function roadDistance(x: number, z: number): number {
  * - Gentle rolling meadow hills across the east & south flanks
  * - Subtle road-bed carving along the sandy dirt trail
  */
-export function sampleShowcaseHeight(x: number, z: number): number {
+function sampleShowcaseHeight(x: number, z: number): number {
   const n = fbm(x, z);
   const rolling = (n - 0.5) * 0.68;
 
@@ -121,26 +121,130 @@ interface Placement {
  */
 const SHOWCASE_PLACEMENTS: Placement[] = [
   // ---- Stepped Cliff Landforms & Carved Dirt Ramp along the NW terrace rim ----
-  { kit: 'landforms', part: 'landform_straight_cliff', x: -8.4, z: -4.2, rotY: 0.08, scale: 1.08, yOffset: -0.35 },
-  { kit: 'landforms', part: 'landform_curved_cove_corner', x: -4.2, z: -4.8, rotY: 0.02, scale: 1.08, yOffset: -0.32 },
-  { kit: 'landforms', part: 'landform_dirt_ramp', x: -2.2, z: -2.0, rotY: 0.12, scale: 1.10, yOffset: -0.24 },
+  {
+    kit: 'landforms',
+    part: 'landform_straight_cliff',
+    x: -8.4,
+    z: -4.2,
+    rotY: 0.08,
+    scale: 1.08,
+    yOffset: -0.35,
+  },
+  {
+    kit: 'landforms',
+    part: 'landform_curved_cove_corner',
+    x: -4.2,
+    z: -4.8,
+    rotY: 0.02,
+    scale: 1.08,
+    yOffset: -0.32,
+  },
+  { kit: 'landforms', part: 'landform_dirt_ramp', x: -2.2, z: -2.0, rotY: 0.12, scale: 1.1, yOffset: -0.24 },
 
   // ---- Hero Rocks, Outcrops, Slate Slabs, Gravel & Earth Mounds ----
-  { kit: 'rocks', part: 'rock_large_stratified_outcrop', x: 6.4, z: -4.8, rotY: -0.35, scale: 1.15, yOffset: -0.06 },
-  { kit: 'rocks', part: 'rock_large_stratified_outcrop', x: -11.2, z: -8.4, rotY: 0.72, scale: 1.08, yOffset: -0.06 },
-  { kit: 'rocks', part: 'rock_large_stratified_outcrop', x: 10.6, z: 5.8, rotY: -1.15, scale: 0.98, yOffset: -0.06 },
-  { kit: 'rocks', part: 'rock_large_stratified_outcrop', x: -13.2, z: 4.8, rotY: 0.42, scale: 1.05, yOffset: -0.06 },
-  { kit: 'rocks', part: 'rock_medium_field_boulder', x: -5.4, z: 1.4, rotY: 0.5, scale: 1.02, yOffset: -0.05 },
-  { kit: 'rocks', part: 'rock_medium_field_boulder', x: 9.0, z: -1.6, rotY: 2.1, scale: 0.94, yOffset: -0.05 },
-  { kit: 'rocks', part: 'rock_medium_field_boulder', x: -7.6, z: -8.6, rotY: 1.4, scale: 1.1, yOffset: -0.05 },
-  { kit: 'rocks', part: 'rock_medium_field_boulder', x: 13.8, z: -8.2, rotY: -0.7, scale: 1.12, yOffset: -0.05 },
+  {
+    kit: 'rocks',
+    part: 'rock_large_stratified_outcrop',
+    x: 6.4,
+    z: -4.8,
+    rotY: -0.35,
+    scale: 1.15,
+    yOffset: -0.06,
+  },
+  {
+    kit: 'rocks',
+    part: 'rock_large_stratified_outcrop',
+    x: -11.2,
+    z: -8.4,
+    rotY: 0.72,
+    scale: 1.08,
+    yOffset: -0.06,
+  },
+  {
+    kit: 'rocks',
+    part: 'rock_large_stratified_outcrop',
+    x: 10.6,
+    z: 5.8,
+    rotY: -1.15,
+    scale: 0.98,
+    yOffset: -0.06,
+  },
+  {
+    kit: 'rocks',
+    part: 'rock_large_stratified_outcrop',
+    x: -13.2,
+    z: 4.8,
+    rotY: 0.42,
+    scale: 1.05,
+    yOffset: -0.06,
+  },
+  {
+    kit: 'rocks',
+    part: 'rock_medium_field_boulder',
+    x: -5.4,
+    z: 1.4,
+    rotY: 0.5,
+    scale: 1.02,
+    yOffset: -0.05,
+  },
+  {
+    kit: 'rocks',
+    part: 'rock_medium_field_boulder',
+    x: 9.0,
+    z: -1.6,
+    rotY: 2.1,
+    scale: 0.94,
+    yOffset: -0.05,
+  },
+  {
+    kit: 'rocks',
+    part: 'rock_medium_field_boulder',
+    x: -7.6,
+    z: -8.6,
+    rotY: 1.4,
+    scale: 1.1,
+    yOffset: -0.05,
+  },
+  {
+    kit: 'rocks',
+    part: 'rock_medium_field_boulder',
+    x: 13.8,
+    z: -8.2,
+    rotY: -0.7,
+    scale: 1.12,
+    yOffset: -0.05,
+  },
   { kit: 'rocks', part: 'rock_small_cluster', x: 4.2, z: -3.6, rotY: 0.4, scale: 1.0, yOffset: -0.04 },
   { kit: 'rocks', part: 'rock_small_cluster', x: -2.0, z: 6.8, rotY: 2.4, scale: 1.05, yOffset: -0.04 },
   { kit: 'rocks', part: 'rock_small_cluster', x: 7.4, z: 4.6, rotY: -0.8, scale: 0.95, yOffset: -0.04 },
   { kit: 'rocks', part: 'rock_small_cluster', x: -10.8, z: 9.4, rotY: 1.1, scale: 1.05, yOffset: -0.04 },
-  { kit: 'rocks', part: 'rock_weathered_slate_slab', x: -6.8, z: 5.0, rotY: 0.85, scale: 1.05, yOffset: -0.04 },
-  { kit: 'rocks', part: 'rock_weathered_slate_slab', x: 3.6, z: 8.2, rotY: -0.45, scale: 0.95, yOffset: -0.04 },
-  { kit: 'rocks', part: 'rock_weathered_slate_slab', x: 12.6, z: 0.8, rotY: 0.3, scale: 1.02, yOffset: -0.04 },
+  {
+    kit: 'rocks',
+    part: 'rock_weathered_slate_slab',
+    x: -6.8,
+    z: 5.0,
+    rotY: 0.85,
+    scale: 1.05,
+    yOffset: -0.04,
+  },
+  {
+    kit: 'rocks',
+    part: 'rock_weathered_slate_slab',
+    x: 3.6,
+    z: 8.2,
+    rotY: -0.45,
+    scale: 0.95,
+    yOffset: -0.04,
+  },
+  {
+    kit: 'rocks',
+    part: 'rock_weathered_slate_slab',
+    x: 12.6,
+    z: 0.8,
+    rotY: 0.3,
+    scale: 1.02,
+    yOffset: -0.04,
+  },
   { kit: 'rocks', part: 'rock_gravel_pebble_scatter', x: -4.2, z: 0.4, rotY: 0.2, scale: 1.0 },
   { kit: 'rocks', part: 'rock_gravel_pebble_scatter', x: 4.8, z: -4.0, rotY: 1.8, scale: 1.0 },
   { kit: 'rocks', part: 'rock_gravel_pebble_scatter', x: 0.8, z: 4.6, rotY: 0.9, scale: 0.95 },
@@ -153,7 +257,7 @@ const SHOWCASE_PLACEMENTS: Placement[] = [
   { kit: 'trees', part: 'tree_broad_olive', x: -8.6, z: -6.8, rotY: 0.4, scale: 1.14, yOffset: -0.05 },
   { kit: 'trees', part: 'tree_broad_olive', x: 9.2, z: -6.4, rotY: 2.1, scale: 1.08, yOffset: -0.05 },
   { kit: 'trees', part: 'tree_broad_olive', x: -8.8, z: 7.6, rotY: -1.2, scale: 1.02, yOffset: -0.05 },
-  { kit: 'trees', part: 'tree_broad_olive', x: 14.2, z: -4.2, rotY: 1.3, scale: 1.10, yOffset: -0.05 },
+  { kit: 'trees', part: 'tree_broad_olive', x: 14.2, z: -4.2, rotY: 1.3, scale: 1.1, yOffset: -0.05 },
   { kit: 'trees', part: 'tree_broad_olive', x: -13.6, z: -1.8, rotY: -0.5, scale: 1.04, yOffset: -0.05 },
   { kit: 'trees', part: 'tree_broad_olive', x: 5.4, z: 12.2, rotY: 0.8, scale: 1.06, yOffset: -0.05 },
   { kit: 'trees', part: 'tree_windswept_ochre', x: 4.8, z: -7.4, rotY: 0.9, scale: 1.06, yOffset: -0.05 },
@@ -351,7 +455,7 @@ function ShowcaseTerrain() {
       metalness: 0,
       map: splatTex,
       normalMap: grassNormal,
-      normalScale: new THREE.Vector2(0.30, 0.30),
+      normalScale: new THREE.Vector2(0.3, 0.3),
     });
 
     return { geometry: geo, material: mat };
@@ -362,7 +466,12 @@ function ShowcaseTerrain() {
 
 export function Phase1EnvironmentShowcase({ showOutline }: { showOutline: boolean }) {
   const rocksGltf = useGLTF('/models/wip-p1-rocks-earth-details.glb', false, false, configureMeshoptLoader);
-  const landformsGltf = useGLTF('/models/wip-p1-base-terrain-landforms.glb', false, false, configureMeshoptLoader);
+  const landformsGltf = useGLTF(
+    '/models/wip-p1-base-terrain-landforms.glb',
+    false,
+    false,
+    configureMeshoptLoader,
+  );
   const vegGltf = useGLTF('/models/wip-p1-low-vegetation-details.glb', false, false, configureMeshoptLoader);
   const treesGltf = useGLTF('/models/wip-p1-sparse-trees-shrubs.glb', false, false, configureMeshoptLoader);
 

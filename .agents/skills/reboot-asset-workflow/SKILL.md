@@ -11,7 +11,7 @@ Use this skill for all 3D asset work in REBOOT. **Never bypass Gate 1 or Gate 2 
 
 1. Verify the target production phase has been explicitly approved by the user (`docs/pipeline/PRODUCTION_PHASES.md`).
 2. Read `docs/style/STYLE_GUIDE.md`, `docs/style/KILN_STYLE_BRIEF.md`, and `src/style/tokens.json`.
-3. Open the relevant REBOOT primary reference (`docs/style/references/04-reboot-hub-hero.jpg`) and category crop (`docs/style/references/crops/`) using `read_file`.
+3. Open the relevant REBOOT primary reference (`01-base-overview.webp` and `03-industrial-yard.webp` under `docs/style/references/`) and category crop (`docs/style/references/crops/`) using `read_file`.
 
 ## Stage A — Brief & Gate 1 (Reference Image Approval)
 
@@ -66,9 +66,9 @@ Use this skill for all 3D asset work in REBOOT. **Never bypass Gate 1 or Gate 2 
 
 ## Stage C — Optimize, Export, Integrate & Preview
 
-**Precondition:** Asset status MUST be `Model Approved` for the exact Kiln `revisionId`.
+**Precondition:** Asset status MUST be `Model Approved` for the exact active `revisionId` and its registered file hashes.
 
-1. Run ingestion (exports raw GLB, optimizes with glTF Transform + Meshopt while preserving animations & named nodes, updates manifest & catalog, syncs previewer):
+1. Run ingestion (optimizes the approved GLB, publishes a revision-specific runtime GLB, and updates the manifest and catalog):
    ```sh
    npm run asset:ingest -- <id>
    ```
@@ -82,4 +82,4 @@ When adapting a model from a local third-party `.glb`/`.gltf` asset pack:
    ```sh
    npm run asset:import-pack -- <path/to/model.glb> --id <id> --name "<Name>" --category <category> --phase <phase> --source-pack "<Pack Name>" --license "<License e.g. CC0 / MIT>" --author "<Author>" [--scale 1.0] [--center-ground]
    ```
-2. This preserves animations, named nodes, materials, and hierarchies, writes a normalized & optimized GLB, records full third-party provenance & licensing in `assets/catalog/asset-catalog.json`, and sets status to `Awaiting Model Approval` so the user can inspect it in the Asset Previewer before marking it `Model Approved` / `Game Ready`.
+2. This preserves animations, named nodes, materials, and hierarchies, writes a normalized & optimized GLB, records full third-party provenance & licensing in `assets/catalog/asset-catalog.json`, and sets status to `Awaiting Model Approval` so the user can inspect it in the Asset Previewer before recording `catalog:approve-model`. Run `asset:ingest` after approval to publish the revision.

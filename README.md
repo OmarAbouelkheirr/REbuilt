@@ -2,14 +2,16 @@
 
 A complete, portable, reusable 3D asset production pipeline for **REBOOT** (post-collapse industrial rebuilding RTS), built with **Kiln** (`@instruktlabs/kiln`), **glTF Transform + Meshopt**, a centralized **2-gate human-approved Asset Catalog**, **Local Asset Pack Import**, and a standalone **Isometric 3D Asset Previewer**.
 
-> **Current Status:** Asset pipeline setup & validation complete. Gameplay implementation and production asset generation have **not** started — production begins only when you explicitly approve a phase in [`docs/pipeline/PRODUCTION_PHASES.md`](docs/pipeline/PRODUCTION_PHASES.md).
+> **Current status.** All 13 Phase 2 core buildings/industrial assets are finalized (`Game Ready` in `src/assets/assetManifest.json`). Phase 1 environment assets remain in catalog review (`9` Awaiting Model Approval, `2` Awaiting Reference Approval), and all 11 Phase 3 assets (Characters & Logistics) are staged in `Awaiting Model Approval` under `public/models/review/`. The previewer includes a procedural world, non-default Phase 2 & Phase 3 settlement preview overlays, and an isolated simulation foundation.
 
 ## Quick Start
+
+Use Node.js 24 for the TypeScript config loader and local tooling.
 
 ```sh
 npm install
 npm run kiln:repair       # Only needed after cloning/moving the repository to a new machine
-npm run style:crops       # Regenerate category crops from the 4 primary REBOOT screenshots
+npm run style:crops       # Regenerate category crops from the 3 locked REBOOT screenshots
 npm run style:sync        # Sync src/style/tokens.json -> Kiln project "reboot" & style header
 npm run pipeline:validate # Verify style sync, catalog, approvals, GLBs, and portability
 npm run preview:app       # Launch the standalone Isometric 3D Asset Previewer (http://localhost:5173)
@@ -80,11 +82,13 @@ npm run preview:app       # Launch the standalone Isometric 3D Asset Previewer (
 | `npm run asset:list-kiln` | List saved Kiln assets in project `reboot` |
 | `npm run asset:export -- ...` | Export raw GLB from Kiln into `assets/exports/` |
 | `npm run asset:optimize -- <in> <out>` | Optimize any GLB with glTF Transform + Meshopt |
-| `npm run asset:ingest -- <id>` | Export, optimize, update manifest & catalog (requires Gate 1 & 2) |
-| `npm run asset:import-pack -- ...` | Import, normalize, optimize & register a local asset pack GLB/glTF |
-| `npm run asset:list` / `asset:remove` | List or remove runtime manifest GLBs (catalog/Kiln preserved) |
+| `npm run asset:ingest -- <id>` | Publish an approved revision to the runtime manifest |
+| `npm run asset:import-pack -- ...` | Stage a local asset pack GLB/glTF for Gate 2 review |
+| `npm run asset:list` / `asset:remove` | List or unpublish runtime manifest entries |
 | `npm run asset:inspect -- <glb>` | Inspect a GLB with `gltf-transform inspect` |
 | `npm run pipeline:validate` | Validate tokens, style sync, catalog, approvals, GLBs, portability |
+
+For browser checks, run `npm run test:e2e` with Playwright Chromium installed. Set `REBOOT_PLAYWRIGHT_CHANNEL=chrome` to use an installed Google Chrome.
 
 ## Documentation Index
 

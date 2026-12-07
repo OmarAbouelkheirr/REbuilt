@@ -74,12 +74,7 @@ function GrayboxBuilding({ spec }: { spec: GrayboxBuildingSpec }) {
       {/* Main provisional massing volume */}
       <mesh position={[0, spec.height * 0.5 + 0.15, 0]} castShadow receiveShadow>
         <boxGeometry args={[bodyW, spec.height, bodyD]} />
-        <meshStandardMaterial
-          color={colors.body}
-          roughness={0.82}
-          transparent
-          opacity={0.86}
-        />
+        <meshStandardMaterial color={colors.body} roughness={0.82} transparent opacity={0.86} />
       </mesh>
 
       {/* Rooftop category accent band (for instant RTS silhouette & district readability!) */}
@@ -110,11 +105,7 @@ function GrayboxBuilding({ spec }: { spec: GrayboxBuildingSpec }) {
       {/* Tactical green footprint outline frame confirming 4m tile spacing */}
       <mesh position={[0, 0.08, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <ringGeometry
-          args={[
-            Math.hypot(spec.width, spec.depth) * 0.49,
-            Math.hypot(spec.width, spec.depth) * 0.51,
-            4,
-          ]}
+          args={[Math.hypot(spec.width, spec.depth) * 0.49, Math.hypot(spec.width, spec.depth) * 0.51, 4]}
         />
         <meshBasicMaterial
           color={STYLE_TOKENS.palette['selection-green'].hex}

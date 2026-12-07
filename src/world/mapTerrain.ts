@@ -29,9 +29,9 @@ function smoothNoise(x: number, z: number): number {
 
 export function fbm(x: number, z: number): number {
   return (
-    smoothNoise(x * 0.018, z * 0.018) * 0.50 +
-    smoothNoise(x * 0.045 + 17, z * 0.045 - 13) * 0.30 +
-    smoothNoise(x * 0.11 - 9, z * 0.11 + 23) * 0.20
+    smoothNoise(x * 0.018, z * 0.018) * 0.5 +
+    smoothNoise(x * 0.045 + 17, z * 0.045 - 13) * 0.3 +
+    smoothNoise(x * 0.11 - 9, z * 0.11 + 23) * 0.2
   );
 }
 
@@ -142,8 +142,7 @@ export function gorgeCenterZ(x: number): number {
 /** Distance to the nearest natural dirt access road */
 export function sampleTrailDistance(x: number, z: number): number {
   const n =
-    (smoothNoise(x * 0.08, z * 0.08) - 0.5) * 2.2 +
-    (smoothNoise(x * 0.20 + 11, z * 0.20 - 7) - 0.5) * 0.9;
+    (smoothNoise(x * 0.08, z * 0.08) - 0.5) * 2.2 + (smoothNoise(x * 0.2 + 11, z * 0.2 - 7) - 0.5) * 0.9;
   const d1 = distToPolyline(x, z, MAIN_SETTLEMENT_ROAD);
   const d2 = distToPolyline(x, z, NORTH_PLATEAU_PASS);
   const d3 = distToPolyline(x, z, SOUTH_GORGE_CROSSING);
@@ -166,8 +165,7 @@ export function sampleRegions(x: number, z: number): RegionWeights {
   const warp2 = (smoothNoise(x * 0.032 + 19, z * 0.032 - 11) - 0.5) * 12;
 
   // 1. Central Settlement Valley (~110x95m prime buildable meadow!)
-  const centralValley =
-    1 - smoothstep(48, 72, Math.hypot((x - 10) * 0.88, (z - 8) * 0.96) + warp * 0.35);
+  const centralValley = 1 - smoothstep(48, 72, Math.hypot((x - 10) * 0.88, (z - 8) * 0.96) + warp * 0.35);
 
   // 2. Northern Highland Plateau (+11.5m strategic elevated expansion tableland)
   const cliffLineZ = -56 + Math.sin(x * 0.026) * 9 + warp * 0.45;
@@ -259,19 +257,19 @@ export function sampleWorldHeight(x: number, z: number): number {
   const passGradeT = THREE.MathUtils.clamp((-14 - z) / 64, 0, 1);
   const smoothPassH = passGradeT * passGradeT * (3 - 2 * passGradeT) * 11.1;
 
-  h += THREE.MathUtils.lerp(terracedNorth, smoothPassH, passMask * 0.90);
+  h += THREE.MathUtils.lerp(terracedNorth, smoothPassH, passMask * 0.9);
 
   // Keep Northern Plateau buildable top super clean & level
   const northPad = (1 - smoothstep(38, 56, Math.hypot((x + 8) * 0.85, (z + 102) * 0.98))) * reg.northPlateau;
-  h = THREE.MathUtils.lerp(h, 11.45 + detailNoise * 0.14, northPad * 0.90);
+  h = THREE.MathUtils.lerp(h, 11.45 + detailNoise * 0.14, northPad * 0.9);
 
   // 2. Eastern Industrial Basin (~1.85m flat) + terraced Quarry Bluff behind it (x > 146)
   const eastQuarryT = smoothstep(144, 174, x + (macroNoise - 0.5) * 18);
   const eastQuarryH = terraceElevation(eastQuarryT * (12.8 + ridge * 3.0), 3.6, 0.34);
-  h = THREE.MathUtils.lerp(h, 1.85 + detailNoise * 0.14, reg.industrialBasin * 0.90) + eastQuarryH;
+  h = THREE.MathUtils.lerp(h, 1.85 + detailNoise * 0.14, reg.industrialBasin * 0.9) + eastQuarryH;
 
   // 3. Western Old City Terrace (broad flat 2.2m shelf adjoining the Asphalt Highway)
-  h = THREE.MathUtils.lerp(h, 2.2 + detailNoise * 0.14, reg.oldCityTerrace * 0.90);
+  h = THREE.MathUtils.lerp(h, 2.2 + detailNoise * 0.14, reg.oldCityTerrace * 0.9);
 
   // 4. Southern Eroded Dry Gorge (-5.2m canyon with graded ford crossing around x ~ -8)
   const gCenter = gorgeCenterZ(x);
@@ -387,13 +385,13 @@ export function generateWorldPlacements(): WorldPlacement[] {
     [-4, -53, -0.58, 3.7, 'rocks', 'rock_large_stratified_outcrop'],
     [12, -52, 0.45, 1.65, 'geoLandmarks', 'cliff_monolith_spire'],
     [24, -53, 2.38, 3.2, 'rocks', 'rock_large_stratified_outcrop'],
-    [62, -58, -0.20, 1.60, 'geoLandmarks', 'cliff_ridge_wall_segment'],
+    [62, -58, -0.2, 1.6, 'geoLandmarks', 'cliff_ridge_wall_segment'],
     [76, -60, 0.85, 3.5, 'rocks', 'rock_large_stratified_outcrop'],
     [92, -62, -1.25, 3.1, 'natureRocks', 'Rock_Medium_3'],
     // Northern Mountain Rim Monumental Landmarks
     [-64, -148, 0.65, 2.1, 'geoLandmarks', 'cliff_monolith_spire'],
     [32, -158, -0.85, 2.3, 'geoLandmarks', 'cliff_monolith_spire'],
-    [108, -144, 1.20, 2.0, 'geoLandmarks', 'cliff_ridge_wall_segment'],
+    [108, -144, 1.2, 2.0, 'geoLandmarks', 'cliff_ridge_wall_segment'],
     // Eastern Industrial Quarry Bluff rocky headlands
     [152, -26, -1.45, 1.75, 'geoLandmarks', 'cliff_ridge_wall_segment'],
     [156, -4, 0.45, 3.4, 'natureRocks', 'Rock_Medium_1'],
@@ -405,10 +403,10 @@ export function generateWorldPlacements(): WorldPlacement[] {
     [-46, 72, 1.45, 2.8, 'natureRocks', 'Rock_Medium_3'],
     [-28, 70, -2.42, 3.0, 'rocks', 'rock_large_stratified_outcrop'],
     [14, 76, 0.45, 3.4, 'rocks', 'rock_large_stratified_outcrop'],
-    [34, 78, -0.30, 1.50, 'geoLandmarks', 'cliff_ridge_wall_segment'],
+    [34, 78, -0.3, 1.5, 'geoLandmarks', 'cliff_ridge_wall_segment'],
     [56, 80, 2.65, 3.5, 'rocks', 'rock_large_stratified_outcrop'],
     [88, 86, -0.35, 3.2, 'rocks', 'rock_large_stratified_outcrop'],
-    [-44, 102, 1.90, 3.4, 'rocks', 'rock_large_stratified_outcrop'],
+    [-44, 102, 1.9, 3.4, 'rocks', 'rock_large_stratified_outcrop'],
     [68, 104, 0.85, 1.75, 'geoLandmarks', 'cliff_monolith_spire'],
     // Western Old City ridge & mountain shoulder landmarks
     [-92, -38, 1.15, 2.9, 'rocks', 'rock_large_stratified_outcrop'],
@@ -435,18 +433,49 @@ export function generateWorldPlacements(): WorldPlacement[] {
       const r = footprint + 2.2 + seededRand(seed + 1) * 4.8;
       const bx = x + Math.cos(a) * r;
       const bz = z + Math.sin(a) * r;
-      if (sampleTrailDistance(bx, bz) < 5.0 || sampleHighwayDistance(bx, bz) < HIGHWAY_WIDTH * 0.5 + 4.5) continue;
+      if (sampleTrailDistance(bx, bz) < 5.0 || sampleHighwayDistance(bx, bz) < HIGHWAY_WIDTH * 0.5 + 4.5)
+        continue;
       const bReg = sampleRegions(bx, bz);
       if (bReg.buildableFlat > 0.78) continue;
       const bSlope = sampleWorldSlope(bx, bz);
       if (k === 0 && seed % 3 === 0) {
-        pushPlaced('geoLandmarks', 'rock_talus_scree_apron', bx, bz, seededRand(seed + 3) * Math.PI * 2, 0.95 + seededRand(seed + 2) * 0.45, -0.30 - bSlope * 0.9, 2.6, 'rock');
+        pushPlaced(
+          'geoLandmarks',
+          'rock_talus_scree_apron',
+          bx,
+          bz,
+          seededRand(seed + 3) * Math.PI * 2,
+          0.95 + seededRand(seed + 2) * 0.45,
+          -0.3 - bSlope * 0.9,
+          2.6,
+          'rock',
+        );
       } else if (k === 0) {
         const nrPart = natureRockParts[seed % natureRockParts.length];
-        pushPlaced('natureRocks', nrPart, bx, bz, seededRand(seed + 3) * Math.PI * 2, 0.95 + seededRand(seed + 2) * 0.70, -0.25 - bSlope * 0.8, 1.9, 'rock');
+        pushPlaced(
+          'natureRocks',
+          nrPart,
+          bx,
+          bz,
+          seededRand(seed + 3) * Math.PI * 2,
+          0.95 + seededRand(seed + 2) * 0.7,
+          -0.25 - bSlope * 0.8,
+          1.9,
+          'rock',
+        );
       } else {
         const bPart = k === 1 || bSlope > 0.14 ? 'rock_small_cluster' : 'rock_medium_field_boulder';
-        pushPlaced('rocks', bPart, bx, bz, seededRand(seed + 3) * Math.PI * 2, 1.05 + seededRand(seed + 2) * 0.75, -0.24 - bSlope * 0.85, 1.6, 'rock');
+        pushPlaced(
+          'rocks',
+          bPart,
+          bx,
+          bz,
+          seededRand(seed + 3) * Math.PI * 2,
+          1.05 + seededRand(seed + 2) * 0.75,
+          -0.24 - bSlope * 0.85,
+          1.6,
+          'rock',
+        );
       }
     }
   }
@@ -582,9 +611,19 @@ export function generateWorldPlacements(): WorldPlacement[] {
         sampleTrailDistance(lx, lz) > 5.5 &&
         sampleHighwayDistance(lx, lz) > HIGHWAY_WIDTH * 0.5 + 6.0 &&
         sampleRegions(lx, lz).buildableFlat < 0.62 &&
-        sampleWorldSlope(lx, lz) < 0.30
+        sampleWorldSlope(lx, lz) < 0.3
       ) {
-        pushPlaced('geoLandmarks', 'woodland_fallen_log_roots', lx, lz, seededRand(seed + 93) * Math.PI * 2, 1.05, -0.14, 2.6, 'rock');
+        pushPlaced(
+          'geoLandmarks',
+          'woodland_fallen_log_roots',
+          lx,
+          lz,
+          seededRand(seed + 93) * Math.PI * 2,
+          1.05,
+          -0.14,
+          2.6,
+          'rock',
+        );
       }
     }
 
@@ -608,20 +647,20 @@ export function generateWorldPlacements(): WorldPlacement[] {
       if (f.biome === 'highland') {
         if (r < 0.52) part = pineTrees[seed % pineTrees.length];
         else if (r < 0.74) part = oliveTrees[seed % oliveTrees.length];
-        else if (r < 0.80) part = 'CommonTree_4';
+        else if (r < 0.8) part = 'CommonTree_4';
         else if (r < 0.92) part = 'Bush_Common';
         else part = 'Fern_1';
       } else if (f.biome === 'arid') {
         if (r < 0.46) part = twistedTrees[seed % twistedTrees.length];
         else if (r < 0.62) part = oliveTrees[seed % oliveTrees.length];
         else if (r < 0.74) part = deadTrees[seed % deadTrees.length];
-        else if (r < 0.90) part = 'Bush_Common';
+        else if (r < 0.9) part = 'Bush_Common';
         else part = 'Plant_7_Big';
       } else {
         if (r < 0.48) part = oliveTrees[seed % oliveTrees.length];
         else if (r < 0.62) part = 'CommonTree_4';
         else if (r < 0.74) part = twistedTrees[seed % twistedTrees.length];
-        else if (r < 0.80) part = pineTrees[seed % pineTrees.length];
+        else if (r < 0.8) part = pineTrees[seed % pineTrees.length];
         else if (r < 0.93) part = 'Bush_Common';
         else part = 'Plant_7_Big';
       }
@@ -631,7 +670,7 @@ export function generateWorldPlacements(): WorldPlacement[] {
         ? 1.15 + seededRand(seed + 3) * 0.65
         : part.startsWith('Pine_')
           ? 1.05 + seededRand(seed + 3) * 0.45
-          : 1.18 + seededRand(seed + 3) * 0.50;
+          : 1.18 + seededRand(seed + 3) * 0.5;
       const sink = -0.18 - slope * 0.45;
       pushPlaced(
         'natureTrees',
@@ -660,7 +699,8 @@ export function generateWorldPlacements(): WorldPlacement[] {
       const vx = a.x + Math.cos(ang) * dist;
       const vz = a.z + Math.sin(ang) * dist;
       if (Math.abs(vx) > PLAYABLE_HALF - 4 || Math.abs(vz) > PLAYABLE_HALF - 4) continue;
-      if (sampleTrailDistance(vx, vz) < 4.2 || sampleHighwayDistance(vx, vz) < HIGHWAY_WIDTH * 0.5 + 3.4) continue;
+      if (sampleTrailDistance(vx, vz) < 4.2 || sampleHighwayDistance(vx, vz) < HIGHWAY_WIDTH * 0.5 + 3.4)
+        continue;
       const reg = sampleRegions(vx, vz);
       if (reg.buildableFlat > 0.72) continue;
       const slope = sampleWorldSlope(vx, vz);
@@ -669,7 +709,15 @@ export function generateWorldPlacements(): WorldPlacement[] {
       const r = seededRand(seed + 2);
       if (a.kind === 'tree' && r < 0.42) {
         const gPart = r < 0.22 ? 'Fern_1' : 'Grass_Wispy_Tall';
-        pushPlaced('natureTrees', gPart, vx, vz, seededRand(seed + 3) * Math.PI * 2, 0.85 + seededRand(seed + 4) * 0.45, -0.06);
+        pushPlaced(
+          'natureTrees',
+          gPart,
+          vx,
+          vz,
+          seededRand(seed + 3) * Math.PI * 2,
+          0.85 + seededRand(seed + 4) * 0.45,
+          -0.06,
+        );
       } else {
         const part =
           a.kind === 'rock'
@@ -681,7 +729,15 @@ export function generateWorldPlacements(): WorldPlacement[] {
               : r < 0.75
                 ? 'veg_broadleaf_weed'
                 : 'veg_fallen_branch';
-        pushPlaced('veg', part, vx, vz, seededRand(seed + 3) * Math.PI * 2, 0.9 + seededRand(seed + 4) * 0.45, -0.05);
+        pushPlaced(
+          'veg',
+          part,
+          vx,
+          vz,
+          seededRand(seed + 3) * Math.PI * 2,
+          0.9 + seededRand(seed + 4) * 0.45,
+          -0.05,
+        );
       }
     }
   }
@@ -690,9 +746,18 @@ export function generateWorldPlacements(): WorldPlacement[] {
   for (let gx = -126; gx <= 126; gx += 7.5) {
     seed += 23;
     const gz = gorgeCenterZ(gx) + (seededRand(seed) - 0.5) * 11.0;
-    if (sampleTrailDistance(gx, gz) < 4.8 || sampleHighwayDistance(gx, gz) < HIGHWAY_WIDTH * 0.5 + 3.5) continue;
+    if (sampleTrailDistance(gx, gz) < 4.8 || sampleHighwayDistance(gx, gz) < HIGHWAY_WIDTH * 0.5 + 3.5)
+      continue;
     const part = seededRand(seed + 1) < 0.55 ? 'veg_reeds_dry' : 'veg_wild_wheat';
-    pushPlaced('veg', part, gx, gz, seededRand(seed + 2) * Math.PI * 2, 1.05 + seededRand(seed + 3) * 0.45, -0.08);
+    pushPlaced(
+      'veg',
+      part,
+      gx,
+      gz,
+      seededRand(seed + 2) * Math.PI * 2,
+      1.05 + seededRand(seed + 3) * 0.45,
+      -0.08,
+    );
   }
 
   return out;

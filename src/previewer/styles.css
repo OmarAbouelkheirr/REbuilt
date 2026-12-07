@@ -399,6 +399,12 @@ body,
 .tag-anim {
   border-color: var(--cyan);
   color: #88e6f5;
+  cursor: pointer;
+}
+.tag-anim.active {
+  background: var(--cyan);
+  color: #14191e;
+  font-weight: 700;
 }
 
 .path-line {
@@ -425,4 +431,117 @@ body,
 .muted {
   color: var(--text-muted);
   font-size: 11px;
+}
+
+.living-hud-bar {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  right: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+  z-index: 12;
+}
+
+.living-hud-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(24, 28, 32, 0.88);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 10px;
+  pointer-events: auto;
+  font-size: 11px;
+  backdrop-filter: blur(4px);
+}
+
+.hud-stat strong {
+  color: var(--cyan);
+}
+
+.hud-stat-amber strong {
+  color: var(--amber);
+}
+
+.living-roster {
+  position: absolute;
+  left: 12px;
+  bottom: 44px;
+  max-width: min(680px, calc(100% - 340px));
+  display: flex;
+  gap: 5px;
+  overflow-x: auto;
+  padding: 6px 8px;
+  background: rgba(24, 28, 32, 0.88);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  z-index: 12;
+}
+
+.roster-pill {
+  white-space: nowrap;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 4px;
+  padding: 4px 8px;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.roster-pill.active {
+  border-color: var(--cyan);
+  background: rgba(79, 209, 229, 0.18);
+  color: #88e6f5;
+}
+
+.living-inspector {
+  position: absolute;
+  right: 12px;
+  bottom: 44px;
+  width: 296px;
+  background: rgba(24, 28, 32, 0.92);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 10px 12px;
+  z-index: 12;
+  font-size: 12px;
+  backdrop-filter: blur(5px);
+}
+
+.living-inspector h3 {
+  margin: 0 0 2px;
+  font-size: 13px;
+  color: var(--amber);
+}
+
+.living-inspector-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.living-inspector-actions button,
+.living-hud-group button {
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 4px;
+  padding: 4px 8px;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.living-inspector-actions button.primary,
+.living-hud-group button.active {
+  background: var(--amber);
+  color: #14191e;
+  border-color: var(--amber);
+  font-weight: 700;
 }

@@ -21,7 +21,16 @@ const PALETTE = {
 const BUDGETS = {"small-prop":1200,"medium-prop":4000,"vehicle":8000,"building":14000,"hero-building":20000,"character":6000,"ruin":8000,"environment":2000};
 function bevel(w, h, d, ratio = 0.04) { return Math.min(w, h, d) * ratio; }
 function styleMaterials() {
-  const m = {"painted-concrete":{"colors":["concrete-light","concrete-mid"],"roughness":0.82,"metalness":0},"industrial-steel":{"colors":["steel-slate","steel-dark"],"roughness":0.58,"metalness":0.18},"dark-machinery":{"colors":["steel-dark","ink-charcoal"],"roughness":0.72,"metalness":0.22},"safety-paint":{"colors":["safety-amber","accent-rust","accent-teal"],"roughness":0.62,"metalness":0.05},"painted-wood":{"colors":["wood-crate"],"roughness":0.86,"metalness":0},"tinted-glass":{"colors":["glass-tint"],"roughness":0.2,"metalness":0.08,"opacity":0.5},"emissive-amber":{"colors":["safety-amber"],"emissive":"safety-amber","emissiveIntensity":1.2,"roughness":0.45,"metalness":0},"ink-outline":{"colors":["ink-charcoal"],"roughness":0.9,"metalness":0}};
+  const m = {
+    "painted-concrete": {"colors":["concrete-light","concrete-mid"],"roughness":0.82,"metalness":0},
+    "industrial-steel": {"colors":["steel-slate","steel-dark"],"roughness":0.58,"metalness":0.18},
+    "dark-machinery": {"colors":["steel-dark","ink-charcoal"],"roughness":0.72,"metalness":0.22},
+    "safety-paint": {"colors":["safety-amber","accent-rust","accent-teal"],"roughness":0.62,"metalness":0.05},
+    "painted-wood": {"colors":["wood-crate"],"roughness":0.86,"metalness":0},
+    "tinted-glass": {"colors":["glass-tint"],"roughness":0.2,"metalness":0.08,"opacity":0.55},
+    "emissive-amber": {"colors":["safety-amber"],"emissive":"safety-amber","emissiveIntensity":1.25,"roughness":0.45,"metalness":0},
+    "ink-outline": {"colors":["ink-charcoal"],"roughness":0.9,"metalness":0}
+  };
   const make = (role, colorToken) => {
     const spec = m[role];
     const color = PALETTE[colorToken ?? spec.colors[0]];
@@ -49,50 +58,47 @@ function styleMaterials() {
 
 const meta = {
   name: 'p2-maintenance-workshop',
-  description: 'Phase 2 Building — Clean Dual-Bay Maintenance Workshop (2x2 RTS tiles / 8x8x6.4m) strictly matching clean REBOOT 01-base-overview & 03-industrial-yard architecture.'
+  description: 'Phase 2 Rebuilt Maintenance Workshop (10x8m): Asymmetric open-sided structural steel repair hangar with extending yellow bridge crane, robotic welding arm & chassis lift alongside sawtooth-skylight concrete fabrication wing, generator & tall banded chimney.'
 };
 
 function makeMaterials(base) {
   const wallTex = proceduralTexture({
-    schemaVersion: 2, size: 256, usage: 'albedo', name: 'ws-wall',
+    schemaVersion: 2, size: 256, usage: 'albedo', name: 'ws-wall-v2',
     layers: [
-      { op: 'bricks', brick: 0xDDD6C7, mortar: 0xBBB3A3, rows: 2, cols: 4, mortarWidth: 0.022, stagger: 0.0 },
-      { op: 'noise', colorA: 0xCFC7B7, colorB: 0xEBE5D8, scale: 8, octaves: 4, seed: 21, blend: 'overlay', opacity: 0.22 }
+      { op: 'bricks', brick: 0xDDD6C7, mortar: 0xBDB5A6, rows: 2, cols: 4, mortarWidth: 0.02, stagger: 0.0 },
+      { op: 'noise', colorA: 0xCFC8B9, colorB: 0xEBE5D8, scale: 8, octaves: 4, seed: 21, blend: 'overlay', opacity: 0.22 }
     ]
   });
   const slabTex = proceduralTexture({
-    schemaVersion: 2, size: 256, usage: 'albedo', name: 'ws-slab',
+    schemaVersion: 2, size: 256, usage: 'albedo', name: 'ws-slab-v2',
     layers: [
-      { op: 'bricks', brick: 0xB8B1A3, mortar: 0x958F82, rows: 2, cols: 2, mortarWidth: 0.02, stagger: 0.0 },
+      { op: 'bricks', brick: 0xB8B1A3, mortar: 0x979083, rows: 3, cols: 3, mortarWidth: 0.018, stagger: 0.0 },
       { op: 'noise', colorA: 0xA69F92, colorB: 0xCBC5B7, scale: 8, octaves: 4, seed: 33, blend: 'overlay', opacity: 0.28 }
     ]
   });
   const roofTex = proceduralTexture({
-    schemaVersion: 2, size: 256, usage: 'albedo', name: 'ws-roof-deck',
+    schemaVersion: 2, size: 256, usage: 'albedo', name: 'ws-roof-steel',
     layers: [
-      { op: 'solid', color: 0x7A776F },
-      { op: 'noise', colorA: 0x67645C, colorB: 0x8C8980, scale: 6, octaves: 4, seed: 45, blend: 'overlay', opacity: 0.30 }
+      { op: 'stripes', colorA: 0x5B6671, colorB: 0x74808C, count: 16, angleDeg: 90 },
+      { op: 'noise', colorA: 0x515B65, colorB: 0x818E9A, scale: 8, octaves: 3, seed: 45, blend: 'overlay', opacity: 0.24 }
     ]
   });
-  const annexRoofTex = proceduralTexture({
-    schemaVersion: 2, size: 128, usage: 'albedo', name: 'ws-annex-roof',
-    layers: [{ op: 'stripes', colorA: 0xBA6837, colorB: 0xD27D48, count: 14, angleDeg: 0 }]
-  });
-  const shutterTex = proceduralTexture({
-    schemaVersion: 2, size: 128, usage: 'albedo', name: 'ws-shutter',
-    layers: [{ op: 'stripes', colorA: 0x9FA5AC, colorB: 0xBFC5CC, count: 16, angleDeg: 90 }]
+  const woodTex = proceduralTexture({
+    schemaVersion: 2, size: 128, usage: 'albedo', name: 'ws-wood-v2',
+    layers: [
+      { op: 'stripes', colorA: 0xA87B46, colorB: 0xC2955E, count: 10, angleDeg: 90 },
+      { op: 'noise', colorA: 0x8F6637, colorB: 0xD2A771, scale: 8, octaves: 3, seed: 52, blend: 'overlay', opacity: 0.25 }
+    ]
   });
   const concreteWall = gameMaterial(0xFFFFFF, { roughness: 0.84, metalness: 0.0, name: 'painted-concrete' });
   concreteWall.map = wallTex;
   const concreteSlab = gameMaterial(0xFFFFFF, { roughness: 0.88, metalness: 0.0, name: 'painted-concrete:concrete-mid' });
   concreteSlab.map = slabTex;
-  const roofDeck = gameMaterial(0xFFFFFF, { roughness: 0.82, metalness: 0.04, name: 'industrial-steel:roof' });
-  roofDeck.map = roofTex;
-  const annexRoof = gameMaterial(0xFFFFFF, { roughness: 0.68, metalness: 0.06, name: 'safety-paint:terracotta-roof' });
-  annexRoof.map = annexRoofTex;
-  const shutterMat = gameMaterial(0xFFFFFF, { roughness: 0.65, metalness: 0.16, name: 'industrial-steel:shutter' });
-  shutterMat.map = shutterTex;
-  return { ...base, concreteWall, concreteSlab, roofDeck, annexRoof, shutterMat };
+  const roofMetal = gameMaterial(0xFFFFFF, { roughness: 0.58, metalness: 0.18, name: 'industrial-steel' });
+  roofMetal.map = roofTex;
+  const crateWood = gameMaterial(0xFFFFFF, { roughness: 0.86, metalness: 0.0, name: 'painted-wood' });
+  crateWood.map = woodTex;
+  return { ...base, concreteWall, concreteSlab, roofMetal, crateWood };
 }
 
 async function uvChamferBox(w, h, d, ratio = 0.04, mpu = 2.5) {
@@ -100,160 +106,297 @@ async function uvChamferBox(w, h, d, ratio = 0.04, mpu = 2.5) {
   return projectUV(await roundedBoxGeo(w, h, d, r, { style: 'chamfer', segments: 2 }), { projection: 'box', metersPerUnit: mpu });
 }
 
+function buildCrate(name, w, h, d, x, y, z, rotY, M, parent) {
+  const g = new THREE.Group();
+  g.name = name;
+  g.position.set(x, y + h / 2, z);
+  g.rotation.set(0, rotY * Math.PI / 180, 0);
+  parent.add(g);
+  createPart(`${name}_Core`, boxGeo(w * 0.90, h * 0.90, d * 0.90), M.crateWood, { parent: g });
+  const t = Math.min(w, h, d) * 0.10;
+  for (const sx of [-1, 1]) {
+    for (const sz of [-1, 1]) {
+      createPart(`${name}_P_${sx}_${sz}`, boxGeo(t, h, t), M.wood, { position: [sx * (w / 2 - t / 2), 0, sz * (d / 2 - t / 2)], parent: g });
+    }
+  }
+  for (const sy of [-1, 1]) {
+    createPart(`${name}_R_${sy}`, boxGeo(w, t, d), M.wood, { position: [0, sy * (h / 2 - t / 2), 0], parent: g });
+  }
+}
+
+function buildSawtoothSkylight(name, w, h, d, x, y, z, M, parent) {
+  const g = new THREE.Group();
+  g.name = name;
+  g.position.set(x, y, z);
+  parent.add(g);
+  const shape = new THREE.Shape();
+  shape.moveTo(-d / 2, 0);
+  shape.lineTo(d / 2, 0);
+  shape.lineTo(d / 2 * 0.45, h);
+  shape.closePath();
+  const geo = new THREE.ExtrudeGeometry(shape, { depth: w, bevelEnabled: false });
+  geo.rotateY(Math.PI / 2);
+  geo.translate(-w / 2, 0, 0);
+  createPart(`${name}_Shell`, projectUV(geo, { projection: 'box', metersPerUnit: 2.0 }), M.steelSlate, { parent: g });
+  // Angled skylight glazing facing +Z front
+  createPart(`${name}_Glass`, boxGeo(w - 0.18, h * 0.72, 0.06), M.glass, {
+    position: [0, h * 0.45, d * 0.34],
+    rotation: [-22, 0, 0],
+    parent: g
+  });
+}
+
 async function build() {
   defineBudget({ triangles: BUDGETS['building'] });
   const root = createRoot('p2-maintenance-workshop');
   const M = makeMaterials(styleMaterials());
 
-  // 1. Concrete Service Yard Pad (8.0 x 0.26 x 8.0 m)
-  const padH = 0.26;
-  createPart('Foundation_Pad', await uvChamferBox(8.0, padH, 8.0, 0.18, 3.0), M.concreteSlab, { position: [0, padH / 2, 0], parent: root });
+  // 1. Concrete Foundation Pad (10.0 x 0.28 x 8.0 m) + Drive-In Ramp on +Z Front Bay
+  const padH = 0.28;
+  createPart('Foundation_Pad', await uvChamferBox(10.0, padH, 8.0, 0.18, 3.0), M.concreteSlab, { position: [0, padH / 2, 0], parent: root });
   const baseY = padH;
+  // Wide front drive-in concrete ramp (+Z edge in front of open repair hangar x: -1.9, grounded >= 0)
+  createPart('Bay_DriveRamp', boxGeo(4.4, 0.16, 1.25), M.concreteMid, {
+    position: [-1.9, 0.14, 4.35],
+    rotation: [11, 0, 0],
+    parent: root
+  });
+  // Safety-yellow painted floor repair zone markings inside open bay
+  createPart('FloorMark_F', boxGeo(3.2, 0.02, 0.14), M.amber, { position: [-1.9, baseY + 0.015, 2.55], parent: root });
+  createPart('FloorMark_B', boxGeo(3.2, 0.02, 0.14), M.amber, { position: [-1.9, baseY + 0.015, 0.55], parent: root });
+  createPart('FloorMark_L', boxGeo(0.14, 0.02, 2.0), M.amber, { position: [-3.43, baseY + 0.015, 1.55], parent: root });
+  createPart('FloorMark_R', boxGeo(0.14, 0.02, 2.0), M.amber, { position: [-0.37, baseY + 0.015, 1.55], parent: root });
 
-  // 2. Main Clean Dual-Bay Service Garage Hall (shifted slightly -X and -Z for front service apron + right annex)
-  // Depth along X = 4.9m, Width along Z = 5.6m, Height = 3.75m
-  const hX = 4.9, hH = 3.75, hZ = 5.5;
-  const cx = -1.05, cz = -0.35;
-  const wt = 0.28;
+  // 2. MASS 1 (Left Half): Tall Open-Sided Structural Steel Repair Hangar
+  // Spans x: -4.65 .. +0.65 (width 5.3m), z: -3.65 .. +2.95 (depth 6.6m), eave height 4.45m, ridge height 5.65m
+  const hX = 5.3, hZ = 6.6, eaveH = 4.45, ridgeExtra = 1.20;
+  const hx = -2.0, hz = -0.35;
+  const roofEaveY = baseY + eaveH;
 
-  // Back wall (-X), Side walls (-Z & +Z), Interior floor
-  createPart('Wall_Back', await uvChamferBox(wt, hH, hZ, 0.08, 2.5), M.concreteWall, { position: [cx - hX / 2 + wt / 2, baseY + hH / 2, cz], parent: root });
-  createPart('Wall_Left', await uvChamferBox(hX, hH, wt, 0.08, 2.5), M.concreteWall, { position: [cx, baseY + hH / 2, cz - hZ / 2 + wt / 2], parent: root });
-  createPart('Wall_Right', await uvChamferBox(hX, hH, wt, 0.08, 2.5), M.concreteWall, { position: [cx, baseY + hH / 2, cz + hZ / 2 - wt / 2], parent: root });
-  createPart('Interior_Floor', boxGeo(hX - 0.5, 0.06, hZ - 0.5), M.concreteMid, { position: [cx, baseY + 0.03, cz], parent: root });
+  // Back (-Z) and Left (-X) lower concrete walls (inset 2cm inside steel columns to prevent flush z-fighting)
+  createPart('Hangar_BackWall', await uvChamferBox(hX - 0.34, 3.15, 0.22, 0.06, 2.5), M.concreteWall, {
+    position: [hx, baseY + 1.575, hz - hZ / 2 + 0.15],
+    parent: root
+  });
+  createPart('Hangar_LeftWall', await uvChamferBox(0.22, 3.15, hZ - 0.34, 0.06, 2.5), M.concreteWall, {
+    position: [hx - hX / 2 + 0.15, baseY + 1.575, hz],
+    parent: root
+  });
+  // Dark steel base skirt on Hangar back/left (proud by 2cm outside wall to prevent flush z-fighting)
+  createPart('Hangar_SkirtL', boxGeo(0.28, 0.55, hZ - 0.2), M.steelDark, { position: [hx - hX / 2 + 0.08, baseY + 0.275, hz], parent: root });
+  createPart('Hangar_SkirtB', boxGeo(hX - 0.2, 0.55, 0.28), M.steelDark, { position: [hx, baseY + 0.275, hz - hZ / 2 + 0.08], parent: root });
 
-  // Front wall (+X) framed for TWO clean open roll-up vehicle service bays (door_bay_1 & door_bay_2)
-  const fx = cx + hX / 2 - wt / 2;
-  createPart('Front_PierL', boxGeo(wt, hH, 0.62), M.concreteWall, { position: [fx, baseY + hH / 2, cz - hZ / 2 + 0.31], parent: root });
-  createPart('Front_PierMid', boxGeo(wt, hH, 0.66), M.concreteWall, { position: [fx, baseY + hH / 2, cz], parent: root });
-  createPart('Front_PierR', boxGeo(wt, hH, 0.62), M.concreteWall, { position: [fx, baseY + hH / 2, cz + hZ / 2 - 0.31], parent: root });
-  createPart('Front_Header', boxGeo(wt, 1.15, hZ - 0.2), M.concreteWall, { position: [fx, baseY + hH - 0.575, cz], parent: root });
-
-  // Clean dark concrete lower base skirt around walls + corner columns
-  createPart('Skirt_Back', boxGeo(0.08, 0.62, hZ + 0.06), M.steelDark, { position: [cx - hX / 2 - 0.02, baseY + 0.31, cz], parent: root });
-  createPart('Skirt_Left', boxGeo(hX + 0.06, 0.62, 0.08), M.steelDark, { position: [cx, baseY + 0.31, cz - hZ / 2 - 0.02], parent: root });
-  createPart('Skirt_Right', boxGeo(hX + 0.06, 0.62, 0.08), M.steelDark, { position: [cx, baseY + 0.31, cz + hZ / 2 + 0.02], parent: root });
-  for (const sx of [-1, 1]) {
-    for (const sz of [-1, 1]) {
-      createPart(`Col_${sx}_${sz}`, boxGeo(0.32, hH + 0.05, 0.32), M.steelSlate, {
-        position: [cx + sx * (hX / 2 - 0.06), baseY + hH / 2, cz + sz * (hZ / 2 - 0.06)],
+  // 6 Heavy Dark Steel Structural H-Columns along Hangar perimeter
+  const colXs = [hx - hX / 2 + 0.14, hx + hX / 2 - 0.14];
+  const colZs = [hz - hZ / 2 + 0.14, hz, hz + hZ / 2 - 0.14];
+  for (const cxPos of colXs) {
+    for (const czPos of colZs) {
+      createPart(`Hangar_Col_${cxPos.toFixed(1)}_${czPos.toFixed(1)}`, boxGeo(0.28, eaveH, 0.28), M.steelDark, {
+        position: [cxPos, baseY + eaveH / 2, czPos],
         parent: root
       });
     }
   }
-
-  // Two open roll-up service bays with partially lowered shutters, workbenches & tool chests inside
-  const bayCentersZ = [cz - 1.24, cz + 1.24];
-  bayCentersZ.forEach((bz, idx) => {
-    const bg = new THREE.Group();
-    bg.name = `door_bay_${idx + 1}`;
-    bg.position.set(fx + 0.05, baseY, bz);
-    root.add(bg);
-    createPart(`BayJambL_${idx}`, boxGeo(0.26, 2.62, 0.14), M.steelDark, { position: [0, 1.31, -0.92], parent: bg });
-    createPart(`BayJambR_${idx}`, boxGeo(0.26, 2.62, 0.14), M.steelDark, { position: [0, 1.31, 0.92], parent: bg });
-    createPart(`BayHeader_${idx}`, boxGeo(0.28, 0.18, 2.02), M.steelDark, { position: [0.02, 2.66, 0], parent: bg });
-    createPart(`BayShutter_${idx}`, boxGeo(0.08, 0.72, 1.76), M.shutterMat, { position: [-0.04, 2.22, 0], parent: bg });
-    // Subtle overhead warm interior shop light bar
-    createPart(`BayLamp_${idx}`, boxGeo(0.14, 0.08, 1.1), M.glowAmber, { position: [-0.65, 2.85, 0], parent: bg });
-  });
-
-  // Interior workbenches & red-rust tool cabinets visible inside the clean open bays
-  createPart('Bench_Back', boxGeo(0.85, 0.92, 4.4), M.steelDark, { position: [cx - 1.55, baseY + 0.52, cz], parent: root });
-  createPart('Bench_Top', boxGeo(0.92, 0.08, 4.46), M.wood, { position: [cx - 1.55, baseY + 1.00, cz], parent: root });
-  createPart('ToolChest_A', boxGeo(0.65, 1.05, 0.95), M.rust, { position: [cx - 0.25, baseY + 0.58, cz - 1.85], parent: root });
-  createPart('ToolChest_B', boxGeo(0.65, 0.85, 0.85), M.amber, { position: [cx - 0.15, baseY + 0.48, cz + 1.85], parent: root });
-
-  // Clean subtle safety-amber fascia stripe above the front bay header (signature from 03-industrial-yard!)
-  createPart('Front_AmberSign', await uvChamferBox(0.14, 0.44, 3.85, 0.15, 2.0), M.amber, {
-    position: [fx + 0.18, baseY + hH - 0.42, cz],
-    parent: root
-  });
-
-  // 3. Flat Roof Deck with Crisp Slate Parapet Rim & Rooftop Mechanical Equipment (01-base-overview signature!)
-  const roofY = baseY + hH; // 4.01m
-  createPart('Roof_Deck', boxGeo(hX - 0.36, 0.16, hZ - 0.36), M.roofDeck, { position: [cx, roofY - 0.06, cz], parent: root });
-  // Four clean perimeter parapet coping walls around roof edge
-  createPart('Parapet_Front', await uvChamferBox(0.28, 0.42, hZ + 0.16, 0.16, 2.5), M.steelSlate, { position: [cx + hX / 2 - 0.08, roofY + 0.14, cz], parent: root });
-  createPart('Parapet_Back', await uvChamferBox(0.28, 0.42, hZ + 0.16, 0.16, 2.5), M.steelSlate, { position: [cx - hX / 2 + 0.08, roofY + 0.14, cz], parent: root });
-  createPart('Parapet_Left', await uvChamferBox(hX + 0.16, 0.42, 0.28, 0.16, 2.5), M.steelSlate, { position: [cx, roofY + 0.14, cz - hZ / 2 + 0.08], parent: root });
-  createPart('Parapet_Right', await uvChamferBox(hX + 0.16, 0.42, 0.28, 0.16, 2.5), M.steelSlate, { position: [cx, roofY + 0.14, cz + hZ / 2 - 0.08], parent: root });
-  // Subtle muted-teal upper architectural trim band below parapet
-  createPart('Wall_TealBand', boxGeo(hX + 0.06, 0.22, hZ + 0.06), M.teal, { position: [cx, roofY - 0.18, cz], parent: root });
-
-  // Rooftop cylindrical compressed-air / HVAC drum tank on steel cradles (exact 01-base-overview rooftop silhouette!)
-  createPart('Roof_TankDrum', cylinderGeo(0.55, 0.55, 1.95, 14), M.steelSlate, {
-    position: [cx + 0.55, roofY + 0.78, cz + 0.85],
-    rotation: [0, 0, 90],
-    parent: root
-  });
-  for (const tx of [-0.55, 0.55]) {
-    createPart(`Roof_TankCradle_${tx}`, boxGeo(0.22, 0.45, 0.85), M.steelDark, {
-      position: [cx + 0.55 + tx, roofY + 0.24, cz + 0.85],
+  // Eave perimeter steel beams + high clerestory upper wall divider (+X face above Fabrication Wing)
+  for (const cxPos of colXs) {
+    createPart(`Hangar_EaveBeamX_${cxPos.toFixed(1)}`, boxGeo(0.24, 0.32, hZ + 0.3), M.steelDark, {
+      position: [cxPos, roofEaveY - 0.16, hz],
       parent: root
     });
   }
-  // Twin rooftop box HVAC vent housings & short exhaust stack
-  createPart('Roof_HVAC_A', await uvChamferBox(0.95, 0.68, 1.15, 0.08, 1.5), M.steelSlate, {
-    position: [cx - 1.15, roofY + 0.36, cz - 1.35],
-    parent: root
-  });
-  createPart('Roof_HVAC_B', await uvChamferBox(0.85, 0.58, 0.85, 0.08, 1.5), M.concreteLight, {
-    position: [cx + 0.65, roofY + 0.31, cz - 1.45],
-    parent: root
-  });
-  createPart('Roof_Stack', cylinderGeo(0.18, 0.22, 1.35, 10), M.steelDark, {
-    position: [cx - 1.65, roofY + 0.70, cz + 1.45],
-    parent: root
-  });
+  // Upper open truss bays at Front (+Z) & Back (-Z) + Interior steel trusses
+  for (const tz of colZs) {
+    createPart(`Truss_Chord_${tz.toFixed(1)}`, boxGeo(hX, 0.20, 0.18), M.steelDark, {
+      position: [hx, roofEaveY - 0.12, tz],
+      parent: root
+    });
+    createPart(`Truss_KingPost_${tz.toFixed(1)}`, boxGeo(0.16, ridgeExtra, 0.16), M.steelDark, {
+      position: [hx, roofEaveY + ridgeExtra / 2 - 0.05, tz],
+      parent: root
+    });
+    beamBetween(`Truss_StrutL_${tz.toFixed(1)}`, [hx - hX / 2 + 0.2, roofEaveY - 0.1, tz], [hx, roofEaveY + ridgeExtra - 0.12, tz], 0.07, M.steelDark, { parent: root });
+    beamBetween(`Truss_StrutR_${tz.toFixed(1)}`, [hx + hX / 2 - 0.2, roofEaveY - 0.1, tz], [hx, roofEaveY + ridgeExtra - 0.12, tz], 0.07, M.steelDark, { parent: root });
+  }
 
-  // Clerestory ribbon windows along +Z and -Z upper walls
+  // Shallow-pitched corrugated slate-steel gable roof over Repair Hangar (overhanging front & back)
+  const overX = 0.38, overZ = 0.42;
+  const halfSpanX = hX / 2 + overX;
+  const slopeLen = Math.hypot(halfSpanX, ridgeExtra * (halfSpanX / (hX / 2)));
+  const pitchDeg = Math.atan2(ridgeExtra, hX / 2) * 180 / Math.PI;
+  const midSlopeX = halfSpanX / 2;
+  const midSlopeY = roofEaveY + ridgeExtra - (ridgeExtra * (halfSpanX / (hX / 2))) / 2 + 0.06;
   for (const side of [-1, 1]) {
-    const wz = cz + side * (hZ / 2 + 0.03);
-    createPart(`Win_Frame_${side}`, boxGeo(3.4, 0.54, 0.10), M.steelDark, { position: [cx, baseY + 2.85, wz], parent: root });
-    createPart(`Win_Glass_${side}`, boxGeo(3.2, 0.38, 0.05), M.glass, { position: [cx, baseY + 2.85, wz + side * 0.06], parent: root });
+    createPart(`Hangar_Roof_${side}`, await uvChamferBox(slopeLen, 0.16, hZ + overZ * 2, 0.10, 2.5), M.roofMetal, {
+      position: [hx + side * midSlopeX, midSlopeY, hz],
+      rotation: [0, 0, -side * pitchDeg],
+      parent: root
+    });
+    for (let rz = -3.0; rz <= 3.01; rz += 1.2) {
+      createPart(`Hangar_Seam_${side}_${rz.toFixed(1)}`, boxGeo(slopeLen - 0.1, 0.07, 0.08), M.steelDark, {
+        position: [hx + side * midSlopeX, midSlopeY + 0.09, hz + rz],
+        rotation: [0, 0, -side * pitchDeg],
+        parent: root
+      });
+    }
   }
-
-  // 4. Warm Terracotta-Roofed Side Tool Annex Shed (+Z wall — exact signature from 01-base-overview!)
-  const ax = cx + 0.15, az = cz + hZ / 2 + 0.72;
-  createPart('Annex_Body', await uvChamferBox(2.55, 1.85, 1.35, 0.05, 2.0), M.concreteWall, {
-    position: [ax, baseY + 0.925, az],
-    parent: root
-  });
-  createPart('Annex_Door', boxGeo(1.25, 1.45, 0.08), M.steelDark, {
-    position: [ax, baseY + 0.725, az + 0.68],
-    parent: root
-  });
-  createPart('Annex_SlopedRoof', await uvChamferBox(2.75, 0.14, 1.68, 0.12, 1.5), M.annexRoof, {
-    position: [ax, baseY + 2.04, az + 0.04],
-    rotation: [18, 0, 0],
+  createPart('Hangar_RidgeCap', await uvChamferBox(0.32, 0.20, hZ + overZ * 2 + 0.08, 0.15, 2.0), M.steelDark, {
+    position: [hx, roofEaveY + ridgeExtra + 0.12, hz],
     parent: root
   });
 
-  // 5. Exterior Steel Maintenance Stairs & Side Access Landing (-Z wall — signature from 03-industrial-yard!)
-  const stZ = cz - hZ / 2 - 0.52;
-  createPart('SideLanding_Deck', boxGeo(1.15, 0.12, 0.95), M.steelDark, { position: [cx - 1.25, baseY + 1.35, stZ], parent: root });
-  createPart('SideLanding_Door', boxGeo(0.92, 1.85, 0.08), M.steelSlate, { position: [cx - 1.25, baseY + 2.28, cz - hZ / 2 - 0.04], parent: root });
-  for (let s = 0; s < 6; s++) {
-    createPart(`Stair_Step_${s}`, boxGeo(0.32, 0.08, 0.85), M.steelDark, {
-      position: [cx - 0.52 + s * 0.28, baseY + 1.20 - s * 0.21, stZ],
+  // 3. SIGNATURE EXTENDING SAFETY-YELLOW OVERHEAD BRIDGE CRANE (projects +1.65m out front, bolted to Hangar columns!)
+  const craneY = baseY + 3.55;
+  for (const sideX of [-1, 1]) {
+    const rx = hx + sideX * (hX / 2 - 0.36);
+    createPart(`Crane_RunwayRail_${sideX}`, await uvChamferBox(0.22, 0.24, hZ + 1.85, 0.12, 2.0), M.amber, {
+      position: [rx, craneY, hz + 0.92],
+      parent: root
+    });
+    for (const czPos of colZs) {
+      createPart(`Crane_Bracket_${sideX}_${czPos.toFixed(1)}`, boxGeo(0.26, 0.18, 0.24), M.steelDark, {
+        position: [hx + sideX * (hX / 2 - 0.26), craneY - 0.10, czPos],
+        parent: root
+      });
+    }
+  }
+  const bridgeGroup = new THREE.Group();
+  bridgeGroup.name = 'pivot_crane';
+  bridgeGroup.position.set(hx, craneY + 0.22, 2.45);
+  root.add(bridgeGroup);
+  createPart('Crane_BridgeGirder', await uvChamferBox(hX - 0.45, 0.26, 0.30, 0.12, 2.0), M.amber, { parent: bridgeGroup });
+  createPart('Crane_TrolleyBox', await uvChamferBox(0.75, 0.34, 0.48, 0.12, 1.5), M.amber, { position: [0.35, -0.22, 0], parent: bridgeGroup });
+  createPart('Crane_Cable', cylinderGeo(0.025, 0.025, 0.85, 6), M.steelDark, { position: [0.35, -0.78, 0], parent: bridgeGroup });
+  createPart('Crane_HookBlock', boxGeo(0.20, 0.22, 0.14), M.amber, { position: [0.35, -1.24, 0], parent: bridgeGroup });
+
+  // 4. OPEN REPAIR BAY FUNCTIONAL MACHINERY (Warm Glow, Robotic Arm, Chassis Lift, Workbenches & Cylinders)
+  // Warm interior work-light glow strips mounted flush on walls & central truss
+  createPart('Bay_BackGlow', boxGeo(3.6, 0.18, 0.10), M.glowAmber, { position: [hx, baseY + 2.85, hz - hZ / 2 + 0.27], parent: root });
+  createPart('Bay_SideGlow', boxGeo(0.10, 0.18, 4.2), M.glowAmber, { position: [hx - hX / 2 + 0.27, baseY + 2.85, hz], parent: root });
+  createPart('Bay_OverheadGlow', boxGeo(3.2, 0.10, 0.24), M.glowAmber, { position: [hx, roofEaveY - 0.24, hz], parent: root });
+
+  // Articulated safety-yellow Robotic Welding Arm (pivot_arm -> animated!)
+  const pivotArm = new THREE.Group();
+  pivotArm.name = 'pivot_arm';
+  pivotArm.position.set(-3.45, baseY, 1.05);
+  root.add(pivotArm);
+  createPart('Arm_BasePad', cylinderGeo(0.42, 0.50, 0.24, 12), M.steelDark, { position: [0, 0.12, 0], parent: pivotArm });
+  createPart('Arm_Turret', cylinderGeo(0.30, 0.34, 0.38, 12), M.amber, { position: [0, 0.43, 0], parent: pivotArm });
+  createPart('Arm_LowerBoom', await uvChamferBox(0.28, 1.15, 0.28, 0.15, 1.0), M.amber, {
+    position: [0.16, 1.02, 0],
+    rotation: [0, 0, -20],
+    parent: pivotArm
+  });
+  createPart('Arm_Elbow', cylinderGeo(0.20, 0.20, 0.36, 10), M.steelDark, {
+    position: [0.36, 1.56, 0],
+    rotation: [90, 0, 0],
+    parent: pivotArm
+  });
+  createPart('Arm_UpperBoom', await uvChamferBox(1.05, 0.22, 0.22, 0.15, 1.0), M.amber, {
+    position: [0.85, 1.42, 0],
+    rotation: [0, 0, -22],
+    parent: pivotArm
+  });
+  createPart('Arm_TorchHead', boxGeo(0.26, 0.20, 0.26), M.steelDark, { position: [1.34, 1.22, 0], parent: pivotArm });
+  createPart('Arm_TorchTip', cylinderGeo(0.04, 0.07, 0.22, 8), M.glowAmber, { position: [1.44, 1.05, 0], parent: pivotArm });
+
+  // Hydraulic Dual-Post Chassis Lift + Mechanical Vehicle Chassis Frame under repair!
+  const liftX = -1.35, liftZ = -0.15;
+  for (const sx of [-1, 1]) {
+    createPart(`Lift_Post_${sx}`, boxGeo(0.22, 2.05, 0.24), M.steelDark, { position: [liftX + sx * 0.92, baseY + 1.025, liftZ], parent: root });
+    createPart(`Lift_Arm_${sx}`, boxGeo(0.32, 0.12, 0.20), M.amber, { position: [liftX + sx * 0.72, baseY + 0.58, liftZ], parent: root });
+    createPart(`Lift_Ramp_${sx}`, boxGeo(0.46, 0.10, 2.25), M.steelSlate, { position: [liftX + sx * 0.52, baseY + 0.58, liftZ], parent: root });
+  }
+  // Vehicle chassis frame perched on the lift
+  createPart('Chassis_RailL', boxGeo(0.14, 0.16, 1.85), M.steelDark, { position: [liftX - 0.36, baseY + 0.72, liftZ], parent: root });
+  createPart('Chassis_RailR', boxGeo(0.14, 0.16, 1.85), M.steelDark, { position: [liftX + 0.36, baseY + 0.72, liftZ], parent: root });
+  createPart('Chassis_Engine', await uvChamferBox(0.56, 0.42, 0.62, 0.15, 1.0), M.steelSlate, { position: [liftX, baseY + 0.92, liftZ + 0.42], parent: root });
+  createPart('Chassis_AxleF', cylinderGeo(0.08, 0.08, 1.15, 8), M.steelDark, { position: [liftX, baseY + 0.68, liftZ + 0.65], rotation: [0, 0, 90], parent: root });
+  createPart('Chassis_AxleR', cylinderGeo(0.08, 0.08, 1.15, 8), M.steelDark, { position: [liftX, baseY + 0.68, liftZ - 0.65], rotation: [0, 0, 90], parent: root });
+
+  // Workbenches, Tool Chest & Welding Gas Cylinders inside bay
+  createPart('Bench_Back', boxGeo(2.8, 0.86, 0.72), M.steelDark, { position: [-2.0, baseY + 0.43, -2.95], parent: root });
+  createPart('Bench_BackTop', boxGeo(2.86, 0.07, 0.78), M.wood, { position: [-2.0, baseY + 0.89, -2.95], parent: root });
+  createPart('ToolChest', boxGeo(0.95, 1.02, 0.65), M.rust, { position: [-3.95, baseY + 0.51, -2.95], parent: root });
+  for (let c = 0; c < 3; c++) {
+    createPart(`GasCyl_${c}`, cylinderGeo(0.13, 0.13, 1.15, 10), c === 0 ? M.teal : (c === 1 ? M.rust : M.steelSlate), {
+      position: [-4.15, baseY + 0.575, 0.25 + c * 0.34],
       parent: root
     });
   }
-  beamBetween('Stair_RailOuter', [cx - 1.75, baseY + 2.22, stZ - 0.42], [cx + 0.95, baseY + 0.92, stZ - 0.42], 0.035, M.steelDark, { parent: root });
-  createPart('Stair_PostTop', cylinderGeo(0.035, 0.035, 0.90, 6), M.steelDark, { position: [cx - 1.75, baseY + 1.78, stZ - 0.42], parent: root });
-  createPart('Stair_PostBot', cylinderGeo(0.035, 0.035, 0.92, 6), M.steelDark, { position: [cx + 0.95, baseY + 0.46, stZ - 0.42], parent: root });
 
-  // 6. Staged Yard Drums & Supply Crate near Annex
-  for (let d = 0; d < 2; d++) {
-    createPart(`Yard_Drum_${d}`, cylinderGeo(0.28, 0.28, 0.78, 12), d === 0 ? M.steelSlate : M.rust, {
-      position: [fx + 0.55, baseY + 0.39, cz + hZ / 2 + 0.42 + d * 0.65],
+  // 5. MASS 2 (Right Wing): Enclosed Sawtooth-Skylight Fabrication Wing
+  // Spans x: +0.65 .. +3.95 (width 3.3m), z: -3.45 .. +2.15 (depth 5.6m), wall height 3.05m (leaves clean 1m east apron!)
+  const fwW = 3.3, fwD = 5.6, fwH = 3.05;
+  const fx = 2.30, fz = -0.65;
+  createPart('FabWing_Body', await uvChamferBox(fwW, fwH, fwD, 0.035, 2.5), M.concreteWall, {
+    position: [fx, baseY + fwH / 2, fz],
+    parent: root
+  });
+  createPart('FabWing_Skirt', boxGeo(fwW + 0.08, 0.48, fwD + 0.08), M.steelDark, {
+    position: [fx, baseY + 0.24, fz],
+    parent: root
+  });
+  // Architectural relief framing pilasters on +X wall
+  for (const pz of [-2.4, -0.65, 1.1]) {
+    createPart(`FabWing_Pilaster_${pz}`, boxGeo(0.12, fwH, 0.24), M.concreteMid, {
+      position: [fx + fwW / 2 + 0.03, baseY + fwH / 2, pz],
       parent: root
     });
   }
-  createPart('Yard_Crate', boxGeo(0.95, 0.90, 0.95), M.wood, { position: [cx - 2.35, baseY + 0.45, cz + hZ / 2 + 0.58], parent: root });
+  // Front-right louver exhaust vent on +Z wall of Fabrication Wing
+  createPart('FabWing_FrontVentFrame', boxGeo(1.65, 0.62, 0.12), M.steelDark, { position: [fx, baseY + 2.35, fz + fwD / 2 + 0.03], parent: root });
+  createPart('FabWing_FrontVentCore', boxGeo(1.45, 0.46, 0.14), M.steelSlate, { position: [fx, baseY + 2.35, fz + fwD / 2 + 0.05], parent: root });
 
-  // Named anchors
-  for (const [n, p] of [['anchor_pad_center', [0, 0, 0]], ['socket_service_apron', [2.8, baseY, cz]]]) {
+  // Corrugated metal roof deck + 3 ANGLED SAWTOOTH SKYLIGHT MONITORS!
+  const fabRoofY = baseY + fwH;
+  createPart('FabWing_RoofDeck', await uvChamferBox(fwW + 0.34, 0.18, fwD + 0.32, 0.12, 2.5), M.roofMetal, {
+    position: [fx + 0.05, fabRoofY + 0.09, fz],
+    parent: root
+  });
+  for (let i = 0; i < 3; i++) {
+    buildSawtoothSkylight(`FabWing_Skylight_${i}`, 2.30, 0.86, 1.32, fx, fabRoofY + 0.18, fz - 1.55 + i * 1.55, M, root);
+  }
+
+  // 6. Side-Mounted Safety-Yellow Diesel Generator Unit (front-right corner!) + Wall Pipes
+  const genX = 2.15, genZ = 3.05;
+  createPart('AuxGen_Skid', boxGeo(1.85, 0.14, 1.12), M.steelDark, { position: [genX, baseY + 0.07, genZ], parent: root });
+  createPart('AuxGen_Body', await uvChamferBox(1.72, 1.18, 1.02, 0.06, 1.8), M.amber, { position: [genX, baseY + 0.72, genZ], parent: root });
+  createPart('AuxGen_Vent', boxGeo(0.75, 0.65, 0.08), M.steelDark, { position: [genX - 0.35, baseY + 0.78, genZ + 0.52], parent: root });
+  createPart('AuxGen_Door', boxGeo(0.68, 0.88, 0.06), M.steelSlate, { position: [genX + 0.42, baseY + 0.68, genZ + 0.52], parent: root });
+  const genPipe = pipeAlongPath([[genX, baseY + 1.30, genZ], [genX, baseY + 1.72, genZ], [genX - 0.25, baseY + 1.82, genZ - 0.25]], 0.07, { bendRadius: 0.12, tubularSegments: 12, radialSegments: 8 });
+  createPart('AuxGen_Exhaust', genPipe, M.steelDark, { parent: root });
+
+  // Vertical exterior steel pipes along +X wall
+  for (const pxOff of [-0.95, -0.68]) {
+    createPart(`Fab_Pipe_${pxOff}`, cylinderGeo(0.06, 0.06, 2.25, 8), M.steelSlate, {
+      position: [fx + fwW / 2 + 0.12, baseY + 1.125, fz + pxOff],
+      parent: root
+    });
+  }
+
+  // 7. Tall Yellow-Banded Industrial Exhaust Chimney (rear-right, Y up to ~7.25m, seated cleanly on pad!)
+  const chX = 4.42, chZ = -2.75;
+  createPart('Chimney_Pedestal', cylinderGeo(0.44, 0.50, 1.45, 12), M.steelDark, { position: [chX, baseY + 0.725, chZ], parent: root });
+  createPart('Chimney_BandLow', cylinderGeo(0.46, 0.46, 0.22, 12), M.amber, { position: [chX, baseY + 1.15, chZ], parent: root });
+  createPart('Chimney_Stack', cylinderGeo(0.26, 0.38, 5.45, 12), M.steelDark, { position: [chX, baseY + 4.15, chZ], parent: root });
+  createPart('Chimney_BandMid', cylinderGeo(0.30, 0.31, 0.26, 12), M.amber, { position: [chX, baseY + 5.35, chZ], parent: root });
+  createPart('Chimney_BandTop', cylinderGeo(0.28, 0.29, 0.22, 12), M.amber, { position: [chX, baseY + 6.25, chZ], parent: root });
+  createPart('Chimney_Brace', boxGeo(0.55, 0.16, 0.55), M.steelSlate, { position: [chX - 0.28, baseY + 2.85, chZ], parent: root });
+
+  // 8. Exterior Staged Timber Stock & Supply Crates on +X Apron (clear of FabWing wall and pad edge!)
+  for (let b = 0; b < 3; b++) {
+    createPart(`Stock_SteelBeam_${b}`, boxGeo(0.14, 0.14, 1.55), M.steelSlate, { position: [4.26 + b * 0.16, baseY + 0.07, 0.75], parent: root });
+    createPart(`Stock_Lumber_${b}`, boxGeo(0.14, 0.14, 1.45), M.crateWood, { position: [4.28 + b * 0.16, baseY + 0.21, 0.75], parent: root });
+  }
+  buildCrate('Yard_Crate1', 0.72, 0.70, 0.72, 4.42, baseY, -0.85, 0, M, root);
+  buildCrate('Yard_Crate2', 0.62, 0.60, 0.62, 4.42, baseY + 0.70, -0.85, 8, M, root);
+
+  // Named anchors (gameplay sockets preserved + relocated cleanly to rebuilt geometry)
+  for (const [n, p] of [
+    ['anchor_pad_center', [0, 0, 0]],
+    ['socket_service_apron', [-1.9, baseY, 4.2]],
+    ['vfx_exhaust_1', [chX, baseY + 6.95, chZ]],
+  ]) {
     const a = new THREE.Object3D(); a.name = n; a.position.set(p[0], p[1], p[2]); root.add(a);
   }
   return root;

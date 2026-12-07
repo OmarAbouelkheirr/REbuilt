@@ -4,11 +4,13 @@ export default defineConfig({
   testDir: './tests/e2e',
   timeout: 30_000,
   use: {
+    channel: process.env.REBOOT_PLAYWRIGHT_CHANNEL,
+    launchOptions: { args: ['--enable-unsafe-swiftshader'] },
     baseURL: 'http://127.0.0.1:5173',
     viewport: { width: 1440, height: 900 },
   },
   webServer: {
-    command: 'npm run preview:app -- --host 127.0.0.1 --port 5173',
+    command: 'node node_modules/vite/bin/vite.js --configLoader native --host 127.0.0.1 --port 5173 --strictPort',
     url: 'http://127.0.0.1:5173',
     reuseExistingServer: true,
     timeout: 30_000,

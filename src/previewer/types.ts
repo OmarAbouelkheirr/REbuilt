@@ -25,6 +25,8 @@ export interface RevisionRecord {
   revisionId: string;
   kilnAssetId: string | null;
   sourcePath: string | null;
+  modelPath?: string;
+  artifactPaths?: string[];
   renderPaths: string[];
   renderUrls?: string[];
   createdAt: string;
@@ -55,6 +57,7 @@ export interface CatalogAsset {
     model: {
       approved: boolean;
       revisionId: string | null;
+      artifactHashes?: Record<string, string>;
       renderPaths: string[];
       approvedAt: string | null;
       notes: string | null;
@@ -68,6 +71,7 @@ export interface CatalogAsset {
     sourcePath: string | null;
   };
   revisions: RevisionRecord[];
+  runtime?: { id: string; revisionId: string; publicUrl: string };
   export: {
     rawGlbPath: string | null;
     optimizedGlbPath: string | null;

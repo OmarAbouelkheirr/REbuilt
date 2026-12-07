@@ -11,6 +11,7 @@ describe('Mandatory 2-Gate Approval Integrity & Invalidation', () => {
       const refFile = join(tempDir, 'ref-v1.png');
       writeFileSync(refFile, 'original-reference-bytes');
       const refHash = hashFile(refFile);
+      writeFileSync(join(tempDir, 'hub.glb'), 'approved-model');
 
       const catalog = {
         assets: [
@@ -20,8 +21,14 @@ describe('Mandatory 2-Gate Approval Integrity & Invalidation', () => {
             status: 'Game Ready',
             approvals: {
               reference: { approved: true, refPath: 'ref-v1.png', refSha256: refHash },
-              model: { approved: true, revisionId: 'rev_1', sourceSha256: null },
+              model: {
+                approved: true,
+                revisionId: 'rev_1',
+                artifactHashes: { 'hub.glb': hashFile(join(tempDir, 'hub.glb')) },
+              },
             },
+            references: { active: { path: 'ref-v1.png', sha256: refHash } },
+            revisions: [{ revisionId: 'rev_1', modelPath: 'hub.glb', renderPaths: [] }],
             kiln: { activeRevisionId: 'rev_1', sourcePath: null },
             updatedAt: '',
           },
@@ -50,6 +57,7 @@ describe('Mandatory 2-Gate Approval Integrity & Invalidation', () => {
       const srcFile = join(tempDir, 'hub.kiln.js');
       writeFileSync(refFile, 'approved-ref');
       writeFileSync(srcFile, 'const v = 1;');
+      writeFileSync(join(tempDir, 'hub.glb'), 'approved-model');
 
       const catalog = {
         assets: [
@@ -59,8 +67,19 @@ describe('Mandatory 2-Gate Approval Integrity & Invalidation', () => {
             status: 'Model Approved',
             approvals: {
               reference: { approved: true, refPath: 'ref-v1.png', refSha256: hashFile(refFile) },
-              model: { approved: true, revisionId: 'rev_1', sourceSha256: hashFile(srcFile) },
+              model: {
+                approved: true,
+                revisionId: 'rev_1',
+                artifactHashes: {
+                  'hub.glb': hashFile(join(tempDir, 'hub.glb')),
+                  'hub.kiln.js': hashFile(srcFile),
+                },
+              },
             },
+            references: { active: { path: 'ref-v1.png', sha256: hashFile(refFile) } },
+            revisions: [
+              { revisionId: 'rev_1', modelPath: 'hub.glb', sourcePath: 'hub.kiln.js', renderPaths: [] },
+            ],
             kiln: { activeRevisionId: 'rev_1', sourcePath: 'hub.kiln.js' },
             updatedAt: '',
           },

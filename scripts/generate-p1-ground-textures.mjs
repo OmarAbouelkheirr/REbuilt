@@ -61,7 +61,11 @@ function encodePng(width, height, rgba) {
   const ihdr = Buffer.alloc(13);
   ihdr.writeUInt32BE(width, 0);
   ihdr.writeUInt32BE(height, 4);
-  ihdr[8] = 8; ihdr[9] = 6; ihdr[10] = 0; ihdr[11] = 0; ihdr[12] = 0;
+  ihdr[8] = 8;
+  ihdr[9] = 6;
+  ihdr[10] = 0;
+  ihdr[11] = 0;
+  ihdr[12] = 0;
   return Buffer.concat([
     Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
     pngChunk('IHDR', ihdr),
@@ -98,7 +102,10 @@ function tileNoise(u, v, period, seed) {
 }
 
 function fbm(u, v, basePeriod, octaves, seed) {
-  let val = 0, amp = 0.5, norm = 0, per = basePeriod;
+  let val = 0,
+    amp = 0.5,
+    norm = 0,
+    per = basePeriod;
   for (let o = 0; o < octaves; o++) {
     val += tileNoise(u, v, per, seed + o * 31) * amp;
     norm += amp;
@@ -114,11 +121,13 @@ function tileVoronoi(u, v, cellsX, cellsY, seed, metricX = 1, metricY = 1) {
   const y = v * cellsY;
   const ix = Math.floor(x);
   const iy = Math.floor(y);
-  let f1 = 999, f2 = 999, cellVal = 0;
+  let f1 = 999,
+    f2 = 999,
+    cellVal = 0;
   for (let dy = -1; dy <= 1; dy++) {
     for (let dx = -1; dx <= 1; dx++) {
-      const cx = ((ix + dx) % cellsX + cellsX) % cellsX;
-      const cy = ((iy + dy) % cellsY + cellsY) % cellsY;
+      const cx = (((ix + dx) % cellsX) + cellsX) % cellsX;
+      const cy = (((iy + dy) % cellsY) + cellsY) % cellsY;
       const px = ix + dx + 0.12 + hash2(cx, cy, seed) * 0.76;
       const py = iy + dy + 0.12 + hash2(cx, cy, seed + 71) * 0.76;
       const ddx = (px - x) * metricX;
@@ -155,9 +164,22 @@ function blendPixel(buf, size, px, py, rgb, alpha) {
 }
 
 // Painterly soft elliptical dry-brush dabs (breaks up digital noise into authentic painted strokes!)
-function stampPainterlyStrokes(size, albedo, heights, count, seed, rgbA, rgbB, rxRange, ryRange, angleRad, alphaMax) {
+function stampPainterlyStrokes(
+  size,
+  albedo,
+  heights,
+  count,
+  seed,
+  rgbA,
+  rgbB,
+  rxRange,
+  ryRange,
+  angleRad,
+  alphaMax,
+) {
   const sMul = size / 512;
-  const cosA = Math.cos(angleRad), sinA = Math.sin(angleRad);
+  const cosA = Math.cos(angleRad),
+    sinA = Math.sin(angleRad);
   for (let i = 0; i < count; i++) {
     const cx = hash2(i, 1, seed) * size;
     const cy = hash2(i, 2, seed) * size;
@@ -174,8 +196,8 @@ function stampPainterlyStrokes(size, albedo, heights, count, seed, rgbA, rgbB, r
         const d = (lx * lx) / (rx * rx) + (ly * ly) / (ry * ry);
         if (d < 1.0) {
           const w = (1 - d) * (1 - d) * a;
-          const x = ((Math.round(cx) + dx) % size + size) % size;
-          const y = ((Math.round(cy) + dy) % size + size) % size;
+          const x = (((Math.round(cx) + dx) % size) + size) % size;
+          const y = (((Math.round(cy) + dy) % size) + size) % size;
           blendPixel(albedo, size, x, y, col, w);
           heights[y * size + x] = Math.max(0, Math.min(1, heights[y * size + x] + hDelta * (1 - d)));
         }
@@ -204,7 +226,7 @@ function stampStylizedGrassTufts(size, albedo, heights, count, seed, darkCol, li
         if (sMul > 1.5) blendPixel(albedo, size, px, py + 1, darkCol, 0.26);
         const hx = ((px % size) + size) % size;
         const hy = ((py % size) + size) % size;
-        heights[hy * size + hx] = Math.min(1, heights[hy * size + hx] + 0.10);
+        heights[hy * size + hx] = Math.min(1, heights[hy * size + hx] + 0.1);
       }
     }
   }
@@ -221,8 +243,8 @@ function stampPebbles(size, albedo, heights, count, seed, lightStone, midStone, 
     for (let dy = -ry - 2; dy <= ry + 2; dy++) {
       for (let dx = -rx - 2; dx <= rx + 2; dx++) {
         const d = (dx * dx) / (rx * rx) + (dy * dy) / (ry * ry);
-        const px = ((cx + dx) % size + size) % size;
-        const py = ((cy + dy) % size + size) % size;
+        const px = (((cx + dx) % size) + size) % size;
+        const py = (((cy + dy) % size) + size) % size;
         if (d <= 1.0) {
           const col = dx + dy < 0 ? lightStone : midStone;
           blendPixel(albedo, size, px, py, col, 0.92);
@@ -268,12 +290,11 @@ function generateMaterialSet(size, kind) {
   const grassBright = mixRgb(P.grass, P.concreteLight, 0.22);
 
   const dirtBase = P.dirt;
-  const dirtDark = mixRgb(P.dirt, P.ruin, 0.40);
+  const dirtDark = mixRgb(P.dirt, P.ruin, 0.4);
   const dirtLight = mixRgb(P.dirt, P.concreteLight, 0.28);
 
   // Warm sandy-limestone rock palette matching our 3D stratified rock outcrops seamlessly!
-  const rockMid = mixRgb(P.ruin, P.dirt, 0.34);
-  const rockLight = mixRgb(P.concreteMid, P.dirt, 0.30);
+  const rockLight = mixRgb(P.concreteMid, P.dirt, 0.3);
   const rockPeak = mixRgb(P.concreteLight, P.dirt, 0.14);
   const rockDark = mixRgb(P.ruin, P.ink, 0.44);
   const rockCrevice = mixRgb(P.ink, P.ruin, 0.12);
@@ -287,7 +308,7 @@ function generateMaterialSet(size, kind) {
     for (let x = 0; x < size; x++) {
       const u = x / size;
       const idx = (y * size + x) * 4;
-      let rgb, rVal = 238, hVal = 0.5;
+      let rgb, rVal, hVal;
 
       if (kind === 'grass-olive') {
         // Multi-scale painterly olive meadow (warm dry ochre pockets + lush sage sweeps)
@@ -297,7 +318,7 @@ function generateMaterialSet(size, kind) {
         const c1 = mixRgb(grassDark, grassBright, macro * 0.6 + brush * 0.4);
         rgb = mixRgb(c1, grassWarm, Math.max(0, (macro - 0.52) * 1.1));
         rgb = mixRgb(rgb, grassDark, (1 - micro) * 0.08);
-        hVal = macro * 0.45 + brush * 0.35 + micro * 0.20;
+        hVal = macro * 0.45 + brush * 0.35 + micro * 0.2;
         rVal = 232 + Math.round(micro * 18);
       } else if (kind === 'dirt-sandy') {
         // Wind-swept compacted sandy earth with subtle baked cracks & dry ruts
@@ -307,14 +328,14 @@ function generateMaterialSet(size, kind) {
         const crack = vor.border < 0.032 ? (1 - vor.border / 0.032) * 0.26 : 0;
         rgb = mixRgb(dirtDark, dirtLight, sweep * 0.66 + grain * 0.34);
         rgb = mixRgb(rgb, dirtDark, crack);
-        hVal = sweep * 0.50 + grain * 0.35 - crack * 0.25;
+        hVal = sweep * 0.5 + grain * 0.35 - crack * 0.25;
         rVal = 235 + Math.round(grain * 18);
       } else if (kind === 'grass-dirt-patchy') {
         const mask = fbm(u, v, 4, 4, 307);
         const detail = fbm(u, v, 12, 3, 317);
         const gCol = mixRgb(grassDark, grassBright, detail);
         const dCol = mixRgb(dirtDark, dirtLight, detail);
-        const blend = Math.max(0, Math.min(1, (mask - 0.40) * 3.0));
+        const blend = Math.max(0, Math.min(1, (mask - 0.4) * 3.0));
         rgb = mixRgb(dCol, gCol, blend);
         hVal = mask * 0.55 + detail * 0.45;
         rVal = 234 + Math.round(detail * 18);
@@ -335,14 +356,14 @@ function generateMaterialSet(size, kind) {
         let c = mixRgb(rockDark, rockLight, 0.32 + bandTone * 0.36 + fineGrain * 0.22);
         let h = 0.55 + bandTone * 0.18 + fineGrain * 0.12;
 
-        if (bandFrac < 0.10) {
+        if (bandFrac < 0.1) {
           // Deep horizontal strata shadow fissure
           const depth = 1 - Math.abs(bandFrac - 0.05) / 0.05;
           c = mixRgb(c, rockCrevice, depth * 0.78);
           h -= depth * 0.42;
         } else if (bandFrac < 0.22) {
           // Crisp sunlit horizontal ledge highlight
-          const lip = 1 - (bandFrac - 0.10) / 0.12;
+          const lip = 1 - (bandFrac - 0.1) / 0.12;
           c = mixRgb(c, rockPeak, lip * 0.42);
           h += lip * 0.18;
         }
@@ -352,7 +373,7 @@ function generateMaterialSet(size, kind) {
         if (vor.border < 0.036 && crackGate > 0.42) {
           const crackT = (1 - vor.border / 0.036) * Math.min(1, (crackGate - 0.42) * 3.5);
           c = mixRgb(c, rockCrevice, crackT * 0.62);
-          h -= crackT * 0.30;
+          h -= crackT * 0.3;
         } else if (vor.border < 0.075 && crackGate > 0.45) {
           const edgeLip = 1 - (vor.border - 0.036) / 0.039;
           c = mixRgb(c, rockLight, edgeLip * 0.16);
@@ -367,13 +388,16 @@ function generateMaterialSet(size, kind) {
         const grit = fbm(u, v, 20, 3, 719);
         const vor = tileVoronoi(u, v, 5, 5, 733);
         const crackGate = fbm(u, v, 6, 3, 751);
-        const crack = (vor.border < 0.024 && crackGate > 0.50) ? (1 - vor.border / 0.024) * Math.min(1, (crackGate - 0.50) * 4.0) : 0;
+        const crack =
+          vor.border < 0.024 && crackGate > 0.5
+            ? (1 - vor.border / 0.024) * Math.min(1, (crackGate - 0.5) * 4.0)
+            : 0;
         let c = mixRgb(cityDark, cityLight, broad * 0.55 + grit * 0.45);
         // Subtle warm windblown dust drifts over old urban ground
         c = mixRgb(c, dirtBase, Math.max(0, (broad - 0.48) * 0.78));
         c = mixRgb(c, P.ink, crack * 0.55);
         rgb = c;
-        hVal = broad * 0.45 + grit * 0.35 - crack * 0.30;
+        hVal = broad * 0.45 + grit * 0.35 - crack * 0.3;
         rVal = 230 + Math.round(grit * 20);
       } else if (kind === 'highway-asphalt') {
         // Weathered pre-collapse 2-lane REBOOT asphalt highway (matching 01-base-overview.webp, 03-industrial-yard.webp & 04-reboot-hub-hero.jpg!)
@@ -382,9 +406,10 @@ function generateMaterialSet(size, kind) {
         const broad = fbm(u, v, 6, 3, 929);
         const vor = tileVoronoi(u, v, 6, 6, 941);
         const crackGate = fbm(u, v, 7, 2, 953);
-        const crack = (vor.border < 0.022 && crackGate > 0.48)
-          ? (1 - vor.border / 0.022) * Math.min(1, (crackGate - 0.48) * 4.2)
-          : 0;
+        const crack =
+          vor.border < 0.022 && crackGate > 0.48
+            ? (1 - vor.border / 0.022) * Math.min(1, (crackGate - 0.48) * 4.2)
+            : 0;
 
         // Worn charcoal-slate asphalt base with subtle longitudinal tire-track darkening
         const tireDistL = Math.min(Math.abs(u - 0.27), Math.abs(u - 0.37));
@@ -414,7 +439,7 @@ function generateMaterialSet(size, kind) {
         }
 
         rgb = c;
-        hVal = 0.52 + grit * 0.24 - crack * 0.34 - shoulderDust * 0.10;
+        hVal = 0.52 + grit * 0.24 - crack * 0.34 - shoulderDust * 0.1;
         rVal = 226 + Math.round(grit * 22);
       } else {
         // gravel-earth-grey (dry riverbed gravel & stony mountain soil)
@@ -423,37 +448,91 @@ function generateMaterialSet(size, kind) {
         const vor = tileVoronoi(u, v, 14, 14, 439);
         rgb = mixRgb(rockDark, rockLight, broad * 0.52 + grit * 0.32 + vor.cellVal * 0.16);
         rgb = mixRgb(rgb, dirtBase, 0.24);
-        hVal = broad * 0.40 + grit * 0.35 + (1 - Math.min(1, vor.f1)) * 0.25;
+        hVal = broad * 0.4 + grit * 0.35 + (1 - Math.min(1, vor.f1)) * 0.25;
         rVal = 228 + Math.round(grit * 22);
       }
 
-      albedo[idx] = rgb[0]; albedo[idx + 1] = rgb[1]; albedo[idx + 2] = rgb[2]; albedo[idx + 3] = 255;
-      rough[idx] = rVal; rough[idx + 1] = rVal; rough[idx + 2] = rVal; rough[idx + 3] = 255;
+      albedo[idx] = rgb[0];
+      albedo[idx + 1] = rgb[1];
+      albedo[idx + 2] = rgb[2];
+      albedo[idx + 3] = 255;
+      rough[idx] = rVal;
+      rough[idx + 1] = rVal;
+      rough[idx + 2] = rVal;
+      rough[idx + 3] = 255;
       heights[y * size + x] = hVal;
     }
   }
 
   // Layer genuine hand-painted brushwork, grass strokes, and shaded pebbles!
   if (kind === 'grass-olive') {
-    stampPainterlyStrokes(size, albedo, heights, 95, 801, grassWarm, grassBright, [18, 46], [6, 14], 0.42, 0.24);
-    stampPainterlyStrokes(size, albedo, heights, 75, 811, grassDark, grassBase, [14, 34], [5, 11], -0.28, 0.20);
+    stampPainterlyStrokes(
+      size,
+      albedo,
+      heights,
+      95,
+      801,
+      grassWarm,
+      grassBright,
+      [18, 46],
+      [6, 14],
+      0.42,
+      0.24,
+    );
+    stampPainterlyStrokes(
+      size,
+      albedo,
+      heights,
+      75,
+      811,
+      grassDark,
+      grassBase,
+      [14, 34],
+      [5, 11],
+      -0.28,
+      0.2,
+    );
     stampStylizedGrassTufts(size, albedo, heights, 108, 501, grassInk, grassBright);
   } else if (kind === 'dirt-sandy') {
-    stampPainterlyStrokes(size, albedo, heights, 115, 821, dirtLight, dirtDark, [22, 54], [6, 13], 0.35, 0.28);
+    stampPainterlyStrokes(
+      size,
+      albedo,
+      heights,
+      115,
+      821,
+      dirtLight,
+      dirtDark,
+      [22, 54],
+      [6, 13],
+      0.35,
+      0.28,
+    );
     stampPebbles(size, albedo, heights, 62, 521, P.concreteLight, P.concreteMid, P.ink, 4);
   } else if (kind === 'grass-dirt-patchy') {
-    stampPainterlyStrokes(size, albedo, heights, 85, 831, dirtLight, grassWarm, [18, 44], [6, 14], 0.38, 0.24);
+    stampPainterlyStrokes(
+      size,
+      albedo,
+      heights,
+      85,
+      831,
+      dirtLight,
+      grassWarm,
+      [18, 44],
+      [6, 14],
+      0.38,
+      0.24,
+    );
     stampStylizedGrassTufts(size, albedo, heights, 72, 541, grassInk, grassBright);
     stampPebbles(size, albedo, heights, 34, 557, P.concreteMid, P.ruin, P.ink, 4);
   } else if (kind === 'cliff-strata-rock') {
     stampPainterlyStrokes(size, albedo, heights, 90, 841, rockLight, rockDark, [24, 60], [4, 10], 0.04, 0.22);
   } else if (kind === 'asphalt-old-city') {
-    stampPainterlyStrokes(size, albedo, heights, 75, 851, cityLight, dirtBase, [16, 40], [6, 14], 0.25, 0.20);
+    stampPainterlyStrokes(size, albedo, heights, 75, 851, cityLight, dirtBase, [16, 40], [6, 14], 0.25, 0.2);
     stampPebbles(size, albedo, heights, 48, 569, P.concreteMid, P.ruin, P.ink, 4);
   } else if (kind === 'highway-asphalt') {
     stampPainterlyStrokes(size, albedo, heights, 48, 877, cityDark, dirtBase, [8, 22], [18, 44], 0.02, 0.12);
   } else {
-    stampPainterlyStrokes(size, albedo, heights, 80, 861, rockLight, dirtDark, [14, 34], [6, 12], 0.30, 0.22);
+    stampPainterlyStrokes(size, albedo, heights, 80, 861, rockLight, dirtDark, [14, 34], [6, 12], 0.3, 0.22);
     stampPebbles(size, albedo, heights, 110, 577, P.concreteLight, P.ruin, P.ink, 5);
   }
 
@@ -468,7 +547,7 @@ function generateTransitionMask(size, kind) {
     for (let x = 0; x < size; x++) {
       const u = x / size;
       const n = fbm(u, v, 6, 4, 701 + kind.length * 13);
-      let m = 0;
+      let m;
       if (kind === 'mask-grass-to-dirt-edge') {
         const edge = 0.5 + (n - 0.5) * 0.34;
         m = Math.max(0, Math.min(1, (v - edge + 0.14) / 0.28));
@@ -477,13 +556,17 @@ function generateTransitionMask(size, kind) {
         const dist = Math.abs(u - center) + (n - 0.5) * 0.09;
         m = Math.max(0, Math.min(1, 1 - (dist - 0.16) / 0.12));
       } else {
-        const dx = Math.abs(u - 0.5), dy = Math.abs(v - 0.5);
+        const dx = Math.abs(u - 0.5),
+          dy = Math.abs(v - 0.5);
         const box = Math.max(dx, dy) + (n - 0.5) * 0.08;
-        m = Math.max(0, Math.min(1, 1 - (box - 0.30) / 0.12));
+        m = Math.max(0, Math.min(1, 1 - (box - 0.3) / 0.12));
       }
       const val = Math.round(m * 255);
       const idx = (y * size + x) * 4;
-      out[idx] = val; out[idx + 1] = val; out[idx + 2] = val; out[idx + 3] = 255;
+      out[idx] = val;
+      out[idx + 1] = val;
+      out[idx + 2] = val;
+      out[idx + 3] = 255;
     }
   }
   return out;
@@ -495,7 +578,10 @@ function buildContactSheet(tileSize, tiles, cols = 3, rows = 2, pad = 20) {
   const canvas = Buffer.alloc(W * H * 4);
   const bg = P.concreteLight;
   for (let i = 0; i < W * H; i++) {
-    canvas[i * 4] = bg[0]; canvas[i * 4 + 1] = bg[1]; canvas[i * 4 + 2] = bg[2]; canvas[i * 4 + 3] = 255;
+    canvas[i * 4] = bg[0];
+    canvas[i * 4 + 1] = bg[1];
+    canvas[i * 4 + 2] = bg[2];
+    canvas[i * 4 + 3] = 255;
   }
   for (let t = 0; t < tiles.length; t++) {
     const col = t % cols;
@@ -540,7 +626,10 @@ for (const name of matNames) {
 }
 
 const sheet = buildContactSheet(SIZE, albedos.slice(0, 6), 3, 2, 24);
-fs.writeFileSync(path.join(dirs[0], 'swatches-contact-sheet.png'), encodePng(sheet.width, sheet.height, sheet.rgba));
+fs.writeFileSync(
+  path.join(dirs[0], 'swatches-contact-sheet.png'),
+  encodePng(sheet.width, sheet.height, sheet.rgba),
+);
 
 const maskNames = ['mask-grass-to-dirt-edge', 'mask-dirt-road-curve', 'mask-cleared-pad-border'];
 const masks = [];
@@ -560,6 +649,11 @@ for (let i = 0; i < SIZE * SIZE; i++) {
   blendPreview[i * 4 + 3] = 255;
 }
 const maskSheet = buildContactSheet(SIZE, [...masks, blendPreview], 2, 2, 24);
-fs.writeFileSync(path.join(dirs[2], 'transitions-contact-sheet.png'), encodePng(maskSheet.width, maskSheet.height, maskSheet.rgba));
+fs.writeFileSync(
+  path.join(dirs[2], 'transitions-contact-sheet.png'),
+  encodePng(maskSheet.width, maskSheet.height, maskSheet.rgba),
+);
 
-console.log('Generated 6 artistic hand-painted 512x512 seamless PBR ground & cliff sets + 3 transition masks.');
+console.log(
+  'Generated 6 artistic hand-painted 512x512 seamless PBR ground & cliff sets + 3 transition masks.',
+);

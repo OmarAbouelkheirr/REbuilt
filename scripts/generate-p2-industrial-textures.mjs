@@ -47,7 +47,7 @@ function tileNoise(u, v, freq, seed) {
   const b = hash2(x1, y0, seed);
   const c = hash2(x0, y1, seed);
   const d = hash2(x1, y1, seed);
-  return (a + (b - a) * sx) + ((c + (d - c) * sx) - (a + (b - a) * sx)) * sy;
+  return a + (b - a) * sx + (c + (d - c) * sx - (a + (b - a) * sx)) * sy;
 }
 
 function fbm(u, v, baseFreq, octaves, seed) {
@@ -106,9 +106,15 @@ async function generateSet(def) {
   }
 
   const normal = heightToNormal(height, SIZE, def.normalStrength ?? 2.6);
-  await sharp(albedo, { raw: { width: SIZE, height: SIZE, channels: 3 } }).png({ compressionLevel: 9 }).toFile(join(dir, 'albedo.png'));
-  await sharp(normal, { raw: { width: SIZE, height: SIZE, channels: 3 } }).png({ compressionLevel: 9 }).toFile(join(dir, 'normal.png'));
-  await sharp(rough, { raw: { width: SIZE, height: SIZE, channels: 1 } }).png({ compressionLevel: 9 }).toFile(join(dir, 'roughness.png'));
+  await sharp(albedo, { raw: { width: SIZE, height: SIZE, channels: 3 } })
+    .png({ compressionLevel: 9 })
+    .toFile(join(dir, 'albedo.png'));
+  await sharp(normal, { raw: { width: SIZE, height: SIZE, channels: 3 } })
+    .png({ compressionLevel: 9 })
+    .toFile(join(dir, 'normal.png'));
+  await sharp(rough, { raw: { width: SIZE, height: SIZE, channels: 1 } })
+    .png({ compressionLevel: 9 })
+    .toFile(join(dir, 'roughness.png'));
   return {
     id: def.id,
     role: def.role,
@@ -133,7 +139,7 @@ const MATERIAL_DEFS = [
     id: 'precast-concrete',
     role: 'painted-concrete',
     tokenColor: 'concrete-light',
-    roughnessRange: [0.78, 0.90],
+    roughnessRange: [0.78, 0.9],
     metalness: 0.0,
     normalStrength: 3.0,
     usage: 'Primary matte precast concrete building walls, command wings, and modular living pods',
@@ -150,10 +156,16 @@ const MATERIAL_DEFS = [
       const dotDist = Math.hypot((gx - 0.14) * 1.0, (gy - 0.22) * 2.0);
       const dotDist2 = Math.hypot((gx - 0.86) * 1.0, (gy - 0.22) * 2.0);
       const tieHole = dotDist < 0.024 || dotDist2 < 0.024;
-      const shade = (seamX || seamY) ? -28 : tieHole ? -24 : bevelRim ? 7 : 0;
-      const h = (seamX || seamY) ? 0.15 : tieHole ? 0.22 : 0.72 + n1 * 0.008 + n2 * 0.006;
-      const rough = (seamX || seamY) ? 0.92 : 0.83 + (n1 / 18) * 0.06;
-      return { r: base[0] + n1 + n2 + shade, g: base[1] + n1 + n2 + shade, b: base[2] + n1 + n2 + shade, rough, h };
+      const shade = seamX || seamY ? -28 : tieHole ? -24 : bevelRim ? 7 : 0;
+      const h = seamX || seamY ? 0.15 : tieHole ? 0.22 : 0.72 + n1 * 0.008 + n2 * 0.006;
+      const rough = seamX || seamY ? 0.92 : 0.83 + (n1 / 18) * 0.06;
+      return {
+        r: base[0] + n1 + n2 + shade,
+        g: base[1] + n1 + n2 + shade,
+        b: base[2] + n1 + n2 + shade,
+        rough,
+        h,
+      };
     },
   },
   {
@@ -173,9 +185,15 @@ const MATERIAL_DEFS = [
       const joint = gx < 0.015 || gx > 0.985 || gy < 0.015 || gy > 0.985;
       const nearJoint = !joint && (gx < 0.035 || gx > 0.965 || gy < 0.035 || gy > 0.965);
       const shade = joint ? -30 : nearJoint ? 6 : 0;
-      const h = joint ? 0.12 : 0.70 + n1 * 0.01 + grit * 0.006;
+      const h = joint ? 0.12 : 0.7 + n1 * 0.01 + grit * 0.006;
       const rough = joint ? 0.95 : 0.88 + (n1 / 22) * 0.05;
-      return { r: base[0] + n1 + grit + shade, g: base[1] + n1 + grit + shade, b: base[2] + n1 + grit + shade, rough, h };
+      return {
+        r: base[0] + n1 + grit + shade,
+        g: base[1] + n1 + grit + shade,
+        b: base[2] + n1 + grit + shade,
+        rough,
+        h,
+      };
     },
   },
   {
@@ -195,16 +213,22 @@ const MATERIAL_DEFS = [
       const seam = gx < 0.014 || gx > 0.986 || gy < 0.014 || gy > 0.986;
       const edgeHi = !seam && (gx < 0.028 || gy < 0.028);
       const shade = seam ? -26 : edgeHi ? 10 : 0;
-      const h = seam ? 0.20 : 0.72 + brush * 0.006;
-      const rough = seam ? 0.72 : 0.60 + (mottle / 14) * 0.06;
-      return { r: base[0] + brush + mottle + shade, g: base[1] + brush + mottle + shade, b: base[2] + brush + mottle + shade, rough, h };
+      const h = seam ? 0.2 : 0.72 + brush * 0.006;
+      const rough = seam ? 0.72 : 0.6 + (mottle / 14) * 0.06;
+      return {
+        r: base[0] + brush + mottle + shade,
+        g: base[1] + brush + mottle + shade,
+        b: base[2] + brush + mottle + shade,
+        rough,
+        h,
+      };
     },
   },
   {
     id: 'corrugated-metal',
     role: 'industrial-steel:corrugated',
     tokenColor: 'steel-slate',
-    roughnessRange: [0.56, 0.70],
+    roughnessRange: [0.56, 0.7],
     metalness: 0.16,
     normalStrength: 4.5,
     usage: 'Corrugated gable warehouse roofs, shipping containers, and standing-seam industrial siding',
@@ -216,7 +240,13 @@ const MATERIAL_DEFS = [
       const lapSeam = Math.abs((v * 2) % 1) < 0.014 ? -20 : 0;
       const h = 0.5 + wave * 0.35 + (lapSeam < 0 ? -0.18 : 0);
       const rough = 0.62 - wave * 0.05 + (mottle / 12) * 0.04;
-      return { r: base[0] + crest + mottle + lapSeam, g: base[1] + crest + mottle + lapSeam, b: base[2] + crest + mottle + lapSeam, rough, h };
+      return {
+        r: base[0] + crest + mottle + lapSeam,
+        g: base[1] + crest + mottle + lapSeam,
+        b: base[2] + crest + mottle + lapSeam,
+        rough,
+        h,
+      };
     },
   },
   {
@@ -234,9 +264,15 @@ const MATERIAL_DEFS = [
       const gx = (u * 4) % 1;
       const seam = gx < 0.018 || gx > 0.982;
       const shade = seam ? -16 : 0;
-      const h = seam ? 0.25 : 0.70 + n1 * 0.008;
+      const h = seam ? 0.25 : 0.7 + n1 * 0.008;
       const rough = 0.72 + (n1 / 14) * 0.05;
-      return { r: base[0] + n1 + wear + shade, g: base[1] + n1 + wear + shade, b: base[2] + n1 + wear + shade, rough, h };
+      return {
+        r: base[0] + n1 + wear + shade,
+        g: base[1] + n1 + wear + shade,
+        b: base[2] + n1 + wear + shade,
+        rough,
+        h,
+      };
     },
   },
   {
@@ -250,10 +286,10 @@ const MATERIAL_DEFS = [
     evalPixel(u, v) {
       const slat = (v * 20) % 1;
       const lit = slat < 0.45 ? 18 - slat * 20 : -26;
-      const border = (u < 0.04 || u > 0.96 || v < 0.04 || v > 0.96);
+      const border = u < 0.04 || u > 0.96 || v < 0.04 || v > 0.96;
       const base = C['steel-dark'];
       const shade = border ? 8 : lit;
-      const h = border ? 0.90 : slat < 0.45 ? 0.80 - slat * 0.9 : 0.15;
+      const h = border ? 0.9 : slat < 0.45 ? 0.8 - slat * 0.9 : 0.15;
       const rough = border ? 0.74 : slat < 0.45 ? 0.76 : 0.88;
       return { r: base[0] + shade, g: base[1] + shade, b: base[2] + shade, rough, h };
     },
@@ -262,10 +298,11 @@ const MATERIAL_DEFS = [
     id: 'safety-amber-paint',
     role: 'safety-paint',
     tokenColor: 'safety-amber',
-    roughnessRange: [0.58, 0.70],
+    roughnessRange: [0.58, 0.7],
     metalness: 0.05,
     normalStrength: 2.2,
-    usage: 'Safety-amber industrial fascia bands, generator turbines, crane booms, scaffolding, and containers',
+    usage:
+      'Safety-amber industrial fascia bands, generator turbines, crane booms, scaffolding, and containers',
     evalPixel(u, v) {
       const base = C['safety-amber'];
       const n1 = (fbm(u, v, 8, 4, 131) - 0.5) * 18;
@@ -275,7 +312,13 @@ const MATERIAL_DEFS = [
       const shade = seam ? -28 : 0;
       const h = seam ? 0.25 : 0.72 + n1 * 0.006;
       const rough = seam ? 0.74 : 0.63 + (n1 / 18) * 0.05;
-      return { r: base[0] + n1 + shade, g: base[1] + n1 * 0.8 + shade, b: base[2] + n1 * 0.4 + shade, rough, h };
+      return {
+        r: base[0] + n1 + shade,
+        g: base[1] + n1 * 0.8 + shade,
+        b: base[2] + n1 * 0.4 + shade,
+        rough,
+        h,
+      };
     },
   },
   {
@@ -314,14 +357,20 @@ const MATERIAL_DEFS = [
       const shade = seam ? -36 : plankShift;
       const h = seam ? 0.14 : 0.72 + grain * 0.008;
       const rough = seam ? 0.94 : 0.86 + (grain / 24) * 0.04;
-      return { r: base[0] + grain + shade, g: base[1] + grain * 0.85 + shade, b: base[2] + grain * 0.6 + shade, rough, h };
+      return {
+        r: base[0] + grain + shade,
+        g: base[1] + grain * 0.85 + shade,
+        b: base[2] + grain * 0.6 + shade,
+        rough,
+        h,
+      };
     },
   },
   {
     id: 'solar-photovoltaic',
     role: 'solar-cell',
     tokenColor: 'solar-blue',
-    roughnessRange: [0.28, 0.40],
+    roughnessRange: [0.28, 0.4],
     metalness: 0.14,
     normalStrength: 2.8,
     usage: 'Photovoltaic solar array panels and residential rooftop solar collectors',
@@ -334,7 +383,13 @@ const MATERIAL_DEFS = [
       const cellTint = (hash2(Math.floor(u * 4), Math.floor(v * 8), 193) - 0.5) * 14;
       if (gridLine) return { r: 122, g: 148, b: 174, rough: 0.42, h: 0.82 };
       if (fineBus) return { r: 95, g: 126, b: 158, rough: 0.36, h: 0.74 };
-      return { r: base[0] + cellTint, g: base[1] + cellTint, b: base[2] + cellTint * 1.1, rough: 0.31, h: 0.55 };
+      return {
+        r: base[0] + cellTint,
+        g: base[1] + cellTint,
+        b: base[2] + cellTint * 1.1,
+        rough: 0.31,
+        h: 0.55,
+      };
     },
   },
 ];
@@ -355,4 +410,6 @@ for (const def of MATERIAL_DEFS) {
 }
 
 writeFileSync(join(outRoot, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
-console.log(`REBOOT Industrial Material Library complete: ${manifest.materials.length} PBR sets (${manifest.materials.length * 3} maps).`);
+console.log(
+  `REBOOT Industrial Material Library complete: ${manifest.materials.length} PBR sets (${manifest.materials.length * 3} maps).`,
+);
