@@ -1,4 +1,4 @@
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Grid, OrbitControls, OrthographicCamera, useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
@@ -26,15 +26,17 @@ function resolveConstructionUrl(asset: CatalogAsset): string {
   return '/models/wip-p2-construction-2x2.glb';
 }
 
-function applyVisualStateMaterialOverrides(root: THREE.Object3D, state: AssetVisualState) {
-  const ownedMaterials: THREE.Material[] = [];
-  if (state === 'operational' || state === 'construction') return ownedMaterials;
+function applyVisualStateMaterialOverrides(root: THREE.Object3D, state: AssetVisualState): () => void {
+  if (state === 'operational' || state === 'construction') return () => {};
   const inactiveTint = new THREE.Color('#B5BFC7');
   const damagedTint = new THREE.Color('#8A6A58');
   const damagedEmissive = new THREE.Color('#A83A1E');
+  const ownedMaterials: THREE.Material[] = [];
+  const originals: Array<{ mesh: THREE.Mesh; material: THREE.Material | THREE.Material[] }> = [];
 
   root.traverse((obj) => {
     if (!(obj instanceof THREE.Mesh) || !obj.material) return;
+    originals.push({ mesh: obj, material: obj.material });
     const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
     const cloned = mats.map((m) => {
       if (!(m instanceof THREE.MeshStandardMaterial)) return m;
@@ -58,7 +60,11 @@ function applyVisualStateMaterialOverrides(root: THREE.Object3D, state: AssetVis
     });
     obj.material = Array.isArray(obj.material) ? cloned : cloned[0];
   });
-  return ownedMaterials;
+
+  return () => {
+    for (const entry of originals) entry.mesh.material = entry.material;
+    for (const material of ownedMaterials) material.dispose();
+  };
 }
 
 interface LoadedModelProps {
@@ -97,12 +103,12 @@ function LoadedModel({
   }, [onAnimationsReady]);
   const [px, py, pz] = position;
 
-  const { clonedScene, ownedMaterials } = useMemo(() => {
-    const clone = cloneWithSkeleton(gltf.scene);
-    return { clonedScene: clone, ownedMaterials: applyVisualStateMaterialOverrides(clone, visualState) };
-  }, [gltf.scene, visualState]);
+  const clonedScene = useMemo(() => cloneWithSkeleton(gltf.scene), [gltf.scene]);
+  useLayoutEffect(
+    () => applyVisualStateMaterialOverrides(clonedScene, visualState),
+    [clonedScene, visualState],
+  );
   useEffect(() => applyRebootSurfaceStyle(clonedScene, showOutline), [clonedScene, showOutline]);
-  useEffect(() => () => ownedMaterials.forEach((material) => material.dispose()), [ownedMaterials]);
 
   useEffect(() => {
     const names = (gltf.animations ?? []).map((c) => c.name);

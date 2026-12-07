@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useMemo, useRef } from 'react';
+import { Suspense, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import { useGLTF, useTexture } from '@react-three/drei';
 import * as THREE from 'three';
@@ -202,8 +202,11 @@ function WorldTerrainMesh({
     '/textures/phase-1/ground-materials/asphalt-old-city-albedo.png',
     '/textures/phase-1/ground-materials/grass-olive-normal.png',
   ]);
+  const meshRef = useRef<THREE.Mesh | null>(null);
 
-  const { geometry, material } = useMemo(() => {
+  useLayoutEffect(() => {
+    const mesh = meshRef.current;
+    if (!mesh) return;
     for (const tex of [grassMap, patchyMap, dirtMap, gravelMap, cliffMap, cityMap, grassNormal]) {
       tex.wrapS = THREE.RepeatWrapping;
       tex.wrapT = THREE.RepeatWrapping;
@@ -422,7 +425,19 @@ function WorldTerrainMesh({
     };
     mat.customProgramCacheKey = () => `reboot-world-triplanar-cliff-v6-${macroMixCode ? 'hi' : 'lo'}`;
 
-    return { geometry: geo, material: mat };
+    const prevGeo = mesh.geometry;
+    const prevMat = mesh.material;
+    mesh.geometry = geo;
+    mesh.material = mat;
+    if (prevGeo && prevGeo !== EMPTY_PLACEHOLDER_GEO) prevGeo.dispose();
+    if (prevMat && !Array.isArray(prevMat) && prevMat !== EMPTY_PLACEHOLDER_MAT) prevMat.dispose();
+
+    return () => {
+      mesh.geometry = EMPTY_PLACEHOLDER_GEO;
+      mesh.material = EMPTY_PLACEHOLDER_MAT;
+      geo.dispose();
+      mat.dispose();
+    };
   }, [
     grassMap,
     patchyMap,
@@ -438,17 +453,11 @@ function WorldTerrainMesh({
     qualityConfig.terrainMacroBlend,
   ]);
 
-  useEffect(() => {
-    return () => {
-      geometry.dispose();
-      material.dispose();
-    };
-  }, [geometry, material]);
-
   return (
     <mesh
-      geometry={geometry}
-      material={material}
+      ref={meshRef}
+      geometry={EMPTY_PLACEHOLDER_GEO}
+      material={EMPTY_PLACEHOLDER_MAT}
       receiveShadow
       onPointerDown={(e) => {
         if (e.button === 0) onGroundLeftClick?.();
@@ -459,6 +468,9 @@ function WorldTerrainMesh({
 }
 
 /** Terrain-conforming Pre-Collapse 2-Lane Asphalt Highway Ribbon spanning edge-to-edge across the 560m map */
+const EMPTY_PLACEHOLDER_GEO = new THREE.BufferGeometry();
+const EMPTY_PLACEHOLDER_MAT = new THREE.MeshBasicMaterial();
+
 function PreCollapseHighwayRibbon({
   qualityConfig,
   onGroundLeftClick,
@@ -473,8 +485,11 @@ function PreCollapseHighwayRibbon({
     '/textures/phase-1/ground-materials/highway-asphalt-normal.png',
     '/textures/phase-1/ground-materials/highway-asphalt-roughness.png',
   ]);
+  const meshRef = useRef<THREE.Mesh | null>(null);
 
-  const { roadGeo, roadMat } = useMemo(() => {
+  useLayoutEffect(() => {
+    const mesh = meshRef.current;
+    if (!mesh) return;
     for (const tex of [albedo, normal, roughness]) {
       tex.wrapS = THREE.ClampToEdgeWrapping;
       tex.wrapT = THREE.RepeatWrapping;
@@ -543,20 +558,22 @@ function PreCollapseHighwayRibbon({
       polygonOffsetUnits: -2,
     });
 
-    return { roadGeo: geo, roadMat: mat };
-  }, [albedo, normal, roughness, qualityConfig.anisotropy, qualityConfig.terrainNormalMap]);
+    mesh.geometry = geo;
+    mesh.material = mat;
 
-  useEffect(() => {
     return () => {
-      roadGeo.dispose();
-      roadMat.dispose();
+      mesh.geometry = EMPTY_PLACEHOLDER_GEO;
+      mesh.material = EMPTY_PLACEHOLDER_MAT;
+      geo.dispose();
+      mat.dispose();
     };
-  }, [roadGeo, roadMat]);
+  }, [albedo, normal, roughness, qualityConfig.anisotropy, qualityConfig.terrainNormalMap]);
 
   return (
     <mesh
-      geometry={roadGeo}
-      material={roadMat}
+      ref={meshRef}
+      geometry={EMPTY_PLACEHOLDER_GEO}
+      material={EMPTY_PLACEHOLDER_MAT}
       receiveShadow
       name="pre_collapse_highway"
       onPointerDown={(e) => {
@@ -569,18 +586,56 @@ function PreCollapseHighwayRibbon({
 
 function BatchedWorldEnvironment({
   grouped,
-  extractedMap,
+  kitNames,
+  models,
   showOutline,
   qualityConfig,
   focusPosRef,
 }: {
   grouped: Array<{ kit: WorldPlacement['kit']; part: string; list: WorldPlacement[] }>;
-  extractedMap: Map<string, ExtractedMesh[]>;
+  kitNames: Array<WorldPlacement['kit']>;
+  models: Array<{ scene: THREE.Group }>;
   showOutline: boolean;
   qualityConfig: GraphicsQualityConfig;
   focusPosRef: React.MutableRefObject<THREE.Vector3>;
 }) {
-  const { mainBatches, outlineBatch, instanceRecords } = useMemo(() => {
+  const groupRef = useRef<THREE.Group | null>(null);
+  const outlineBatchRef = useRef<THREE.BatchedMesh | null>(null);
+  const instanceRecordsRef = useRef<
+    Array<{
+      batch: THREE.BatchedMesh;
+      id: number;
+      x: number;
+      z: number;
+      isSmallScrub: boolean;
+    }>
+  >([]);
+  const lastCullRef = useRef<{ x: number; z: number; cullDist: number; scrubDist: number }>({
+    x: 99999,
+    z: 99999,
+    cullDist: -1,
+    scrubDist: -1,
+  });
+
+  useLayoutEffect(() => {
+    const grp = groupRef.current;
+    if (!grp) return;
+
+    const extractedMap = new Map<string, ExtractedMesh[]>();
+    const scenes = new Map(kitNames.map((kit, index) => [kit, models[index].scene]));
+    for (const g of grouped) {
+      const key = `${g.kit}:${g.part}`;
+      const isLowScrubOrTinyRock =
+        g.kit === 'veg' || g.kit === 'roadside' || /Bush|shrub|Rock_Small|Pebble|Sapling/i.test(g.part);
+      const thickness = isLowScrubOrTinyRock
+        ? 0
+        : g.kit === 'rocks' || g.kit === 'natureRocks' || g.kit === 'geoLandmarks'
+          ? 0.032
+          : 0.024;
+      const scene = scenes.get(g.kit);
+      if (scene) extractedMap.set(key, extractPartMeshes(scene, g.part, thickness));
+    }
+
     interface ItemPlacement {
       mesh: ExtractedMesh;
       p: WorldPlacement;
@@ -703,27 +758,39 @@ function BatchedWorldEnvironment({
       outBatch.computeBoundingSphere();
     }
 
-    return { mainBatches: batches, outlineBatch: outBatch, instanceRecords: records };
-  }, [grouped, extractedMap]);
+    // BatchedMesh copied geometry buffers internally; dispose temporary extracted main geometries safely
+    for (const meshes of extractedMap.values()) {
+      for (const m of meshes) m.geometry.dispose();
+    }
 
-  useEffect(() => {
+    for (const b of batches) grp.add(b);
+    if (outBatch) grp.add(outBatch);
+    outlineBatchRef.current = outBatch;
+    instanceRecordsRef.current = records;
+    lastCullRef.current.x = 99999;
+
     return () => {
-      for (const b of mainBatches) b.dispose();
-      outlineBatch?.dispose();
+      outlineBatchRef.current = null;
+      instanceRecordsRef.current = [];
+      for (const b of batches) {
+        grp.remove(b);
+        b.dispose();
+      }
+      if (outBatch) {
+        grp.remove(outBatch);
+        outBatch.dispose();
+      }
     };
-  }, [mainBatches, outlineBatch]);
-
-  const lastCullRef = useRef<{ x: number; z: number; cullDist: number; scrubDist: number }>({
-    x: 99999,
-    z: 99999,
-    cullDist: -1,
-    scrubDist: -1,
-  });
+  }, [grouped, kitNames, models]);
 
   useFrame(() => {
+    const outlineBatch = outlineBatchRef.current;
     if (outlineBatch) {
       outlineBatch.visible = showOutline && qualityConfig.outlineScope === 'all';
     }
+    const instanceRecords = instanceRecordsRef.current;
+    if (instanceRecords.length === 0) return;
+
     const fx = focusPosRef.current.x;
     const fz = focusPosRef.current.z;
     const cullDist = qualityConfig.foliageCullDist;
@@ -748,14 +815,7 @@ function BatchedWorldEnvironment({
     }
   });
 
-  return (
-    <group name="reboot_world_batched_props">
-      {mainBatches.map((b, i) => (
-        <primitive key={`main-${i}`} object={b} />
-      ))}
-      {outlineBatch && <primitive object={outlineBatch} />}
-    </group>
-  );
+  return <group ref={groupRef} name="reboot_world_batched_props" />;
 }
 
 export function RebootWorldMap({
@@ -838,35 +898,6 @@ export function RebootWorldMap({
     return [...map.values()];
   }, [placements]);
 
-  const extractedMap = useMemo(() => {
-    const out = new Map<string, ExtractedMesh[]>();
-    const scenes = new Map(kitNames.map((kit, index) => [kit, models[index].scene]));
-    for (const g of grouped) {
-      const key = `${g.kit}:${g.part}`;
-      const isLowScrubOrTinyRock =
-        g.kit === 'veg' || g.kit === 'roadside' || /Bush|shrub|Rock_Small|Pebble|Sapling/i.test(g.part);
-      const thickness = isLowScrubOrTinyRock
-        ? 0
-        : g.kit === 'rocks' || g.kit === 'natureRocks' || g.kit === 'geoLandmarks'
-          ? 0.032
-          : 0.024;
-      const scene = scenes.get(g.kit);
-      if (scene) out.set(key, extractPartMeshes(scene, g.part, thickness));
-    }
-    return out;
-  }, [grouped, kitNames, models]);
-
-  useEffect(() => {
-    return () => {
-      for (const meshes of extractedMap.values()) {
-        for (const m of meshes) {
-          m.geometry.dispose();
-          m.silhouetteGeo?.dispose();
-        }
-      }
-    };
-  }, [extractedMap]);
-
   const handleTerrainRightClick = (e: ThreeEvent<MouseEvent>) => {
     if (!showLivingWorld || !groundContextHandlerRef.current) return;
     e.stopPropagation();
@@ -896,7 +927,8 @@ export function RebootWorldMap({
       />
       <BatchedWorldEnvironment
         grouped={grouped}
-        extractedMap={extractedMap}
+        kitNames={kitNames}
+        models={models}
         showOutline={showOutline}
         qualityConfig={qualityConfig}
         focusPosRef={activeFocusRef}

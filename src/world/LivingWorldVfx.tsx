@@ -1,8 +1,49 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { LivingWorldSim } from '../sim/sandboxWorld';
 import { sampleWorldHeight } from './mapTerrain';
+
+interface SharedVfxResources {
+  particleGeo: THREE.IcosahedronGeometry;
+  particleMat: THREE.MeshBasicMaterial;
+  floodPoolTex: THREE.CanvasTexture;
+  floodPoolGeo: THREE.CircleGeometry;
+  ringGeo: THREE.RingGeometry;
+}
+
+let cachedVfxResources: SharedVfxResources | null = null;
+
+function getSharedVfxResources(): SharedVfxResources {
+  if (cachedVfxResources) return cachedVfxResources;
+  const particleGeo = new THREE.IcosahedronGeometry(0.42, 1);
+  const particleMat = new THREE.MeshBasicMaterial({
+    color: '#ffffff',
+    transparent: true,
+    opacity: 0.56,
+    depthWrite: false,
+  });
+  const canvas = document.createElement('canvas');
+  canvas.width = 64;
+  canvas.height = 64;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    const grad = ctx.createRadialGradient(32, 32, 2, 32, 32, 31);
+    grad.addColorStop(0, 'rgba(255, 224, 150, 0.52)');
+    grad.addColorStop(0.55, 'rgba(255, 198, 110, 0.22)');
+    grad.addColorStop(1, 'rgba(255, 198, 110, 0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 64, 64);
+  }
+  const floodPoolTex = new THREE.CanvasTexture(canvas);
+  floodPoolTex.colorSpace = THREE.SRGBColorSpace;
+  const floodPoolGeo = new THREE.CircleGeometry(7.2, 24);
+  floodPoolGeo.rotateX(-Math.PI / 2);
+  const ringGeo = new THREE.RingGeometry(0.76, 1.0, 28);
+  ringGeo.rotateX(-Math.PI / 2);
+  cachedVfxResources = { particleGeo, particleMat, floodPoolTex, floodPoolGeo, ringGeo };
+  return cachedVfxResources;
+}
 
 interface Particle {
   active: boolean;
@@ -57,12 +98,14 @@ export function LivingWorldVfx({
   const particleMeshRef = useRef<THREE.InstancedMesh | null>(null);
   const pulseRingRef = useRef<THREE.Mesh | null>(null);
   const selectRingRef = useRef<THREE.Mesh | null>(null);
+  const pathGroupRef = useRef<THREE.Group | null>(null);
   const pathLineRef = useRef<THREE.Line | null>(null);
   const light1Ref = useRef<THREE.Mesh | null>(null);
   const light2Ref = useRef<THREE.Mesh | null>(null);
   const spawnClock = useRef(0);
   const nextIdx = useRef(0);
   const dummy = useMemo(() => new THREE.Object3D(), []);
+  const { particleGeo, particleMat, floodPoolTex, floodPoolGeo, ringGeo } = getSharedVfxResources();
 
   const particles = useMemo<Particle[]>(() => {
     const arr: Particle[] = [];
@@ -85,68 +128,25 @@ export function LivingWorldVfx({
     return arr;
   }, []);
 
-  const particleGeo = useMemo(() => new THREE.IcosahedronGeometry(0.42, 1), []);
-  const particleMat = useMemo(
-    () =>
-      new THREE.MeshBasicMaterial({
-        color: '#ffffff',
-        transparent: true,
-        opacity: 0.56,
-        depthWrite: false,
-      }),
-    [],
-  );
-
-  const floodPoolTex = useMemo(() => {
-    const canvas = document.createElement('canvas');
-    canvas.width = 64;
-    canvas.height = 64;
-    const ctx = canvas.getContext('2d');
-    if (ctx) {
-      const grad = ctx.createRadialGradient(32, 32, 2, 32, 32, 31);
-      grad.addColorStop(0, 'rgba(255, 224, 150, 0.52)');
-      grad.addColorStop(0.55, 'rgba(255, 198, 110, 0.22)');
-      grad.addColorStop(1, 'rgba(255, 198, 110, 0)');
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, 64, 64);
-    }
-    const tex = new THREE.CanvasTexture(canvas);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    return tex;
-  }, []);
-
-  const floodPoolGeo = useMemo(() => {
-    const g = new THREE.CircleGeometry(7.2, 24);
-    g.rotateX(-Math.PI / 2);
-    return g;
-  }, []);
-
-  const ringGeo = useMemo(() => {
-    const g = new THREE.RingGeometry(0.76, 1.0, 28);
-    g.rotateX(-Math.PI / 2);
-    return g;
-  }, []);
-
-  const pathLine = useMemo(() => {
+  useLayoutEffect(() => {
+    const grp = pathGroupRef.current;
+    if (!grp) return;
     const geom = new THREE.BufferGeometry();
     const coords = new Float32Array(128 * 3);
     geom.setAttribute('position', new THREE.BufferAttribute(coords, 3));
     geom.setDrawRange(0, 0);
     const mat = new THREE.LineBasicMaterial({ color: '#4FD1E5', transparent: true, opacity: 0.78 });
-    return new THREE.Line(geom, mat);
-  }, []);
-
-  useEffect(() => {
+    const line = new THREE.Line(geom, mat);
+    line.visible = false;
+    grp.add(line);
+    pathLineRef.current = line;
     return () => {
-      particleGeo.dispose();
-      particleMat.dispose();
-      floodPoolTex.dispose();
-      floodPoolGeo.dispose();
-      ringGeo.dispose();
-      pathLine.geometry.dispose();
-      (pathLine.material as THREE.Material).dispose();
+      pathLineRef.current = null;
+      grp.remove(line);
+      geom.dispose();
+      mat.dispose();
     };
-  }, [particleGeo, particleMat, floodPoolTex, floodPoolGeo, ringGeo, pathLine]);
+  }, []);
 
   const emitParticle = (
     x: number,
@@ -410,9 +410,10 @@ export function LivingWorldVfx({
     }
 
     // Update active navigation path spline without per-frame Vector3 heap allocations
-    if (pathLineRef.current) {
+    const activePathLine = pathLineRef.current;
+    if (activePathLine) {
       if (selPos && selPath.length > 0) {
-        const posAttr = pathLine.geometry.getAttribute('position') as THREE.BufferAttribute;
+        const posAttr = activePathLine.geometry.getAttribute('position') as THREE.BufferAttribute;
         const count = Math.min(127, selPath.length + 1);
         posAttr.setXYZ(0, selPos.x, selPos.y + 0.16, selPos.z);
         for (let i = 0; i < count - 1; i++) {
@@ -420,10 +421,10 @@ export function LivingWorldVfx({
           posAttr.setXYZ(i + 1, wp.x, sampleWorldHeight(wp.x, wp.z) + 0.18, wp.z);
         }
         posAttr.needsUpdate = true;
-        pathLine.geometry.setDrawRange(0, count);
-        pathLine.visible = true;
+        activePathLine.geometry.setDrawRange(0, count);
+        activePathLine.visible = true;
       } else {
-        pathLine.visible = false;
+        activePathLine.visible = false;
       }
     }
   });
@@ -445,7 +446,7 @@ export function LivingWorldVfx({
       <mesh ref={pulseRingRef} geometry={ringGeo} visible={false}>
         <meshBasicMaterial color="#4FD1E5" transparent opacity={0.85} />
       </mesh>
-      <primitive ref={pathLineRef} object={pathLine} />
+      <group ref={pathGroupRef} name="living_world_path_line" />
       {flood1 && (
         <mesh
           ref={light1Ref}

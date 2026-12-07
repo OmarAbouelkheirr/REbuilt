@@ -257,12 +257,6 @@ function InstancedBuildingGroup({
     return out;
   }, [template.staticBatches, placements, showOutline]);
 
-  useEffect(() => {
-    return () => {
-      for (const m of staticMeshes) m.dispose();
-    };
-  }, [staticMeshes]);
-
   return (
     <group name={`instanced_${url.split('/').pop() ?? 'building'}`}>
       {staticMeshes.map((m, idx) => (
@@ -395,12 +389,6 @@ export function Phase2WorldPreviewOverlay({ showOutline }: { showOutline: boolea
       skirtInst: skirts,
     };
   }, [models]);
-
-  useEffect(() => {
-    return () => {
-      skirtInst.dispose();
-    };
-  }, [skirtInst]);
 
   return (
     <group name="phase2_wip_world_preview_overlay">

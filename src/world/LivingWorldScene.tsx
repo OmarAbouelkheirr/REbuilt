@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
@@ -862,38 +862,42 @@ export function LivingWorldScene({
   useEffect(() => {
     if (secondaryEntries.length === 0) return;
     let cancelled = false;
-    const loader = new GLTFLoader();
-    configureMeshoptLoader(loader);
+    const startTimer = window.setTimeout(() => {
+      if (cancelled) return;
+      const loader = new GLTFLoader();
+      configureMeshoptLoader(loader);
 
-    (async () => {
-      const BATCH_SIZE = 3;
-      for (let i = 0; i < secondaryEntries.length; i += BATCH_SIZE) {
-        if (cancelled) return;
-        const slice = secondaryEntries.slice(i, i + BATCH_SIZE);
-        const loaded = await Promise.all(
-          slice.map(async ([id, url]) => {
-            try {
-              const gltf = await loader.loadAsync(url);
-              return [id, gltf] as const;
-            } catch {
-              return null;
+      (async () => {
+        const BATCH_SIZE = 3;
+        for (let i = 0; i < secondaryEntries.length; i += BATCH_SIZE) {
+          if (cancelled) return;
+          const slice = secondaryEntries.slice(i, i + BATCH_SIZE);
+          const loaded = await Promise.all(
+            slice.map(async ([id, url]) => {
+              try {
+                const gltf = await loader.loadAsync(url);
+                return [id, gltf] as const;
+              } catch {
+                return null;
+              }
+            }),
+          );
+          if (cancelled) return;
+          setSecondaryModels((prev) => {
+            const next = new Map(prev);
+            for (const item of loaded) {
+              if (item) next.set(item[0], item[1]);
             }
-          }),
-        );
-        if (cancelled) return;
-        setSecondaryModels((prev) => {
-          const next = new Map(prev);
-          for (const item of loaded) {
-            if (item) next.set(item[0], item[1]);
-          }
-          return next;
-        });
-        await new Promise((r) => requestAnimationFrame(r));
-      }
-    })();
+            return next;
+          });
+          await new Promise((r) => requestAnimationFrame(r));
+        }
+      })();
+    }, 60);
 
     return () => {
       cancelled = true;
+      window.clearTimeout(startTimer);
     };
   }, [secondaryEntries]);
 
@@ -922,7 +926,7 @@ export function LivingWorldScene({
   }, [sim, onSimReady]);
 
   // Instanced Phase 2 static building geometry (no per-batch DataTexture bloat) + 1 unified outline BatchedMesh
-  const { instancedGroups, outlineBatchMesh, skirtInst, buildingTemplates } = useMemo(() => {
+  const { instancedGroups, outlineItems, skirtInst, buildingTemplates } = useMemo(() => {
     const byUrl = new Map<string, Array<{ b: SimBuilding; groundY: number; matrix: THREE.Matrix4 }>>();
     const dummy = new THREE.Object3D();
     const skirts = new THREE.InstancedMesh(SHARED_UNIT_BOX, SHARED_SKIRT_MAT, sim.buildings.length);
@@ -988,56 +992,49 @@ export function LivingWorldScene({
       return { url, gltf: buildingModels[BUILDING_URLS.indexOf(url)], entries, staticMeshes };
     });
 
-    let outMesh: THREE.BatchedMesh | null = null;
-    if (outlineItems.length > 0) {
-      const geoIdMap = new Map<THREE.BufferGeometry, number>();
-      let totalVerts = 0;
-      for (const item of outlineItems) {
-        if (!geoIdMap.has(item.geometry)) {
-          geoIdMap.set(item.geometry, -1);
-          totalVerts += item.geometry.getAttribute('position').count;
-        }
-      }
-      outMesh = new THREE.BatchedMesh(outlineItems.length, totalVerts, 0, SHARED_SILHOUETTE_MAT);
-      outMesh.name = '__reboot_outline';
-      outMesh.castShadow = false;
-      outMesh.receiveShadow = false;
-      outMesh.perObjectFrustumCulled = true;
-      outMesh.sortObjects = false;
-      for (const geo of geoIdMap.keys()) {
-        geoIdMap.set(geo, outMesh.addGeometry(geo));
-      }
-      for (const item of outlineItems) {
-        const instId = outMesh.addInstance(geoIdMap.get(item.geometry)!);
-        outMesh.setMatrixAt(instId, item.matrix);
-      }
-      outMesh.computeBoundingBox();
-      outMesh.computeBoundingSphere();
-    }
-
     return {
       instancedGroups: groups,
-      outlineBatchMesh: outMesh,
+      outlineItems,
       skirtInst: skirts,
       buildingTemplates: templates,
     };
   }, [buildingModels, sim.buildings]);
 
-  useEffect(() => {
-    return () => {
-      skirtInst.dispose();
-      for (const g of instancedGroups) {
-        for (const m of g.staticMeshes) m.dispose();
-      }
-      outlineBatchMesh?.dispose();
-    };
-  }, [skirtInst, instancedGroups, outlineBatchMesh]);
+  const outlineGroupRef = useRef<THREE.Group | null>(null);
 
-  useEffect(() => {
-    if (outlineBatchMesh) {
-      outlineBatchMesh.visible = showOutline && qualityConfig.outlineScope !== 'none';
+  useLayoutEffect(() => {
+    const grp = outlineGroupRef.current;
+    if (!grp || outlineItems.length === 0) return;
+    const geoIdMap = new Map<THREE.BufferGeometry, number>();
+    let totalVerts = 0;
+    for (const item of outlineItems) {
+      if (!geoIdMap.has(item.geometry)) {
+        geoIdMap.set(item.geometry, -1);
+        totalVerts += item.geometry.getAttribute('position').count;
+      }
     }
-  }, [outlineBatchMesh, showOutline, qualityConfig.outlineScope]);
+    const outMesh = new THREE.BatchedMesh(outlineItems.length, totalVerts, 0, SHARED_SILHOUETTE_MAT);
+    outMesh.name = '__reboot_outline';
+    outMesh.castShadow = false;
+    outMesh.receiveShadow = false;
+    outMesh.perObjectFrustumCulled = true;
+    outMesh.sortObjects = false;
+    for (const geo of geoIdMap.keys()) {
+      geoIdMap.set(geo, outMesh.addGeometry(geo));
+    }
+    for (const item of outlineItems) {
+      const instId = outMesh.addInstance(geoIdMap.get(item.geometry)!);
+      outMesh.setMatrixAt(instId, item.matrix);
+    }
+    outMesh.computeBoundingBox();
+    outMesh.computeBoundingSphere();
+    grp.add(outMesh);
+
+    return () => {
+      grp.remove(outMesh);
+      outMesh.dispose();
+    };
+  }, [outlineItems]);
 
   // Advance deterministic 20 Hz simulation each frame & periodically refresh DOM HUD stats (no 3D tree re-renders)
   const hudTimer = useRef(0);
@@ -1209,7 +1206,11 @@ export function LivingWorldScene({
           </group>
         );
       })}
-      {outlineBatchMesh && <primitive object={outlineBatchMesh} />}
+      <group
+        ref={outlineGroupRef}
+        name="reboot_building_outlines"
+        visible={showOutline && qualityConfig.outlineScope !== 'none'}
+      />
 
       {/* All 20 living characters across 16 distinct visual variants (with progressive Stage-2 fallback) */}
       {sim.units.map((u) => {
