@@ -94,6 +94,7 @@ For browser checks, run `npm run test:e2e` with Playwright Chromium installed. S
 
 - **Technology Stack & Optional Systems:** [`docs/tech/TECH_STACK.md`](docs/tech/TECH_STACK.md)
 - **Project Architecture:** [`docs/tech/ARCHITECTURE.md`](docs/tech/ARCHITECTURE.md)
+- **Gameplay Systems & UI Guide:** [`docs/gameplay/GAMEPLAY_AND_SYSTEMS_GUIDE.md`](docs/gameplay/GAMEPLAY_AND_SYSTEMS_GUIDE.md)
 - **Visual Style Lock (Authority & Hashes):** [`docs/style/VISUAL_STYLE_LOCK.md`](docs/style/VISUAL_STYLE_LOCK.md)
 - **Visual Style Guide:** [`docs/style/STYLE_GUIDE.md`](docs/style/STYLE_GUIDE.md)
 - **Kiln Style Brief:** [`docs/style/KILN_STYLE_BRIEF.md`](docs/style/KILN_STYLE_BRIEF.md)

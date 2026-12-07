@@ -1,0 +1,266 @@
+import type { BuildingBlueprintId, GameRegionId, ResourceKind } from '../../sim/game/types';
+
+export interface BuildingCardCopy {
+  name: string;
+  shortName: string;
+  tag: string;
+  description: string;
+}
+
+export const UI_STRINGS = {
+  profile: {
+    campName: 'REbuilt · Camp',
+    maxStage: 'MAX',
+    stagePrefix: 'Stage',
+    xpTooltip: 'Shows how close your camp is to the next stage.',
+    scorePrefix: 'City Score',
+    peoplePrefix: 'People',
+  },
+  buttons: {
+    goals: 'Goals',
+    startHub: 'Start Hub',
+    fix: 'Fix',
+    fixAll: 'Fix All',
+    sendSignal: 'Send Signal',
+    cancel: 'Cancel',
+    start: 'Start',
+    helpBuild: 'Help Build',
+    goHere: 'Go Here',
+    details: 'Details',
+    find: 'Find',
+    autoWork: 'Auto Work',
+    gather: 'Gather',
+    sendCrew: 'Send Crew',
+    play: 'Play',
+    pause: 'Pause',
+    speedSuffix: '× Speed',
+    build: 'Build',
+    needMore: 'Need More',
+    on: 'On',
+    muted: 'Muted',
+    startOver: 'Start Over',
+    modelViewer: 'Model Viewer',
+    playAgain: 'Play Again',
+    keepPlaying: 'Keep Playing',
+    engineerNotes: "Engineer's Notes",
+    close: 'Close',
+  },
+  tooltips: {
+    goals: 'See your current goals and jump to any map area.',
+    startHub: 'Send your Hero to turn on the Main Hub.',
+    fix: 'Send workers to fix damaged buildings.',
+    fixAll: 'Send workers to fix every damaged building.',
+    sendSignal: 'Send the final radio signal to save the valley.',
+    cancel: 'Stop placing this building right now (Esc).',
+    startObject: 'Send your Hero to turn this building on.',
+    fixObject: 'Send your Hero to repair this building.',
+    helpBuild: 'Send your Hero to help finish building faster.',
+    goHere: 'Send your Hero to visit this building.',
+    details: 'Open more details about what you picked.',
+    find: 'Move the camera to follow this person.',
+    autoWork: 'Let this worker choose nearby jobs automatically.',
+    gather: 'Send your Hero to gather supplies from this spot.',
+    sendCrew: 'Send an idle worker to gather supplies here.',
+    pauseToggle: 'Pause or continue the game clock.',
+    speedToggle: 'Switch between normal, fast, and fastest game speed.',
+    buildShop: 'Open the build menu to place new structures.',
+    settings: 'Adjust sound effects, graphics quality, or restart.',
+    flipCard: 'Flip this card to see building stats and bonuses.',
+    flipBack: 'Flip back to the front of this card.',
+    backupReady: 'Two or more power sources keep lights on during storms.',
+    onePowerSource: 'Build a second power source or Power Relay before storms hit.',
+    noPowerGrid: 'Start your Main Hub and build power sources to supply camp.',
+    moodChip: 'Happy townspeople walk, build, and gather faster.',
+    stormChip: 'Power storms damage exposed power buildings unless protected.',
+  },
+  resources: {
+    scrap: {
+      label: 'Scrap',
+      tooltip: 'Metal parts used for most buildings; click + to gather more.',
+    },
+    timber: {
+      label: 'Timber',
+      tooltip: 'Wood cut from trees for homes and farms; click + to gather more.',
+    },
+    stone: {
+      label: 'Stone',
+      tooltip: 'Rock mined for heavy buildings and paths; click + to gather more.',
+    },
+    electronics: {
+      label: 'Electronics',
+      tooltip: 'Circuit parts for relays and towers; click + to gather more.',
+    },
+    food: {
+      label: 'Food',
+      tooltipPrefix: 'Town food',
+      tooltipSuffix: '; click + to gather crops or build a Farm.',
+    },
+    power: {
+      label: 'Power',
+      tooltipPrefix: 'Electricity made vs used right now',
+      tooltipSuffix: '; click + to build more power.',
+    },
+    water: {
+      label: 'Water',
+      tooltipPrefix: 'Clean water supplied vs needed right now',
+      tooltipSuffix: '; click + to build a Water Pump.',
+    },
+  } as Record<
+    Exclude<ResourceKind, never> | 'power' | 'water',
+    { label: string; tooltip?: string; tooltipPrefix?: string; tooltipSuffix?: string }
+  >,
+  status: {
+    backupReady: 'Backup ready',
+    onePowerSource: 'One power source only!',
+    noPower: 'No power',
+    storageEff: 'Storage Efficiency',
+    mood: 'Mood',
+    hungry: 'Hungry! Build farms.',
+    spoiled: 'Spoiled',
+    stormNow: 'Power Storm',
+    stormSoon: 'Storm in',
+    stormCalm: 'Storm',
+  },
+  placement: {
+    tapToPlace: 'Click ground to place',
+    hoverPrompt: 'Move cursor over flat ground to place',
+  },
+  popups: {
+    goalsTitle: 'GOALS',
+    buildTitle: 'BUILD',
+    settingsTitle: 'SETTINGS',
+    detailsFallbackTitle: 'DETAILS',
+    victoryTitle: 'TOWN SAVED!',
+  },
+  shop: {
+    builtPrefix: 'Built',
+    stagePrefix: 'Stage',
+    powerLabel: 'Power',
+    reachLabel: 'Power Reach',
+    waterLabel: 'Water',
+    storageLabel: 'Storage',
+    homesLabel: 'Homes',
+    sizeLabel: 'Size',
+  },
+  details: {
+    area: 'Area',
+    height: 'Height',
+    state: 'State',
+    health: 'Health',
+    type: 'Role',
+    bonuses: 'Area Bonuses',
+    task: 'Doing',
+    carrying: 'Carrying',
+    unitControls:
+      'Right-click ground to walk (hold Shift to run), or right-click trees, rocks, supplies, and buildings.',
+    supply: 'Supply',
+    stageLabel: 'Growth',
+    treeStages: {
+      stump: 'Tree Stump (Regrowing)',
+      sapling: 'Tiny Sapling (Growing)',
+      young: 'Young Tree (Partial Timber)',
+      mature: 'Mature Tree (Full Timber)',
+      cleared: 'Cleared Ground',
+    },
+    jumpHeading: 'Jump to Map Area:',
+  },
+  settings: {
+    soundEffects: 'Sound Effects',
+    volume: 'Sound Volume',
+    graphics: 'Graphics Quality',
+  },
+  victory: {
+    summary:
+      'Your town weathered every power storm with steady water, backup power lines, and close supply storage.',
+    cityScore: 'City Score',
+    powerSafety: 'Power Safety',
+    storageEfficiency: 'Storage Efficiency',
+    areasLinked: 'Areas Linked',
+    stormsSurvived: 'Storms Survived',
+    powerOutages: 'Power Outages',
+    engineerNotesTitle: "Engineer's Notes (Systems View)",
+    engineerNotesBody:
+      'For the curious builder: your Main Hub acted as a Kernel & L1 Cache (80-slot base buffer), Warehouses served as L2 Caches improving spatial locality, Power Plants + Solar Panels provided N+1 Failover against Single Points of Failure (SPOF), and Power Relays buffered microgrid surges.',
+  },
+  regions: {
+    'central-valley': { chip: 'Center', name: 'Central Valley' },
+    'old-city': { chip: 'Old Town', name: 'Old Town Ruins' },
+    'industrial-basin': { chip: 'Factory', name: 'Factory Yard' },
+    'dry-gorge': { chip: 'Riverbed', name: 'Dry Gorge' },
+    'south-frontier': { chip: 'South Woods', name: 'South Woods' },
+    'north-plateau': { chip: 'North Hill', name: 'North Hilltop' },
+    highlands: { chip: 'Hills', name: 'Outer Hills' },
+  } as Record<GameRegionId, { chip: string; name: string }>,
+  buildings: {
+    'central-hub': {
+      name: 'Main Hub',
+      shortName: 'Main Hub',
+      tag: 'Town Center',
+      description: 'Your main base camp. Makes starter power and stores supplies.',
+    },
+    'power-generator': {
+      name: 'Power Plant',
+      shortName: 'Power Plant',
+      tag: 'Main Power',
+      description: 'Makes +22 power nearby. Pair with Solar Panels for backup.',
+    },
+    'solar-array': {
+      name: 'Solar Panel',
+      shortName: 'Solar Panel',
+      tag: 'Clean Power',
+      description: 'Makes +12 clean power (+40% on North Hill, +15% South Woods). Safe in storms.',
+    },
+    'water-station': {
+      name: 'Water Pump',
+      shortName: 'Water Pump',
+      tag: 'Clean Water',
+      description: 'Supplies +16 water across 46m. Pumps +50% more near the Dry Gorge.',
+    },
+    'residential-shelter': {
+      name: 'House',
+      shortName: 'House',
+      tag: 'Town Homes',
+      description: 'Gives cozy homes for +3 people when supplied with power and water.',
+    },
+    farm: {
+      name: 'Farm',
+      shortName: 'Farm',
+      tag: 'Food Crops',
+      description: 'Grows crops with Water Pumps (+35% yield in Central Valley). Needs no electricity.',
+    },
+    granary: {
+      name: 'Granary',
+      shortName: 'Granary',
+      tag: 'Food Storage',
+      description: 'Stores +80 extra Food and lets workers drop crops off nearby.',
+    },
+    substation: {
+      name: 'Power Relay',
+      shortName: 'Power Relay',
+      tag: 'Power & Guard',
+      description: 'Carries power farther between areas and cuts storm damage in half.',
+    },
+    'storage-warehouse': {
+      name: 'Warehouse',
+      shortName: 'Warehouse',
+      tag: 'Extra Storage',
+      description: 'Adds +50 supply space and lets nearby workers drop off faster.',
+    },
+    'maintenance-workshop': {
+      name: 'Workshop',
+      shortName: 'Workshop',
+      tag: 'Parts & Fixes',
+      description: 'Turns Scrap and Timber into Electronics (+25% faster in Factory Yard) and helps fix.',
+    },
+    'communication-tower': {
+      name: 'Radio Tower',
+      shortName: 'Radio Tower',
+      tag: 'Final Signal',
+      description: 'Build high up on North Hilltop to send the valley radio signal.',
+    },
+  } as Record<BuildingBlueprintId, BuildingCardCopy>,
+} as const;
+
+export function getBuildingCopy(id: BuildingBlueprintId): BuildingCardCopy {
+  return UI_STRINGS.buildings[id];
+}

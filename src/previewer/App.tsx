@@ -21,7 +21,7 @@ function statusClass(status: string): string {
   return 'badge-info';
 }
 
-export function App() {
+export function App({ onLaunchGame }: { onLaunchGame?: () => void } = {}) {
   const [catalog, setCatalog] = useState<AssetCatalogData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -256,6 +256,16 @@ export function App() {
             <button className={mode === 'combined' ? 'active' : ''} onClick={() => setMode('combined')}>
               Combined Scene ({filteredAssets.filter((a) => a.export.publicUrl).length})
             </button>
+            {onLaunchGame && (
+              <button
+                type="button"
+                onClick={onLaunchGame}
+                style={{ background: '#4FD1E5', color: '#1C2024', fontWeight: 700 }}
+                title="Launch playable REBOOT Vertical Slice (?mode=game)"
+              >
+                Play REBOOT
+              </button>
+            )}
           </div>
 
           {mode === 'world' && (

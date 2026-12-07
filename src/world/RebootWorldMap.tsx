@@ -2,9 +2,8 @@ import { Suspense, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import { useGLTF, useTexture } from '@react-three/drei';
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { configureMeshoptLoader } from '../render/gltfLoader';
-import { buildSmoothSilhouetteGeometry, SHARED_SILHOUETTE_MAT } from '../render/outlines';
+import { SHARED_SILHOUETTE_MAT } from '../render/outlines';
 import { GRAPHICS_PRESETS, type GraphicsQualityConfig } from '../style/graphicsPresets';
 import { STYLE_TOKENS } from '../style/tokens';
 import { GrayboxSettlementOverlay } from './GrayboxSettlementOverlay';
@@ -16,6 +15,7 @@ import type { CatalogAsset } from '../previewer/types';
 import {
   fbm,
   generateWorldPlacements,
+  getWorldPlacementKey,
   HIGHWAY_SAMPLES,
   HIGHWAY_WIDTH,
   sampleHighwayDistance,
@@ -26,152 +26,13 @@ import {
   WORLD_SIZE,
   type WorldPlacement,
 } from './mapTerrain';
-
-interface ExtractedMesh {
-  geometry: THREE.BufferGeometry;
-  material: THREE.Material;
-  silhouetteGeo: THREE.BufferGeometry | null;
-}
-
-function toNormalizedStaticGeo(source: THREE.BufferGeometry): THREE.BufferGeometry {
-  const nonIdx = source.index ? source.toNonIndexed() : source.clone();
-  for (const attrName of ['position', 'normal', 'uv', 'color'] as const) {
-    const attr = nonIdx.getAttribute(attrName);
-    if (attr && (attr.itemSize > 3 || !(attr.array instanceof Float32Array))) {
-      const targetSize = Math.min(3, attr.itemSize);
-      const arr = new Float32Array(attr.count * targetSize);
-      for (let i = 0; i < attr.count; i++) {
-        const off = i * targetSize;
-        arr[off] = attr.getX(i);
-        if (targetSize > 1) arr[off + 1] = attr.getY(i);
-        if (targetSize > 2) arr[off + 2] = attr.getZ(i);
-      }
-      nonIdx.setAttribute(attrName, new THREE.BufferAttribute(arr, targetSize));
-    }
-  }
-  for (const key of Object.keys(nonIdx.attributes)) {
-    if (key !== 'position' && key !== 'normal' && key !== 'uv' && key !== 'color') {
-      nonIdx.deleteAttribute(key);
-    }
-  }
-  const count = nonIdx.getAttribute('position').count;
-  if (!nonIdx.getAttribute('normal')) nonIdx.computeVertexNormals();
-  if (!nonIdx.getAttribute('uv')) {
-    nonIdx.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(count * 2), 2));
-  }
-  if (!nonIdx.getAttribute('color')) {
-    const white = new Float32Array(count * 3);
-    white.fill(1.0);
-    nonIdx.setAttribute('color', new THREE.BufferAttribute(white, 3));
-  }
-  return nonIdx;
-}
-
-const WIND_TIME_UNIFORM = { value: 0 };
-const WIND_PATCHED_MATS = new WeakSet<THREE.Material>();
+import { extractPartMeshes, WIND_TIME_UNIFORM, type ExtractedMesh } from './partExtraction';
 
 function WorldWindUpdater() {
   useFrame((_, delta) => {
     WIND_TIME_UNIFORM.value += Math.min(delta, 0.05);
   });
   return null;
-}
-
-function applyFoliageWindShader(mat: THREE.Material): void {
-  if (WIND_PATCHED_MATS.has(mat) || !(mat instanceof THREE.MeshStandardMaterial)) return;
-  WIND_PATCHED_MATS.add(mat);
-  mat.onBeforeCompile = (shader) => {
-    shader.uniforms.uWindTime = WIND_TIME_UNIFORM;
-    shader.vertexShader = shader.vertexShader
-      .replace(
-        '#include <common>',
-        `#include <common>
-         uniform float uWindTime;`,
-      )
-      .replace(
-        '#include <begin_vertex>',
-        `#include <begin_vertex>
-         #ifdef USE_BATCHING
-           vec3 instOrigin = vec3(batchingMatrix[3][0], batchingMatrix[3][1], batchingMatrix[3][2]);
-           float swayMask = smoothstep(0.6, 3.2, position.y);
-           float phase = instOrigin.x * 0.17 + instOrigin.z * 0.23;
-           transformed.x += sin(uWindTime * 1.35 + phase) * 0.065 * swayMask;
-           transformed.z += cos(uWindTime * 1.1 + phase * 1.3) * 0.045 * swayMask;
-         #elif defined(USE_INSTANCING)
-           vec3 instOrigin = vec3(instanceMatrix[3][0], instanceMatrix[3][1], instanceMatrix[3][2]);
-           float swayMask = smoothstep(0.6, 3.2, position.y);
-           float phase = instOrigin.x * 0.17 + instOrigin.z * 0.23;
-           transformed.x += sin(uWindTime * 1.35 + phase) * 0.065 * swayMask;
-           transformed.z += cos(uWindTime * 1.1 + phase * 1.3) * 0.045 * swayMask;
-         #endif`,
-      );
-  };
-  mat.customProgramCacheKey = () => 'reboot-foliage-wind-v1';
-  mat.needsUpdate = true;
-}
-
-function extractPartMeshes(
-  scene: THREE.Object3D,
-  partName: string,
-  outlineThickness: number,
-): ExtractedMesh[] {
-  const found = scene.getObjectByName(partName) ?? scene.getObjectByName(`Mesh_${partName}`);
-  if (!found) return [];
-
-  const clone = found.clone(true);
-  clone.position.set(0, 0, 0);
-  clone.updateMatrixWorld(true);
-
-  const box = new THREE.Box3().setFromObject(clone);
-  const offset = new THREE.Vector3();
-  if (!box.isEmpty()) {
-    const center = new THREE.Vector3();
-    box.getCenter(center);
-    offset.set(-center.x, -box.min.y, -center.z);
-  }
-
-  // Merge sub-primitives sharing the exact same material so each part issues minimum draw calls
-  const buckets = new Map<string, { mat: THREE.Material; geos: THREE.BufferGeometry[] }>();
-  clone.traverse((obj) => {
-    if (obj instanceof THREE.Mesh && obj.geometry) {
-      const mat = Array.isArray(obj.material) ? obj.material[0] : obj.material;
-      if (!mat) return;
-      const g = toNormalizedStaticGeo(obj.geometry);
-      g.applyMatrix4(obj.matrixWorld);
-      g.translate(offset.x, offset.y, offset.z);
-      let bucket = buckets.get(mat.uuid);
-      if (!bucket) {
-        bucket = { mat, geos: [] };
-        buckets.set(mat.uuid, bucket);
-      }
-      bucket.geos.push(g);
-    }
-  });
-
-  const meshes: ExtractedMesh[] = [];
-  for (const { mat, geos } of buckets.values()) {
-    const merged = geos.length === 1 ? geos[0] : mergeGeometries(geos, false);
-    if (geos.length > 1) geos.forEach((g) => g.dispose());
-    if (!merged) continue;
-    const stdMat = mat as THREE.MeshStandardMaterial;
-    const isFoliageOrGrass = Boolean(
-      stdMat &&
-      (stdMat.side === THREE.DoubleSide ||
-        stdMat.alphaTest > 0 ||
-        stdMat.transparent ||
-        /leaves|foliage|canopy|grass/i.test(stdMat.name ?? '')),
-    );
-    if (isFoliageOrGrass) {
-      applyFoliageWindShader(mat);
-    }
-    const silhouetteGeo =
-      !isFoliageOrGrass && outlineThickness > 0
-        ? buildSmoothSilhouetteGeometry(merged, outlineThickness)
-        : null;
-
-    meshes.push({ geometry: merged, material: mat, silhouetteGeo });
-  }
-  return meshes;
 }
 
 /**
@@ -187,11 +48,13 @@ function WorldTerrainMesh({
   qualityConfig,
   onGroundLeftClick,
   onGroundRightClick,
+  onGroundPointerMove,
 }: {
   placements: WorldPlacement[];
   qualityConfig: GraphicsQualityConfig;
-  onGroundLeftClick?: () => void;
+  onGroundLeftClick?: (e: ThreeEvent<MouseEvent>) => void;
   onGroundRightClick?: (e: ThreeEvent<MouseEvent>) => void;
+  onGroundPointerMove?: (e: ThreeEvent<PointerEvent>) => void;
 }) {
   const [grassMap, patchyMap, dirtMap, gravelMap, cliffMap, cityMap, grassNormal] = useTexture([
     '/textures/phase-1/ground-materials/grass-olive-albedo.png',
@@ -459,9 +322,10 @@ function WorldTerrainMesh({
       geometry={EMPTY_PLACEHOLDER_GEO}
       material={EMPTY_PLACEHOLDER_MAT}
       receiveShadow
-      onPointerDown={(e) => {
-        if (e.button === 0) onGroundLeftClick?.();
+      onClick={(e) => {
+        if (e.button === 0 && e.delta <= 6) onGroundLeftClick?.(e);
       }}
+      onPointerMove={onGroundPointerMove}
       onContextMenu={onGroundRightClick}
     />
   );
@@ -475,10 +339,12 @@ function PreCollapseHighwayRibbon({
   qualityConfig,
   onGroundLeftClick,
   onGroundRightClick,
+  onGroundPointerMove,
 }: {
   qualityConfig: GraphicsQualityConfig;
-  onGroundLeftClick?: () => void;
+  onGroundLeftClick?: (e: ThreeEvent<MouseEvent>) => void;
   onGroundRightClick?: (e: ThreeEvent<MouseEvent>) => void;
+  onGroundPointerMove?: (e: ThreeEvent<PointerEvent>) => void;
 }) {
   const [albedo, normal, roughness] = useTexture([
     '/textures/phase-1/ground-materials/highway-asphalt-albedo.png',
@@ -576,9 +442,10 @@ function PreCollapseHighwayRibbon({
       material={EMPTY_PLACEHOLDER_MAT}
       receiveShadow
       name="pre_collapse_highway"
-      onPointerDown={(e) => {
-        if (e.button === 0) onGroundLeftClick?.();
+      onClick={(e) => {
+        if (e.button === 0 && e.delta <= 6) onGroundLeftClick?.(e);
       }}
+      onPointerMove={onGroundPointerMove}
       onContextMenu={onGroundRightClick}
     />
   );
@@ -832,10 +699,15 @@ export function RebootWorldMap({
   approvedRoadside = false,
   natureTreesUrl,
   natureRocksUrl,
+  excludePlacementKeys,
   selectedEntity = null,
   onSelectEntity,
   onSimReady,
   onHudPulse,
+  onExternalGroundClick,
+  onExternalGroundRightClick,
+  onExternalGroundPointerMove,
+  children,
 }: {
   showOutline: boolean;
   qualityConfig?: GraphicsQualityConfig;
@@ -850,10 +722,15 @@ export function RebootWorldMap({
   approvedRoadside?: boolean;
   natureTreesUrl?: string;
   natureRocksUrl?: string;
+  excludePlacementKeys?: Set<string>;
   selectedEntity?: SelectedEntityRef | null;
   onSelectEntity?: (sel: SelectedEntityRef | null) => void;
   onSimReady?: (sim: LivingWorldSim) => void;
   onHudPulse?: () => void;
+  onExternalGroundClick?: (e: ThreeEvent<MouseEvent>) => void;
+  onExternalGroundRightClick?: (e: ThreeEvent<MouseEvent>) => void;
+  onExternalGroundPointerMove?: (e: ThreeEvent<PointerEvent>) => void;
+  children?: React.ReactNode;
 }) {
   const fallbackFocusRef = useRef(new THREE.Vector3(0, 0, 0));
   const activeFocusRef = focusPosRef ?? fallbackFocusRef;
@@ -884,9 +761,17 @@ export function RebootWorldMap({
     [includeLandmarks, includeRoadside],
   );
 
+  const envPlacements = useMemo(
+    () =>
+      excludePlacementKeys
+        ? placements.filter((placement) => !excludePlacementKeys.has(getWorldPlacementKey(placement)))
+        : placements,
+    [placements, excludePlacementKeys],
+  );
+
   const grouped = useMemo(() => {
     const map = new Map<string, { kit: WorldPlacement['kit']; part: string; list: WorldPlacement[] }>();
-    for (const p of placements) {
+    for (const p of envPlacements) {
       const key = `${p.kit}:${p.part}`;
       let g = map.get(key);
       if (!g) {
@@ -896,16 +781,24 @@ export function RebootWorldMap({
       g.list.push(p);
     }
     return [...map.values()];
-  }, [placements]);
+  }, [envPlacements]);
 
   const handleTerrainRightClick = (e: ThreeEvent<MouseEvent>) => {
+    if (onExternalGroundRightClick) {
+      onExternalGroundRightClick(e);
+      return;
+    }
     if (!showLivingWorld || !groundContextHandlerRef.current) return;
     e.stopPropagation();
     e.nativeEvent.preventDefault();
     groundContextHandlerRef.current(e.point.x, e.point.z, e.nativeEvent.shiftKey);
   };
 
-  const handleTerrainLeftClick = () => {
+  const handleTerrainLeftClick = (e: ThreeEvent<MouseEvent>) => {
+    if (onExternalGroundClick) {
+      onExternalGroundClick(e);
+      return;
+    }
     if (showLivingWorld && onSelectEntity) {
       onSelectEntity(null);
     }
@@ -919,11 +812,13 @@ export function RebootWorldMap({
         qualityConfig={qualityConfig}
         onGroundLeftClick={handleTerrainLeftClick}
         onGroundRightClick={handleTerrainRightClick}
+        onGroundPointerMove={onExternalGroundPointerMove}
       />
       <PreCollapseHighwayRibbon
         qualityConfig={qualityConfig}
         onGroundLeftClick={handleTerrainLeftClick}
         onGroundRightClick={handleTerrainRightClick}
+        onGroundPointerMove={onExternalGroundPointerMove}
       />
       <BatchedWorldEnvironment
         grouped={grouped}
@@ -961,6 +856,7 @@ export function RebootWorldMap({
           <Phase3WorldPreviewOverlay catalogAssets={catalogAssets} showOutline={showOutline} />
         </Suspense>
       )}
+      {children}
     </group>
   );
 }

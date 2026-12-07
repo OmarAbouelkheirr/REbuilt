@@ -762,3 +762,11 @@ export function generateWorldPlacements(): WorldPlacement[] {
 
   return out;
 }
+
+export function getWorldPlacementKey(p: Pick<WorldPlacement, 'kit' | 'part' | 'x' | 'z'>): string {
+  return `${p.kit}:${p.part}:${p.x.toFixed(2)}:${p.z.toFixed(2)}`;
+}
+
+export function isHarvestableTreePart(part: string): boolean {
+  return /^(CommonTree|Pine|TwistedTree|DeadTree)_/i.test(part);
+}
