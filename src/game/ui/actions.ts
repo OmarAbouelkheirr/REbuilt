@@ -1,0 +1,148 @@
+import { play } from '../audio/sfx';
+import type { ObjectiveAction } from '../content/missions';
+import type { EntityRef } from '../sim/types';
+import type { GameWorld } from '../sim/world';
+import { useGame, type Panel } from '../store';
+
+/** UI actions shared by the HUD, panels and keyboard shortcuts. */
+
+export function openPanel(panel: Panel): void {
+  const cur = useGame.getState().panel;
+  const next = cur === panel ? null : panel;
+  useGame.setState({
+    panel: next,
+    ...(next ? { terminalMachineId: null, terminalBuildingId: null, rewindIndex: null } : {}),
+  });
+  play('click');
+}
+
+export function focusOn(world: GameWorld, ref: EntityRef | null): void {
+  if (!ref) return;
+  const p = world.entityPosition(ref);
+  if (p) useGame.setState({ cameraFocus: { x: p.x, z: p.z, ts: performance.now() } });
+}
+
+export function openCode(world: GameWorld, machineId: string): void {
+  const m = world.machine(machineId);
+  if (!m) return;
+  const prog = m.programId ? world.program(m.programId) : undefined;
+  if (prog?.readOnly) world.flags.add('viewed_hauler_code');
+  if (m.name === 'Cart-1' && prog && !prog.readOnly) world.flags.add('opened_cart1_code');
+  useGame.setState({
+    panel: null,
+    terminalBuildingId: null,
+    terminalMachineId: m.id,
+    rewindIndex: null,
+    selection: { kind: 'machine', id: m.id },
+  });
+  play('click');
+}
+
+export function openLibrary(entryId?: string): void {
+  useGame.setState({
+    panel: 'library',
+    terminalMachineId: null,
+    terminalBuildingId: null,
+    libraryEntry: entryId ?? useGame.getState().libraryEntry,
+  });
+  play('click');
+}
+
+export function togglePause(world: GameWorld): void {
+  if (world.paused) world.resume();
+  else world.paused = true;
+  useGame.getState().bump();
+  play('click');
+}
+
+/** The first hauler (the runaway, later Cart-1). */
+function firstHauler(world: GameWorld) {
+  return world.machines.find((m) => m.name === 'Cart-1' || m.name === 'Hauler');
+}
+
+/** Runs a goal card's one-click action: the same thing the player could do by hand, one step faster. */
+export function runObjectiveAction(world: GameWorld, action: ObjectiveAction): void {
+  const st = useGame.getState();
+  switch (action.kind) {
+    case 'gather-deliver': {
+      const b = world.buildings.find((x) => x.type === action.building && x.state === 'damaged');
+      if (world.hero.carrying && b) {
+        useGame.setState({ selection: { kind: 'building', id: b.id } });
+        focusOn(world, { kind: 'building', id: b.id });
+        world.heroInteract({ kind: 'building', id: b.id });
+      } else {
+        const node = world.nodes.find((n) => n.name === 'scrap pile' && n.amount > 0) ?? world.nodes[0];
+        if (!node) return;
+        useGame.setState({ selection: { kind: 'node', id: node.id } });
+        focusOn(world, { kind: 'node', id: node.id });
+        world.heroInteract({ kind: 'node', id: node.id });
+      }
+      play('order');
+      break;
+    }
+    case 'minigame': {
+      const b = world.buildings.find((x) => x.type === action.building && x.state === 'damaged');
+      if (b) {
+        useGame.setState({ selection: { kind: 'building', id: b.id } });
+        focusOn(world, { kind: 'building', id: b.id });
+      }
+      useGame.setState({ minigame: action.building });
+      play('click');
+      break;
+    }
+    case 'open-building-code': {
+      const b = world.buildings.find((x) => x.type === action.building && x.state === 'operational');
+      if (!b) return;
+      useGame.setState({
+        panel: null,
+        selection: { kind: 'building', id: b.id },
+        terminalBuildingId: b.id,
+        terminalMachineId: null,
+      });
+      focusOn(world, { kind: 'building', id: b.id });
+      play('click');
+      break;
+    }
+    case 'fix': {
+      const b = world.buildings.find((x) => x.type === action.building && x.state === 'damaged');
+      if (!b) return;
+      useGame.setState({ selection: { kind: 'building', id: b.id } });
+      focusOn(world, { kind: 'building', id: b.id });
+      world.heroFix(b.id);
+      play('order');
+      break;
+    }
+    case 'build': {
+      const site = world.buildings.find((x) => x.type === action.building && x.state === 'construction');
+      if (site) {
+        useGame.setState({ selection: { kind: 'building', id: site.id } });
+        focusOn(world, { kind: 'building', id: site.id });
+        play('click');
+        return;
+      }
+      useGame.setState({ panel: 'build', buildHighlight: action.building });
+      play('click');
+      break;
+    }
+    case 'shutdown':
+    case 'repair-machine': {
+      const m = firstHauler(world);
+      if (!m) return;
+      useGame.setState({ selection: { kind: 'machine', id: m.id } });
+      focusOn(world, { kind: 'machine', id: m.id });
+      if (action.kind === 'shutdown') world.heroShutDown(m.id);
+      else world.heroInteract({ kind: 'machine', id: m.id });
+      play('order');
+      break;
+    }
+    case 'open-code': {
+      const m = firstHauler(world);
+      if (m) openCode(world, m.id);
+      break;
+    }
+    case 'library':
+      openLibrary(action.entry);
+      break;
+  }
+  st.bump();
+}

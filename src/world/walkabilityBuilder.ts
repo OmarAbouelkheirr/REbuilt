@@ -15,6 +15,16 @@ import type { WalkableGridData } from '../sim/pathfinding';
  * Executed once during scene initialization so `src/sim/` remains 100% isolated from Three.js.
  */
 export function buildLivingWorldWalkGrid(): WalkableGridData {
+  const grid = buildTerrainWalkGrid();
+  blockPlacementPads(grid);
+  return grid;
+}
+
+/**
+ * Terrain-only walkability (slopes, gorge, rocks, trees) with no buildings.
+ * The game blocks building footprints dynamically as the player builds.
+ */
+export function buildTerrainWalkGrid(): WalkableGridData {
   const minG = Math.ceil(-PLAYABLE_HALF / GRID_TILE_SIZE);
   const maxG = Math.floor(PLAYABLE_HALF / GRID_TILE_SIZE);
   const cols = maxG - minG;
@@ -61,7 +71,20 @@ export function buildLivingWorldWalkGrid(): WalkableGridData {
     }
   }
 
-  // 3. Block Phase 2 building plinth pads (leaving front access aprons clear)
+  return {
+    cols,
+    rows,
+    cellSize: GRID_TILE_SIZE,
+    originX: minG * GRID_TILE_SIZE,
+    originZ: minG * GRID_TILE_SIZE,
+    cells,
+  };
+}
+
+/** 3. Block Phase 2 building plinth pads (leaving front access aprons clear). */
+function blockPlacementPads(grid: WalkableGridData): void {
+  const { cols, rows, cells } = grid;
+  const minG = grid.originX / GRID_TILE_SIZE;
   for (const b of PHASE2_WORLD_PREVIEW_PLACEMENTS) {
     const quarterTurn = (b.rotYDeg ?? 0) % 180 === 90;
     const hw = (quarterTurn ? b.padD : b.padW) * 0.5 - 0.6;
@@ -76,13 +99,4 @@ export function buildLivingWorldWalkGrid(): WalkableGridData {
       }
     }
   }
-
-  return {
-    cols,
-    rows,
-    cellSize: GRID_TILE_SIZE,
-    originX: minG * GRID_TILE_SIZE,
-    originZ: minG * GRID_TILE_SIZE,
-    cells,
-  };
 }

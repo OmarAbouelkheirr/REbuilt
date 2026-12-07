@@ -1,0 +1,158 @@
+import { create } from 'zustand';
+import type { GraphicsQualityPreset } from '../style/graphicsPresets';
+import { resolveInitialGraphicsPreset } from '../style/graphicsPresets';
+import type { CampaignDirector } from './content/missions';
+import type { BuildingType } from './sim/defs';
+import type { EntityRef } from './sim/types';
+import type { GameWorld } from './sim/world';
+
+export type Panel = 'library' | 'programs' | 'roster' | 'build' | 'settings' | 'pause' | 'requests' | null;
+
+export interface Toast {
+  id: number;
+  text: string;
+  tone: 'info' | 'good' | 'warn';
+  at: number;
+}
+
+export interface Floater {
+  id: number;
+  x: number;
+  z: number;
+  text: string;
+  color: string;
+  born: number;
+}
+
+export interface Settings {
+  textScale: number;
+  reducedMotion: boolean;
+  volume: number;
+  quality: GraphicsQualityPreset;
+  edgeScroll: boolean;
+  dyslexicFont: boolean;
+}
+
+const SETTINGS_KEY = 'reboot-game-settings';
+
+function loadSettings(): Settings {
+  const defaults: Settings = {
+    textScale: 1,
+    reducedMotion: false,
+    volume: 0.7,
+    quality: resolveInitialGraphicsPreset(),
+    edgeScroll: false,
+    dyslexicFont: false,
+  };
+  try {
+    const raw = window.localStorage.getItem(SETTINGS_KEY);
+    return raw ? { ...defaults, ...(JSON.parse(raw) as Partial<Settings>) } : defaults;
+  } catch {
+    return defaults;
+  }
+}
+
+export interface Cinematic {
+  kind: 'opening' | 'hub-boot';
+  started: number;
+  duration: number;
+}
+
+export interface GameStore {
+  screen: 'title' | 'game';
+  world: GameWorld | null;
+  director: CampaignDirector | null;
+  /** Bumped a few times per second so HUD panels re-read the mutable simulation. */
+  version: number;
+  speed: 1 | 2 | 3;
+  selection: EntityRef | null;
+  /** Machine whose code is open in the terminal. */
+  terminalMachineId: string | null;
+  /** Programmable building whose code is open in the building terminal. */
+  terminalBuildingId: string | null;
+  panel: Panel;
+  libraryEntry: string | null;
+  placing: { type: BuildingType; rot: number } | null;
+  /** Build card a goal asked for (pulses in the Build menu). */
+  buildHighlight: BuildingType | null;
+  /** Guided startup mini-game currently open for the Hub or Generator. */
+  minigame: 'hub' | 'generator' | null;
+  /** Programs open as text instead of cards (once text editing is unlocked). */
+  codeTextMode: boolean;
+  toasts: Toast[];
+  floaters: Floater[];
+  unlockBanner: { entryId: string; at: number } | null;
+  cameraFocus: { x: number; z: number; ts: number } | null;
+  cinematic: Cinematic | null;
+  /** Rewind cursor: index into the open machine's execution history (null = live). */
+  rewindIndex: number | null;
+  /** Inserts text at the editor cursor (set by the terminal while it's open). */
+  editorInsert: ((text: string) => void) | null;
+  /** Ground point under the cursor (for placement). */
+  pointer: { x: number; z: number } | null;
+  lastOrder: { x: number; z: number; at: number; color: string } | null;
+  /** World marker for the current objective. */
+  objectiveTarget: EntityRef | null;
+  settings: Settings;
+  set: (patch: Partial<GameStore>) => void;
+  bump: () => void;
+  toast: (text: string, tone?: Toast['tone']) => void;
+  floater: (x: number, z: number, text: string, color: string) => void;
+  updateSettings: (patch: Partial<Settings>) => void;
+}
+
+let toastId = 1;
+
+export const useGame = create<GameStore>()((set, get) => ({
+  screen: 'title',
+  world: null,
+  director: null,
+  version: 0,
+  speed: 1,
+  selection: null,
+  terminalMachineId: null,
+  terminalBuildingId: null,
+  panel: null,
+  libraryEntry: null,
+  placing: null,
+  buildHighlight: null,
+  minigame: null,
+  codeTextMode: false,
+  toasts: [],
+  floaters: [],
+  unlockBanner: null,
+  cameraFocus: null,
+  cinematic: null,
+  rewindIndex: null,
+  editorInsert: null,
+  pointer: null,
+  lastOrder: null,
+  objectiveTarget: null,
+  settings: loadSettings(),
+  set: (patch) => set(patch),
+  bump: () => set((s) => ({ version: s.version + 1 })),
+  toast: (text, tone = 'info') => {
+    const now = performance.now();
+    const t: Toast = { id: toastId++, text, tone, at: now };
+    set((s) => ({ toasts: [...s.toasts.filter((x) => now - x.at < 6000).slice(-3), t] }));
+  },
+  floater: (x, z, text, color) => {
+    const now = performance.now();
+    set((s) => ({
+      floaters: [
+        ...s.floaters.filter((f) => now - f.born < 1800).slice(-24),
+        { id: toastId++, x, z, text, color, born: now },
+      ],
+    }));
+  },
+  updateSettings: (patch) => {
+    const next = { ...get().settings, ...patch };
+    try {
+      window.localStorage.setItem(SETTINGS_KEY, JSON.stringify(next));
+      window.localStorage.setItem('reboot-quality-preset', next.quality);
+    } catch {
+      // storage may be unavailable
+    }
+    set({ settings: next });
+  },
+}));

@@ -1,0 +1,255 @@
+import { Suspense, useCallback, useMemo, useRef } from 'react';
+import { Canvas, useFrame, type ThreeEvent } from '@react-three/fiber';
+import { OrthographicCamera } from '@react-three/drei';
+import * as THREE from 'three';
+import { RebootLightingRig } from '../../render/lighting';
+import { GRAPHICS_PRESETS } from '../../style/graphicsPresets';
+import { getPaletteHex } from '../../style/tokens';
+import { STYLE_TOKENS } from '../../style/tokens';
+import { RebootWorldMap, type GroundEvents } from '../../world/RebootWorldMap';
+import { play } from '../audio/sfx';
+import { handleGameEvents } from '../events';
+import type { EntityRef } from '../sim/types';
+import { TICK_SECONDS, type GameWorld } from '../sim/world';
+import { useGame } from '../store';
+import { BuildingView } from './Buildings';
+import { CharacterAgent } from './Characters';
+import { MachineView } from './Machines';
+import { ASSETS } from './models';
+import { NodeView } from './Nodes';
+import {
+  DependencyLinks,
+  EnableClipping,
+  LabelTap,
+  MachinePath,
+  OrderMarker,
+  PlacementGhost,
+  RewindGhost,
+  SelectionRing,
+} from './Overlays';
+import { RtsCamera } from './RtsCamera';
+import { Vfx } from './Vfx';
+
+/** Advances the simulation at a fixed 20 Hz and pushes events and HUD refreshes to the UI. */
+function SimDriver({ world }: { world: GameWorld }) {
+  const acc = useRef(0);
+  const hud = useRef(0);
+  useFrame((_, rawDelta) => {
+    const st = useGame.getState();
+    const delta = Math.min(rawDelta, 0.1);
+    const blocking = st.panel === 'pause' || st.screen !== 'game';
+    if (!blocking && !world.paused) {
+      acc.current += delta * st.speed;
+      let n = 0;
+      while (acc.current >= TICK_SECONDS && n < 12) {
+        world.tick(TICK_SECONDS);
+        acc.current -= TICK_SECONDS;
+        n += 1;
+      }
+    }
+    const events = world.drainEvents();
+    if (events.length > 0) handleGameEvents(world, events);
+    hud.current += delta;
+    if (hud.current > 0.2 || events.length > 0) {
+      hud.current = 0;
+      const view = st.director?.view(world);
+      useGame.setState({ version: st.version + 1, objectiveTarget: view?.target ?? null });
+    }
+    if (st.cinematic && (performance.now() - st.cinematic.started) / 1000 > st.cinematic.duration) {
+      useGame.setState({ cinematic: null });
+    }
+  });
+  return null;
+}
+
+function GameEntities({ world }: { world: GameWorld }) {
+  const version = useGame((s) => s.version);
+  const set = useGame((s) => s.set);
+  // Re-render lists when entity counts change (cheap: counts only).
+  const key = `${world.buildings.length}:${world.settlers.length}:${world.machines.length}:${world.nodes.length}`;
+  void key;
+
+  const select = useCallback(
+    (ref: EntityRef) => (e: ThreeEvent<PointerEvent>) => {
+      if (e.button !== 0) return;
+      e.stopPropagation();
+      const st = useGame.getState();
+      if (st.placing) return;
+      if (
+        st.terminalMachineId &&
+        st.editorInsert &&
+        ref.kind !== 'machine' &&
+        ref.kind !== 'settler' &&
+        ref.kind !== 'hero'
+      ) {
+        // Click-to-insert names into the code editor.
+        const name = ref.kind === 'building' ? world.building(ref.id)?.name : world.node(ref.id)?.name;
+        if (name) {
+          st.editorInsert(name);
+          play('click');
+          return;
+        }
+      }
+      set({ selection: ref });
+      play('select');
+    },
+    [set, world],
+  );
+  const order = useCallback(
+    (ref: EntityRef) => (e: ThreeEvent<MouseEvent>) => {
+      e.stopPropagation();
+      e.nativeEvent.preventDefault();
+      if (useGame.getState().placing) return;
+      world.heroInteract(ref);
+      const p = world.entityPosition(ref);
+      if (p)
+        useGame.setState({
+          lastOrder: { x: p.x, z: p.z, at: performance.now(), color: getPaletteHex('safety-amber') },
+        });
+      play('order');
+    },
+    [world],
+  );
+
+  void version;
+  return (
+    <>
+      {world.buildings.map((b) => (
+        <Suspense key={b.id} fallback={null}>
+          <BuildingView
+            b={b}
+            outline={useGame.getState().settings.quality !== 'low'}
+            onPointerDown={select({ kind: 'building', id: b.id })}
+            onContextMenu={order({ kind: 'building', id: b.id })}
+          />
+        </Suspense>
+      ))}
+      {world.nodes.map((n) => (
+        <NodeView
+          key={n.id}
+          n={n}
+          onPointerDown={select({ kind: 'node', id: n.id })}
+          onContextMenu={order({ kind: 'node', id: n.id })}
+        />
+      ))}
+      {world.machines.map((m) => (
+        <MachineView
+          key={m.id}
+          m={m}
+          onPointerDown={select({ kind: 'machine', id: m.id })}
+          onContextMenu={order({ kind: 'machine', id: m.id })}
+        />
+      ))}
+      <CharacterAgent
+        entity={world.hero}
+        modelId="p3-programmer-hero"
+        outline
+        onPointerDown={select({ kind: 'hero', id: 'hero' })}
+      />
+      {world.settlers.map((s) => (
+        <Suspense key={s.id} fallback={null}>
+          <CharacterAgent
+            entity={s}
+            modelId={s.model}
+            outline={false}
+            onPointerDown={select({ kind: 'settler', id: s.id })}
+            onContextMenu={order({ kind: 'settler', id: s.id })}
+          />
+        </Suspense>
+      ))}
+    </>
+  );
+}
+
+export function GameCanvas({ world }: { world: GameWorld }) {
+  const quality = useGame((s) => s.settings.quality);
+  const reducedMotion = useGame((s) => s.settings.reducedMotion);
+  const q = GRAPHICS_PRESETS[quality];
+  const focusRef = useRef(new THREE.Vector3(world.hero.x, 0, world.hero.z));
+
+  const groundEvents = useMemo<GroundEvents>(
+    () => ({
+      onPointerMove: (e) => {
+        useGame.setState({ pointer: { x: e.point.x, z: e.point.z } });
+      },
+      onPointerDown: (e) => {
+        const st = useGame.getState();
+        if (e.button === 0) {
+          if (st.placing) {
+            e.stopPropagation();
+            const x = Math.round(e.point.x / 2) * 2;
+            const z = Math.round(e.point.z / 2) * 2;
+            const placed = world.placeConstruction(st.placing.type, x, z, st.placing.rot);
+            if (!placed) {
+              const why = world.canPlace(st.placing.type, x, z, st.placing.rot).reason;
+              st.toast(why ?? "Can't build here.", 'warn');
+              play('error');
+            } else if (!e.nativeEvent.shiftKey) {
+              useGame.setState({ placing: null, selection: { kind: 'building', id: placed.id } });
+            }
+            return;
+          }
+          useGame.setState({ selection: null });
+        }
+      },
+      onContextMenu: (e) => {
+        e.nativeEvent.preventDefault();
+        const st = useGame.getState();
+        if (st.placing) {
+          useGame.setState({ placing: null });
+          return;
+        }
+        world.heroMoveTo(e.point.x, e.point.z);
+        useGame.setState({
+          lastOrder: { x: e.point.x, z: e.point.z, at: performance.now(), color: getPaletteHex('tech-cyan') },
+        });
+        play('order');
+      },
+    }),
+    [world],
+  );
+
+  return (
+    <Canvas
+      shadows={{ type: q.softShadows ? THREE.PCFShadowMap : THREE.BasicShadowMap }}
+      dpr={q.dpr}
+      onContextMenu={(e) => e.preventDefault()}
+      gl={{
+        antialias: quality !== 'low',
+        powerPreference: 'high-performance',
+        toneMapping: THREE.ACESFilmicToneMapping,
+        toneMappingExposure: STYLE_TOKENS.lighting.exposure,
+      }}
+    >
+      <OrthographicCamera makeDefault position={[180, 180, 180]} zoom={20} near={0.1} far={1200} />
+      <RtsCamera focusRef={focusRef} />
+      <EnableClipping />
+      <RebootLightingRig
+        shadowExtent={q.shadowExtent}
+        shadowMapSize={q.shadowMapSize}
+        enableHorizonFog
+        shadowFocusRef={focusRef}
+      />
+      <SimDriver world={world} />
+      <Suspense fallback={null}>
+        <RebootWorldMap
+          showOutline={q.outlineScope !== 'none'}
+          qualityConfig={q}
+          focusPosRef={focusRef}
+          natureTreesUrl={ASSETS.environment.natureTrees}
+          natureRocksUrl={ASSETS.environment.natureRocks}
+          groundEvents={groundEvents}
+        />
+        <GameEntities world={world} />
+        <SelectionRing world={world} />
+        <OrderMarker />
+        <MachinePath world={world} />
+        <DependencyLinks world={world} />
+        <PlacementGhost world={world} />
+        <RewindGhost world={world} />
+        <LabelTap />
+        <Vfx world={world} reducedMotion={reducedMotion} />
+      </Suspense>
+    </Canvas>
+  );
+}

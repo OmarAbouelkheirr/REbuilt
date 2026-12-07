@@ -8,6 +8,7 @@ export default tseslint.config(
   {
     ignores: [
       'dist/**',
+      'dist-game/**',
       'node_modules/**',
       '.kiln/**',
       'assets/**',
@@ -49,7 +50,7 @@ export default tseslint.config(
   },
   {
     // Mechanically enforce that simulation core stays 100% independent of React and Three.js
-    files: ['src/sim/**/*.ts'],
+    files: ['src/sim/**/*.ts', 'src/game/sim/**/*.ts', 'src/script/**/*.ts'],
     rules: {
       'no-restricted-imports': [
         'error',
@@ -57,9 +58,23 @@ export default tseslint.config(
           patterns: [
             {
               group: ['react', 'react-*', 'three', 'three/*', '@react-three/*'],
-              message: 'src/sim/** must remain independent of React and Three.js.',
+              message: 'Simulation and REBOOT Script code must remain independent of React and Three.js.',
             },
           ],
+        },
+      ],
+    },
+  },
+  {
+    // T3: colors come from the locked palette (getPaletteHex) or src/style color modules, never raw hex literals
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/style/**'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'Literal[value=/^#[0-9A-Fa-f]{6}$/]',
+          message: 'Use getPaletteHex(token), FEEDBACK_COLORS or UI_THEME from src/style instead of a hex literal.',
         },
       ],
     },

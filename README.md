@@ -2,7 +2,7 @@
 
 A complete, portable, reusable 3D asset production pipeline for **REBOOT** (post-collapse industrial rebuilding RTS), built with **Kiln** (`@instruktlabs/kiln`), **glTF Transform + Meshopt**, a centralized **2-gate human-approved Asset Catalog**, **Local Asset Pack Import**, and a standalone **Isometric 3D Asset Previewer**.
 
-> **Current status.** All 13 Phase 2 core buildings/industrial assets are finalized (`Game Ready` in `src/assets/assetManifest.json`). Phase 1 environment assets remain in catalog review (`9` Awaiting Model Approval, `2` Awaiting Reference Approval), and all 11 Phase 3 assets (Characters & Logistics) are staged in `Awaiting Model Approval` under `public/models/review/`. The previewer includes a procedural world, non-default Phase 2 & Phase 3 settlement preview overlays, and an isolated simulation foundation.
+> **Current status.** All 13 Phase 2 core buildings/industrial assets are finalized (`Game Ready` in `src/assets/assetManifest.json`). Phase 1 environment assets remain in catalog review (`9` Awaiting Model Approval, `2` Awaiting Reference Approval), and all 22 Phase 3 assets (Characters & Logistics) are staged in `Awaiting Model Approval` under `public/models/review/`. The previewer includes a procedural world, non-default Phase 2 & Phase 3 settlement preview overlays, and an isolated simulation foundation.
 
 ## Quick Start
 
@@ -15,6 +15,7 @@ npm run style:crops       # Regenerate category crops from the 3 locked REBOOT s
 npm run style:sync        # Sync src/style/tokens.json -> Kiln project "reboot" & style header
 npm run pipeline:validate # Verify style sync, catalog, approvals, GLBs, and portability
 npm run preview:app       # Launch the standalone Isometric 3D Asset Previewer (http://localhost:5173)
+npm run dev:game          # Play the vertical slice (http://localhost:5173/game.html)
 ```
 
 ## Folder Structure
@@ -67,6 +68,8 @@ npm run preview:app       # Launch the standalone Isometric 3D Asset Previewer (
 | --- | --- |
 | `npm run preview:app` | Start the standalone 3D Asset Previewer (`vite`) |
 | `npm run build` | Typecheck and build the Asset Previewer |
+| `npm run dev:game` | Play the REBOOT vertical slice (opening Chapters 1–4) in the dev server |
+| `npm run build:game` | Build the standalone game into `dist-game/` with only the assets it uses. Prototype builds warn about unapproved assets; `REBOOT_RELEASE=1` makes the build accept only Game Ready assets |
 | `npm run kiln -- <args>` | Run workspace-pinned Kiln CLI |
 | `npm run kiln:status` | Check Kiln capabilities and local GPU render service |
 | `npm run kiln:view` | Open Kiln's local Live Review / Library dashboard |

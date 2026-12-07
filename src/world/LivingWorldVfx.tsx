@@ -3,6 +3,8 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { LivingWorldSim } from '../sim/sandboxWorld';
 import { sampleWorldHeight } from './mapTerrain';
+import { getPaletteHex } from '../style/tokens';
+import { FEEDBACK_COLORS } from '../style/feedbackColors';
 
 interface SharedVfxResources {
   particleGeo: THREE.IcosahedronGeometry;
@@ -18,7 +20,7 @@ function getSharedVfxResources(): SharedVfxResources {
   if (cachedVfxResources) return cachedVfxResources;
   const particleGeo = new THREE.IcosahedronGeometry(0.42, 1);
   const particleMat = new THREE.MeshBasicMaterial({
-    color: '#ffffff',
+    color: FEEDBACK_COLORS.neutralWhite,
     transparent: true,
     opacity: 0.56,
     depthWrite: false,
@@ -61,10 +63,10 @@ interface Particle {
 }
 
 const MAX_PARTICLES = 240;
-const COLOR_SMOKE = new THREE.Color('#B5AEA0');
-const COLOR_SPARK = new THREE.Color('#FFBA49');
-const COLOR_HOLO = new THREE.Color('#4FD1E5');
-const COLOR_DUST = new THREE.Color('#C9AE7E');
+const COLOR_SMOKE = new THREE.Color(getPaletteHex('concrete-mid'));
+const COLOR_SPARK = new THREE.Color(FEEDBACK_COLORS.sparkHot);
+const COLOR_HOLO = new THREE.Color(getPaletteHex('tech-cyan'));
+const COLOR_DUST = new THREE.Color(getPaletteHex('ground-dirt'));
 
 export interface WaypointPulse {
   x: number;
@@ -135,7 +137,7 @@ export function LivingWorldVfx({
     const coords = new Float32Array(128 * 3);
     geom.setAttribute('position', new THREE.BufferAttribute(coords, 3));
     geom.setDrawRange(0, 0);
-    const mat = new THREE.LineBasicMaterial({ color: '#4FD1E5', transparent: true, opacity: 0.78 });
+    const mat = new THREE.LineBasicMaterial({ color: getPaletteHex('tech-cyan'), transparent: true, opacity: 0.78 });
     const line = new THREE.Line(geom, mat);
     line.visible = false;
     grp.add(line);
@@ -333,14 +335,14 @@ export function LivingWorldVfx({
     // Resolve live selection target in useFrame so zero React renders are needed during movement
     let selPos: { x: number; y: number; z: number } | null = null;
     let selRadius = 1.0;
-    let selColor = '#4FD1E5';
+    let selColor = getPaletteHex('tech-cyan');
     let selPath: Array<{ x: number; z: number }> = [];
     if (selected?.kind === 'unit') {
       const u = sim.getUnit(selected.id);
       if (u) {
         selPos = { x: u.x, y: sampleWorldHeight(u.x, u.z), z: u.z };
         selRadius = 0.85;
-        selColor = u.id === 'hero-1' ? '#4FD1E5' : '#E09F2D';
+        selColor = u.id === 'hero-1' ? getPaletteHex('tech-cyan') : getPaletteHex('safety-amber');
         selPath = u.path;
       }
     } else if (selected?.kind === 'vehicle') {
@@ -348,7 +350,7 @@ export function LivingWorldVfx({
       if (v) {
         selPos = { x: v.x, y: sampleWorldHeight(v.x, v.z), z: v.z };
         selRadius = v.assetId === 'p3-utility-truck' ? 2.4 : 1.7;
-        selColor = '#E09F2D';
+        selColor = getPaletteHex('safety-amber');
         selPath = v.path;
       }
     } else if (selected?.kind === 'building') {
@@ -356,14 +358,14 @@ export function LivingWorldVfx({
       if (b) {
         selPos = { x: b.x, y: sampleWorldHeight(b.x, b.z), z: b.z };
         selRadius = Math.max(b.padW, b.padD) * 0.56;
-        selColor = b.state === 'operational' ? '#4FD1E5' : '#E09F2D';
+        selColor = b.state === 'operational' ? getPaletteHex('tech-cyan') : getPaletteHex('safety-amber');
       }
     } else if (selected?.kind === 'prop') {
       const p = sim.getProp(selected.id);
       if (p) {
         selPos = { x: p.x, y: sampleWorldHeight(p.x, p.z), z: p.z };
         selRadius = 0.95;
-        selColor = '#4FD1E5';
+        selColor = getPaletteHex('tech-cyan');
       }
     }
 
@@ -441,10 +443,10 @@ export function LivingWorldVfx({
         frustumCulled={false}
       />
       <mesh ref={selectRingRef} geometry={ringGeo} visible={false}>
-        <meshBasicMaterial color="#4FD1E5" transparent opacity={0.88} />
+        <meshBasicMaterial color={getPaletteHex('tech-cyan')} transparent opacity={0.88} />
       </mesh>
       <mesh ref={pulseRingRef} geometry={ringGeo} visible={false}>
-        <meshBasicMaterial color="#4FD1E5" transparent opacity={0.85} />
+        <meshBasicMaterial color={getPaletteHex('tech-cyan')} transparent opacity={0.85} />
       </mesh>
       <group ref={pathGroupRef} name="living_world_path_line" />
       {flood1 && (

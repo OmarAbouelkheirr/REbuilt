@@ -16,6 +16,18 @@ Planned
   → Game Ready
 ```
 
+## Prototype Tier (T7): using unapproved assets in gameplay builds
+
+The two human gates decide what is **produced and published**. They do not stop gameplay prototyping:
+
+| Build | May load | Enforced by |
+| --- | --- | --- |
+| Previewer and `npm run dev:game` | Any catalog asset, including `Awaiting Model Approval` review models and gray boxes | — |
+| Prototype game build (`npm run build:game`) | Same; the build prints a warning listing every UNAPPROVED asset (models under `/models/review/` or named `wip-*`) and the title screen says "prototype art" | `vite.config.ts` (`reboot-copy-game-assets`) |
+| Release game build (`REBOOT_RELEASE=1 npm run build:game`) | Only `Game Ready` runtime assets | Same check; the build fails and lists the offending assets |
+
+Using an asset in a prototype never counts as approval and never changes its catalog status. The game's asset list is `src/game/content/gameAssets.json`.
+
 ## Mandatory 8-Step Workflow
 
 1. **Prepare Asset Brief (`Planned`)**

@@ -1,11 +1,72 @@
-import { defineConfig } from 'vite';
+import { cpSync, mkdirSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { defineConfig, type BuildEnvironmentOptions, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
+import gameAssets from './src/game/content/gameAssets.json' with { type: 'json' };
 
-export default defineConfig({
-  plugins: [react()],
-  cacheDir: './.kiln/tmp/vite',
-  server: {
-    port: 5173,
-    open: false,
-  },
+/**
+ * T7: models under /models/review/ or named wip-* are not yet Game Ready (Gate 2 pending).
+ * Prototype game builds may ship them; a release build (REBOOT_RELEASE=1) refuses to.
+ */
+function unapprovedGameAssets(): string[] {
+  const urls = [
+    ...Object.values(gameAssets.buildings),
+    ...Object.values(gameAssets.props),
+    ...Object.values(gameAssets.characters),
+    ...Object.values(gameAssets.environment),
+  ];
+  return urls.filter((u) => u.includes('/models/review/') || /\/wip-/.test(u));
+}
+
+/** T5: the game build ships only the runtime assets the game uses, not the previewer's review models. */
+function copyGameAssets(outDir: string): Plugin {
+  return {
+    name: 'reboot-copy-game-assets',
+    apply: 'build',
+    buildStart() {
+      const unapproved = unapprovedGameAssets();
+      if (unapproved.length === 0) return;
+      if (process.env.REBOOT_RELEASE === '1') {
+        throw new Error(
+          `Release build blocked: ${unapproved.length} game assets are not Game Ready:\n${unapproved.join('\n')}`,
+        );
+      }
+      this.warn(
+        `Prototype build: ${unapproved.length} game assets are UNAPPROVED (awaiting Gate 2). Set REBOOT_RELEASE=1 to enforce Game Ready only.`,
+      );
+    },
+    closeBundle() {
+      const urls = [
+        ...Object.values(gameAssets.buildings),
+        ...Object.values(gameAssets.props),
+        ...Object.values(gameAssets.characters),
+        ...Object.values(gameAssets.environment),
+      ];
+      for (const url of urls) {
+        const dest = resolve(outDir, `.${url}`);
+        mkdirSync(dirname(dest), { recursive: true });
+        cpSync(resolve('public', `.${url}`), dest);
+      }
+      cpSync(resolve('public', `.${gameAssets.textures}`), resolve(outDir, `.${gameAssets.textures}`), {
+        recursive: true,
+      });
+    },
+  };
+}
+
+export default defineConfig(({ mode }) => {
+  const isGame = mode === 'game';
+  const build: BuildEnvironmentOptions = isGame
+    ? { outDir: 'dist-game', rollupOptions: { input: { game: resolve('game.html') } } }
+    : { rollupOptions: { input: { main: resolve('index.html'), game: resolve('game.html') } } };
+  return {
+    plugins: [react(), ...(isGame ? [copyGameAssets('dist-game')] : [])],
+    cacheDir: './.kiln/tmp/vite',
+    publicDir: isGame ? false : 'public',
+    server: {
+      port: 5173,
+      open: false,
+    },
+    build,
+  };
 });

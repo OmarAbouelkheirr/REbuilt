@@ -1,0 +1,2151 @@
+import {
+  analyzeProgram,
+  hasErrors,
+  parseProgram,
+  ScriptRuntime,
+  type ActionRequest,
+  type ActionStatus,
+  type Diagnostic,
+  type Expr,
+  type ObjectSnapshot,
+  type ResourceKind,
+  type ScriptHost,
+  type Value,
+} from '../../script';
+import { GridPathfinder, type WalkableGridData } from '../../sim/pathfinding';
+import { BALANCE, BUILDING_DEFS, RESOURCES, type BuildingType } from './defs';
+import type {
+  Building,
+  DialogueLine,
+  EntityRef,
+  GameEvent,
+  Hero,
+  Machine,
+  Mover,
+  Program,
+  ResourceNode,
+  SettlementTier,
+  Settler,
+  SettlerJob,
+  Stock,
+  Vec2,
+} from './types';
+
+export const TICK_SECONDS = 1 / 20;
+
+/** Terrain queries supplied by the render layer so the simulation stays free of Three.js. */
+export interface TerrainOracle {
+  grid: WalkableGridData;
+  /** True when the rectangle centred on (x, z) with half extents is flat, clear land. */
+  isBuildable(x: number, z: number, halfW: number, halfD: number): boolean;
+}
+
+/** Story and mission logic plugged into the world (src/game/content). */
+export interface Director {
+  tick(world: GameWorld, dt: number): void;
+  onEvent(world: GameWorld, e: GameEvent): void;
+  serialize(): unknown;
+  restore(data: unknown): void;
+}
+
+export function emptyStock(): Stock {
+  return { materials: 0, supplies: 0, repairKits: 0 };
+}
+
+function stockTotal(s: Stock): number {
+  return s.materials + s.supplies + s.repairKits;
+}
+
+function dist(a: Vec2, b: Vec2): number {
+  return Math.hypot(a.x - b.x, a.z - b.z);
+}
+
+function lerpAngle(a: number, b: number, t: number): number {
+  let d = b - a;
+  while (d > Math.PI) d -= Math.PI * 2;
+  while (d < -Math.PI) d += Math.PI * 2;
+  return a + d * t;
+}
+
+/**
+ * The REBOOT game simulation: hero, settlers, machines running REBOOT Script, buildings,
+ * construction, resources and power. Deterministic fixed-step (20 Hz), serializable, UI-free.
+ */
+export class GameWorld {
+  readonly pathfinder: GridPathfinder;
+  time = 0;
+  paused = false;
+  /** Machine id being stepped; the world runs until its program reaches the next statement. */
+  steppingMachineId: string | null = null;
+  buildings: Building[] = [];
+  nodes: ResourceNode[] = [];
+  /** Named route points used by legacy MERIDIAN code (not offered in autocomplete). */
+  markers: Array<{ name: string; x: number; z: number }> = [];
+  machines: Machine[] = [];
+  settlers: Settler[] = [];
+  hero: Hero;
+  programs: Program[] = [];
+  /** Library entries unlocked. */
+  library = new Set<string>();
+  /** Story flags. */
+  flags = new Set<string>();
+  events: GameEvent[] = [];
+  dialogue: DialogueLine[] = [];
+  /** Seconds the first dialogue line has been on screen. Lines advance by themselves. */
+  dialogueAge = 0;
+  tier: SettlementTier = 'none';
+  power = { produced: 0, demand: 0 };
+  director: Director | null = null;
+  /** Settler arrivals waiting at the valley road. */
+  arrivalQueue: Array<Pick<Settler, 'name' | 'role' | 'model'>> = [];
+  private nextId = 1;
+  private seed = 1337;
+  private economyTimer = 0;
+  private arrivalTimer = 0;
+  readonly spawnPoint: Vec2 = { x: -58, z: 13 };
+
+  constructor(readonly terrain: TerrainOracle) {
+    this.pathfinder = new GridPathfinder(terrain.grid);
+    this.hero = {
+      x: this.spawnPoint.x,
+      z: this.spawnPoint.z,
+      yaw: Math.PI / 2,
+      path: [],
+      speed: 0,
+      carrying: null,
+      task: { kind: 'none' },
+      clip: 'Idle_Loop',
+      status: 'Ready',
+    };
+  }
+
+  /** Deterministic pseudo-random number in [0, 1) (mulberry32). */
+  rand(): number {
+    this.seed = (this.seed + 0x6d2b79f5) | 0;
+    let t = this.seed;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+
+  uid(prefix: string): string {
+    const id = `${prefix}-${this.nextId}`;
+    this.nextId += 1;
+    return id;
+  }
+
+  // ───────────────────────────── Queries ─────────────────────────────
+
+  get day(): number {
+    return Math.floor(this.time / BALANCE.daySeconds) + 1;
+  }
+
+  /** In-game clock in hours (the day starts at 06:00). */
+  get clockHours(): number {
+    return (6 + ((this.time % BALANCE.daySeconds) / BALANCE.daySeconds) * 24) % 24;
+  }
+
+  building(id: string): Building | undefined {
+    return this.buildings.find((b) => b.id === id);
+  }
+  node(id: string): ResourceNode | undefined {
+    return this.nodes.find((n) => n.id === id);
+  }
+  machine(id: string): Machine | undefined {
+    return this.machines.find((m) => m.id === id);
+  }
+  settler(id: string): Settler | undefined {
+    return this.settlers.find((s) => s.id === id);
+  }
+  program(id: string): Program | undefined {
+    return this.programs.find((p) => p.id === id);
+  }
+
+  /** Total stock of a resource across all operational stores. */
+  totalStock(kind: ResourceKind): number {
+    let n = 0;
+    for (const b of this.buildings) if (BUILDING_DEFS[b.type].storage > 0) n += b.stock[kind];
+    return n;
+  }
+
+  storageCapacity(): number {
+    return this.buildings
+      .filter((b) => b.state === 'operational')
+      .reduce((n, b) => n + BUILDING_DEFS[b.type].storage, 0);
+  }
+
+  storageUsed(): number {
+    return this.buildings.reduce(
+      (n, b) => n + (BUILDING_DEFS[b.type].storage > 0 ? stockTotal(b.stock) : 0),
+      0,
+    );
+  }
+
+  housingCapacity(): number {
+    return this.buildings
+      .filter((b) => b.state === 'operational')
+      .reduce((n, b) => n + BUILDING_DEFS[b.type].housing, 0);
+  }
+
+  averageMorale(): number {
+    if (this.settlers.length === 0) return 0;
+    return this.settlers.reduce((n, s) => n + s.morale, 0) / this.settlers.length;
+  }
+
+  /** Free space in a store, or 0 when it isn't an operational store. */
+  freeSpace(b: Building): number {
+    const cap = BUILDING_DEFS[b.type].storage;
+    if (cap <= 0 || b.state !== 'operational') return 0;
+    return Math.max(0, cap - stockTotal(b.stock));
+  }
+
+  /** All names a program can use as places (lower-case). */
+  placeNames(): string[] {
+    const names = new Set<string>();
+    for (const b of this.buildings) {
+      names.add(b.name);
+      if (b.type === 'hub') names.add('central hub');
+      if (b.state === 'construction') names.add(`${b.name} site`);
+    }
+    if (this.buildings.some((b) => b.state === 'construction')) names.add('construction site');
+    for (const n of this.nodes) names.add(n.name);
+    return [...names].sort();
+  }
+
+  /** Resolves a script place name to an entity. */
+  resolvePlace(name: string): { kind: 'building'; b: Building } | { kind: 'node'; n: ResourceNode } | null {
+    const key = name.toLowerCase().trim();
+    if (key === 'central hub') {
+      const hub = this.buildings.find((b) => b.type === 'hub');
+      return hub ? { kind: 'building', b: hub } : null;
+    }
+    if (key === 'construction site') {
+      const site = this.buildings.find((b) => b.state === 'construction');
+      return site ? { kind: 'building', b: site } : null;
+    }
+    const b = this.buildings.find(
+      (x) => x.name === key || (x.state === 'construction' && `${x.name} site` === key),
+    );
+    if (b) return { kind: 'building', b };
+    const n = this.nodes.find((x) => x.name === key);
+    if (n) return { kind: 'node', n };
+    const mk = this.markers.find((x) => x.name === key);
+    return mk
+      ? {
+          kind: 'node',
+          n: {
+            id: `marker-${mk.name}`,
+            name: mk.name,
+            kind: 'materials',
+            x: mk.x,
+            z: mk.z,
+            amount: 0,
+            max: 0,
+            regenPerDay: 0,
+            regenAcc: 0,
+          },
+        }
+      : null;
+  }
+
+  entityPosition(ref: EntityRef): Vec2 | null {
+    switch (ref.kind) {
+      case 'building': {
+        const b = this.building(ref.id);
+        return b ? { x: b.accessX, z: b.accessZ } : null;
+      }
+      case 'node':
+        return this.node(ref.id) ?? null;
+      case 'machine':
+        return this.machine(ref.id) ?? null;
+      case 'settler':
+        return this.settler(ref.id) ?? null;
+      case 'hero':
+        return this.hero;
+    }
+  }
+
+  // ───────────────────────────── World building ─────────────────────────────
+
+  addBuilding(
+    type: BuildingType,
+    x: number,
+    z: number,
+    rotDeg = 0,
+    state: Building['state'] = 'operational',
+    opts: { name?: string; required?: number } = {},
+  ): Building {
+    const def = BUILDING_DEFS[type];
+    const count = this.buildings.filter((b) => b.type === type).length;
+    const name = opts.name ?? (count === 0 ? def.scriptName : `${def.scriptName} ${count + 1}`);
+    const rad = (rotDeg * Math.PI) / 180;
+    const quarter = rotDeg % 180 !== 0;
+    const halfDepth = (quarter ? def.padW : def.padD) / 2;
+    // Front of the building faces +z before rotation.
+    const fx = Math.sin(rad);
+    const fz = Math.cos(rad);
+    const reach = halfDepth + 2.6;
+    const access = this.snapWalkable(x + fx * reach, z + fz * reach);
+    const b: Building = {
+      id: this.uid('b'),
+      type,
+      name,
+      x,
+      z,
+      rotDeg,
+      accessX: access.x,
+      accessZ: access.z,
+      state,
+      progress: state === 'operational' ? 1 : 0,
+      delivered: 0,
+      required: opts.required ?? (state === 'operational' ? 0 : def.cost),
+      stock: emptyStock(),
+      powered: false,
+      workers: [],
+      produce: 0,
+      booted: false,
+    };
+    this.buildings.push(b);
+    this.blockFootprint(b, true);
+    if (state === 'construction') this.emit({ type: 'construction-started', buildingId: b.id });
+    this.updatePower();
+    return b;
+  }
+
+  footprint(type: BuildingType, rotDeg: number): { hw: number; hd: number } {
+    const def = BUILDING_DEFS[type];
+    const quarter = rotDeg % 180 !== 0;
+    return { hw: (quarter ? def.padD : def.padW) / 2, hd: (quarter ? def.padW : def.padD) / 2 };
+  }
+
+  private blockFootprint(b: Building, blocked: boolean): void {
+    const g = this.terrain.grid;
+    const { hw, hd } = this.footprint(b.type, b.rotDeg);
+    const minX = Math.floor((b.x - hw + 0.6 - g.originX) / g.cellSize);
+    const maxX = Math.floor((b.x + hw - 0.6 - g.originX) / g.cellSize);
+    const minZ = Math.floor((b.z - hd + 0.6 - g.originZ) / g.cellSize);
+    const maxZ = Math.floor((b.z + hd - 0.6 - g.originZ) / g.cellSize);
+    for (let cz = Math.max(0, minZ); cz <= Math.min(g.rows - 1, maxZ); cz++) {
+      for (let cx = Math.max(0, minX); cx <= Math.min(g.cols - 1, maxX); cx++) {
+        g.cells[cz * g.cols + cx] = blocked ? 0 : 1;
+      }
+    }
+  }
+
+  addNode(
+    name: string,
+    kind: ResourceKind,
+    x: number,
+    z: number,
+    amount: number,
+    regenPerDay = 0,
+  ): ResourceNode {
+    const n: ResourceNode = {
+      id: this.uid('n'),
+      name,
+      kind,
+      x,
+      z,
+      amount,
+      max: amount,
+      regenPerDay,
+      regenAcc: 0,
+    };
+    this.nodes.push(n);
+    return n;
+  }
+
+  addMachine(name: string, x: number, z: number, state: Machine['state'], repairCost = 0): Machine {
+    const m: Machine = {
+      id: this.uid('m'),
+      name,
+      kind: 'hauler',
+      x,
+      z,
+      yaw: 0,
+      path: [],
+      speed: 0,
+      state,
+      cargo: 0,
+      cargoKind: null,
+      capacity: BALANCE.haulerCapacity,
+      programId: null,
+      runtime: null,
+      action: null,
+      actionResult: 'done',
+      bubble: null,
+      repairCost,
+      target: null,
+      stats: { trips: 0, delivered: 0, idleSeconds: 0 },
+      odometer: 0,
+    };
+    this.machines.push(m);
+    return m;
+  }
+
+  addSettler(
+    name: string,
+    role: Settler['role'],
+    model: string,
+    x: number,
+    z: number,
+    canWork?: boolean,
+  ): Settler {
+    const worker = canWork ?? (role === 'ruth' ? false : role === 'settler' ? this.rand() < 0.6 : true);
+    const s: Settler = {
+      id: this.uid('s'),
+      name,
+      role,
+      canWork: worker,
+      model,
+      x,
+      z,
+      yaw: 0,
+      path: [],
+      speed: 0,
+      job: 'idle',
+      homeId: null,
+      morale: 60,
+      hunger: 0,
+      hungry: false,
+      task: { kind: 'none' },
+      clip: 'Idle_Loop',
+      carrying: null,
+      status: worker ? 'Settling in' : 'Resident',
+      workTimer: 0,
+    };
+    this.settlers.push(s);
+    this.assignHomes();
+    return s;
+  }
+
+  /** Queues settlers to walk in from the valley road. */
+  queueArrivals(list: Array<Pick<Settler, 'name' | 'role' | 'model'>>): void {
+    this.arrivalQueue.push(...list);
+  }
+
+  addProgram(name: string, source: string, machineIds: string[] = [], readOnly = false): Program {
+    const p: Program = { id: this.uid('p'), name, source, machineIds: [], readOnly };
+    this.programs.push(p);
+    for (const id of machineIds) this.assignProgram(id, p.id);
+    return p;
+  }
+
+  emit(e: GameEvent): void {
+    this.events.push(e);
+    this.director?.onEvent(this, e);
+  }
+
+  drainEvents(): GameEvent[] {
+    const out = this.events;
+    this.events = [];
+    return out;
+  }
+
+  say(lines: DialogueLine[]): void {
+    this.dialogue.push(...lines);
+  }
+
+  unlock(entryId: string): void {
+    if (this.library.has(entryId)) return;
+    this.library.add(entryId);
+    this.emit({ type: 'unlock', entryId });
+  }
+
+  toast(text: string, tone: 'info' | 'good' | 'warn' = 'info'): void {
+    this.emit({ type: 'toast', text, tone });
+  }
+
+  snapWalkable(x: number, z: number): Vec2 {
+    const c = this.pathfinder.worldToCell(x, z);
+    if (this.pathfinder.isCellWalkable(c.gx, c.gz)) return { x, z };
+    const n = this.pathfinder.findNearestWalkableCell(c.gx, c.gz, 6);
+    return n ? this.pathfinder.cellToWorld(n.gx, n.gz) : { x, z };
+  }
+
+  // ───────────────────────────── Placement ─────────────────────────────
+
+  canPlace(type: BuildingType, x: number, z: number, rotDeg: number): { ok: boolean; reason?: string } {
+    const { hw, hd } = this.footprint(type, rotDeg);
+    if (!this.terrain.isBuildable(x, z, hw, hd))
+      return { ok: false, reason: 'The ground here is too steep or blocked.' };
+    for (const b of this.buildings) {
+      const f = this.footprint(b.type, b.rotDeg);
+      if (Math.abs(b.x - x) < hw + f.hw + 1.5 && Math.abs(b.z - z) < hd + f.hd + 1.5) {
+        return { ok: false, reason: `Too close to ${BUILDING_DEFS[b.type].label}.` };
+      }
+    }
+    for (const n of this.nodes) {
+      if (Math.abs(n.x - x) < hw + 3 && Math.abs(n.z - z) < hd + 3)
+        return { ok: false, reason: `Too close to ${n.name}.` };
+    }
+    for (const m of this.machines) {
+      if (Math.abs(m.x - x) < hw + 1 && Math.abs(m.z - z) < hd + 1)
+        return { ok: false, reason: `${m.name} is in the way.` };
+    }
+    return { ok: true };
+  }
+
+  placeConstruction(type: BuildingType, x: number, z: number, rotDeg: number): Building | null {
+    if (!this.canPlace(type, x, z, rotDeg).ok) return null;
+    const b = this.addBuilding(type, x, z, rotDeg, 'construction');
+    this.toast(`${BUILDING_DEFS[type].label} site placed: needs ${b.required} Materials.`, 'info');
+    return b;
+  }
+
+  cancelConstruction(id: string): void {
+    const b = this.building(id);
+    if (!b || b.state !== 'construction') return;
+    // Return delivered materials to the nearest store.
+    this.depositAnywhere('materials', b.delivered);
+    this.blockFootprint(b, false);
+    this.buildings = this.buildings.filter((x) => x.id !== id);
+    for (const s of this.settlers) {
+      if ((s.task.kind === 'build' || s.task.kind === 'fetch') && s.task.siteId === id)
+        s.task = { kind: 'none' };
+    }
+  }
+
+  // ───────────────────────────── Resources ─────────────────────────────
+
+  /** Removes up to `amount` from stores, nearest first to `near`. Returns the amount taken. */
+  withdraw(kind: ResourceKind, amount: number): number {
+    let left = amount;
+    for (const b of this.buildings) {
+      if (left <= 0) break;
+      if (BUILDING_DEFS[b.type].storage <= 0) continue;
+      const take = Math.min(left, b.stock[kind]);
+      b.stock[kind] -= take;
+      left -= take;
+    }
+    return amount - left;
+  }
+
+  depositAnywhere(kind: ResourceKind, amount: number): number {
+    let left = amount;
+    for (const b of this.buildings) {
+      if (left <= 0) break;
+      const put = Math.min(left, this.freeSpace(b));
+      b.stock[kind] += put;
+      left -= put;
+    }
+    return amount - left;
+  }
+
+  /** What a building does with a delivery of `kind`. */
+  acceptance(b: Building, kind: ResourceKind): 'store' | 'construct' | 'repair' | 'none' {
+    if (b.state === 'construction')
+      return kind === 'materials' && b.delivered < b.required ? 'construct' : 'none';
+    if (b.state === 'damaged') return kind === 'materials' && b.delivered < b.required ? 'repair' : 'none';
+    if (this.freeSpace(b) > 0) return 'store';
+    return 'none';
+  }
+
+  /** Delivers into a building. Returns the amount accepted. */
+  deliverTo(b: Building, kind: ResourceKind, amount: number, by: string): number {
+    const mode = this.acceptance(b, kind);
+    let put = 0;
+    if (mode === 'construct' || mode === 'repair') {
+      put = Math.min(amount, b.required - b.delivered);
+      b.delivered += put;
+      if (mode === 'repair' && b.delivered >= b.required) {
+        if (b.type === 'hub' || b.type === 'generator') {
+          this.emit({ type: 'minigame-ready', buildingId: b.id, kind: b.type });
+        } else {
+          b.state = 'operational';
+          b.progress = 1;
+          this.emit({ type: 'repaired', x: b.x, z: b.z, label: BUILDING_DEFS[b.type].label });
+        }
+      }
+    } else if (mode === 'store') {
+      put = Math.min(amount, this.freeSpace(b));
+      b.stock[kind] += put;
+    }
+    if (put > 0) this.emit({ type: 'delivered', x: b.accessX, z: b.accessZ, kind, amount: put, by });
+    return put;
+  }
+
+  nearestAccepting(from: Vec2, kind: ResourceKind, prefer: 'store' | 'any' = 'any'): Building | null {
+    let best: Building | null = null;
+    let bestD = Infinity;
+    for (const b of this.buildings) {
+      const mode = this.acceptance(b, kind);
+      if (mode === 'none') continue;
+      if (prefer === 'store' && mode !== 'store') continue;
+      const d = dist(from, { x: b.accessX, z: b.accessZ });
+      if (d < bestD) {
+        bestD = d;
+        best = b;
+      }
+    }
+    return best;
+  }
+
+  // ───────────────────────────── Movement ─────────────────────────────
+
+  setPath(m: Mover, goal: Vec2, preferRoads = false): boolean {
+    const path = this.pathfinder.findPath(m.x, m.z, goal.x, goal.z, preferRoads);
+    m.path = path;
+    return path.length > 0 || dist(m, goal) < 0.5;
+  }
+
+  /** Follows the path; returns true on arrival. */
+  private moveAlong(m: Mover, dt: number, maxSpeed: number): boolean {
+    if (m.path.length === 0) {
+      m.speed = Math.max(0, m.speed - maxSpeed * 4 * dt);
+      return true;
+    }
+    const target = m.path[0];
+    const dx = target.x - m.x;
+    const dz = target.z - m.z;
+    const d = Math.hypot(dx, dz);
+    m.speed = Math.min(maxSpeed, m.speed + maxSpeed * 3 * dt);
+    const step = m.speed * dt;
+    if (d <= Math.max(step, 0.15)) {
+      m.x = target.x;
+      m.z = target.z;
+      m.path.shift();
+      return m.path.length === 0;
+    }
+    m.x += (dx / d) * step;
+    m.z += (dz / d) * step;
+    m.yaw = lerpAngle(m.yaw, Math.atan2(dx, dz), Math.min(1, dt * 10));
+    return false;
+  }
+
+  private face(m: Mover, p: Vec2, dt: number): void {
+    const dx = p.x - m.x;
+    const dz = p.z - m.z;
+    if (Math.hypot(dx, dz) > 0.2) m.yaw = lerpAngle(m.yaw, Math.atan2(dx, dz), Math.min(1, dt * 8));
+  }
+
+  // ───────────────────────────── Hero commands ─────────────────────────────
+
+  heroMoveTo(x: number, z: number): void {
+    const goal = this.snapWalkable(x, z);
+    if (this.setPath(this.hero, goal)) {
+      this.hero.task = { kind: 'move' };
+      this.hero.status = 'Walking';
+    } else {
+      this.emit({ type: 'hero-blocked', message: "Can't find a way there." });
+    }
+  }
+
+  heroInteract(target: EntityRef): void {
+    const h = this.hero;
+    const pos = this.entityPosition(target);
+    if (!pos) return;
+    const goal = this.snapWalkable(pos.x, pos.z);
+    if (target.kind === 'node') {
+      const n = this.node(target.id)!;
+      if (h.carrying && h.carrying.kind !== n.kind) {
+        this.emit({ type: 'hero-blocked', message: 'Your hands are full. Deliver what you carry first.' });
+        return;
+      }
+      if (h.carrying && h.carrying.amount >= BALANCE.heroCapacity) {
+        this.emit({ type: 'hero-blocked', message: 'You are carrying as much as you can.' });
+        return;
+      }
+      if (n.amount <= 0) {
+        this.emit({ type: 'hero-blocked', message: `The ${n.name} is empty.` });
+        return;
+      }
+      this.setPath(h, goal);
+      h.task = { kind: 'gather', nodeId: n.id, phase: 'to-node', timer: 0 };
+      h.status = `Going to ${n.name}`;
+      return;
+    }
+    if (target.kind === 'building') {
+      const b = this.building(target.id)!;
+      this.setPath(h, goal);
+      if (h.carrying && this.acceptance(b, h.carrying.kind) !== 'none') {
+        h.task = { kind: 'deliver', buildingId: b.id };
+        h.status = `Delivering to ${BUILDING_DEFS[b.type].label}`;
+      } else if (b.state === 'damaged') {
+        h.task = { kind: 'fix', buildingId: b.id, phase: 'to', timer: 0 };
+        h.status = `Fixing the ${BUILDING_DEFS[b.type].label}`;
+      } else if (b.state === 'construction') {
+        h.task = { kind: 'build', buildingId: b.id, phase: 'to' };
+        h.status = `Building ${BUILDING_DEFS[b.type].label}`;
+      } else {
+        h.task = { kind: 'interact', target, phase: 'to', timer: 0 };
+        h.status = `Going to ${BUILDING_DEFS[b.type].label}`;
+      }
+      return;
+    }
+    if (target.kind === 'machine') {
+      const m = this.machine(target.id)!;
+      if (m.state === 'malfunction') {
+        this.heroShutDown(m.id);
+        return;
+      }
+      this.setPath(h, goal);
+      if (m.state === 'broken') {
+        h.task = { kind: 'repairMachine', machineId: m.id, phase: 'to', timer: 0 };
+        h.status = `Repairing ${m.name}`;
+      } else {
+        h.task = { kind: 'interact', target, phase: 'to', timer: 0 };
+        h.status = `Going to ${m.name}`;
+      }
+      return;
+    }
+    this.setPath(h, goal);
+    h.task = { kind: 'interact', target, phase: 'to', timer: 0 };
+  }
+
+  /** Why the hero can't fix a damaged building yet, or null when they can. */
+  fixBlocker(b: Building): string | null {
+    const need = Math.max(0, b.required - b.delivered);
+    if (b.type === 'hub' || b.type === 'generator') {
+      if (need > 0)
+        return `Carry ${need} Materials from the scrap pile to the ${BUILDING_DEFS[b.type].label} first.`;
+      return null;
+    }
+    if (this.totalStock('materials') < need)
+      return `Fixing the ${BUILDING_DEFS[b.type].label} takes ${need} Materials. Gather some from a scrap pile.`;
+    return null;
+  }
+
+  /** Completes the guided boot/startup mini-game for a repaired Hub or Generator. */
+  completeMinigame(kind: 'hub' | 'generator'): boolean {
+    const b = this.buildings.find((x) => x.type === kind && x.state === 'damaged');
+    if (!b) return false;
+    b.delivered = b.required;
+    b.state = 'operational';
+    b.progress = 1;
+    if (kind === 'hub') {
+      b.booted = true;
+      this.flags.add('hub_powered');
+      this.emit({ type: 'hub-boot' });
+    } else {
+      this.flags.add('generator_powered');
+      this.emit({ type: 'repaired', x: b.x, z: b.z, label: BUILDING_DEFS[b.type].label });
+    }
+    this.flags.add(`fixed_${kind}`);
+    this.updatePower();
+    this.assignHomes();
+    return true;
+  }
+
+  /** Sends the hero to fix a damaged building with Materials from storage. */
+  heroFix(buildingId: string): void {
+    const b = this.building(buildingId);
+    if (!b || b.state !== 'damaged') return;
+    const blocked = this.fixBlocker(b);
+    if (blocked) {
+      this.emit({ type: 'hero-blocked', message: blocked });
+      return;
+    }
+    this.setPath(this.hero, this.snapWalkable(b.accessX, b.accessZ));
+    this.hero.task = { kind: 'fix', buildingId: b.id, phase: 'to', timer: 0 };
+    this.hero.status = `Fixing the ${BUILDING_DEFS[b.type].label}`;
+  }
+
+  /** Sends the hero to a malfunctioning machine to switch it off at its panel. */
+  heroShutDown(machineId: string): void {
+    const m = this.machine(machineId);
+    if (!m || m.state !== 'malfunction') return;
+    if (this.heroNear(m)) {
+      this.shutDownMachine(m.id);
+      return;
+    }
+    this.setPath(this.hero, this.snapWalkable(m.x, m.z));
+    this.hero.task = {
+      kind: 'interact',
+      target: { kind: 'machine', id: m.id },
+      phase: 'to',
+      timer: 0,
+      then: 'shutdown',
+    };
+    this.hero.status = `Chasing ${m.name}`;
+  }
+
+  heroNear(p: Vec2, reach: number = BALANCE.reach + 1.5): boolean {
+    return dist(this.hero, p) <= reach;
+  }
+
+  private tickHero(dt: number): void {
+    const h = this.hero;
+    const t = h.task;
+    const carrying = Boolean(h.carrying);
+    const walkClip = carrying ? 'Walk_Carry_Loop' : 'Jog_Fwd_Loop';
+    const arrived = this.moveAlong(h, dt, carrying ? BALANCE.heroSpeed * 0.75 : BALANCE.heroSpeed);
+    if (!arrived) {
+      h.clip = walkClip;
+      return;
+    }
+    switch (t.kind) {
+      case 'none':
+        h.clip = 'Idle_Loop';
+        return;
+      case 'move':
+        h.task = { kind: 'none' };
+        h.status = 'Ready';
+        h.clip = 'Idle_Loop';
+        return;
+      case 'gather': {
+        const n = this.node(t.nodeId);
+        if (!n) {
+          h.task = { kind: 'none' };
+          return;
+        }
+        this.face(h, n, dt);
+        if (t.phase === 'to-node') {
+          t.phase = 'work';
+          t.timer = BALANCE.heroGatherSeconds;
+        }
+        h.clip = 'PickUp_Table';
+        t.timer -= dt;
+        if (t.timer <= 0) {
+          const room = BALANCE.heroCapacity - (h.carrying?.amount ?? 0);
+          const take = Math.min(room, n.amount);
+          n.amount -= take;
+          if (take > 0) {
+            h.carrying = { kind: n.kind, amount: (h.carrying?.amount ?? 0) + take };
+            this.emit({ type: 'picked', x: n.x, z: n.z, kind: n.kind, amount: take, by: 'hero' });
+            this.flags.add(`hero_gathered_${n.kind}`);
+          }
+          // Auto-deliver to the nearest place that accepts it (from mission 1.1 on).
+          const dest =
+            h.carrying && this.flags.has('hero_auto_deliver')
+              ? this.nearestAccepting(h, h.carrying.kind)
+              : null;
+          if (dest) {
+            this.setPath(h, { x: dest.accessX, z: dest.accessZ });
+            h.task = { kind: 'deliver', buildingId: dest.id };
+            h.status = `Carrying to ${BUILDING_DEFS[dest.type].label}`;
+          } else {
+            h.task = { kind: 'none' };
+            h.status = h.carrying ? 'Carrying salvage' : 'Ready';
+          }
+        }
+        return;
+      }
+      case 'deliver': {
+        const b = this.building(t.buildingId);
+        if (b && h.carrying) {
+          const amount = h.carrying.amount;
+          const put = amount > 0 ? this.deliverTo(b, h.carrying.kind, amount, 'hero') : 0;
+          h.carrying.amount -= put;
+          if (h.carrying.amount <= 0) h.carrying = null;
+          if (put === 0 && amount > 0)
+            this.emit({ type: 'hero-blocked', message: `${BUILDING_DEFS[b.type].label} can't take that.` });
+        }
+        h.task = { kind: 'none' };
+        h.status = 'Ready';
+        h.clip = 'Interact';
+        return;
+      }
+      case 'build': {
+        const b = this.building(t.buildingId);
+        if (!b || b.state !== 'construction') {
+          h.task = { kind: 'none' };
+          h.status = 'Ready';
+          return;
+        }
+        this.face(h, b, dt);
+        t.phase = 'work';
+        const workable = b.delivered / Math.max(1, b.required);
+        if (b.progress >= workable - 1e-6) {
+          h.clip = 'Idle_FoldArms_Loop';
+          h.status = 'Waiting for Materials';
+          return;
+        }
+        h.clip = 'Fixing_Kneeling';
+        h.status = `Building ${BUILDING_DEFS[b.type].label}`;
+        this.addBuildWork(b, dt * 1.5);
+        return;
+      }
+      case 'repairMachine': {
+        const m = this.machine(t.machineId);
+        if (!m || m.state !== 'broken') {
+          h.task = { kind: 'none' };
+          return;
+        }
+        this.face(h, m, dt);
+        if (t.phase === 'to') {
+          const have =
+            (h.carrying?.kind === 'materials' ? h.carrying.amount : 0) + this.totalStock('materials');
+          if (have < m.repairCost) {
+            this.emit({
+              type: 'hero-blocked',
+              message: `${m.name} needs ${m.repairCost} Materials to repair. Gather some from a scrap pile.`,
+            });
+            h.task = { kind: 'none' };
+            h.status = 'Ready';
+            return;
+          }
+          t.phase = 'work';
+          t.timer = 3;
+        }
+        h.clip = 'Fixing_Kneeling';
+        t.timer -= dt;
+        if (t.timer <= 0) {
+          let need = m.repairCost;
+          if (h.carrying?.kind === 'materials') {
+            const use = Math.min(need, h.carrying.amount);
+            h.carrying.amount -= use;
+            need -= use;
+            if (h.carrying.amount <= 0) h.carrying = null;
+          }
+          if (need > 0) this.withdraw('materials', need);
+          m.state = 'idle';
+          this.emit({ type: 'repaired', x: m.x, z: m.z, label: m.name });
+          this.flags.add(`repaired_${m.name.toLowerCase()}`);
+          h.task = { kind: 'none' };
+          h.status = 'Ready';
+        }
+        return;
+      }
+      case 'fix': {
+        const b = this.building(t.buildingId);
+        if (!b || b.state !== 'damaged') {
+          h.task = { kind: 'none' };
+          h.status = 'Ready';
+          return;
+        }
+        this.face(h, b, dt);
+        if (t.phase === 'to') {
+          const blocked = this.fixBlocker(b);
+          if (blocked) {
+            this.emit({ type: 'hero-blocked', message: blocked });
+            h.task = { kind: 'none' };
+            h.status = 'Ready';
+            return;
+          }
+          t.phase = 'work';
+          t.timer = BALANCE.fixSeconds;
+        }
+        h.clip = 'Fixing_Kneeling';
+        t.timer -= dt;
+        if (t.timer <= 0) {
+          const need = Math.max(0, b.required - b.delivered);
+          this.withdraw('materials', need);
+          b.delivered = b.required;
+          b.state = 'operational';
+          b.progress = 1;
+          if (b.type === 'hub') {
+            b.booted = true;
+            this.flags.add('hub_powered');
+            this.emit({ type: 'hub-boot' });
+          } else {
+            this.emit({ type: 'repaired', x: b.x, z: b.z, label: BUILDING_DEFS[b.type].label });
+          }
+          this.flags.add(`fixed_${b.type}`);
+          this.updatePower();
+          this.assignHomes();
+          h.task = { kind: 'none' };
+          h.status = 'Ready';
+        }
+        return;
+      }
+      case 'interact': {
+        const p = this.entityPosition(t.target);
+        if (p) this.face(h, p, dt);
+        if (t.phase === 'to') {
+          if (t.then === 'shutdown' && t.target.kind === 'machine') {
+            const m = this.machine(t.target.id);
+            if (m && dist(h, m) > BALANCE.reach + 3) {
+              // The machine moved on: follow it.
+              this.setPath(h, this.snapWalkable(m.x, m.z));
+              return;
+            }
+            if (m) this.shutDownMachine(m.id);
+          }
+          t.phase = 'act';
+          t.timer = 0.6;
+          this.emit({ type: 'hero-reached', target: t.target });
+        }
+        h.clip = 'Interact';
+        t.timer -= dt;
+        if (t.timer <= 0) {
+          h.task = { kind: 'none' };
+          h.status = 'Ready';
+        }
+        return;
+      }
+    }
+  }
+
+  // ───────────────────────────── Construction ─────────────────────────────
+
+  addBuildWork(b: Building, seconds: number): void {
+    const def = BUILDING_DEFS[b.type];
+    const workable = b.delivered / Math.max(1, b.required);
+    b.progress = Math.min(workable, b.progress + seconds / Math.max(1, def.buildSeconds));
+    if (b.progress >= 1 - 1e-6 && b.delivered >= b.required) {
+      b.state = 'operational';
+      b.progress = 1;
+      this.emit({ type: 'construction-done', buildingId: b.id });
+      this.toast(`${def.label} complete!`, 'good');
+      this.assignHomes();
+      this.updatePower();
+    }
+  }
+
+  // ───────────────────────────── Programs & machines ─────────────────────────────
+
+  assignProgram(machineId: string, programId: string): void {
+    const m = this.machine(machineId);
+    const p = this.program(programId);
+    if (!m || !p) return;
+    for (const other of this.programs) other.machineIds = other.machineIds.filter((id) => id !== machineId);
+    p.machineIds.push(machineId);
+    m.programId = programId;
+    m.runtime = null;
+  }
+
+  /** Checks source. Legacy MERIDIAN code may also name the old route markers. */
+  analyze(source: string, legacy = false): Diagnostic[] {
+    const places = legacy ? [...this.placeNames(), ...this.markers.map((m) => m.name)] : this.placeNames();
+    return analyzeProgram(source, { places }).diagnostics;
+  }
+
+  /** Saves new source. Returns diagnostics; the program only changes when there are no errors. */
+  setProgramSource(programId: string, source: string): Diagnostic[] {
+    const p = this.program(programId);
+    if (!p || p.readOnly) return [];
+    const diags = this.analyze(source);
+    p.source = source;
+    return diags;
+  }
+
+  /** Starts (or restarts) the program on every machine assigned to it. */
+  runProgram(programId: string): { ok: boolean; diagnostics: Diagnostic[] } {
+    const p = this.program(programId);
+    if (!p) return { ok: false, diagnostics: [] };
+    const res = analyzeProgram(p.source, { places: this.placeNames() });
+    if (hasErrors(res.diagnostics)) return { ok: false, diagnostics: res.diagnostics };
+    for (const id of p.machineIds) {
+      const m = this.machine(id);
+      if (!m || m.state === 'broken' || m.state === 'malfunction') continue;
+      m.runtime = new ScriptRuntime(res.program);
+      m.action = null;
+      m.actionResult = 'done';
+      m.path = [];
+      m.state = 'running';
+      for (const c of res.program.concepts) this.flags.add(`used_${c}`);
+    }
+    this.flags.add('program_run');
+    return { ok: true, diagnostics: res.diagnostics };
+  }
+
+  stopMachine(machineId: string): void {
+    const m = this.machine(machineId);
+    if (!m) return;
+    m.runtime = null;
+    m.action = null;
+    m.path = [];
+    if (m.state === 'running' || m.state === 'error') m.state = 'idle';
+  }
+
+  /** Prologue: shutting down a malfunctioning machine at its panel. */
+  shutDownMachine(machineId: string): void {
+    const m = this.machine(machineId);
+    if (!m || m.state !== 'malfunction') return;
+    m.runtime = null;
+    m.action = null;
+    m.path = [];
+    m.speed = 0;
+    m.state = 'broken';
+    this.flags.add(`shutdown_${m.name.toLowerCase()}`);
+  }
+
+  /** Step: run the world until this machine's program reaches its next statement, then pause. */
+  stepMachine(machineId: string): void {
+    const m = this.machine(machineId);
+    if (!m?.runtime || m.runtime.finished) return;
+    for (const other of this.machines) if (other.runtime) other.runtime.stepBudget = null;
+    m.runtime.stepBudget = m.runtime.status === 'waiting' ? 0 : 1;
+    m.runtime.heldAtBoundary = false;
+    this.steppingMachineId = machineId;
+    this.paused = false;
+    this.flags.add('used_step');
+  }
+
+  resume(): void {
+    for (const m of this.machines) if (m.runtime) m.runtime.stepBudget = null;
+    this.steppingMachineId = null;
+    this.paused = false;
+  }
+
+  private machineHost(m: Machine): ScriptHost {
+    // eslint-disable-next-line @typescript-eslint/no-this-alias -- the host object literal reads world state from its own methods
+    const world = this;
+    const nearSource = (): { kind: 'node'; n: ResourceNode } | { kind: 'building'; b: Building } | null => {
+      let best: { kind: 'node'; n: ResourceNode } | { kind: 'building'; b: Building } | null = null;
+      let bestD: number = BALANCE.reach;
+      for (const n of world.nodes) {
+        const d = dist(m, n);
+        if (d < bestD + 1.5) {
+          bestD = d;
+          best = { kind: 'node', n };
+        }
+      }
+      for (const b of world.buildings) {
+        const d = dist(m, { x: b.accessX, z: b.accessZ });
+        if (d < bestD) {
+          bestD = d;
+          best = { kind: 'building', b };
+        }
+      }
+      return best;
+    };
+    return {
+      startAction(req: ActionRequest) {
+        m.actionResult = 'running';
+        switch (req.command) {
+          case 'goTo': {
+            const place = world.resolvePlace(req.place ?? '');
+            if (!place) return { ok: false, message: `There's no place called "${req.place}".` };
+            const goal =
+              place.kind === 'node'
+                ? world.snapWalkable(place.n.x, place.n.z)
+                : { x: place.b.accessX, z: place.b.accessZ };
+            if (!world.setPath(m, goal, true))
+              return { ok: false, message: `${m.name} can't find a way to ${req.place}.` };
+            m.target = req.place ?? null;
+            m.action = { kind: 'move', place: req.place ?? '' };
+            return { ok: true };
+          }
+          case 'pickUp': {
+            const src = nearSource();
+            if (!src)
+              return {
+                ok: false,
+                message: `There's nothing here to pick up. Use "go to" a scrap pile or store first.`,
+              };
+            if (m.cargo >= m.capacity)
+              return { ok: false, message: `${m.name}'s cargo is already full (${m.capacity}).` };
+            const kind = req.resource ?? (src.kind === 'node' ? src.n.kind : undefined);
+            if (!kind) return { ok: false, message: 'Pick up what? For example "pick up materials".' };
+            if (m.cargoKind && m.cargoKind !== kind && m.cargo > 0) {
+              return {
+                ok: false,
+                message: `${m.name} is carrying ${m.cargoKind}. Drop them before loading ${kind}.`,
+              };
+            }
+            if (src.kind === 'node' && src.n.kind !== kind) {
+              return { ok: false, message: `The ${src.n.name} has ${src.n.kind}, not ${kind}.` };
+            }
+            if (src.kind === 'building' && BUILDING_DEFS[src.b.type].storage <= 0) {
+              return { ok: false, message: `You can't pick up from the ${src.b.name}.` };
+            }
+            m.action = {
+              kind: 'pickUp',
+              remaining: BALANCE.pickUpSeconds,
+              sourceId: src.kind === 'node' ? src.n.id : src.b.id,
+              resource: kind,
+              amount: req.amount,
+            };
+            return { ok: true };
+          }
+          case 'drop': {
+            if (m.cargo <= 0) return { ok: false, message: `${m.name} has nothing to drop.` };
+            let target: Building | null = null;
+            let bestD: number = BALANCE.reach;
+            for (const b of world.buildings) {
+              const d = dist(m, { x: b.accessX, z: b.accessZ });
+              if (d < bestD) {
+                bestD = d;
+                target = b;
+              }
+            }
+            if (!target) {
+              return {
+                ok: false,
+                message:
+                  'Nothing here can take the cargo. Drop at the hub, a warehouse or a construction site.',
+              };
+            }
+            if (req.resource && req.resource !== m.cargoKind)
+              return { ok: false, message: `${m.name} isn't carrying ${req.resource}.` };
+            m.action = {
+              kind: 'drop',
+              remaining: BALANCE.dropSeconds,
+              targetId: target.id,
+              resource: req.resource,
+              amount: req.amount,
+            };
+            return { ok: true };
+          }
+          case 'wait':
+            m.action = { kind: 'wait', remaining: req.seconds ?? 1 };
+            return { ok: true };
+          case 'say':
+            m.bubble = { text: req.text ?? '', until: world.time + 3.5 };
+            world.emit({ type: 'say', machineId: m.id, text: req.text ?? '' });
+            m.action = { kind: 'say', remaining: 0.6 };
+            return { ok: true };
+          case 'send': {
+            const hasComms = world.buildings.some(
+              (b) => b.type === 'comms' && b.state === 'operational' && b.powered,
+            );
+            if (!hasComms) {
+              return { ok: false, message: 'No powered Comm Tower! Build and power a Comm Tower to send messages.' };
+            }
+            const msg = req.text ?? '';
+            m.bubble = { text: `📡 ${msg}`, until: world.time + 3.5 };
+            world.emit({ type: 'say', machineId: m.id, text: `📡 ${msg}` });
+            world.flags.add('sent_message');
+            for (const other of world.machines) {
+              if (other.id !== m.id && other.runtime && other.runtime.triggerMessage(msg)) {
+                other.state = 'running';
+              }
+            }
+            m.action = { kind: 'say', remaining: 0.4 };
+            return { ok: true };
+          }
+          default:
+            return { ok: false, message: `"${req.command}" is a building command, not a hauler command.` };
+        }
+      },
+      actionStatus(): ActionStatus {
+        return m.actionResult;
+      },
+      sense(e: Extract<Expr, { kind: 'cargo' | 'stock' | 'placeState' }>): Value {
+        if (e.kind === 'cargo') return m.cargo;
+        if (e.kind === 'stock') {
+          if (!e.place) return world.totalStock(e.resource);
+          const p = world.resolvePlace(e.place);
+          if (!p) throw new Error(`There's no place called "${e.place}".`);
+          return p.kind === 'node' ? (p.n.kind === e.resource ? p.n.amount : 0) : p.b.stock[e.resource];
+        }
+        if (e.place === '__cargo__') return e.state === 'full' ? m.cargo >= m.capacity : m.cargo === 0;
+        const p = world.resolvePlace(e.place);
+        if (!p) throw new Error(`There's no place called "${e.place}".`);
+        if (p.kind === 'node') return e.state === 'full' ? p.n.amount >= p.n.max : p.n.amount <= 0;
+        const b = p.b;
+        if (b.state !== 'operational')
+          return e.state === 'full' ? b.delivered >= b.required : b.delivered === 0;
+        const cap = BUILDING_DEFS[b.type].storage;
+        const used = stockTotal(b.stock);
+        return e.state === 'full' ? cap <= 0 || used >= cap : used === 0;
+      },
+      snapshot(): ObjectSnapshot {
+        return { x: m.x, z: m.z, cargo: m.cargo, cargoKind: m.cargoKind, target: m.target };
+      },
+    };
+  }
+
+  private tickMachineAction(m: Machine, dt: number): void {
+    const a = m.action;
+    if (!a) {
+      this.moveAlong(m, dt, BALANCE.haulerSpeed);
+      return;
+    }
+    switch (a.kind) {
+      case 'move': {
+        const before = { x: m.x, z: m.z };
+        const arrived = this.moveAlong(m, dt, BALANCE.haulerSpeed);
+        m.odometer += dist(before, m);
+        if (arrived && m.speed < 0.05) {
+          m.action = null;
+          m.actionResult = 'done';
+        }
+        return;
+      }
+      case 'wait':
+      case 'say':
+        a.remaining -= dt;
+        if (a.remaining <= 0) {
+          m.action = null;
+          m.actionResult = 'done';
+        }
+        return;
+      case 'pickUp': {
+        a.remaining -= dt;
+        if (a.remaining > 0) return;
+        m.action = null;
+        const kind = a.resource!;
+        const room = m.capacity - m.cargo;
+        const want = Math.min(room, a.amount ?? room);
+        const node = this.node(a.sourceId);
+        const store = this.building(a.sourceId);
+        let got = 0;
+        if (node) {
+          got = Math.min(want, node.amount);
+          node.amount -= got;
+          if (got === 0) {
+            m.actionResult = { failed: `The ${node.name} is empty.` };
+            return;
+          }
+          this.emit({ type: 'picked', x: node.x, z: node.z, kind, amount: got, by: m.id });
+        } else if (store) {
+          got = Math.min(want, store.stock[kind]);
+          store.stock[kind] -= got;
+          if (got === 0) {
+            m.actionResult = { failed: `The ${store.name} has no ${kind}.` };
+            return;
+          }
+        }
+        m.cargo += got;
+        m.cargoKind = kind;
+        m.actionResult = 'done';
+        return;
+      }
+      case 'drop': {
+        a.remaining -= dt;
+        if (a.remaining > 0) return;
+        m.action = null;
+        const b = this.building(a.targetId);
+        if (!b || !m.cargoKind) {
+          m.actionResult = { failed: 'There is nothing here to drop into.' };
+          return;
+        }
+        const amount = Math.min(m.cargo, a.amount ?? m.cargo);
+        const mode = this.acceptance(b, m.cargoKind);
+        if (mode === 'none') {
+          const label = BUILDING_DEFS[b.type].label;
+          m.actionResult = {
+            failed:
+              BUILDING_DEFS[b.type].storage > 0 && b.state === 'operational'
+                ? `The ${b.name} is full.`
+                : `The ${label} can't take ${m.cargoKind}.`,
+          };
+          return;
+        }
+        const put = this.deliverTo(b, m.cargoKind, amount, m.id);
+        m.cargo -= put;
+        if (m.cargo <= 0) m.cargoKind = null;
+        m.stats.trips += 1;
+        m.stats.delivered += put;
+        this.flags.add(`machine_delivered_${b.type}`);
+        if (put < amount) {
+          m.actionResult = { failed: `The ${b.name} is full. ${m.name} still carries ${m.cargo}.` };
+          return;
+        }
+        m.actionResult = 'done';
+        return;
+      }
+    }
+  }
+
+  private tickMachines(dt: number): void {
+    for (const m of this.machines) {
+      if (m.bubble && m.bubble.until < this.time) m.bubble = null;
+      if (m.state === 'malfunction') {
+        this.tickMalfunction(m, dt);
+        continue;
+      }
+      if (m.state !== 'running' || !m.runtime) {
+        m.speed = Math.max(0, m.speed - dt * 6);
+        if (m.state === 'idle') m.stats.idleSeconds += dt;
+        continue;
+      }
+      this.tickMachineAction(m, dt);
+      const rt = m.runtime;
+      const prevStatus = rt.status;
+      try {
+        rt.tick(this.machineHost(m));
+      } catch (e) {
+        // Sensor errors thrown as plain Errors.
+        rt.status = 'error';
+        rt.error = { line: rt.currentLine, message: e instanceof Error ? e.message : String(e) };
+      }
+      if (rt.status === 'error' && prevStatus !== 'error') {
+        m.state = 'error';
+        m.action = null;
+        m.path = [];
+        this.emit({
+          type: 'machine-error',
+          machineId: m.id,
+          line: rt.error?.line ?? 0,
+          message: rt.error?.message ?? '',
+        });
+      } else if (rt.status === 'done') {
+        m.state = 'idle';
+        this.emit({ type: 'machine-done', machineId: m.id });
+      }
+    }
+  }
+
+  /** The Prologue's runaway hauler: an infinite back-and-forth loop shown as read-only code. */
+  private tickMalfunction(m: Machine, dt: number): void {
+    if (!m.runtime) return;
+    this.tickMachineAction(m, dt);
+    try {
+      m.runtime.tick(this.machineHost(m));
+    } catch {
+      m.runtime.restart();
+    }
+    if (m.runtime.finished) m.runtime.restart();
+  }
+
+  // ───────────────────────────── Settlers ─────────────────────────────
+
+  assignHomes(): void {
+    const homes = this.buildings.filter(
+      (b) => b.state === 'operational' && BUILDING_DEFS[b.type].housing > 0,
+    );
+    const load = new Map<string, number>();
+    for (const s of this.settlers) {
+      if (s.homeId && homes.some((h) => h.id === s.homeId)) load.set(s.homeId, (load.get(s.homeId) ?? 0) + 1);
+      else s.homeId = null;
+    }
+    for (const s of this.settlers) {
+      if (s.homeId) continue;
+      const home = homes.find((h) => (load.get(h.id) ?? 0) < BUILDING_DEFS[h.type].housing);
+      if (home) {
+        s.homeId = home.id;
+        load.set(home.id, (load.get(home.id) ?? 0) + 1);
+      }
+    }
+  }
+
+  setSettlerJob(id: string, job: SettlerJob): void {
+    const s = this.settler(id);
+    if (!s) return;
+    s.job = job;
+    s.task = { kind: 'none' };
+    s.path = [];
+    if (s.carrying) {
+      this.depositAnywhere(s.carrying.kind, s.carrying.amount);
+      s.carrying = null;
+    }
+    this.syncWorkers();
+  }
+
+  private syncWorkers(): void {
+    for (const b of this.buildings) b.workers = [];
+    for (const s of this.settlers) {
+      if (s.task.kind === 'work') this.building(s.task.buildingId)?.workers.push(s.id);
+    }
+  }
+
+  /** Deposits into a preferred named store first (set by building code), falling back to any store. */
+  depositToPreferred(kind: ResourceKind, amount: number, preferredName?: string): number {
+    if (preferredName) {
+      const target = this.buildings.find(
+        (b) => b.name.toLowerCase() === preferredName.toLowerCase() && this.freeSpace(b) > 0,
+      );
+      if (target) {
+        const put = Math.min(amount, this.freeSpace(target));
+        target.stock[kind] += put;
+        if (put === amount) return put;
+        return put + this.depositAnywhere(kind, amount - put);
+      }
+    }
+    return this.depositAnywhere(kind, amount);
+  }
+
+  /** Default starter code shown when opening a programmable building's terminal. */
+  defaultBuildingCode(b: Building): string {
+    if (b.type === 'workshop') {
+      return [
+        '# 1. Route Workshop output to Warehouse',
+        'route output to warehouse',
+        '# 2. Only craft when we have spare Materials',
+        'if materials > 10:',
+        '    craft repair kit',
+      ].join('\n');
+    }
+    if (b.type === 'farm') {
+      return ['# Hydro Farm output routing', 'grow food', 'route output to hub'].join('\n');
+    }
+    return ['# Water Pump control', 'pump water'].join('\n');
+  }
+
+  /** Parses and runs a programmable building's REBOOT Script once (for routing & production rules). */
+  runBuildingCode(buildingId: string, source: string): { ok: boolean; diagnostics: Diagnostic[]; status: string } {
+    const b = this.building(buildingId);
+    if (!b || !BUILDING_DEFS[b.type].programmable) {
+      return { ok: false, diagnostics: [], status: 'Building is not programmable.' };
+    }
+    b.codeSource = source;
+    const res = parseProgram(source);
+    const diags = this.analyze(source);
+    if (hasErrors(diags)) {
+      b.codeStatus = `Fix ${diags.filter((d) => d.severity === 'error').length} error(s) first.`;
+      return { ok: false, diagnostics: diags, status: b.codeStatus };
+    }
+    const rt = new ScriptRuntime(res.program);
+    let crafted = 0;
+    let routedTo: string | null = null;
+    const host: ScriptHost = {
+      startAction: (req) => {
+        if (req.command === 'route') {
+          const dest = req.place ?? 'hub';
+          const store = this.buildings.find((x) => x.name.toLowerCase() === dest && BUILDING_DEFS[x.type].storage > 0);
+          if (!store) return { ok: false, message: `"${dest}" is not a storage building (try "hub" or "warehouse").` };
+          b.outputTarget = store.name;
+          routedTo = store.name;
+          return { ok: true };
+        }
+        if (req.command === 'craft') {
+          if (b.type === 'workshop') {
+            if (this.totalStock('materials') < 2)
+              return { ok: false, message: 'Workshop needs at least 2 Materials to craft a Repair Kit.' };
+            this.withdraw('materials', 2);
+            this.depositToPreferred('repairKits', 1, b.outputTarget);
+            this.emit({ type: 'delivered', x: b.accessX, z: b.accessZ, kind: 'repairKits', amount: 1, by: b.id });
+            crafted += 1;
+            return { ok: true };
+          }
+          if (b.type === 'farm') {
+            if (!this.hasWaterSupply())
+              return { ok: false, message: 'Hydro Farm depends on a powered Water Pump!' };
+            this.depositToPreferred('supplies', 1, b.outputTarget);
+            this.emit({ type: 'delivered', x: b.accessX, z: b.accessZ, kind: 'supplies', amount: 1, by: b.id });
+            crafted += 1;
+            return { ok: true };
+          }
+          return { ok: true };
+        }
+        return { ok: true };
+      },
+      actionStatus: () => 'done',
+      sense: (e) => {
+        if (e.kind === 'cargo') return 0;
+        if (e.kind === 'stock') {
+          if (!e.place) return this.totalStock(e.resource);
+          const p = this.resolvePlace(e.place);
+          if (!p) return 0;
+          if (p.kind === 'building') return p.b.stock[e.resource];
+          if (p.kind === 'node') return p.n.kind === e.resource ? p.n.amount : 0;
+          return 0;
+        }
+        const p = this.resolvePlace(e.place);
+        if (p?.kind === 'building') {
+          const cap = BUILDING_DEFS[p.b.type].storage;
+          const used = RESOURCES.reduce((sum, k) => sum + p.b.stock[k], 0);
+          return e.state === 'full' ? cap > 0 && used >= cap : used === 0;
+        }
+        return false;
+      },
+      snapshot: () => ({ x: b.x, z: b.z, cargo: 0, cargoKind: null, target: b.outputTarget ?? null }),
+    };
+    for (let i = 0; i < 40 && !rt.finished; i++) rt.tick(host);
+    if (rt.error) {
+      b.codeStatus = `Line ${rt.error.line}: ${rt.error.message}`;
+      return { ok: false, diagnostics: diags, status: b.codeStatus };
+    }
+    for (const c of res.program.concepts) this.flags.add(`used_${c}`);
+    this.flags.add('programmed_building');
+    this.flags.add(`programmed_${b.type}`);
+    const parts: string[] = [];
+    if (crafted > 0) parts.push(`produced +${crafted}`);
+    if (routedTo) parts.push(`routed output → ${routedTo}`);
+    b.codeStatus = parts.length > 0 ? `Running: ${parts.join(', ')}.` : 'Code active.';
+    return { ok: true, diagnostics: diags, status: b.codeStatus };
+  }
+
+  /** True when at least one Water Pump is operational and powered (required by Hydro Farms). */
+  hasWaterSupply(): boolean {
+    return this.buildings.some((b) => b.type === 'water' && b.state === 'operational' && b.powered);
+  }
+
+  /** Checks whether a building's required upstream dependency (if any) is operational and powered. */
+  dependencyMet(b: Building): boolean {
+    const dep = BUILDING_DEFS[b.type].dependsOn;
+    if (!dep) return true;
+    return this.buildings.some((x) => x.type === dep && x.state === 'operational' && x.powered);
+  }
+
+  private settlerSpeed(s: Settler): number {
+    return BALANCE.settlerSpeed * (0.7 + s.morale / 200) * (s.hungry ? 0.55 : 1);
+  }
+
+  private tickSettlers(dt: number): void {
+    // Arrivals
+    if (this.arrivalQueue.length > 0) {
+      this.arrivalTimer -= dt;
+      if (this.arrivalTimer <= 0) {
+        this.arrivalTimer = 2.5;
+        const a = this.arrivalQueue.shift()!;
+        const s = this.addSettler(
+          a.name,
+          a.role,
+          a.model,
+          this.spawnPoint.x - 4,
+          this.spawnPoint.z + (this.rand() - 0.5) * 4,
+        );
+        const hub = this.buildings.find((b) => b.type === 'hub');
+        if (hub)
+          this.setPath(
+            s,
+            this.snapWalkable(hub.accessX + (this.rand() - 0.5) * 8, hub.accessZ + 3 + this.rand() * 3),
+            true,
+          );
+        s.task = { kind: 'arrive' };
+        s.status = 'Arriving';
+        this.emit({ type: 'settler-arrived', settlerId: s.id });
+      }
+    }
+    for (const s of this.settlers) this.tickSettler(s, dt);
+  }
+
+  private tickSettler(s: Settler, dt: number): void {
+    const speed = this.settlerSpeed(s);
+    const arrived = this.moveAlong(s, dt, speed);
+    if (!arrived) {
+      s.clip = s.carrying ? 'Walk_Carry_Loop' : 'Walk_Loop';
+      return;
+    }
+    const t = s.task;
+    switch (t.kind) {
+      case 'arrive':
+        s.task = { kind: 'none' };
+        s.clip = 'Idle_Loop';
+        return;
+      case 'none':
+        this.pickSettlerTask(s);
+        return;
+      case 'wander':
+        s.clip = 'Idle_Talking_Loop';
+        t.timer -= dt;
+        if (t.timer <= 0) s.task = { kind: 'none' };
+        return;
+      case 'fetch': {
+        const site = this.building(t.siteId);
+        if (!site || site.state !== 'construction') {
+          if (s.carrying) {
+            this.depositAnywhere(s.carrying.kind, s.carrying.amount);
+            s.carrying = null;
+          }
+          s.task = { kind: 'none' };
+          return;
+        }
+        if (t.phase === 'to-store') {
+          const store = this.building(t.fromId);
+          const take = store
+            ? Math.min(BALANCE.settlerCapacity + 1, store.stock.materials, site.required - site.delivered)
+            : 0;
+          if (!store || take <= 0) {
+            s.task = { kind: 'none' };
+            return;
+          }
+          store.stock.materials -= take;
+          s.carrying = { kind: 'materials', amount: take };
+          t.phase = 'to-site';
+          this.setPath(s, { x: site.accessX, z: site.accessZ });
+          s.status = `Carrying Materials to the ${BUILDING_DEFS[site.type].label} site`;
+          s.clip = 'PickUp_Table';
+          return;
+        }
+        if (s.carrying) {
+          const put = this.deliverTo(site, 'materials', s.carrying.amount, s.id);
+          s.carrying.amount -= put;
+          if (s.carrying.amount > 0) this.depositAnywhere('materials', s.carrying.amount);
+          s.carrying = null;
+        }
+        s.task = { kind: 'build', siteId: site.id };
+        return;
+      }
+      case 'build': {
+        const site = this.building(t.siteId);
+        if (!site || site.state !== 'construction') {
+          s.task = { kind: 'none' };
+          return;
+        }
+        this.face(s, site, dt);
+        const workable = site.delivered / Math.max(1, site.required);
+        if (site.progress >= workable - 1e-6) {
+          s.task = { kind: 'none' };
+          return;
+        }
+        s.clip = 'Fixing_Kneeling';
+        s.status = s.hungry
+          ? `Building ${BUILDING_DEFS[site.type].label} (hungry · slow)`
+          : `Building the ${BUILDING_DEFS[site.type].label}`;
+        this.addBuildWork(site, dt * (0.6 + s.morale / 200) * (s.hungry ? 0.55 : 1));
+        return;
+      }
+      case 'gather': {
+        const n = this.node(t.nodeId);
+        if (t.phase === 'to-node') {
+          if (!n || n.amount <= 0) {
+            s.task = { kind: 'none' };
+            return;
+          }
+          t.phase = 'work';
+          t.timer = 3.2;
+        }
+        if (t.phase === 'work') {
+          if (n) this.face(s, n, dt);
+          s.clip = 'PickUp_Table';
+          t.timer -= dt * (0.7 + s.morale / 200) * (s.hungry ? 0.55 : 1);
+          if (t.timer > 0) return;
+          if (!n || n.amount <= 0) {
+            s.task = { kind: 'none' };
+            return;
+          }
+          n.amount -= 1;
+          s.carrying = { kind: n.kind, amount: 1 };
+          this.emit({ type: 'picked', x: n.x, z: n.z, kind: n.kind, amount: 1, by: s.id });
+          const store = this.nearestAccepting(s, n.kind, 'store');
+          if (!store) {
+            s.status = 'No room to store it';
+            s.task = { kind: 'wander', timer: 4 };
+            this.depositAnywhere(n.kind, 1);
+            s.carrying = null;
+            return;
+          }
+          t.phase = 'to-store';
+          t.storeId = store.id;
+          this.setPath(s, { x: store.accessX, z: store.accessZ });
+          s.status = `Carrying ${n.kind} to the ${store.name}`;
+          return;
+        }
+        const store = t.storeId ? this.building(t.storeId) : null;
+        if (store && s.carrying) {
+          const put = this.deliverTo(store, s.carrying.kind, s.carrying.amount, s.id);
+          if (put < s.carrying.amount) this.depositAnywhere(s.carrying.kind, s.carrying.amount - put);
+        }
+        s.carrying = null;
+        s.task = { kind: 'none' };
+        return;
+      }
+      case 'work': {
+        const b = this.building(t.buildingId);
+        if (!b || b.state !== 'operational') {
+          s.task = { kind: 'none' };
+          this.syncWorkers();
+          return;
+        }
+        this.face(s, b, dt);
+        s.clip = 'Interact';
+        s.status = b.powered
+          ? `Working at the ${BUILDING_DEFS[b.type].label}`
+          : `Waiting for power at the ${BUILDING_DEFS[b.type].label}`;
+        s.workTimer += dt;
+        if (s.workTimer > 30) {
+          // Take a short break now and then so the settlement feels alive.
+          s.workTimer = 0;
+          s.task = { kind: 'wander', timer: 3 };
+          this.syncWorkers();
+        }
+        return;
+      }
+    }
+  }
+
+  private pickSettlerTask(s: Settler): void {
+    const hub = this.buildings.find((b) => b.type === 'hub');
+    if (!s.canWork) {
+      const home = s.homeId ? this.building(s.homeId) : hub;
+      const anchor = home ? { x: home.accessX, z: home.accessZ } : this.spawnPoint;
+      this.setPath(
+        s,
+        this.snapWalkable(anchor.x + (this.rand() - 0.5) * 10, anchor.z + (this.rand() - 0.5) * 6),
+      );
+      s.task = { kind: 'wander', timer: 6 + this.rand() * 6 };
+      s.status = s.hungry ? 'Resident (hungry)' : 'Resident';
+      return;
+    }
+    const job = s.job === 'idle' ? this.autoJob() : s.job;
+    if (job === 'builder') {
+      const site = this.buildings
+        .filter((b) => b.state === 'construction')
+        .sort((a, b) => dist(s, a) - dist(s, b))[0];
+      if (site) {
+        const workable = site.delivered / Math.max(1, site.required);
+        if (site.progress < workable - 1e-6) {
+          this.setPath(s, this.snapWalkable(site.accessX + (this.rand() - 0.5) * 3, site.accessZ));
+          s.task = { kind: 'build', siteId: site.id };
+          s.status = `Going to build the ${BUILDING_DEFS[site.type].label}`;
+          return;
+        }
+        if (site.delivered < site.required) {
+          const store = this.buildings
+            .filter((b) => BUILDING_DEFS[b.type].storage > 0 && b.stock.materials > 0)
+            .sort(
+              (a, b) => dist(s, { x: a.accessX, z: a.accessZ }) - dist(s, { x: b.accessX, z: b.accessZ }),
+            )[0];
+          if (store) {
+            this.setPath(s, { x: store.accessX, z: store.accessZ });
+            s.task = { kind: 'fetch', fromId: store.id, siteId: site.id, phase: 'to-store' };
+            s.status = 'Fetching Materials';
+            return;
+          }
+          s.status = 'Site needs Materials';
+        }
+      }
+    }
+    if (job === 'water' || job === 'farm' || job === 'workshop') {
+      const b = this.buildings
+        .filter((x) => x.type === job && x.state === 'operational')
+        .find((x) => x.workers.length < BUILDING_DEFS[x.type].jobs || x.workers.includes(s.id));
+      if (b) {
+        this.setPath(s, this.snapWalkable(b.accessX + (this.rand() - 0.5) * 3, b.accessZ));
+        s.task = { kind: 'work', buildingId: b.id };
+        this.syncWorkers();
+        if (!b.workers.includes(s.id)) b.workers.push(s.id);
+        return;
+      }
+    }
+    if (job === 'gatherer' || job === 'builder') {
+      // Hand salvage tops stores up but leaves room for the haulers' deliveries.
+      const wantSupplies = this.totalStock('supplies') < this.settlers.length * 3;
+      const siteNeed = this.buildings.reduce(
+        (n, b) => n + (b.state === 'construction' ? b.required - b.delivered : 0),
+        0,
+      );
+      const wantMaterials = this.totalStock('materials') < Math.max(8, siteNeed);
+      const roomy = this.storageUsed() < this.storageCapacity() * 0.7;
+      const kinds = [wantSupplies ? 'supplies' : null, wantMaterials ? 'materials' : null].filter(Boolean);
+      const pool = this.nodes.filter((n) => n.amount > 0 && kinds.includes(n.kind));
+      const n = pool.sort((a, b) => dist(s, a) - dist(s, b))[0];
+      if (n && roomy) {
+        this.setPath(s, this.snapWalkable(n.x + (this.rand() - 0.5) * 2, n.z + (this.rand() - 0.5) * 2));
+        s.task = { kind: 'gather', nodeId: n.id, phase: 'to-node', timer: 0 };
+        s.status = `Salvaging at the ${n.name}`;
+        return;
+      }
+    }
+    // Idle: chat near the hub or home.
+    const home = s.homeId ? this.building(s.homeId) : hub;
+    const anchor = home ? { x: home.accessX, z: home.accessZ } : this.spawnPoint;
+    this.setPath(
+      s,
+      this.snapWalkable(anchor.x + (this.rand() - 0.5) * 10, anchor.z + (this.rand() - 0.5) * 6),
+    );
+    s.task = { kind: 'wander', timer: 5 + this.rand() * 6 };
+    s.status = 'Resting';
+  }
+
+  /** Settlers set to "auto" help where they're most needed. */
+  private autoJob(): SettlerJob {
+    if (this.buildings.some((b) => b.state === 'construction')) return 'builder';
+    // Keep food coming: staff a powered Hydro Farm first, then a Water Pump.
+    const farm = this.buildings.find(
+      (b) =>
+        b.type === 'farm' &&
+        b.state === 'operational' &&
+        b.powered &&
+        b.workers.length < BUILDING_DEFS.farm.jobs,
+    );
+    if (farm) return 'farm';
+    const pump = this.buildings.find(
+      (b) =>
+        b.type === 'water' &&
+        b.state === 'operational' &&
+        b.powered &&
+        b.workers.length < BUILDING_DEFS.water.jobs,
+    );
+    if (pump) return 'water';
+    return 'gatherer';
+  }
+
+  // ───────────────────────────── Economy ─────────────────────────────
+
+  updatePower(): void {
+    let produced = 0;
+    let demand = 0;
+    for (const b of this.buildings) {
+      const kw = BUILDING_DEFS[b.type].powerKw;
+      if (b.state !== 'operational') continue;
+      if (kw < 0) produced += -kw;
+      else demand += kw;
+    }
+    // Power buildings in priority order until supply runs out.
+    let left = produced;
+    const order = this.buildings
+      .filter((b) => b.state === 'operational' && BUILDING_DEFS[b.type].powerKw > 0)
+      .sort((a, b) => (a.type === 'hub' ? -1 : b.type === 'hub' ? 1 : 0));
+    for (const b of this.buildings)
+      if (BUILDING_DEFS[b.type].powerKw < 0) b.powered = b.state === 'operational';
+    for (const b of order) {
+      const kw = BUILDING_DEFS[b.type].powerKw;
+      b.powered = left >= kw;
+      if (b.powered) left -= kw;
+    }
+    this.power = { produced, demand };
+  }
+
+  private tickEconomy(dt: number): void {
+    this.economyTimer += dt;
+    if (this.economyTimer < 1) return;
+    const step = this.economyTimer;
+    this.economyTimer = 0;
+    this.updatePower();
+    const dayFrac = step / BALANCE.daySeconds;
+    // Production
+    for (const b of this.buildings) {
+      if (b.state !== 'operational' || !b.powered) continue;
+      const workers = this.settlers.filter(
+        (s) => s.task.kind === 'work' && s.task.buildingId === b.id && this.dist2(s, b) < 120,
+      ).length;
+      if (workers === 0) continue;
+      if (b.type === 'farm' && this.hasWaterSupply()) {
+        // Hydro Farm produces Food, scaled by worker morale and hunger, ONLY when a Water Pump is running.
+        const workerEff = this.settlers
+          .filter((s) => s.task.kind === 'work' && s.task.buildingId === b.id && this.dist2(s, b) < 120)
+          .reduce((sum, s) => sum + (0.65 + s.morale / 200) * (s.hungry ? 0.55 : 1), 0);
+        b.produce += workerEff * BALANCE.waterSuppliesPerWorkerPerDay * dayFrac;
+        while (b.produce >= 1) {
+          b.produce -= 1;
+          if (this.depositToPreferred('supplies', 1, b.outputTarget) > 0)
+            this.emit({
+              type: 'delivered',
+              x: b.accessX,
+              z: b.accessZ,
+              kind: 'supplies',
+              amount: 1,
+              by: b.id,
+            });
+        }
+      } else if (b.type === 'workshop' && this.totalStock('materials') >= 2) {
+        b.produce += workers * BALANCE.workshopKitsPerWorkerPerDay * dayFrac;
+        while (b.produce >= 1 && this.totalStock('materials') >= 2) {
+          b.produce -= 1;
+          this.withdraw('materials', 2);
+          this.depositToPreferred('repairKits', 1, b.outputTarget);
+          this.emit({
+            type: 'delivered',
+            x: b.accessX,
+            z: b.accessZ,
+            kind: 'repairKits',
+            amount: 1,
+            by: b.id,
+          });
+        }
+      }
+    }
+    // Salvage regrowth
+    for (const n of this.nodes) {
+      if (n.regenPerDay <= 0 || n.amount >= n.max) continue;
+      n.regenAcc += n.regenPerDay * dayFrac;
+      while (n.regenAcc >= 1 && n.amount < n.max) {
+        n.regenAcc -= 1;
+        n.amount += 1;
+      }
+    }
+    // Needs and morale
+    const housing = this.housingCapacity();
+    const hub = this.buildings.find((b) => b.type === 'hub');
+    const eatEvery = BALANCE.daySeconds / BALANCE.supplyPerSettlerPerDay;
+    let housedCount = 0;
+    for (const s of this.settlers) {
+      s.hunger += step;
+      if (s.hunger >= eatEvery) {
+        if (this.withdraw('supplies', 1) > 0) {
+          s.hunger = 0;
+          s.hungry = false;
+        } else {
+          s.hungry = true;
+          s.hunger = eatEvery;
+        }
+      }
+      const housed = Boolean(s.homeId) && housedCount < housing;
+      if (housed) housedCount += 1;
+      let target = 50;
+      if (housed) target += 15;
+      else target -= 5;
+      if (!s.hungry) target += 10;
+      else target -= 35;
+      if (hub?.state === 'operational') target += 8;
+      if (this.buildings.some((b) => b.type === 'water' && b.state === 'operational')) target += 5;
+      if (this.power.produced >= this.power.demand) target += 5;
+      target = Math.max(5, Math.min(100, target));
+      s.morale += (target - s.morale) * Math.min(1, step / (s.hungry ? 20 : 40));
+    }
+    this.updateTier();
+  }
+
+  private dist2(a: Vec2, b: Vec2): number {
+    return (a.x - b.x) ** 2 + (a.z - b.z) ** 2;
+  }
+
+  private updateTier(): void {
+    const hubOn = this.buildings.some((b) => b.type === 'hub' && b.state === 'operational');
+    let tier: SettlementTier = 'none';
+    if (hubOn && this.settlers.length >= 3 && this.housingCapacity() >= 3) tier = 'camp';
+    if (
+      tier === 'camp' &&
+      this.settlers.length >= 8 &&
+      this.buildings.some((b) => b.type === 'water' && b.state === 'operational') &&
+      this.power.produced >= this.power.demand
+    ) {
+      tier = 'outpost';
+    }
+    if (tier !== this.tier && (tier === 'outpost' || (tier === 'camp' && this.tier === 'none'))) {
+      this.tier = tier;
+      this.emit({ type: 'tier', tier });
+    }
+  }
+
+  // ───────────────────────────── Tick ─────────────────────────────
+
+  tick(dt: number = TICK_SECONDS): void {
+    if (this.paused) return;
+    this.time += dt;
+    this.tickHero(dt);
+    this.tickMachines(dt);
+    this.tickSettlers(dt);
+    this.tickEconomy(dt);
+    this.tickDialogue(dt);
+    this.director?.tick(this, dt);
+    if (this.steppingMachineId) {
+      const m = this.machine(this.steppingMachineId);
+      const rt = m?.runtime;
+      if (!rt || rt.heldAtBoundary || rt.finished || m.state !== 'running') {
+        this.paused = true;
+        this.steppingMachineId = null;
+      }
+    }
+  }
+
+  /** How long a speech line stays up: short lines go fast, nothing lingers. */
+  static lineSeconds(line: DialogueLine): number {
+    return Math.min(5, Math.max(2.4, 1.2 + line.text.length * 0.045));
+  }
+
+  /** Skips the current speech line (click or Enter). */
+  skipLine(): void {
+    if (this.dialogue.length === 0) return;
+    this.dialogue.shift();
+    this.dialogueAge = 0;
+  }
+
+  private tickDialogue(dt: number): void {
+    const line = this.dialogue[0];
+    if (!line) {
+      this.dialogueAge = 0;
+      return;
+    }
+    this.dialogueAge += dt;
+    if (this.dialogueAge >= GameWorld.lineSeconds(line)) this.skipLine();
+  }
+
+  // ───────────────────────────── Save / load ─────────────────────────────
+
+  serialize(): SaveData {
+    return {
+      version: 1,
+      time: this.time,
+      nextId: this.nextId,
+      tier: this.tier,
+      hero: { x: this.hero.x, z: this.hero.z, yaw: this.hero.yaw, carrying: this.hero.carrying },
+      buildings: this.buildings.map((b) => ({ ...b, workers: [] })),
+      nodes: this.nodes.map((n) => ({ ...n })),
+      machines: this.machines.map((m) => ({
+        id: m.id,
+        name: m.name,
+        x: m.x,
+        z: m.z,
+        yaw: m.yaw,
+        state: m.state === 'running' || m.state === 'error' ? 'idle' : m.state,
+        wasRunning: m.state === 'running',
+        cargo: m.cargo,
+        cargoKind: m.cargoKind,
+        programId: m.programId,
+        repairCost: m.repairCost,
+        stats: { ...m.stats },
+      })),
+      settlers: this.settlers.map((s) => ({
+        id: s.id,
+        name: s.name,
+        role: s.role,
+        canWork: s.canWork,
+        model: s.model,
+        x: s.x,
+        z: s.z,
+        job: s.job,
+        homeId: s.homeId,
+        morale: s.morale,
+        hunger: s.hunger,
+      })),
+      programs: this.programs.map((p) => ({ ...p, machineIds: [...p.machineIds] })),
+      library: [...this.library],
+      flags: [...this.flags],
+      arrivalQueue: [...this.arrivalQueue],
+      director: this.director?.serialize() ?? null,
+    };
+  }
+
+  restore(data: SaveData): void {
+    this.time = data.time;
+    this.nextId = data.nextId;
+    this.tier = data.tier;
+    // Reset dynamic walk blocking from the previous layout.
+    for (const b of this.buildings) this.blockFootprint(b, false);
+    this.buildings = data.buildings.map((b) => ({ ...b, stock: { ...b.stock }, workers: [] }));
+    for (const b of this.buildings) this.blockFootprint(b, true);
+    this.nodes = data.nodes.map((n) => ({ ...n }));
+    this.hero.x = data.hero.x;
+    this.hero.z = data.hero.z;
+    this.hero.yaw = data.hero.yaw;
+    this.hero.carrying = data.hero.carrying;
+    this.hero.path = [];
+    this.hero.task = { kind: 'none' };
+    this.programs = data.programs.map((p) => ({ ...p, machineIds: [...p.machineIds] }));
+    this.machines = [];
+    for (const sm of data.machines) {
+      const m = this.addMachine(sm.name, sm.x, sm.z, sm.state as Machine['state'], sm.repairCost);
+      m.id = sm.id;
+      m.yaw = sm.yaw;
+      m.cargo = sm.cargo;
+      m.cargoKind = sm.cargoKind;
+      m.programId = sm.programId;
+      m.stats = { ...sm.stats };
+    }
+    this.settlers = [];
+    for (const ss of data.settlers) {
+      const s = this.addSettler(ss.name, ss.role, ss.model, ss.x, ss.z, ss.canWork ?? true);
+      s.id = ss.id;
+      s.job = ss.job;
+      s.homeId = ss.homeId;
+      s.morale = ss.morale;
+      s.hunger = ss.hunger;
+    }
+    this.library = new Set(data.library);
+    this.flags = new Set(data.flags);
+    this.arrivalQueue = [...data.arrivalQueue];
+    this.nextId = data.nextId;
+    this.dialogue = [];
+    this.events = [];
+    this.paused = false;
+    this.steppingMachineId = null;
+    if (data.director) this.director?.restore(data.director);
+    this.updatePower();
+    // Machines that were running restart their programs from line 1 (design §6.4: saves are not per-statement).
+    for (const sm of data.machines) {
+      if (sm.wasRunning && sm.programId) this.runProgram(sm.programId);
+    }
+  }
+}
+
+export interface SaveData {
+  version: 1;
+  time: number;
+  nextId: number;
+  tier: SettlementTier;
+  hero: { x: number; z: number; yaw: number; carrying: Hero['carrying'] };
+  buildings: Building[];
+  nodes: ResourceNode[];
+  machines: Array<{
+    id: string;
+    name: string;
+    x: number;
+    z: number;
+    yaw: number;
+    state: string;
+    wasRunning: boolean;
+    cargo: number;
+    cargoKind: ResourceKind | null;
+    programId: string | null;
+    repairCost: number;
+    stats: Machine['stats'];
+  }>;
+  settlers: Array<{
+    id: string;
+    name: string;
+    role: Settler['role'];
+    canWork?: boolean;
+    model: string;
+    x: number;
+    z: number;
+    job: SettlerJob;
+    homeId: string | null;
+    morale: number;
+    hunger: number;
+  }>;
+  programs: Program[];
+  library: string[];
+  flags: string[];
+  arrivalQueue: Array<Pick<Settler, 'name' | 'role' | 'model'>>;
+  director: unknown;
+}
+
+export { RESOURCES };

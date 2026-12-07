@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { STYLE_TOKENS } from '../style/tokens';
+import { FEEDBACK_COLORS } from '../style/feedbackColors';
 
 const SILHOUETTE_GEO_CACHE = new WeakMap<THREE.BufferGeometry, Map<number, THREE.BufferGeometry>>();
 
@@ -86,7 +87,7 @@ export function buildSmoothSilhouetteGeometry(
   return geo;
 }
 
-const _inkColor = new THREE.Color(STYLE_TOKENS.outline.color).lerp(new THREE.Color('#4B4E4B'), 0.28);
+const _inkColor = new THREE.Color(STYLE_TOKENS.outline.color).lerp(new THREE.Color(FEEDBACK_COLORS.outlineSoftener), 0.28);
 
 export const SHARED_SILHOUETTE_MAT = new THREE.MeshBasicMaterial({
   color: _inkColor,

@@ -5,7 +5,14 @@ alwaysApply: true
 
 # REBOOT — Project Core Rules
 
-REBOOT is a post-collapse industrial rebuilding RTS game. Phase 1 and Phase 2 assets are in review. The previewer includes a procedural world and settlement layouts. The simulation foundation is independent of the previewer.
+REBOOT is a post-collapse industrial rebuilding RTS game that teaches programming.
+
+## Project State (update each milestone)
+
+- Plan: `docs/design/GAME_DESIGN_PLAN.md` (Revision 5, approved 2026-12-07) and `docs/production/PRODUCTION_ROADMAP.md`.
+- Milestone: M0 → M2 (pre-production, prototype, vertical slice) in progress.
+- Assets: Phase 2 (13) Game Ready; Phase 1 (11) and Phase 3 (22) in catalog review. Check `npm run catalog:list` for live status.
+- Two entries: the Asset Previewer (`index.html`, `src/previewer/`) and the game (`game.html`, `src/game/`). The simulation (`src/sim/`, `src/game/sim/`) and REBOOT Script (`src/script/`) stay free of React and Three.js.
 
 ## Stack & Architecture
 

@@ -1,0 +1,234 @@
+import { useEffect, useState } from 'react';
+import { play, setVolume } from './audio/sfx';
+import { BUILDING_DEFS } from './sim/defs';
+import type { GameWorld } from './sim/world';
+import { ensureBackdropWorld, loadGame, newGame, saveInfo } from './session';
+import { GameCanvas } from './scene/GameCanvas';
+import { isTypingTarget } from './scene/sceneUtils';
+import { preloadGameModels } from './scene/models';
+import { useGame } from './store';
+import { focusOn, openCode, openPanel, togglePause } from './ui/actions';
+import {
+  CommandBar,
+  Inspector,
+  Letterbox,
+  MissionTracker,
+  SpeechCard,
+  Toasts,
+  TopBar,
+  UnlockBanner,
+} from './ui/Hud';
+import { BuildMenu, LibraryPanel, PauseMenu, ProgramsPanel, RosterPanel, SettingsPanel } from './ui/Panels';
+import { BuildingTerminal } from './ui/BuildingTerminal';
+import { MiniGameModal } from './ui/MiniGame';
+import { Terminal } from './ui/Terminal';
+import { WorldLabels } from './ui/WorldLabels';
+import './ui/game.css';
+
+preloadGameModels();
+
+export function GameApp() {
+  const world = useGame((s) => s.world);
+  const screen = useGame((s) => s.screen);
+  const settings = useGame((s) => s.settings);
+
+  useEffect(() => {
+    ensureBackdropWorld();
+  }, []);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    root.style.setProperty('--ui-scale', String(settings.textScale));
+    root.classList.toggle('easy-read', settings.dyslexicFont);
+    root.classList.toggle('reduced-motion', settings.reducedMotion);
+    setVolume(settings.volume);
+  }, [settings]);
+
+  useGameKeys(world);
+
+  if (!world) return <div className="boot">Loading the valley…</div>;
+  return (
+    <div className={`game-root screen-${screen}`}>
+      <div className="canvas-wrap">
+        <GameCanvas key={worldKey(world)} world={world} />
+      </div>
+      {screen === 'title' ? <TitleScreen /> : <GameHud world={world} />}
+    </div>
+  );
+}
+
+const keys = new WeakMap<GameWorld, number>();
+let keyCounter = 0;
+function worldKey(w: GameWorld): number {
+  if (!keys.has(w)) keys.set(w, ++keyCounter);
+  return keys.get(w)!;
+}
+
+function GameHud({ world }: { world: GameWorld }) {
+  const panel = useGame((s) => s.panel);
+  const terminal = useGame((s) => s.terminalMachineId || s.terminalBuildingId);
+  const placing = useGame((s) => s.placing);
+  const cinematic = useGame((s) => s.cinematic);
+  useGame((s) => s.version);
+  return (
+    <div className={`hud ${cinematic ? 'is-cinematic' : ''} ${terminal ? 'has-terminal' : ''}`}>
+      <WorldLabels world={world} />
+      <Letterbox />
+      <TopBar world={world} />
+      <div className="hud-left">
+        <MissionTracker world={world} />
+      </div>
+      {/* The code panel already shows the open machine, so the inspector steps aside. */}
+      {!terminal && (
+        <div className="hud-bottom-left">
+          <Inspector world={world} />
+        </div>
+      )}
+      <Terminal world={world} />
+      <BuildingTerminal world={world} />
+      <Toasts />
+      <UnlockBanner />
+      <SpeechCard world={world} />
+      {placing && (
+        <div className="placing-hint">
+          <b>{BUILDING_DEFS[placing.type].label}</b> · click flat ground · <kbd>R</kbd> rotate · right-click
+          to cancel
+        </div>
+      )}
+      {world.paused && panel !== 'pause' && <div className="paused-chip">Paused</div>}
+      <CommandBar world={world} />
+      {panel === 'build' && <BuildMenu world={world} />}
+      {panel === 'programs' && <ProgramsPanel world={world} />}
+      {panel === 'roster' && <RosterPanel world={world} />}
+      {panel === 'library' && <LibraryPanel world={world} />}
+      {panel === 'settings' && <SettingsPanel />}
+      {panel === 'pause' && <PauseMenu />}
+      <MiniGameModal world={world} />
+    </div>
+  );
+}
+
+function TitleScreen() {
+  const [showSettings, setShowSettings] = useState(false);
+  const info = saveInfo();
+  if (showSettings) {
+    return (
+      <div className="title-screen">
+        <SettingsPanel onClose={() => setShowSettings(false)} />
+      </div>
+    );
+  }
+  return (
+    <div className="title-screen">
+      <div className="title-card card">
+        <h1>
+          REBOOT<span>Home Valley</span>
+        </h1>
+        <p>
+          The power is out and the machines run old code. Fix the camp, build a home, and teach the machines
+          new jobs, with real code.
+        </p>
+        <div className="title-actions">
+          <button
+            className="kit kit-amber kit-lg"
+            onClick={() => {
+              play('boot');
+              newGame();
+            }}
+          >
+            New game
+          </button>
+          <button className="kit kit-cream kit-lg" disabled={!info} onClick={() => loadGame()}>
+            Continue{info ? ` · ${info.label}` : ''}
+          </button>
+          <button className="kit kit-steel kit-lg" onClick={() => setShowSettings(true)}>
+            Settings
+          </button>
+        </div>
+        <small className="muted">Vertical slice · prototype art · placeholder sound</small>
+      </div>
+    </div>
+  );
+}
+
+/** Global keyboard shortcuts (ignored while typing in the editor or a field). */
+function useGameKeys(world: GameWorld | null) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const st = useGame.getState();
+      if (!world || st.screen !== 'game') return;
+      if (e.key === 'Escape') {
+        // In the editor or a field, Escape first closes popups (handled there), then leaves the field.
+        if (isTypingTarget(e.target)) {
+          if (!e.defaultPrevented) (e.target as HTMLElement).blur();
+          return;
+        }
+        e.preventDefault();
+        if (st.minigame) useGame.setState({ minigame: null });
+        else if (st.placing) useGame.setState({ placing: null });
+        else if (st.panel) useGame.setState({ panel: null });
+        else if (st.terminalMachineId || st.terminalBuildingId)
+          useGame.setState({
+            terminalMachineId: null,
+            terminalBuildingId: null,
+            rewindIndex: null,
+            editorInsert: null,
+          });
+        else if (st.selection) useGame.setState({ selection: null });
+        else useGame.setState({ panel: 'pause' });
+        return;
+      }
+      if (isTypingTarget(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (st.panel === 'pause') return;
+      const key = e.key.toLowerCase();
+      if ((key === 'enter' || key === ' ') && world.dialogue.length > 0) {
+        e.preventDefault();
+        world.skipLine();
+        st.bump();
+        play('click');
+        return;
+      }
+      switch (key) {
+        case ' ':
+          e.preventDefault();
+          togglePause(world);
+          break;
+        case '1':
+        case '2':
+        case '3':
+          useGame.setState({ speed: Number(key) as 1 | 2 | 3 });
+          if (world.paused) world.resume();
+          break;
+        case 'b':
+          if (world.library.has('construction')) openPanel('build');
+          break;
+        case 'p':
+          openPanel('programs');
+          break;
+        case 'l':
+          if (world.library.size > 0 || world.flags.has('library_open')) openPanel('library');
+          break;
+        case 'o':
+          if (world.settlers.length > 0) openPanel('roster');
+          break;
+        case 'h':
+          st.director?.requestHint();
+          st.bump();
+          break;
+        case 'f':
+          focusOn(world, { kind: 'hero', id: 'hero' });
+          break;
+        case 'c': {
+          const sel = st.selection;
+          if (sel?.kind === 'machine') openCode(world, sel.id);
+          break;
+        }
+        case 'r':
+          if (st.placing) useGame.setState({ placing: { ...st.placing, rot: (st.placing.rot + 90) % 360 } });
+          break;
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [world]);
+}

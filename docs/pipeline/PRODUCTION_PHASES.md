@@ -40,9 +40,9 @@ All 13 Phase 2 core buildings, utility installations, and modular kits passed Ga
 | `p2-industrial-props-kit` | `small-prop` | Modular props | Kenney Industrial CC0 crates, barrels, pallets, industrial details |
 | `p2-modular-building-kit` | `building` | Modular kit | CC0 architectural shells & industrial bay modules |
 
-## Phase 3 — Characters & Logistics (`Status: Active — 11 Assets in Awaiting Model Approval / Gate 2 Review`)
+## Phase 3 — Characters & Logistics (`Status: Active — 22 Assets in Awaiting Model Approval / Gate 2 Review`)
 
-Authorized directly for 3D assembly, rigged CC0 character adaptation, and retargeted animation integration (with image-generation quota temporarily unavailable; source-pack audit used instead). All 11 Phase 3 deliverables are staged under `public/models/review/` awaiting collective Gate 2 human approval before runtime ingest.
+Authorized directly for 3D assembly, rigged CC0 character adaptation, and retargeted animation integration (with image-generation quota temporarily unavailable; source-pack audit used instead). All 22 Phase 3 deliverables are staged under `public/models/review/` awaiting collective Gate 2 human approval before runtime ingest.
 
 | Asset ID | Category | Target Footprint | Notes |
 | --- | --- | --- | --- |

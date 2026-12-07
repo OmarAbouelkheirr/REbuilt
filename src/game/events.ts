@@ -1,0 +1,139 @@
+import { UI_THEME } from '../style/uiTheme';
+import { play } from './audio/sfx';
+import { libraryEntry } from './content/library';
+import { burst, pulseRing } from './scene/vfxQueue';
+import { saveGame } from './session';
+import { BUILDING_DEFS, RESOURCE_LABEL } from './sim/defs';
+import type { GameEvent } from './sim/types';
+import type { GameWorld } from './sim/world';
+import { useGame } from './store';
+
+const RESOURCE_COLOR = {
+  materials: UI_THEME.wood,
+  supplies: UI_THEME.teal,
+  repairKits: UI_THEME.rust,
+} as const;
+
+/** Turns simulation events into sounds, effects, toasts and banners. */
+export function handleGameEvents(world: GameWorld, events: GameEvent[]): void {
+  const st = useGame.getState();
+  for (const e of events) {
+    switch (e.type) {
+      case 'delivered':
+        st.floater(e.x, e.z, `+${e.amount} ${RESOURCE_LABEL[e.kind]}`, RESOURCE_COLOR[e.kind]);
+        burst('sparkle', e.x, e.z);
+        if (e.by === 'hero' || world.machine(e.by)) play('deliver');
+        break;
+      case 'picked':
+        burst('dust', e.x, e.z);
+        if (e.by === 'hero') play('pickup');
+        break;
+      case 'construction-started': {
+        const b = world.building(e.buildingId);
+        if (b) burst('build', b.x, b.z);
+        play('place');
+        break;
+      }
+      case 'construction-done': {
+        const b = world.building(e.buildingId);
+        if (b) {
+          burst('build', b.x, b.z);
+          burst('sparkle', b.x, b.z);
+          pulseRing(b.x, b.z, 'amber', 11);
+        }
+        play('complete');
+        break;
+      }
+      case 'repaired':
+        burst('sparks', e.x, e.z);
+        play('repair');
+        st.toast(`${e.label} repaired`, 'good');
+        break;
+      case 'machine-error': {
+        const m = world.machine(e.machineId);
+        play('error');
+        st.toast(`${m?.name ?? 'A machine'} stopped on line ${e.line}: ${e.message}`, 'warn');
+        break;
+      }
+      case 'machine-done': {
+        const m = world.machine(e.machineId);
+        if (m && m.state === 'idle') st.toast(`${m.name} finished its program.`, 'info');
+        break;
+      }
+      case 'settler-arrived': {
+        const s = world.settler(e.settlerId);
+        if (s) st.toast(`${s.name} has arrived in the valley.`, 'good');
+        break;
+      }
+      case 'hero-blocked':
+        st.toast(e.message, 'warn');
+        play('error');
+        break;
+      case 'unlock': {
+        const entry = libraryEntry(e.entryId);
+        if (entry) {
+          useGame.setState({ unlockBanner: { entryId: e.entryId, at: performance.now() } });
+          play('unlock');
+        }
+        break;
+      }
+      case 'objective-done':
+        play('objective');
+        saveGame(true);
+        break;
+      case 'mission-done':
+        play('complete');
+        saveGame(true);
+        break;
+      case 'mission-started':
+        break;
+      case 'tier':
+        play('complete');
+        break;
+      case 'hub-boot': {
+        const hub = world.buildings.find((b) => b.type === 'hub');
+        if (hub) {
+          burst('boot', hub.x, hub.z);
+          pulseRing(hub.x, hub.z, 'cyan', 20);
+        }
+        play('boot');
+        useGame.setState({ cinematic: { kind: 'hub-boot', started: performance.now(), duration: 6 } });
+        break;
+      }
+      case 'minigame-ready':
+        play('unlock');
+        useGame.setState({ minigame: e.kind });
+        break;
+      case 'toast':
+        st.toast(e.text, e.tone);
+        break;
+      case 'say':
+        play('dialogue');
+        break;
+      case 'hero-reached': {
+        useGame.setState({ selection: e.target });
+        if (e.target.kind === 'settler') {
+          const s = world.settler(e.target.id);
+          if (s) world.say([{ speaker: s.role, text: settlerChat(world, s.id) }]);
+        }
+        break;
+      }
+    }
+  }
+}
+
+export function buildingLabel(world: GameWorld, id: string): string {
+  const b = world.building(id);
+  return b ? BUILDING_DEFS[b.type].label : '';
+}
+
+/** A short line from a settler that reflects how they are doing. */
+function settlerChat(world: GameWorld, id: string): string {
+  const s = world.settler(id)!;
+  if (s.hungry) return 'I can\u2019t remember the last proper meal. Supplies, please.';
+  if (!s.homeId) return 'Sleeping under the sky gets old fast. A shelter would help.';
+  if (s.morale > 75) return 'Lights on, food in the store, a roof. Feels like a real place again.';
+  if (world.power.demand > world.power.produced)
+    return 'The lights keep flickering. Do we have enough power?';
+  return `${s.status}. Things are getting better, slowly.`;
+}

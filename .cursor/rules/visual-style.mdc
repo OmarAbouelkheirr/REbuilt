@@ -10,7 +10,7 @@ The REBOOT visual identity is **LOCKED** in `docs/style/VISUAL_STYLE_LOCK.md` an
 
 ## Hard Lock Rules
 
-- **Do NOT modify or replace** any of the 4 master gameplay reference images (`docs/style/references/01–04`), `src/style/tokens.json`, `assets/style/reboot-style.header.kiln.js`, `assets/style/kiln-project.json`, or `docs/style/style-lock.json` without **explicit user approval**.
+- **Do NOT modify or replace** any of the 3 master gameplay reference images (`docs/style/references/01–03`), `src/style/tokens.json`, `assets/style/reboot-style.header.kiln.js`, `assets/style/kiln-project.json`, or `docs/style/style-lock.json` without **explicit user approval**.
 - **Master Authority First:** The 4 locked master REBOOT screenshots are the permanent primary visual authority. Approved individual asset references **supplement** the master references (object-specific parts and silhouette) and never replace or override the locked style.
 - **Locked Aesthetic:** Mature, semi-realistic stylized 3D — hand-painted matte/satin materials, subtle charcoal sketch-like outlines (`#24272B`), believable industrial engineering, classic orthographic isometric RTS readability (`45°` azimuth / `35.264°` elevation).
 - **Locked Palette & Geometry:** Precast concrete (`#DDD6C7` / `#B5AEA0`), slate/dark steel (`#69747E` / `#3B4148`), safety amber (`#E09F2D`), muted teal (`#4C827D`), weathered rust (`#B85D3B`), warm timber (`#B68952`), rare controlled cyan (`#4FD1E5`). Crisp `2%–6%` industrial chamfers, `4 m` RTS tile foundations, strong rooftop readability. Zero Mars or toy-like low-poly conventions.

@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { getTriangleBudget, STYLE_TOKENS } from '../style/tokens';
-import { resolveInitialGraphicsPreset, type GraphicsQualityPreset } from '../style/graphicsPresets';
+import type { GraphicsQualityPreset } from '../style/graphicsPresets';
 import { SceneCanvas } from './SceneCanvas';
-import { WORLD_LOCATIONS, type AssetVisualState, type WorldLocationId } from './sceneOptions';
+import { WORLD_LOCATIONS, type WorldLocationId } from './sceneOptions';
 import type { AssetCatalogData, CameraPreset, CatalogAsset } from './types';
-import type { SelectedEntityRef } from '../world/LivingWorldScene';
 import type { LivingWorldSim } from '../sim/sandboxWorld';
+import { usePreviewerStore } from './previewerStore';
 
 function formatBytes(bytes: number): string {
   if (!bytes) return '—';
@@ -24,50 +24,48 @@ function statusClass(status: string): string {
 export function App() {
   const [catalog, setCatalog] = useState<AssetCatalogData | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [mode, setMode] = useState<'single' | 'combined' | 'world'>(() => {
-    const params = new URLSearchParams(window.location.search);
-    if (params.get('previewGlb')) return 'single';
-    const m = params.get('mode');
-    if (m === 'single' || m === 'combined' || m === 'world') return m;
-    return 'world';
-  });
-  const [worldLocation, setWorldLocation] = useState<WorldLocationId>(() => {
-    const loc = new URLSearchParams(window.location.search).get('loc') as WorldLocationId | null;
-    return loc && loc in WORLD_LOCATIONS ? loc : 'central';
-  });
-  const [categoryFilter, setCategoryFilter] = useState<string>('all');
-  const [phaseFilter, setPhaseFilter] = useState<string>('all');
-  const [statusFilter, setStatusFilter] = useState<string>('all');
-  const [search, setSearch] = useState<string>('');
-  const [preset, setPreset] = useState<CameraPreset>('iso-fr');
-  const [presetTrigger, setPresetTrigger] = useState<number>(0);
-  const [showGrid, setShowGrid] = useState<boolean>(true);
-  const [showScaleRefs, setShowScaleRefs] = useState<boolean>(true);
-  const [showOutline, setShowOutline] = useState<boolean>(STYLE_TOKENS.outline.enabledByDefault);
-  const [showGraybox, setShowGraybox] = useState<boolean>(() => {
-    return new URLSearchParams(window.location.search).get('graybox') === '1';
-  });
-  const [showLivingWorld, setShowLivingWorld] = useState<boolean>(() => {
-    return new URLSearchParams(window.location.search).get('clean') !== '1';
-  });
-  const [showPhase2Preview, setShowPhase2Preview] = useState<boolean>(() => {
-    return new URLSearchParams(window.location.search).get('p2preview') === '1';
-  });
-  const [showPhase3Preview, setShowPhase3Preview] = useState<boolean>(() => {
-    return new URLSearchParams(window.location.search).get('p3preview') === '1';
-  });
+  const selectedId = usePreviewerStore((st) => st.selectedId);
+  const setSelectedId = usePreviewerStore((st) => st.setSelectedId);
+  const mode = usePreviewerStore((st) => st.mode);
+  const setMode = usePreviewerStore((st) => st.setMode);
+  const worldLocation = usePreviewerStore((st) => st.worldLocation);
+  const setWorldLocation = usePreviewerStore((st) => st.setWorldLocation);
+  const categoryFilter = usePreviewerStore((st) => st.categoryFilter);
+  const setCategoryFilter = usePreviewerStore((st) => st.setCategoryFilter);
+  const phaseFilter = usePreviewerStore((st) => st.phaseFilter);
+  const setPhaseFilter = usePreviewerStore((st) => st.setPhaseFilter);
+  const statusFilter = usePreviewerStore((st) => st.statusFilter);
+  const setStatusFilter = usePreviewerStore((st) => st.setStatusFilter);
+  const search = usePreviewerStore((st) => st.search);
+  const setSearch = usePreviewerStore((st) => st.setSearch);
+  const preset = usePreviewerStore((st) => st.preset);
+  const setPreset = usePreviewerStore((st) => st.setPreset);
+  const presetTrigger = usePreviewerStore((st) => st.presetTrigger);
+  const setPresetTrigger = usePreviewerStore((st) => st.setPresetTrigger);
+  const showGrid = usePreviewerStore((st) => st.showGrid);
+  const setShowGrid = usePreviewerStore((st) => st.setShowGrid);
+  const showScaleRefs = usePreviewerStore((st) => st.showScaleRefs);
+  const setShowScaleRefs = usePreviewerStore((st) => st.setShowScaleRefs);
+  const showOutline = usePreviewerStore((st) => st.showOutline);
+  const setShowOutline = usePreviewerStore((st) => st.setShowOutline);
+  const showGraybox = usePreviewerStore((st) => st.showGraybox);
+  const setShowGraybox = usePreviewerStore((st) => st.setShowGraybox);
+  const showLivingWorld = usePreviewerStore((st) => st.showLivingWorld);
+  const setShowLivingWorld = usePreviewerStore((st) => st.setShowLivingWorld);
+  const showPhase2Preview = usePreviewerStore((st) => st.showPhase2Preview);
+  const setShowPhase2Preview = usePreviewerStore((st) => st.setShowPhase2Preview);
+  const showPhase3Preview = usePreviewerStore((st) => st.showPhase3Preview);
+  const setShowPhase3Preview = usePreviewerStore((st) => st.setShowPhase3Preview);
   const [liveSim, setLiveSim] = useState<LivingWorldSim | null>(null);
-  const [selectedEntity, setSelectedEntity] = useState<SelectedEntityRef | null>({
-    kind: 'unit',
-    id: 'hero-1',
-  });
+  const selectedEntity = usePreviewerStore((st) => st.selectedEntity);
+  const setSelectedEntity = usePreviewerStore((st) => st.setSelectedEntity);
   const [, setHudPulse] = useState(0);
-  const [simPaused, setSimPaused] = useState(false);
-  const [simSpeed, setSimSpeed] = useState<1 | 2>(1);
-  const [qualityPreset, setQualityPreset] = useState<GraphicsQualityPreset>(() =>
-    resolveInitialGraphicsPreset(),
-  );
+  const simPaused = usePreviewerStore((st) => st.simPaused);
+  const setSimPaused = usePreviewerStore((st) => st.setSimPaused);
+  const simSpeed = usePreviewerStore((st) => st.simSpeed);
+  const setSimSpeed = usePreviewerStore((st) => st.setSimSpeed);
+  const qualityPreset = usePreviewerStore((st) => st.qualityPreset);
+  const setQualityPreset = usePreviewerStore((st) => st.setQualityPreset);
   const handleQualityChange = useCallback((next: GraphicsQualityPreset) => {
     setQualityPreset(next);
     try {
@@ -75,10 +73,9 @@ export function App() {
     } catch {
       // ignore storage errors
     }
-  }, []);
-  const [cameraFocusTarget, setCameraFocusTarget] = useState<{ x: number; z: number; ts: number } | null>(
-    null,
-  );
+  }, [setQualityPreset]);
+  const cameraFocusTarget = usePreviewerStore((st) => st.cameraFocusTarget);
+  const setCameraFocusTarget = usePreviewerStore((st) => st.setCameraFocusTarget);
   const handleSimReady = useCallback((sim: LivingWorldSim) => {
     setLiveSim(sim);
     setHudPulse((n) => n + 1);
@@ -86,18 +83,18 @@ export function App() {
   const handleHudPulse = useCallback(() => {
     setHudPulse((n) => n + 1);
   }, []);
-  const [showReferenceCandidates, setShowReferenceCandidates] = useState(false);
-  const [visualState, setVisualState] = useState<AssetVisualState>(() => {
-    const s = new URLSearchParams(window.location.search).get('state');
-    if (s === 'operational' || s === 'inactive' || s === 'damaged' || s === 'construction') return s;
-    return 'operational';
-  });
-  const [activeClip, setActiveClip] = useState<string | null>(() => {
-    return new URLSearchParams(window.location.search).get('clip');
-  });
-  const [availableClips, setAvailableClips] = useState<string[]>([]);
-  const [turntable, setTurntable] = useState<boolean>(false);
-  const [showSideBySide, setShowSideBySide] = useState<boolean>(true);
+  const showReferenceCandidates = usePreviewerStore((st) => st.showReferenceCandidates);
+  const setShowReferenceCandidates = usePreviewerStore((st) => st.setShowReferenceCandidates);
+  const visualState = usePreviewerStore((st) => st.visualState);
+  const setVisualState = usePreviewerStore((st) => st.setVisualState);
+  const activeClip = usePreviewerStore((st) => st.activeClip);
+  const setActiveClip = usePreviewerStore((st) => st.setActiveClip);
+  const availableClips = usePreviewerStore((st) => st.availableClips);
+  const setAvailableClips = usePreviewerStore((st) => st.setAvailableClips);
+  const turntable = usePreviewerStore((st) => st.turntable);
+  const setTurntable = usePreviewerStore((st) => st.setTurntable);
+  const showSideBySide = usePreviewerStore((st) => st.showSideBySide);
+  const setShowSideBySide = usePreviewerStore((st) => st.setShowSideBySide);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -113,7 +110,7 @@ export function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [mode, showLivingWorld, liveSim]);
+  }, [mode, showLivingWorld, liveSim, setSimPaused]);
 
   useEffect(() => {
     fetch('/catalog/asset-catalog.json', { cache: 'no-store' })
@@ -187,7 +184,7 @@ export function App() {
         }
       })
       .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)));
-  }, []);
+  }, [setSelectedId]);
 
   const categories = useMemo(() => Object.keys(STYLE_TOKENS.geometry.triangleBudgets), []);
 
@@ -219,7 +216,7 @@ export function App() {
         prev && names.includes(prev) ? prev : names.includes('Idle_Loop') ? 'Idle_Loop' : names[0],
       );
     }
-  }, []);
+  }, [setActiveClip, setAvailableClips]);
 
   const triggerPreset = (next: CameraPreset) => {
     setPreset(next);

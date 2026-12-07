@@ -1,0 +1,257 @@
+import type { ResourceKind } from '../../script';
+
+/** Model keys resolved to GLB URLs by the render layer (src/game/content/assets.ts). */
+export type BuildingModel =
+  'hub' | 'generator' | 'warehouse' | 'shelter' | 'water' | 'workshop' | 'solar' | 'substation' | 'comms';
+
+export type BuildingType =
+  | 'hub'
+  | 'generator'
+  | 'warehouse'
+  | 'shelter'
+  | 'water'
+  | 'farm'
+  | 'workshop'
+  | 'solar'
+  | 'comms';
+
+export interface BuildingDef {
+  type: BuildingType;
+  label: string;
+  /** Script name stem: the first is "warehouse", the next "warehouse 2". */
+  scriptName: string;
+  model: BuildingModel;
+  /** Footprint in metres before rotation. */
+  padW: number;
+  padD: number;
+  /** Materials to construct. */
+  cost: number;
+  /** Builder-seconds of work at morale 1.0. */
+  buildSeconds: number;
+  /** Positive = consumes kW, negative = produces kW. */
+  powerKw: number;
+  /** Total storage capacity across all resources (0 = not a store). */
+  storage: number;
+  /** Settlers housed. */
+  housing: number;
+  /** Settler job slots. */
+  jobs: number;
+  /** Shown in the build menu. */
+  buildable: boolean;
+  /** Short description for the build menu. */
+  blurb: string;
+  /** Library entry required before it appears in the build menu. */
+  requires?: string;
+  /** Operational powered building this building depends on to produce. */
+  dependsOn?: BuildingType;
+  /** True when the player can write REBOOT Script code for this building. */
+  programmable?: boolean;
+  /** Clear Input -> Process -> Output -> Route summary shown in Build Menu, Inspector & Terminal. */
+  io: {
+    inputs: string;
+    process: string;
+    outputs: string;
+    routeTo: string;
+  };
+}
+
+/**
+ * Balancing values follow docs/production/NARRATIVE_AND_CONTENT.md: small / medium / large
+ * construction costs of 6 / 12 / 20 Materials; generator 60 kW; Hub 10 kW.
+ */
+export const BUILDING_DEFS: Record<BuildingType, BuildingDef> = {
+  hub: {
+    type: 'hub',
+    label: 'Central Hub',
+    scriptName: 'hub',
+    model: 'hub',
+    padW: 16,
+    padD: 16,
+    cost: 0,
+    buildSeconds: 0,
+    powerKw: 10,
+    storage: 80,
+    housing: 0,
+    jobs: 0,
+    buildable: false,
+    blurb: 'The settlement core. Stores resources and runs HUB.',
+    io: { inputs: '10 kW Power · Resources', process: 'Store & coordinate', outputs: '60 Storage · HUB AI', routeTo: 'Builders & Haulers' },
+  },
+  generator: {
+    type: 'generator',
+    label: 'Generator',
+    scriptName: 'generator',
+    model: 'generator',
+    padW: 8,
+    padD: 8,
+    cost: 20,
+    buildSeconds: 60,
+    powerKw: -60,
+    storage: 0,
+    housing: 0,
+    jobs: 0,
+    buildable: false,
+    blurb: 'Heavy main power plant (60 kW). Only one exists in the valley — expand power with Solar Arrays.',
+    io: { inputs: 'Logic Startup', process: 'Main generation', outputs: '60 kW Power', routeTo: 'Camp Power Grid' },
+  },
+  shelter: {
+    type: 'shelter',
+    label: 'Shelter',
+    scriptName: 'shelter',
+    model: 'shelter',
+    padW: 8,
+    padD: 4,
+    cost: 14,
+    buildSeconds: 26,
+    powerKw: 8,
+    storage: 0,
+    housing: 3,
+    jobs: 0,
+    buildable: true,
+    blurb: 'Houses 3 newcomers (+Food & 8 kW power use). Some newcomers are workers, others are residents.',
+    requires: 'bp-shelter',
+    io: { inputs: '8 kW Power · Food', process: 'Housing', outputs: '+3 Beds (60% Workers)', routeTo: 'Camp Workforce' },
+  },
+  warehouse: {
+    type: 'warehouse',
+    label: 'Warehouse',
+    scriptName: 'warehouse',
+    model: 'warehouse',
+    padW: 12,
+    padD: 8,
+    cost: 24,
+    buildSeconds: 42,
+    powerKw: 6,
+    storage: 80,
+    housing: 0,
+    jobs: 0,
+    buildable: true,
+    blurb: 'Adds 80 storage when the Central Hub fills up. A drop-off point for haulers.',
+    requires: 'bp-warehouse',
+    io: { inputs: '6 kW Power · Cargo', process: 'Bulk storage', outputs: '+80 Storage Buffer', routeTo: 'Builders & Haulers' },
+  },
+  water: {
+    type: 'water',
+    label: 'Water Pump',
+    scriptName: 'water pump',
+    model: 'water',
+    padW: 8,
+    padD: 8,
+    cost: 18,
+    buildSeconds: 24,
+    powerKw: 8,
+    storage: 0,
+    housing: 0,
+    jobs: 1,
+    buildable: true,
+    programmable: true,
+    blurb: 'Pumps clean water across the camp. Required by Hydro Farms to grow Food.',
+    requires: 'bp-water',
+    io: { inputs: '8 kW Power · 1 Worker', process: 'Pump water', outputs: 'Clean Water Supply', routeTo: 'Hydro Farms' },
+  },
+  farm: {
+    type: 'farm',
+    label: 'Hydro Farm',
+    scriptName: 'farm',
+    model: 'shelter',
+    padW: 8,
+    padD: 6,
+    cost: 16,
+    buildSeconds: 24,
+    powerKw: 8,
+    storage: 0,
+    housing: 0,
+    jobs: 2,
+    buildable: true,
+    programmable: true,
+    blurb: 'Greenhouse that grows Food for settlers. Depends on a powered Water Pump (Power → Water → Food).',
+    requires: 'bp-farm',
+    dependsOn: 'water',
+    io: { inputs: '8 kW · Water · Workers', process: 'Grow crops', outputs: 'Food (30/day)', routeTo: 'Hub / Warehouse' },
+  },
+  solar: {
+    type: 'solar',
+    label: 'Solar Array',
+    scriptName: 'solar array',
+    model: 'solar',
+    padW: 8,
+    padD: 4,
+    cost: 20,
+    buildSeconds: 32,
+    powerKw: -20,
+    storage: 0,
+    housing: 0,
+    jobs: 0,
+    buildable: true,
+    blurb: 'Buildable expansion power (+20 kW). Use it when the 60 kW Generator is no longer enough.',
+    requires: 'bp-solar',
+    io: { inputs: 'Sunlight', process: 'Photovoltaic', outputs: '+20 kW Power', routeTo: 'Camp Power Grid' },
+  },
+  workshop: {
+    type: 'workshop',
+    label: 'Workshop',
+    scriptName: 'workshop',
+    model: 'workshop',
+    padW: 10,
+    padD: 8,
+    cost: 28,
+    buildSeconds: 50,
+    powerKw: 15,
+    storage: 0,
+    housing: 0,
+    jobs: 2,
+    buildable: true,
+    programmable: true,
+    blurb: 'Crafts Repair Kits from Materials (2 Materials → 1 Repair Kit). Needed for machine repairs.',
+    requires: 'bp-workshop',
+    io: { inputs: '15 kW · 2 Materials · Workers', process: 'Craft kits', outputs: '1 Repair Kit', routeTo: 'Hub / Warehouse' },
+  },
+  comms: {
+    type: 'comms',
+    label: 'Comm Tower',
+    scriptName: 'comm tower',
+    model: 'comms',
+    padW: 8,
+    padD: 8,
+    cost: 24,
+    buildSeconds: 38,
+    powerKw: 12,
+    storage: 0,
+    housing: 0,
+    jobs: 0,
+    buildable: true,
+    blurb: 'Broadcasts radio messages between machines ("send" and "when message").',
+    requires: 'bp-comms',
+    io: { inputs: '12 kW Power', process: 'Radio relay', outputs: 'Machine Messages', routeTo: 'All Haulers' },
+  },
+};
+
+export const RESOURCE_LABEL: Record<ResourceKind, string> = {
+  materials: 'Materials',
+  supplies: 'Food',
+  repairKits: 'Repair Kits',
+};
+
+export const RESOURCES: ResourceKind[] = ['materials', 'supplies', 'repairKits'];
+
+export const BALANCE = {
+  /** Real seconds per in-game day (design: 10 minutes). */
+  daySeconds: 600,
+  haulerCapacity: 4,
+  haulerSpeed: 5.5,
+  heroSpeed: 4.6,
+  heroCapacity: 3,
+  settlerSpeed: 2.4,
+  settlerCapacity: 1,
+  pickUpSeconds: 0.8,
+  dropSeconds: 0.6,
+  heroGatherSeconds: 1.6,
+  /** Seconds the hero works to fix a damaged building. */
+  fixSeconds: 3,
+  /** Units a resource pile gives per hand-gather by a settler. */
+  supplyPerSettlerPerDay: 6,
+  waterSuppliesPerWorkerPerDay: 30,
+  workshopKitsPerWorkerPerDay: 2,
+  /** Interaction reach (m) from an object's access point. */
+  reach: 4.5,
+} as const;

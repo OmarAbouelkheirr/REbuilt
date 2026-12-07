@@ -1,0 +1,363 @@
+import { describe, expect, it } from 'vitest';
+import {
+  CART1_SHUFFLED,
+  createCampaignWorld,
+  LAYOUT,
+  PROLOGUE_HAULER_CODE,
+} from '../../src/game/content/scenario';
+import { CampaignDirector } from '../../src/game/content/missions';
+import { buildTerrainOracle } from '../../src/game/terrain';
+import { GameWorld, TICK_SECONDS } from '../../src/game/sim/world';
+import { cardsToSource, lineToCardIndex, sourceToCards } from '../../src/game/ui/cards';
+import { traceProgram } from '../../src/game/ui/replayTrace';
+import type { BuildingType } from '../../src/game/sim/defs';
+
+function setup() {
+  const w = createCampaignWorld(buildTerrainOracle());
+  const d = new CampaignDirector();
+  w.director = d;
+  return { w, d };
+}
+
+/** Advances the world. Speech advances by itself; `skipTalk` clicks through it like an impatient player. */
+function run(w: GameWorld, seconds: number, until?: () => boolean, skipTalk = true): boolean {
+  const ticks = Math.round(seconds / TICK_SECONDS);
+  for (let i = 0; i < ticks; i++) {
+    if (skipTalk) w.dialogue = [];
+    w.tick();
+    if (until?.()) return true;
+  }
+  return until ? until() : true;
+}
+
+/** The chapter being played (null while between chapters). */
+const missionId = (d: CampaignDirector) => (d.s.phase === 'active' ? d.mission?.id : undefined);
+
+const SPOTS: Array<[number, number]> = [
+  [4, 32],
+  [16, 32],
+  [28, 32],
+  [-8, 30],
+  [4, 44],
+  [16, 44],
+  [28, 44],
+  [-8, 42],
+  [4, 56],
+  [16, 56],
+];
+
+function place(w: GameWorld, type: BuildingType) {
+  const spot = SPOTS.find(([x, z]) => w.canPlace(type, x, z, 0).ok);
+  expect(spot, `room for a ${type}`).toBeDefined();
+  return w.placeConstruction(type, spot![0], spot![1], 0)!;
+}
+
+describe('Home Valley layout', () => {
+  it('places every resource node and building on reachable ground', () => {
+    const { w } = setup();
+    for (const n of w.nodes) {
+      const path = w.pathfinder.findPath(w.hero.x, w.hero.z, n.x, n.z);
+      expect(path.length, n.name).toBeGreaterThan(0);
+    }
+    for (const b of w.buildings) {
+      const path = w.pathfinder.findPath(w.hero.x, w.hero.z, b.accessX, b.accessZ);
+      expect(path.length, b.name).toBeGreaterThan(0);
+    }
+  });
+
+  it('allows building on the open ground south of the Hub but not on the Hub', () => {
+    const { w } = setup();
+    expect(w.canPlace('shelter', LAYOUT.hub.x, LAYOUT.hub.z, 0).ok).toBe(false);
+    expect(SPOTS.some(([x, z]) => w.canPlace('shelter', x, z, 0).ok)).toBe(true);
+  });
+
+  it('starts alone by the dark Hub with no settlers or stockpile yet', () => {
+    const { w } = setup();
+    expect(w.settlers).toHaveLength(0);
+    expect(w.totalStock('materials')).toBe(0);
+    expect(w.totalStock('supplies')).toBe(0);
+  });
+});
+
+describe('Opening chapters', () => {
+  it('requires carrying scrap to the Hub before booting it', () => {
+    const { w } = setup();
+    const hub = w.buildings.find((b) => b.type === 'hub')!;
+    expect(w.fixBlocker(hub)).toMatch(/carry 3 materials/i);
+  });
+
+  it('plays Chapters 1–5 to free play: solo gather, mini-games, cards, loops, variables, conditions', () => {
+    const { w, d } = setup();
+    run(w, 0.2);
+    expect(missionId(d)).toBe('1');
+
+    // Chapter 1: player starts alone, gathers scrap by hand, delivers to Hub, solves Hub Boot mini-game.
+    const scrap = w.nodes.find((n) => n.name === 'scrap pile')!;
+    const hub = w.buildings.find((b) => b.type === 'hub')!;
+    const gen = w.buildings.find((b) => b.type === 'generator')!;
+    w.heroInteract({ kind: 'node', id: scrap.id });
+    expect(run(w, 40, () => Boolean(w.hero.carrying))).toBe(true);
+    w.heroInteract({ kind: 'building', id: hub.id });
+    expect(run(w, 40, () => hub.delivered >= hub.required)).toBe(true);
+    expect(w.fixBlocker(hub)).toBeNull();
+    expect(w.completeMinigame('hub')).toBe(true);
+    expect(run(w, 2, () => missionId(d) === '2')).toBe(true);
+    expect(w.flags.has('hub_powered')).toBe(true);
+    expect(w.settlers).toHaveLength(0);
+
+    // Chapter 2: second building (Generator) — same gather + deliver + guided mini-game loop.
+    w.heroInteract({ kind: 'node', id: scrap.id });
+    expect(run(w, 40, () => Boolean(w.hero.carrying))).toBe(true);
+    w.heroInteract({ kind: 'building', id: gen.id });
+    expect(run(w, 40, () => gen.delivered >= gen.required)).toBe(true);
+    expect(w.completeMinigame('generator')).toBe(true);
+    expect(run(w, 2, () => missionId(d) === '3')).toBe(true);
+    expect(w.settlers.map((s) => s.name)).toEqual(['Mara', 'Teo', 'Ruth']);
+    expect(w.settlers.map((s) => s.canWork)).toEqual([true, true, false]);
+    expect(w.library.has('construction')).toBe(true);
+
+    // Chapter 3: stop runaway hauler, repair it, teach Sequence with Cards.
+    const hauler = w.machines.find((m) => m.name === 'Hauler')!;
+    w.heroShutDown(hauler.id);
+    expect(run(w, 90, () => hauler.state === 'broken')).toBe(true);
+    w.heroInteract({ kind: 'machine', id: hauler.id });
+    expect(run(w, 60, () => hauler.name === 'Cart-1')).toBe(true);
+    expect(w.library.has('sequence') && w.library.has('commands')).toBe(true);
+
+    const prog = w.program(hauler.programId!)!;
+    expect(prog.source).toBe(CART1_SHUFFLED);
+    const cards = sourceToCards(prog.source)!;
+    expect(cards.steps.map((s) => s.verb)).toEqual(['drop', 'go', 'pick', 'go']);
+    const ordered = { ...cards, steps: [cards.steps[3], cards.steps[2], cards.steps[1], cards.steps[0]] };
+    expect(w.setProgramSource(prog.id, cardsToSource(ordered))).toEqual([]);
+    expect(w.runProgram(prog.id).ok).toBe(true);
+    expect(run(w, 120, () => missionId(d) === '4')).toBe(true);
+    expect(w.library.has('loops')).toBe(true);
+
+    // Chapter 4: Loops (cards) -> Real Code + Variables -> Conditions.
+    const looped = cardsToSource({ ...ordered, repeat: 'times', times: 4 });
+    expect(w.setProgramSource(prog.id, looped)).toEqual([]);
+    expect(w.runProgram(prog.id).ok).toBe(true);
+    expect(run(w, 400, () => d.s.objectiveIndex >= 1)).toBe(true);
+    expect(w.flags.has('text_editing')).toBe(true);
+    expect(w.library.has('variables')).toBe(true);
+
+    w.flags.add('typed_program');
+    const withVar =
+      'set trips to 2\nrepeat trips times:\n    go to east scrap pile\n    pick up materials\n    go to hub\n    drop all';
+    expect(w.setProgramSource(prog.id, withVar)).toEqual([]);
+    expect(w.runProgram(prog.id).ok).toBe(true);
+    expect(run(w, 10, () => d.s.objectiveIndex >= 2)).toBe(true);
+    expect(w.library.has('conditionals')).toBe(true);
+
+    const withCond =
+      'repeat 2 times:\n    if hub is full:\n        wait 2 seconds\n    else:\n        go to scrap pile\n        pick up materials\n        go to hub\n        drop all';
+    expect(w.setProgramSource(prog.id, withCond)).toEqual([]);
+    expect(w.runProgram(prog.id).ok).toBe(true);
+    expect(run(w, 10, () => d.s.phase === 'offer')).toBe(true);
+
+    // Chapter 5: problem-first progressive unlocks (Water -> Farm -> Warehouse -> Shelter -> Solar -> Workshop -> free play).
+    d.accept(w);
+    expect(missionId(d)).toBe('5');
+    expect(w.flags.has('bp-water')).toBe(true);
+    expect(w.flags.has('bp-farm')).toBe(false);
+    const forever = w.addProgram(
+      'Materials loop',
+      'repeat forever:\n    go to scrap pile\n    pick up materials\n    go to hub\n    drop all',
+      [hauler.id],
+    );
+    expect(w.runProgram(forever.id).ok).toBe(true);
+    place(w, 'water');
+    expect(run(w, 600, () => w.flags.has('bp-farm'))).toBe(true);
+    place(w, 'farm');
+    expect(run(w, 600, () => w.flags.has('bp-warehouse'))).toBe(true);
+    expect(w.library.has('dependency')).toBe(true);
+    place(w, 'warehouse');
+    expect(run(w, 900, () => w.flags.has('bp-shelter'))).toBe(true);
+    // Once Warehouse is built, haul to Warehouse so Cart-1 never gets blocked by a full Hub.
+    expect(
+      w.setProgramSource(
+        forever.id,
+        'repeat forever:\n    go to scrap pile\n    pick up materials\n    go to warehouse\n    drop all',
+      ),
+    ).toEqual([]);
+    expect(w.runProgram(forever.id).ok).toBe(true);
+    place(w, 'shelter');
+    expect(run(w, 900, () => w.flags.has('bp-solar'))).toBe(true);
+    place(w, 'solar');
+    expect(run(w, 900, () => w.flags.has('bp-workshop'))).toBe(true);
+    place(w, 'workshop');
+    expect(run(w, 1200, () => missionId(d) === '6')).toBe(true);
+
+    // Chapter 6: Building Code (Workshop I/O) -> Function Define/Call -> Parameters -> Return -> free play.
+    const workshop = w.buildings.find((b) => b.type === 'workshop')!;
+    const bRes = w.runBuildingCode(
+      workshop.id,
+      'route output to warehouse\nif materials > 0:\n    craft repair kit',
+    );
+    expect(bRes.ok).toBe(true);
+    expect(workshop.outputTarget).toBe('warehouse');
+    expect(run(w, 5, () => d.s.objectiveIndex >= 1)).toBe(true);
+    expect(w.library.has('functions')).toBe(true);
+
+    expect(
+      w.setProgramSource(
+        forever.id,
+        'function bring_scrap():\n    go to scrap pile\n    pick up materials\n    go to warehouse\n    drop all\nbring_scrap()',
+      ),
+    ).toEqual([]);
+    expect(w.runProgram(forever.id).ok).toBe(true);
+    expect(run(w, 5, () => d.s.objectiveIndex >= 2)).toBe(true);
+    expect(w.library.has('parameters')).toBe(true);
+
+    expect(
+      w.setProgramSource(
+        forever.id,
+        'function haul(source, dest):\n    go to source\n    pick up materials\n    go to dest\n    drop all\nhaul("scrap pile", "warehouse")',
+      ),
+    ).toEqual([]);
+    expect(w.runProgram(forever.id).ok).toBe(true);
+    expect(run(w, 5, () => d.s.objectiveIndex >= 3)).toBe(true);
+    expect(w.library.has('return-values')).toBe(true);
+
+    expect(
+      w.setProgramSource(
+        forever.id,
+        'function pick_store():\n    if hub is full:\n        return "warehouse"\n    else:\n        return "hub"\nfunction haul(source, dest):\n    go to source\n    pick up materials\n    go to dest\n    drop all\nset target to pick_store()\nhaul("scrap pile", target)',
+      ),
+    ).toEqual([]);
+    expect(w.runProgram(forever.id).ok).toBe(true);
+    expect(run(w, 10, () => missionId(d) === '7')).toBe(true);
+
+    // Chapter 7: Lists & for each
+    expect(w.library.has('lists')).toBe(true);
+    expect(
+      w.setProgramSource(
+        forever.id,
+        'set piles to ["scrap pile", "east scrap pile"]\nfor each pile in piles:\n    go to pile\n    pick up materials\n    go to warehouse\n    drop all',
+      ),
+    ).toEqual([]);
+    expect(w.runProgram(forever.id).ok).toBe(true);
+    expect(run(w, 10, () => missionId(d) === '8')).toBe(true);
+
+    // Chapter 8: Error handling (try / on error)
+    expect(w.library.has('errors')).toBe(true);
+    expect(
+      w.setProgramSource(
+        forever.id,
+        'try:\n    go to scrap pile\n    pick up materials\n    go to hub\n    drop all\non error:\n    go to warehouse\n    drop all',
+      ),
+    ).toEqual([]);
+    expect(w.runProgram(forever.id).ok).toBe(true);
+    expect(run(w, 10, () => missionId(d) === '9')).toBe(true);
+
+    // Chapter 9: Comm Tower + Messages -> free play
+    expect(w.flags.has('bp-comms')).toBe(true);
+    expect(w.library.has('messages')).toBe(true);
+    place(w, 'comms');
+    expect(run(w, 1200, () => d.s.objectiveIndex >= 1)).toBe(true);
+    expect(
+      w.setProgramSource(
+        forever.id,
+        'send "need food"\nwhen message "need food":\n    go to supply cache\n    pick up food\n    go to hub\n    drop all',
+      ),
+    ).toEqual([]);
+    expect(w.runProgram(forever.id).ok).toBe(true);
+    const done = run(w, 10, () => d.s.phase === 'free');
+    expect(done, JSON.stringify({ view: d.view(w).objectives })).toBe(true);
+  }, 60_000);
+
+  it('enforces the Water -> Hydro Farm dependency and slows hungry settlers', () => {
+    const { w } = setup();
+    const hub = w.buildings.find((b) => b.type === 'hub')!;
+    const gen = w.buildings.find((b) => b.type === 'generator')!;
+    hub.state = 'operational';
+    gen.state = 'operational';
+    w.updatePower();
+    const s = w.addSettler('Mara', 'mara', 'p3-worker-builder-female', 4, 28);
+    const farm = w.addBuilding('farm', 4, 32, 0, 'operational');
+    w.updatePower();
+    // Without a Water Pump, Hydro Farm dependency is unmet and produces 0 Food.
+    expect(w.dependencyMet(farm)).toBe(false);
+    s.job = 'farm';
+    run(w, 30);
+    expect(w.totalStock('supplies')).toBe(0);
+    // Settler runs out of food -> gets hungry and loses morale.
+    const moraleBefore = s.morale;
+    run(w, 120);
+    expect(s.hungry).toBe(true);
+    expect(s.morale).toBeLessThan(moraleBefore);
+    // Once a powered Water Pump is operational, Hydro Farm dependency is met and produces Food.
+    w.addBuilding('water', 16, 32, 0, 'operational');
+    w.updatePower();
+    expect(w.dependencyMet(farm)).toBe(true);
+    run(w, 120);
+    expect(w.totalStock('supplies')).toBeGreaterThan(0);
+  });
+
+  it('advances speech by itself without blocking goals', () => {
+    const { w, d } = setup();
+    run(w, 0.2, undefined, false);
+    expect(w.dialogue.length).toBeGreaterThan(0);
+    const scrap = w.nodes.find((n) => n.name === 'scrap pile')!;
+    const hub = w.buildings.find((b) => b.type === 'hub')!;
+    w.heroInteract({ kind: 'node', id: scrap.id });
+    expect(run(w, 40, () => Boolean(w.hero.carrying), false)).toBe(true);
+    w.heroInteract({ kind: 'building', id: hub.id });
+    expect(run(w, 40, () => d.s.objectiveIndex >= 1, false)).toBe(true);
+    run(w, 8, undefined, false);
+    expect(w.dialogue).toHaveLength(0);
+  });
+
+  it('saves and restores a game', () => {
+    const { w } = setup();
+    run(w, 2);
+    const data = JSON.parse(JSON.stringify(w.serialize()));
+    const { w: w2, d: d2 } = setup();
+    w2.restore(data);
+    expect(w2.buildings.length).toBe(w.buildings.length);
+    expect(w2.machines.map((m) => m.name)).toEqual(w.machines.map((m) => m.name));
+    expect(d2.mission?.id).toBe('1');
+  });
+});
+
+describe('Program cards', () => {
+  it('round-trips cards and code', () => {
+    const src = 'repeat 4 times:\n    go to scrap pile\n    pick up materials\n    go to hub\n    drop all';
+    const cards = sourceToCards(src)!;
+    expect(cards.repeat).toBe('times');
+    expect(cards.times).toBe(4);
+    expect(cardsToSource(cards)).toBe(src);
+    expect(lineToCardIndex(cards, 3)).toBe(1);
+  });
+
+  it('leaves code the cards cannot show to the text editor', () => {
+    expect(sourceToCards('if hub is full:\n    stop')).toBeNull();
+    expect(sourceToCards('go to hub\n    drop all')).toBeNull();
+    expect(sourceToCards('repeat 2 times:\n    repeat 2 times:\n        drop all')).toBeNull();
+  });
+
+  it('writes Food as code the parser accepts', () => {
+    const { w } = setup();
+    const src = cardsToSource({
+      repeat: 'off',
+      times: 1,
+      steps: [
+        { verb: 'go', place: 'supply cache' },
+        { verb: 'pick', resource: 'supplies' },
+        { verb: 'drop' },
+      ],
+    });
+    expect(src).toContain('pick up food');
+    expect(w.analyze(src).filter((x) => x.severity === 'error')).toEqual([]);
+  });
+});
+
+describe('Library replay', () => {
+  it('traces the runaway hauler loop line by line', () => {
+    const steps = traceProgram(PROLOGUE_HAULER_CODE, 9);
+    expect(steps.map((s) => s.line)).toEqual([3, 4, 5, 3, 4, 5, 3, 4, 5]);
+    expect(steps[3].loopBack).toBe(true);
+    expect(steps[1].place).toBe('road east');
+  });
+});

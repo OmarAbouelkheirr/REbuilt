@@ -12,6 +12,7 @@ import {
 } from '../render/outlines';
 import { sampleWorldHeight } from './mapTerrain';
 import { PHASE2_WORLD_PREVIEW_PLACEMENTS, type WorldBuildingPlacement } from './phase2Placements';
+import { FEEDBACK_COLORS } from '../style/feedbackColors';
 
 const MODEL_URLS = [...new Set(PHASE2_WORLD_PREVIEW_PLACEMENTS.map((placement) => placement.url))];
 
@@ -193,7 +194,7 @@ function getBuildingTemplate(
 }
 
 const SHARED_SKIRT_MAT = new THREE.MeshStandardMaterial({
-  color: '#9E9789',
+  color: FEEDBACK_COLORS.padSkirt,
   roughness: 0.92,
   metalness: 0.0,
 });

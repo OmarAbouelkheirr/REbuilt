@@ -3,7 +3,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Grid, OrbitControls, OrthographicCamera, useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
 import { clone as cloneWithSkeleton } from 'three/addons/utils/SkeletonUtils.js';
-import { STYLE_TOKENS } from '../style/tokens';
+import { STYLE_TOKENS, getPaletteHex } from '../style/tokens';
 import { GRAPHICS_PRESETS, type GraphicsQualityPreset } from '../style/graphicsPresets';
 import { configureMeshoptLoader } from '../render/gltfLoader';
 import { computeIsometricFraming } from '../render/camera';
@@ -16,6 +16,7 @@ import { sampleWorldHeight } from '../world/mapTerrain';
 import type { CameraPreset, CatalogAsset } from './types';
 
 import { WORLD_LOCATIONS, type AssetVisualState, type WorldLocationId } from './sceneOptions';
+import { FEEDBACK_COLORS } from '../style/feedbackColors';
 
 function resolveConstructionUrl(asset: CatalogAsset): string {
   const dims = asset.export.dimensions;
@@ -28,9 +29,9 @@ function resolveConstructionUrl(asset: CatalogAsset): string {
 
 function applyVisualStateMaterialOverrides(root: THREE.Object3D, state: AssetVisualState): () => void {
   if (state === 'operational' || state === 'construction') return () => {};
-  const inactiveTint = new THREE.Color('#B5BFC7');
-  const damagedTint = new THREE.Color('#8A6A58');
-  const damagedEmissive = new THREE.Color('#A83A1E');
+  const inactiveTint = new THREE.Color(FEEDBACK_COLORS.inactiveTint);
+  const damagedTint = new THREE.Color(FEEDBACK_COLORS.damagedTint);
+  const damagedEmissive = new THREE.Color(FEEDBACK_COLORS.damagedEmissive);
   const ownedMaterials: THREE.Material[] = [];
   const originals: Array<{ mesh: THREE.Mesh; material: THREE.Material | THREE.Material[] }> = [];
 
@@ -177,19 +178,19 @@ function HumanScaleSilhouette({ position }: { position: [number, number, number]
     <group position={position}>
       <mesh position={[-0.11, 0.42, 0]} castShadow>
         <boxGeometry args={[0.14, 0.84, 0.16]} />
-        <meshStandardMaterial color="#4C827D" roughness={0.85} transparent opacity={0.78} />
+        <meshStandardMaterial color={getPaletteHex('accent-teal')} roughness={0.85} transparent opacity={0.78} />
       </mesh>
       <mesh position={[0.11, 0.42, 0]} castShadow>
         <boxGeometry args={[0.14, 0.84, 0.16]} />
-        <meshStandardMaterial color="#4C827D" roughness={0.85} transparent opacity={0.78} />
+        <meshStandardMaterial color={getPaletteHex('accent-teal')} roughness={0.85} transparent opacity={0.78} />
       </mesh>
       <mesh position={[0, 1.15, 0]} castShadow>
         <boxGeometry args={[0.42, 0.62, 0.24]} />
-        <meshStandardMaterial color="#E09F2D" roughness={0.8} transparent opacity={0.78} />
+        <meshStandardMaterial color={getPaletteHex('safety-amber')} roughness={0.8} transparent opacity={0.78} />
       </mesh>
       <mesh position={[0, h - 0.16, 0]} castShadow>
         <sphereGeometry args={[0.14, 12, 10]} />
-        <meshStandardMaterial color="#DDD6C7" roughness={0.8} transparent opacity={0.85} />
+        <meshStandardMaterial color={getPaletteHex('concrete-light')} roughness={0.8} transparent opacity={0.85} />
       </mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.015, 0]}>
         <ringGeometry args={[0.38, 0.46, 24]} />
@@ -204,7 +205,7 @@ function CrateScaleReference({ position }: { position: [number, number, number] 
   return (
     <mesh position={[position[0], s / 2, position[2]]} castShadow receiveShadow>
       <boxGeometry args={[s, s, s]} />
-      <meshStandardMaterial color="#B68952" roughness={0.88} transparent opacity={0.55} />
+      <meshStandardMaterial color={getPaletteHex('wood-crate')} roughness={0.88} transparent opacity={0.55} />
     </mesh>
   );
 }
@@ -386,10 +387,10 @@ function RebootGround({ showGrid }: { showGrid: boolean }) {
           args={[32, 32]}
           cellSize={1}
           cellThickness={0.5}
-          cellColor="#6E6A58"
+          cellColor={FEEDBACK_COLORS.gridCell}
           sectionSize={STYLE_TOKENS.scale['grid-tile']}
           sectionThickness={1.25}
-          sectionColor="#3B4148"
+          sectionColor={getPaletteHex('steel-dark')}
           fadeDistance={48}
           fadeStrength={1}
         />

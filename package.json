@@ -6,8 +6,10 @@
   "description": "REBOOT 3D Asset Production Pipeline, Visual Style System, and Standalone Asset Previewer",
   "scripts": {
     "dev": "vite --configLoader native",
+    "dev:game": "vite --configLoader native --open /game.html",
     "preview:app": "vite --configLoader native",
     "build": "tsc -b && vite build --configLoader native",
+    "build:game": "tsc -b && vite build --configLoader native --mode game",
     "typecheck": "tsc -b",
     "lint": "eslint .",
     "format": "prettier --write \"src/**/*.{ts,tsx,css}\" \"tests/**/*.ts\" \"scripts/**/*.mjs\"",
@@ -44,6 +46,13 @@
     "pipeline:validate": "node scripts/validate-pipeline.mjs"
   },
   "dependencies": {
+    "@codemirror/autocomplete": "^6.20.4",
+    "@codemirror/commands": "^6.11.2",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/lint": "^6.9.8",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.2",
+    "@lezer/highlight": "^1.2.5",
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
     "react": "^19.3.1",
@@ -57,7 +66,7 @@
     "@gltf-transform/core": "^4.5.1",
     "@gltf-transform/extensions": "^4.5.1",
     "@gltf-transform/functions": "^4.5.1",
-    "@instruktlabs/kiln": "latest",
+    "@instruktlabs/kiln": "1.10.1",
     "@playwright/test": "^1.65.2",
     "@types/node": "^24.19.2",
     "@types/react": "^19.3.0",

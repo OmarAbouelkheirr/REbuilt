@@ -1,6 +1,13 @@
-# REBOOT — Proposed Asset Roadmap
+# REBOOT — Asset Work Packages (historical)
 
-> These work packages describe proposed future scope. Use the [production phases](pipeline/PRODUCTION_PHASES.md) for catalog IDs and the [catalog](../assets/catalog/asset-catalog.json) for actual authorization and status. The Core Base work package corresponds to active catalog Phase 2.
+> **Superseded as a roadmap.** The single roadmap is now [production/PRODUCTION_ROADMAP.md](production/PRODUCTION_ROADMAP.md), driven by the [game design plan](design/GAME_DESIGN_PLAN.md); asset-level status lives in [production/ASSET_INVENTORY.md](production/ASSET_INVENTORY.md) and the [catalog](../assets/catalog/asset-catalog.json). Catalog phase IDs are unchanged ([pipeline/PRODUCTION_PHASES.md](pipeline/PRODUCTION_PHASES.md)).
+>
+> | Work package below | Catalog phase ID |
+> | --- | --- |
+> | 1 Terrain & Natural Environment | `phase-1` |
+> | 2 Roads, Site Infrastructure & Props | `phase-1` (roadside) / planned `phase-4` |
+> | Core Base buildings | `phase-2` |
+> | Characters & Logistics | `phase-3` |
 
 ## Work Package 1 — Terrain & Natural Environment
 

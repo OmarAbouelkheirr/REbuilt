@@ -83,3 +83,5 @@ When adapting a model from a local third-party `.glb`/`.gltf` asset pack:
    npm run asset:import-pack -- <path/to/model.glb> --id <id> --name "<Name>" --category <category> --phase <phase> --source-pack "<Pack Name>" --license "<License e.g. CC0 / MIT>" --author "<Author>" [--scale 1.0] [--center-ground]
    ```
 2. This preserves animations, named nodes, materials, and hierarchies, writes a normalized & optimized GLB, records full third-party provenance & licensing in `assets/catalog/asset-catalog.json`, and sets status to `Awaiting Model Approval` so the user can inspect it in the Asset Previewer before recording `catalog:approve-model`. Run `asset:ingest` after approval to publish the revision.
+
+> **Prototype tier (T7):** gameplay prototypes may load assets that are still awaiting approval; this never counts as approval. Release game builds (`REBOOT_RELEASE=1 npm run build:game`) accept only `Game Ready` assets. See `docs/pipeline/ASSET_PIPELINE.md`.

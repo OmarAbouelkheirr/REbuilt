@@ -33,6 +33,12 @@ interface ExtractedMesh {
   silhouetteGeo: THREE.BufferGeometry | null;
 }
 
+export interface GroundEvents {
+  onPointerDown?: (e: ThreeEvent<PointerEvent>) => void;
+  onPointerMove?: (e: ThreeEvent<PointerEvent>) => void;
+  onContextMenu?: (e: ThreeEvent<MouseEvent>) => void;
+}
+
 function toNormalizedStaticGeo(source: THREE.BufferGeometry): THREE.BufferGeometry {
   const nonIdx = source.index ? source.toNonIndexed() : source.clone();
   for (const attrName of ['position', 'normal', 'uv', 'color'] as const) {
@@ -187,11 +193,13 @@ function WorldTerrainMesh({
   qualityConfig,
   onGroundLeftClick,
   onGroundRightClick,
+  groundEvents,
 }: {
   placements: WorldPlacement[];
   qualityConfig: GraphicsQualityConfig;
   onGroundLeftClick?: () => void;
   onGroundRightClick?: (e: ThreeEvent<MouseEvent>) => void;
+  groundEvents?: GroundEvents;
 }) {
   const [grassMap, patchyMap, dirtMap, gravelMap, cliffMap, cityMap, grassNormal] = useTexture([
     '/textures/phase-1/ground-materials/grass-olive-albedo.png',
@@ -459,10 +467,15 @@ function WorldTerrainMesh({
       geometry={EMPTY_PLACEHOLDER_GEO}
       material={EMPTY_PLACEHOLDER_MAT}
       receiveShadow
+      onPointerMove={groundEvents?.onPointerMove}
       onPointerDown={(e) => {
+        groundEvents?.onPointerDown?.(e);
         if (e.button === 0) onGroundLeftClick?.();
       }}
-      onContextMenu={onGroundRightClick}
+      onContextMenu={(e) => {
+        groundEvents?.onContextMenu?.(e);
+        onGroundRightClick?.(e);
+      }}
     />
   );
 }
@@ -475,10 +488,12 @@ function PreCollapseHighwayRibbon({
   qualityConfig,
   onGroundLeftClick,
   onGroundRightClick,
+  groundEvents,
 }: {
   qualityConfig: GraphicsQualityConfig;
   onGroundLeftClick?: () => void;
   onGroundRightClick?: (e: ThreeEvent<MouseEvent>) => void;
+  groundEvents?: GroundEvents;
 }) {
   const [albedo, normal, roughness] = useTexture([
     '/textures/phase-1/ground-materials/highway-asphalt-albedo.png',
@@ -576,10 +591,15 @@ function PreCollapseHighwayRibbon({
       material={EMPTY_PLACEHOLDER_MAT}
       receiveShadow
       name="pre_collapse_highway"
+      onPointerMove={groundEvents?.onPointerMove}
       onPointerDown={(e) => {
+        groundEvents?.onPointerDown?.(e);
         if (e.button === 0) onGroundLeftClick?.();
       }}
-      onContextMenu={onGroundRightClick}
+      onContextMenu={(e) => {
+        groundEvents?.onContextMenu?.(e);
+        onGroundRightClick?.(e);
+      }}
     />
   );
 }
@@ -836,6 +856,7 @@ export function RebootWorldMap({
   onSelectEntity,
   onSimReady,
   onHudPulse,
+  groundEvents,
 }: {
   showOutline: boolean;
   qualityConfig?: GraphicsQualityConfig;
@@ -854,6 +875,8 @@ export function RebootWorldMap({
   onSelectEntity?: (sel: SelectedEntityRef | null) => void;
   onSimReady?: (sim: LivingWorldSim) => void;
   onHudPulse?: () => void;
+  /** Pointer events on the terrain and highway, used by the game for orders and placement. */
+  groundEvents?: GroundEvents;
 }) {
   const fallbackFocusRef = useRef(new THREE.Vector3(0, 0, 0));
   const activeFocusRef = focusPosRef ?? fallbackFocusRef;
@@ -919,11 +942,13 @@ export function RebootWorldMap({
         qualityConfig={qualityConfig}
         onGroundLeftClick={handleTerrainLeftClick}
         onGroundRightClick={handleTerrainRightClick}
+        groundEvents={groundEvents}
       />
       <PreCollapseHighwayRibbon
         qualityConfig={qualityConfig}
         onGroundLeftClick={handleTerrainLeftClick}
         onGroundRightClick={handleTerrainRightClick}
+        groundEvents={groundEvents}
       />
       <BatchedWorldEnvironment
         grouped={grouped}

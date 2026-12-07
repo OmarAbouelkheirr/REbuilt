@@ -33,6 +33,6 @@ Author bespoke clean Kiln hero geometry strictly matching `01-base-overview.webp
 
 - **Active Reference Image:** `assets/references/p2-central-hub/ref-v2.png`
 - **Rejected Attempts:** `ref-v1.png` (rejected by user — derived from removed `04-reboot-hub-hero.jpg`)
-- **Gate 1 Status:** `Awaiting Reference Approval`
+- **Gate 1 Status:** `Approved`
 - **Approved Revision / Hash:** assets/references/p2-central-hub/ref-v2.png (sha256:e169191b7d4032db32bc3c9cad3d10e0f096f1e3a7beac01e7029490298144ad)
 - **User Approval Notes:** Approved via Phase 2 Gate 1 Collective Visual Approval Board.

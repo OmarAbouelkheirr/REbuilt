@@ -30,6 +30,8 @@ import { sampleWorldHeight } from './mapTerrain';
 import { PHASE2_WORLD_PREVIEW_PLACEMENTS } from './phase2Placements';
 import { buildLivingWorldWalkGrid } from './walkabilityBuilder';
 import { LivingWorldVfx, type WaypointPulse } from './LivingWorldVfx';
+import { getPaletteHex } from '../style/tokens';
+import { FEEDBACK_COLORS } from '../style/feedbackColors';
 
 export type SelectedEntityRef =
   | { kind: 'unit'; id: string }
@@ -52,9 +54,9 @@ const CORE_PHASE3_IDS = new Set([
   'p3-tools-equipment-kit',
 ]);
 
-const STATUS_COLOR_OPERATIONAL = new THREE.Color('#4FD1E5');
-const STATUS_COLOR_STANDBY = new THREE.Color('#69747E');
-const STATUS_COLOR_CONSTRUCTING = new THREE.Color('#E09F2D');
+const STATUS_COLOR_OPERATIONAL = new THREE.Color(getPaletteHex('tech-cyan'));
+const STATUS_COLOR_STANDBY = new THREE.Color(getPaletteHex('steel-slate'));
+const STATUS_COLOR_CONSTRUCTING = new THREE.Color(getPaletteHex('safety-amber'));
 
 interface StaticBatch {
   geometry: THREE.BufferGeometry;
@@ -274,7 +276,7 @@ function getBuildingTemplate(
 }
 
 const SHARED_SKIRT_MAT = new THREE.MeshStandardMaterial({
-  color: '#9E9789',
+  color: FEEDBACK_COLORS.padSkirt,
   roughness: 0.92,
   metalness: 0.0,
 });
@@ -1070,7 +1072,7 @@ export function LivingWorldScene({
           y: sampleWorldHeight(b.accessX, b.accessZ),
           z: b.accessZ,
           createdAt: -1,
-          color: '#E09F2D',
+          color: getPaletteHex('safety-amber'),
         });
         onHudPulse?.();
       }
@@ -1090,7 +1092,7 @@ export function LivingWorldScene({
           y: sampleWorldHeight(x, z),
           z,
           createdAt: -1,
-          color: shiftKey ? '#E09F2D' : '#4FD1E5',
+          color: shiftKey ? getPaletteHex('safety-amber') : getPaletteHex('tech-cyan'),
         });
         onHudPulse?.();
       }
@@ -1117,7 +1119,7 @@ export function LivingWorldScene({
           y: sampleWorldHeight(u.x, u.z),
           z: u.z,
           createdAt: -1,
-          color: '#4FD1E5',
+          color: getPaletteHex('tech-cyan'),
         });
         onHudPulse?.();
       }
@@ -1141,7 +1143,7 @@ export function LivingWorldScene({
           y: sampleWorldHeight(p.x, p.z),
           z: p.z,
           createdAt: -1,
-          color: '#E09F2D',
+          color: getPaletteHex('safety-amber'),
         });
         onHudPulse?.();
       }

@@ -1,0 +1,42 @@
+{
+  "note": "Runtime assets for the game build (T5). Phase 3 entries are prototype-tier (Gate 2 pending, T7). Keep in sync with assets/catalog/asset-catalog.json (tests/unit/game-assets.test.ts).",
+  "buildings": {
+    "hub": "/models/runtime/p2-central-hub/r_p2-central-hub_v2.glb",
+    "generator": "/models/runtime/p2-power-generator/r_p2-power-generator.glb",
+    "warehouse": "/models/runtime/p2-storage-warehouse/r_p2-storage-warehouse_v2.glb",
+    "shelter": "/models/runtime/p2-residential-shelter/r_p2-residential-shelter.glb",
+    "water": "/models/runtime/p2-water-supply-station/r_p2-water-supply-station.glb",
+    "workshop": "/models/runtime/p2-maintenance-workshop/r_p2-maintenance-workshop_v2.glb",
+    "solar": "/models/runtime/p2-solar-array-bank/r_p2-solar-array-bank.glb",
+    "substation": "/models/runtime/p2-electrical-substation/r_p2-electrical-substation.glb",
+    "comms": "/models/runtime/p2-communication-tower/r_p2-communication-tower.glb"
+  },
+  "props": {
+    "construction": "/models/runtime/p2-construction-site-kit/r_p2-construction-site-kit.glb",
+    "industrial": "/models/runtime/p2-industrial-props-kit/cc0_v1_p2-industrial-props-kit.glb",
+    "cart": "/models/review/p3-utility-cart/import_2418e140-3404-450a-9391-7bcd8968131a.glb",
+    "resources": "/models/review/p3-resource-props-kit/import_d24761e4-b2f5-43a0-95bc-5989b40b0984.glb",
+    "tools": "/models/review/p3-tools-equipment-kit/import_20b6e3b3-2d00-471b-a774-52e00cd1fde6.glb"
+  },
+  "characters": {
+    "p3-programmer-hero": "/models/review/p3-programmer-hero/import_9e096c5a-e9d5-446f-bcb7-5c521427b838.glb",
+    "p3-worker-builder-female": "/models/review/p3-worker-builder-female/import_45b644eb-d0eb-464a-89f4-88440f4178ee.glb",
+    "p3-worker-technician": "/models/review/p3-worker-technician/import_6d038e7a-3f8f-46c7-9a98-6380b73240a2.glb",
+    "p3-survivor-elder": "/models/review/p3-survivor-elder/import_288e1b2d-4833-4ba5-9f9e-e8934cd72308.glb",
+    "p3-survivor-male": "/models/review/p3-survivor-male/import_fce898af-8c92-48dd-919b-314396624bea.glb",
+    "p3-survivor-female": "/models/review/p3-survivor-female/import_93b47362-828b-4a20-bf1a-8a9643b7e222.glb",
+    "p3-survivor-punk-female": "/models/review/p3-survivor-punk-female/import_4e05fb03-aad6-4c3b-822e-bf85782aaf17.glb",
+    "p3-worker-builder": "/models/review/p3-worker-builder/import_b1738192-234d-4e07-a76c-9437bac7adeb.glb",
+    "p3-medic-female": "/models/review/p3-medic-female/import_7151e859-1003-4fa6-a1fc-c6620ae61f57.glb",
+    "p3-scout-female": "/models/review/p3-scout-female/import_7e264ae8-4850-43a4-8140-fa8e36f10551.glb",
+    "p3-mechanic-punk": "/models/review/p3-mechanic-punk/import_3a7e56bf-8160-4b52-8a19-302113cad248.glb",
+    "p3-operator-female": "/models/review/p3-operator-female/import_16c0fb40-a3bb-4c99-a597-b649da4e4b52.glb"
+  },
+  "environment": {
+    "rocks": "/models/wip-p1-rocks-earth-details.glb",
+    "natureRocks": "/models/p1-nature-rocks-kit.glb",
+    "natureTrees": "/models/review/p1-nature-trees-kit/cc0_e4dc1782dd3878da.glb",
+    "veg": "/models/wip-p1-low-vegetation-details.glb"
+  },
+  "textures": "/textures/phase-1/ground-materials/"
+}
