@@ -5,6 +5,8 @@ import { BUILDING_DEFS } from '../sim/defs';
 import type { EntityRef } from '../sim/types';
 import type { GameWorld } from '../sim/world';
 import { useGame } from '../store';
+import { describeBuilding } from './buildingInfo';
+import { Icon } from './Icons';
 
 /** A DOM element kept over a moving world point; positions update in the canvas frame loop. */
 function Anchored({
@@ -77,8 +79,9 @@ export function WorldLabels({ world }: { world: GameWorld }) {
         );
       })}
       {world.buildings
-        .filter((b) => b.state !== 'operational' || selection?.id === b.id)
-        .map((b) => (
+        .map((b) => ({ b, why: b.state === 'operational' ? describeBuilding(world, b).why : undefined }))
+        .filter(({ b, why }) => b.state !== 'operational' || why || selection?.id === b.id)
+        .map(({ b, why }) => (
           <Anchored key={b.id} get={() => b} height={b.state === 'construction' ? 3 : 7}>
             <div className="wl-build">
               <div className="wl-build-title">
@@ -103,8 +106,10 @@ export function WorldLabels({ world }: { world: GameWorld }) {
                   </div>
                 </>
               )}
-              {b.state === 'operational' && !b.powered && BUILDING_DEFS[b.type].powerKw > 0 && (
-                <div className="wl-build-sub wl-warn">No power</div>
+              {why && (
+                <div className="wl-build-sub wl-warn wl-why">
+                  <Icon name={why.icon} size={14} /> {why.short}
+                </div>
               )}
             </div>
           </Anchored>

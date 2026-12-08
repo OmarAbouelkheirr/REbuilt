@@ -36,6 +36,13 @@ const KEYWORDS = new Set([
   'empty',
   'true',
   'false',
+  'function',
+  'return',
+  'for',
+  'each',
+  'try',
+  'on',
+  'error',
 ]);
 const COMMAND_WORDS = new Set([
   'go',
@@ -43,7 +50,6 @@ const COMMAND_WORDS = new Set([
   'drive',
   'travel',
   'head',
-  'return',
   'walk',
   'back',
   'pick',
@@ -67,6 +73,11 @@ const COMMAND_WORDS = new Set([
   'say',
   'print',
   'show',
+  'craft',
+  'grow',
+  'pump',
+  'route',
+  'output',
 ]);
 
 /** Line-based highlighter: keywords teal, commands amber, numbers coral, comments muted. */
@@ -195,12 +206,20 @@ const indentAfterColon = EditorView.inputHandler.of((view, from, to, text) => {
   return true;
 });
 
+export interface EditorCompletions {
+  commands: string[];
+  keywords: string[];
+  places: string[];
+  conditions?: string[];
+  resources?: string[];
+}
+
 export interface EditorOptions {
   doc: string;
   readOnly: boolean;
   onChange: (doc: string) => void;
   analyze: (doc: string) => Diagnostic[];
-  completions: () => { commands: string[]; keywords: string[]; places: string[] };
+  completions: () => EditorCompletions;
 }
 
 function toCm(view: EditorView, d: Diagnostic): CmDiagnostic {
@@ -226,26 +245,91 @@ function toCm(view: EditorView, d: Diagnostic): CmDiagnostic {
   };
 }
 
+/** Extracts variable & function names the player themselves defined in the current document. */
+function extractUserSymbols(doc: string): { vars: string[]; funcs: string[] } {
+  const vars = new Set<string>();
+  const funcs = new Set<string>();
+  for (const line of doc.split('\n')) {
+    const setM = /^\s*set\s+([A-Za-z_][A-Za-z0-9_]*)\s+to\b/i.exec(line);
+    if (setM) vars.add(setM[1]);
+    const forM = /^\s*for\s+each\s+([A-Za-z_][A-Za-z0-9_]*)\s+in\b/i.exec(line);
+    if (forM) vars.add(forM[1]);
+    const fnM = /^\s*function\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(([^)]*)\)/i.exec(line);
+    if (fnM) {
+      funcs.add(`${fnM[1]}(${fnM[2].trim()})`);
+      for (const p of fnM[2].split(',')) {
+        const pn = p.trim();
+        if (pn) vars.add(pn);
+      }
+    }
+  }
+  return { vars: [...vars], funcs: [...funcs] };
+}
+
 export function createRebootEditor(parent: HTMLElement, opts: EditorOptions): EditorView {
   const complete = (ctx: CompletionContext): CompletionResult | null => {
     const word = ctx.matchBefore(/[A-Za-z][A-Za-z0-9 _-]*/);
     if (!word || (word.from === word.to && !ctx.explicit)) return null;
-    const lineText = ctx.state.doc.lineAt(ctx.pos).text;
-    const trimmedBefore = lineText.slice(0, ctx.pos - ctx.state.doc.lineAt(ctx.pos).from).trimStart();
+    const lineObj = ctx.state.doc.lineAt(ctx.pos);
+    const trimmedBefore = lineObj.text.slice(0, ctx.pos - lineObj.from).trimStart();
     const c = opts.completions();
-    const options = [];
-    const afterVerb = /^(go to|move to|drive to|go back to|return to|head to)\s+/i.exec(trimmedBefore);
-    if (afterVerb) {
-      const from = ctx.pos - (trimmedBefore.length - afterVerb[0].length);
+    const user = extractUserSymbols(ctx.state.doc.toString());
+
+    // 1. After "go to " or "route output to ": ONLY places and user's own variables.
+    const afterPlaceVerb = /^(go to|move to|drive to|route output to)\s+/i.exec(trimmedBefore);
+    if (afterPlaceVerb) {
+      const from = ctx.pos - (trimmedBefore.length - afterPlaceVerb[0].length);
       return {
         from,
-        options: c.places.map((p) => ({ label: p, type: 'variable', detail: 'place' })),
-        validFor: /^[a-z0-9 -]*$/i,
+        options: [
+          ...c.places.map((p) => ({ label: p, type: 'text', detail: 'place', boost: 2 })),
+          ...user.vars.map((v) => ({ label: v, type: 'variable', detail: 'your variable', boost: 1 })),
+        ],
+        validFor: /^[a-z0-9 _-]*$/i,
       };
     }
-    for (const cmd of c.commands) options.push({ label: cmd, type: 'function', detail: 'command', boost: 2 });
-    for (const k of c.keywords) options.push({ label: k, type: 'keyword', detail: 'keyword', boost: 1 });
-    for (const p of c.places) options.push({ label: p, type: 'variable', detail: 'place' });
+
+    // 2. After "pick up ": ONLY unlocked resources.
+    const afterPick = /^pick up\s+/i.exec(trimmedBefore);
+    if (afterPick) {
+      const from = ctx.pos - (trimmedBefore.length - afterPick[0].length);
+      const resources = c.resources ?? ['materials'];
+      return {
+        from,
+        options: resources.map((r) => ({ label: r, type: 'constant', detail: 'resource' })),
+        validFor: /^[a-z ]*$/i,
+      };
+    }
+
+    // 3. After "if ": ONLY condition templates.
+    const afterIf = /^if\s+/i.exec(trimmedBefore);
+    if (afterIf && c.conditions && c.conditions.length > 0) {
+      const from = ctx.pos - (trimmedBefore.length - afterIf[0].length);
+      return {
+        from,
+        options: c.conditions.map((cond) => ({ label: cond, type: 'keyword', detail: 'condition' })),
+        validFor: /^[a-z0-9 ><=!:_-]*$/i,
+      };
+    }
+
+    // 4. Inside quotes "...": ONLY places (e.g. haul("scrap pile", "warehouse")).
+    const quoteBefore = /"([^"]*)$/.exec(trimmedBefore);
+    if (quoteBefore) {
+      const from = ctx.pos - quoteBefore[1].length;
+      return {
+        from,
+        options: c.places.map((p) => ({ label: p, type: 'text', detail: 'place' })),
+        validFor: /^[a-z0-9 _-]*$/i,
+      };
+    }
+
+    // 5. Start of line: ONLY unlocked commands, unlocked keywords, and user's own functions!
+    // Never dump 15+ place names as "variables" at the start of a line.
+    const options = [
+      ...c.commands.map((cmd) => ({ label: cmd, type: 'function', detail: 'command', boost: 3 })),
+      ...c.keywords.map((k) => ({ label: k, type: 'keyword', detail: 'keyword', boost: 2 })),
+      ...user.funcs.map((fn) => ({ label: fn, type: 'function', detail: 'your function', boost: 4 })),
+    ];
     const from = ctx.pos - (/[A-Za-z0-9_-]*$/.exec(trimmedBefore)?.[0].length ?? 0);
     return { from, options, validFor: /^[A-Za-z0-9_-]*$/ };
   };

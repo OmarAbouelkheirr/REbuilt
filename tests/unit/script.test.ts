@@ -15,7 +15,8 @@ class FakeHost implements ScriptHost {
   capacity = 6;
   pending: ActionRequest | null = null;
   startAction(req: ActionRequest) {
-    if (req.command === 'goTo' && req.place === 'nowhere') return { ok: false as const, message: 'no such place' };
+    if (req.command === 'goTo' && req.place === 'nowhere')
+      return { ok: false as const, message: 'no such place' };
     this.log.push(req);
     this.pending = req;
     return { ok: true as const };
@@ -109,7 +110,8 @@ describe('REBOOT Script parser', () => {
   });
 
   it('parses and runs lists with for each loops', () => {
-    const src = 'set piles to ["scrap pile", "east scrap pile"]\nfor each p in piles:\n    go to p\n    pick up materials';
+    const src =
+      'set piles to ["scrap pile", "east scrap pile"]\nfor each p in piles:\n    go to p\n    pick up materials';
     const { program, diagnostics } = parseProgram(src);
     expect(diagnostics).toEqual([]);
     expect(program.concepts.has('lists')).toBe(true);
@@ -175,7 +177,9 @@ describe('REBOOT Script parser', () => {
   });
 
   it('parses building commands (craft and route output to)', () => {
-    const { program, diagnostics } = parseProgram('if materials > 5:\n    craft repair kit\n    route output to warehouse');
+    const { program, diagnostics } = parseProgram(
+      'if materials > 5:\n    craft repair kit\n    route output to warehouse',
+    );
     expect(diagnostics).toEqual([]);
     expect(program.body[0].kind).toBe('if');
   });

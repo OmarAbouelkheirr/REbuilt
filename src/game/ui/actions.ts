@@ -38,11 +38,11 @@ export function openCode(world: GameWorld, machineId: string): void {
   play('click');
 }
 
-export function openLibrary(entryId?: string): void {
+/** Opens the Field Manual. keepCode leaves the code panel open so examples can be inserted. */
+export function openLibrary(entryId?: string, keepCode = false): void {
   useGame.setState({
     panel: 'library',
-    terminalMachineId: null,
-    terminalBuildingId: null,
+    ...(keepCode ? {} : { terminalMachineId: null, terminalBuildingId: null }),
     libraryEntry: entryId ?? useGame.getState().libraryEntry,
   });
   play('click');
@@ -138,6 +138,11 @@ export function runObjectiveAction(world: GameWorld, action: ObjectiveAction): v
     case 'open-code': {
       const m = firstHauler(world);
       if (m) openCode(world, m.id);
+      break;
+    }
+    case 'open-cart2': {
+      const c2 = world.machines.find((m) => m.name === 'Cart-2');
+      if (c2) openCode(world, c2.id);
       break;
     }
     case 'library':

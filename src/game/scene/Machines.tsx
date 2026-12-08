@@ -6,6 +6,7 @@ import { getPaletteHex } from '../../style/tokens';
 import { sampleWorldHeight } from '../../world/mapTerrain';
 import type { Machine } from '../sim/types';
 import { ASSETS, clonePart, cloneScene, useModel } from './models';
+import { burst } from './vfxQueue';
 
 const STATE_COLORS: Record<Machine['state'], THREE.Color> = {
   running: new THREE.Color(getPaletteHex('tech-cyan')),
@@ -15,9 +16,9 @@ const STATE_COLORS: Record<Machine['state'], THREE.Color> = {
   broken: new THREE.Color(getPaletteHex('ruin-concrete')),
 };
 
-const WHEEL_RADIUS = 0.32;
+const WHEEL_RADIUS = 0.42;
 
-/** A hauler cart: rolling wheels, visible cargo and a status beacon. */
+/** A programmable utility pickup truck: rolling wheels, visible cargo bed and a cab roof status beacon. */
 export function MachineView({
   m,
   onPointerDown,
@@ -42,7 +43,7 @@ export function MachineView({
 
   const rig = useMemo(() => {
     const scene = cloneScene(gltf.scene);
-    scene.scale.setScalar(1.25);
+    scene.scale.setScalar(0.9);
     const wheels: THREE.Object3D[] = [];
     scene.traverse((o) => {
       if (/^wheel_(fl|fr|bl|br)$/.test(o.name)) wheels.push(o);
@@ -66,13 +67,35 @@ export function MachineView({
     return { scene, wheels, cargo };
   }, [gltf.scene, res.scene]);
 
-  useEffect(() => applyRebootSurfaceStyle(rig.scene, true, { shadowMinRadius: 0.2 }), [rig]);
+  useEffect(
+    () =>
+      applyRebootSurfaceStyle(rig.scene, true, {
+        outlineThickness: 0.065,
+        shadowMinRadius: 0.2,
+      }),
+    [rig],
+  );
 
-  useFrame(({ clock }) => {
+  const lastOdo = useRef(m.odometer);
+  const dustTimer = useRef(0);
+  const hovered = useRef(false);
+
+  useFrame(({ clock }, delta) => {
     const g = group.current;
     if (!g) return;
-    g.position.set(m.x, sampleWorldHeight(m.x, m.z) + 0.02, m.z);
+    const moving = Math.abs(m.odometer - lastOdo.current) > 0.002;
+    lastOdo.current = m.odometer;
+    const bounce = moving ? Math.abs(Math.sin(m.odometer * 3.8)) * 0.05 : 0;
+    g.position.set(m.x, sampleWorldHeight(m.x, m.z) + 0.02 + bounce, m.z);
     g.rotation.y = m.yaw;
+    g.scale.setScalar(hovered.current ? 1.05 : 1);
+    if (moving) {
+      dustTimer.current += Math.min(delta, 0.05);
+      if (dustTimer.current >= 0.32) {
+        dustTimer.current = 0;
+        burst('dust', m.x - Math.sin(m.yaw) * 1.7, m.z - Math.cos(m.yaw) * 1.7);
+      }
+    }
     const spin = m.odometer / WHEEL_RADIUS;
     for (const w of rig.wheels) w.rotation.x = spin;
     rig.cargo.forEach((slot, i) => {
@@ -90,13 +113,26 @@ export function MachineView({
   });
 
   return (
-    <group ref={group} onPointerDown={onPointerDown} onContextMenu={onContextMenu}>
+    <group
+      ref={group}
+      onPointerDown={onPointerDown}
+      onContextMenu={onContextMenu}
+      onPointerOver={(e) => {
+        e.stopPropagation();
+        hovered.current = true;
+        document.body.style.cursor = 'pointer';
+      }}
+      onPointerOut={() => {
+        hovered.current = false;
+        document.body.style.cursor = 'auto';
+      }}
+    >
       <primitive object={rig.scene} />
-      <mesh position={[0, 1.25, -0.3]} material={beaconMat}>
-        <sphereGeometry args={[0.13, 12, 8]} />
+      <mesh position={[0, 2.35, 0.35]} material={beaconMat}>
+        <sphereGeometry args={[0.16, 12, 8]} />
       </mesh>
-      <mesh position={[0, 0.7, 0]}>
-        <boxGeometry args={[1.8, 1.4, 2.4]} />
+      <mesh position={[0, 1.15, 0]}>
+        <boxGeometry args={[2.4, 2.3, 4.2]} />
         <meshBasicMaterial transparent opacity={0} depthWrite={false} colorWrite={false} />
       </mesh>
     </group>

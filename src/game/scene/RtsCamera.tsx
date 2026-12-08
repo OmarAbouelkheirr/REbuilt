@@ -5,6 +5,7 @@ import { STYLE_TOKENS } from '../../style/tokens';
 import { sampleWorldHeight } from '../../world/mapTerrain';
 import { useGame } from '../store';
 import { isTypingTarget } from './sceneUtils';
+import { cameraShake } from './vfxQueue';
 
 const MIN_ZOOM = 7;
 const MAX_ZOOM = 60;
@@ -165,14 +166,25 @@ export function RtsCamera({ focusRef }: { focusRef: React.MutableRefObject<THREE
     zoom.current += (zoomGoal.current - zoom.current) * Math.min(1, dt * 8);
     azimuth.current += (azGoal.current - azimuth.current) * Math.min(1, dt * 6);
     const ty = sampleWorldHeight(target.current.x, target.current.z);
+    let sx = 0;
+    let sz = 0;
+    if (cameraShake.intensity > 0.005) {
+      if (!st.settings.reducedMotion) {
+        sx = (Math.random() - 0.5) * cameraShake.intensity;
+        sz = (Math.random() - 0.5) * cameraShake.intensity;
+      }
+      cameraShake.intensity *= Math.exp(-dt * 9);
+    } else {
+      cameraShake.intensity = 0;
+    }
     const a = azimuth.current;
     const horiz = DIST * Math.cos(ELEV);
     cam.position.set(
-      target.current.x + horiz * Math.cos(a),
+      target.current.x + sx + horiz * Math.cos(a),
       ty + DIST * Math.sin(ELEV),
-      target.current.z + horiz * Math.sin(a),
+      target.current.z + sz + horiz * Math.sin(a),
     );
-    cam.lookAt(target.current.x, ty, target.current.z);
+    cam.lookAt(target.current.x + sx, ty, target.current.z + sz);
     if (Math.abs(cam.zoom - zoom.current) > 0.001) {
       cam.zoom = zoom.current;
       cam.updateProjectionMatrix();

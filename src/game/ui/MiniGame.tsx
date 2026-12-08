@@ -125,12 +125,17 @@ function BinaryEncoderMiniGame({ onFinish, onClose }: { onFinish: () => void; on
           <span className="label">{stage.title}</span>
           <div className="mg-dots" aria-hidden="true">
             {BINARY_STAGES.map((_, i) => (
-              <span key={i} className={`mg-dot ${i < stageIdx || unlocked ? 'is-done' : i === stageIdx ? 'is-cur' : ''}`} />
+              <span
+                key={i}
+                className={`mg-dot ${i < stageIdx || unlocked ? 'is-done' : i === stageIdx ? 'is-cur' : ''}`}
+              />
             ))}
           </div>
         </div>
 
-        <div className={`minigame-guide ${feedback.tone === 'good' ? 'is-done' : feedback.tone === 'warn' ? 'is-warn' : ''}`}>
+        <div
+          className={`minigame-guide ${feedback.tone === 'good' ? 'is-done' : feedback.tone === 'warn' ? 'is-warn' : ''}`}
+        >
           <span className="guide-badge">
             {feedback.tone === 'good' ? 'DECODED' : feedback.tone === 'warn' ? 'MISMATCH' : 'ENCODE'}
           </span>
@@ -324,7 +329,10 @@ function LogicGatesMiniGame({ onFinish, onClose }: { onFinish: () => void; onClo
           <span className="label">{stage.title}</span>
           <div className="mg-dots" aria-hidden="true">
             {LOGIC_STAGES.map((_, i) => (
-              <span key={i} className={`mg-dot ${i < stageIdx || solvedAll ? 'is-done' : i === stageIdx ? 'is-cur' : ''}`} />
+              <span
+                key={i}
+                className={`mg-dot ${i < stageIdx || solvedAll ? 'is-done' : i === stageIdx ? 'is-cur' : ''}`}
+              />
             ))}
           </div>
         </div>

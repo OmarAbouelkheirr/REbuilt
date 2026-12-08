@@ -53,10 +53,10 @@ export function createCampaignWorld(terrain: TerrainOracle): GameWorld {
   });
 
   w.addNode('roadside scrap', 'materials', LAYOUT.roadsideScrap.x, LAYOUT.roadsideScrap.z, 6, 0);
-  w.addNode('scrap pile', 'materials', LAYOUT.scrapPile.x, LAYOUT.scrapPile.z, 90, 14);
-  w.addNode('east scrap pile', 'materials', LAYOUT.eastScrap.x, LAYOUT.eastScrap.z, 80, 12);
-  w.addNode('north scrap pile', 'materials', LAYOUT.northScrap.x, LAYOUT.northScrap.z, 70, 10);
-  w.addNode('supply cache', 'supplies', LAYOUT.supplyCache.x, LAYOUT.supplyCache.z, 60, 10);
+  w.addNode('scrap pile', 'materials', LAYOUT.scrapPile.x, LAYOUT.scrapPile.z, 240, 14);
+  w.addNode('east scrap pile', 'materials', LAYOUT.eastScrap.x, LAYOUT.eastScrap.z, 200, 12);
+  w.addNode('north scrap pile', 'materials', LAYOUT.northScrap.x, LAYOUT.northScrap.z, 180, 10);
+  w.addNode('supply cache', 'supplies', LAYOUT.supplyCache.x, LAYOUT.supplyCache.z, 140, 10);
 
   w.markers.push({ name: 'road east', ...LAYOUT.roadEast }, { name: 'road west', ...LAYOUT.roadWest });
 

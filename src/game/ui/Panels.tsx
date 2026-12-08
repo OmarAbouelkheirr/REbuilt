@@ -1,12 +1,20 @@
 import { useState } from 'react';
 import { play, setVolume } from '../audio/sfx';
 import { CAST } from '../content/cast';
-import { CATEGORY_LABEL, LIBRARY, libraryEntry, type LibraryCategory } from '../content/library';
-import { loadGame, quitToTitle, saveGame, saveInfo } from '../session';
+import { campPageType } from '../content/campPages';
+import {
+  allPages,
+  libraryEntry,
+  pageOpen,
+  type LibraryCategory,
+  type LibraryEntry,
+} from '../content/library';
+import { CHAPTER_PRESETS, jumpToChapter, loadGame, quitToTitle, saveGame, saveInfo } from '../session';
 import { BUILDING_DEFS, type BuildingType } from '../sim/defs';
 import type { GameWorld } from '../sim/world';
 import { useGame } from '../store';
 import { focusOn, openCode } from './actions';
+import { describeBuilding } from './buildingInfo';
 import { BUILDING_ICON } from './iconMaps';
 import { Icon, type IconName } from './Icons';
 import { ProgramReplay } from './Replay';
@@ -49,8 +57,7 @@ export function BuildMenu({ world }: { world: GameWorld }) {
   const types = (Object.keys(BUILDING_DEFS) as BuildingType[]).filter((t) => {
     const d = BUILDING_DEFS[t];
     return (
-      d.buildable &&
-      (freePlay || !d.requires || world.flags.has(d.requires) || world.library.has(d.requires))
+      d.buildable && (freePlay || !d.requires || world.flags.has(d.requires) || world.library.has(d.requires))
     );
   });
   const highlight = useGame((s) => s.buildHighlight);
@@ -63,7 +70,8 @@ export function BuildMenu({ world }: { world: GameWorld }) {
       <div className="build-grid">
         {types.length === 0 && (
           <p className="muted" style={{ gridColumn: '1 / -1', margin: '0.5rem 0' }}>
-            No blueprints unlocked yet — keep progressing through the current chapter to unlock your first building!
+            No blueprints unlocked yet — keep progressing through the current chapter to unlock your first
+            building!
           </p>
         )}
         {types.map((t) => {
@@ -197,80 +205,160 @@ export function RosterPanel({ world }: { world: GameWorld }) {
 
 // ───────────────────────────── Library ─────────────────────────────
 
+type ManualTab = 'camp' | 'code' | 'finds';
+const TAB_CATS: Record<ManualTab, LibraryCategory[]> = {
+  camp: ['guide'],
+  code: ['concept', 'commands'],
+  finds: ['insight', 'blueprint'],
+};
+const TAB_LABEL: Record<ManualTab, string> = { camp: 'Camp', code: 'Code', finds: 'Finds' };
+const tabOf = (cat: LibraryCategory): ManualTab =>
+  (Object.keys(TAB_CATS) as ManualTab[]).find((t) => TAB_CATS[t].includes(cat)) ?? 'code';
+
 export function LibraryPanel({ world }: { world: GameWorld }) {
   const selected = useGame((s) => s.libraryEntry);
   const insert = useGame((s) => s.editorInsert);
-  const unlocked = LIBRARY.filter((e) => world.library.has(e.id));
-  const entry = (selected && world.library.has(selected) ? libraryEntry(selected) : undefined) ?? unlocked[0];
-  const locked = LIBRARY.length - unlocked.length;
-  const groups = (Object.keys(CATEGORY_LABEL) as LibraryCategory[])
-    .map((cat) => ({ cat, entries: unlocked.filter((e) => e.category === cat) }))
-    .filter((g) => g.entries.length > 0);
+  const pages = allPages();
+  const open = pages.filter((e) => pageOpen(world, e.id));
+  const entry = (selected && pageOpen(world, selected) ? libraryEntry(selected) : undefined) ?? open[0];
+  const [tab, setTab] = useState<ManualTab>(entry ? tabOf(entry.category) : 'camp');
+  const inTab = open.filter((e) => TAB_CATS[tab].includes(e.category));
+  const lockedInTab = pages.filter((e) => TAB_CATS[tab].includes(e.category)).length - inTab.length;
+  const shown = entry && TAB_CATS[tab].includes(entry.category) ? entry : inTab[0];
+  const pick = (id: string) => {
+    useGame.setState({ libraryEntry: id });
+    play('click');
+  };
   return (
     <PanelFrame title="Library" icon="library" wide>
+      <div className="manual-tabs" role="tablist">
+        {(Object.keys(TAB_CATS) as ManualTab[]).map((t) => (
+          <button
+            key={t}
+            role="tab"
+            aria-selected={tab === t}
+            className={tab === t ? 'on' : ''}
+            onClick={() => {
+              setTab(t);
+              play('click');
+            }}
+          >
+            {TAB_LABEL[t]}
+            <small>{open.filter((e) => TAB_CATS[t].includes(e.category)).length}</small>
+          </button>
+        ))}
+      </div>
       <div className="library">
-        <nav className="lib-index" aria-label="Library entries">
-          {groups.map((g) => (
-            <div key={g.cat} className="lib-group">
-              <small className="label">{CATEGORY_LABEL[g.cat]}</small>
-              {g.entries.map((e) => (
-                <button
-                  key={e.id}
-                  className={`lib-item lib-${e.category} ${entry?.id === e.id ? 'on' : ''}`}
-                  onClick={() => {
-                    useGame.setState({ libraryEntry: e.id });
-                    play('click');
-                  }}
-                >
-                  {e.replay && <Icon name="replay" size={18} />}
-                  {e.title}
-                </button>
-              ))}
-            </div>
-          ))}
-          {locked > 0 && <p className="muted lib-locked">{locked} more to find in the valley.</p>}
+        <nav className="lib-index" aria-label="Pages">
+          {inTab.map((e) => {
+            const bt = campPageType(e.id);
+            return (
+              <button
+                key={e.id}
+                className={`lib-item lib-${e.category} ${shown?.id === e.id ? 'on' : ''}`}
+                onClick={() => pick(e.id)}
+              >
+                {bt ? (
+                  <Icon name={BUILDING_ICON[bt] ?? 'build'} size={18} />
+                ) : (
+                  e.replay && <Icon name="replay" size={18} />
+                )}
+                {e.title}
+              </button>
+            );
+          })}
+          {lockedInTab > 0 && <p className="muted lib-locked">{lockedInTab} more to find.</p>}
         </nav>
-        {entry ? (
-          <article className="lib-entry" key={entry.id}>
-            <small className="lib-source">From: {entry.source}</small>
-            <h3>{entry.title}</h3>
-            <p className="lib-summary">{entry.summary}</p>
-            {entry.replay && (
-              <ProgramReplay world={world} code={entry.replay.code} machine={entry.replay.machine} />
-            )}
-            {entry.body.map((p, i) => (
-              <p key={i}>{p}</p>
-            ))}
-            {entry.examples.map((ex) => (
-              <Example key={ex.label} label={ex.label} code={ex.code} insert={insert} />
-            ))}
-            {entry.mistakes && (
-              <div className="lib-mistakes">
-                <b>Common mix-ups</b>
-                <ul>
-                  {entry.mistakes.map((m) => (
-                    <li key={m}>{m}</li>
-                  ))}
-                </ul>
-              </div>
-            )}
-            {entry.more && world.flags.has(entry.more.unlockFlag) && (
-              <div className="lib-more">
-                <h4>More: {entry.more.title}</h4>
-                {entry.more.body.map((p, i) => (
-                  <p key={i}>{p}</p>
-                ))}
-                {entry.more.examples.map((ex) => (
-                  <Example key={ex.label} label={ex.label} code={ex.code} insert={insert} />
-                ))}
-              </div>
-            )}
-          </article>
+        {shown ? (
+          <ManualPage world={world} entry={shown} insert={insert} key={shown.id} />
         ) : (
-          <p className="muted">Nothing here yet. Machines and people in the valley will teach you.</p>
+          <p className="muted">Nothing here yet. Keep playing: the valley will teach you.</p>
         )}
       </div>
     </PanelFrame>
+  );
+}
+
+/** One page: the one-line point first, then something to try, then details on demand. */
+function ManualPage({
+  world,
+  entry,
+  insert,
+}: {
+  world: GameWorld;
+  entry: LibraryEntry;
+  insert: ((t: string) => void) | null;
+}) {
+  const bt = campPageType(entry.id);
+  const built = bt ? world.buildings.filter((b) => b.type === bt && b.state === 'operational') : [];
+  const stopped = bt ? built.filter((b) => describeBuilding(world, b).why).length : 0;
+  const hasMore = entry.more && world.flags.has(entry.more.unlockFlag);
+  return (
+    <article className="lib-entry">
+      <h3>{entry.title}</h3>
+      <p className="lib-summary">{entry.summary}</p>
+      {entry.when && (
+        <p className="lib-when">
+          <b>Build one:</b> {entry.when}
+        </p>
+      )}
+      {bt && (
+        <div className="lib-live">
+          <span>
+            In your camp: <b>{built.length}</b>
+            {stopped > 0 && <em> · {stopped} stopped</em>}
+          </span>
+          {built[0] && (
+            <button
+              className="kit kit-cream kit-sm"
+              onClick={() => {
+                useGame.setState({ panel: null, selection: { kind: 'building', id: built[0].id } });
+                focusOn(world, { kind: 'building', id: built[0].id });
+                play('click');
+              }}
+            >
+              Show me
+            </button>
+          )}
+        </div>
+      )}
+      {entry.replay && (
+        <ProgramReplay world={world} code={entry.replay.code} machine={entry.replay.machine} />
+      )}
+      {entry.examples.map((ex) => (
+        <Example key={ex.label} label={ex.label} code={ex.code} insert={insert} />
+      ))}
+      {entry.mistakes && (
+        <div className="lib-mistakes">
+          <b>Watch out</b>
+          <ul>
+            {entry.mistakes.map((m) => (
+              <li key={m}>{m}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {(entry.body.length > 0 || hasMore) && (
+        <details className="lib-details" open={Boolean(bt)}>
+          <summary>{bt ? 'Details' : 'Read more'}</summary>
+          {entry.body.map((p, i) => (
+            <p key={i}>{p}</p>
+          ))}
+          {hasMore && entry.more && (
+            <div className="lib-more">
+              <h4>More: {entry.more.title}</h4>
+              {entry.more.body.map((p, i) => (
+                <p key={i}>{p}</p>
+              ))}
+              {entry.more.examples.map((ex) => (
+                <Example key={ex.label} label={ex.label} code={ex.code} insert={insert} />
+              ))}
+            </div>
+          )}
+        </details>
+      )}
+      {!bt && <small className="lib-source">Found: {entry.source}</small>}
+    </article>
   );
 }
 
@@ -409,18 +497,49 @@ export function SettingsPanel({ onClose }: { onClose?: () => void }) {
   );
 }
 
+// ───────────────────────────── Chapter Selector (Testing) ─────────────────────────────
+
+export function ChapterSelectPanel({ onClose }: { onClose: () => void }) {
+  return (
+    <PanelFrame title="Jump to Chapter (Testing)" icon="star" onClose={onClose}>
+      <p className="muted" style={{ margin: '0 0 0.65rem' }}>
+        Pick any chapter to test immediately with its buildings, machines, and concepts pre-configured:
+      </p>
+      <div className="chapter-grid">
+        {CHAPTER_PRESETS.map((c) => (
+          <button
+            key={c.id}
+            className="chapter-btn"
+            onClick={() => {
+              play('boot');
+              jumpToChapter(c.id);
+            }}
+          >
+            <b>{c.label}</b>
+            <small>{c.desc}</small>
+          </button>
+        ))}
+      </div>
+    </PanelFrame>
+  );
+}
+
 // ───────────────────────────── Pause menu ─────────────────────────────
 
 export function PauseMenu() {
-  const [sub, setSub] = useState<'menu' | 'settings'>('menu');
+  const [sub, setSub] = useState<'menu' | 'settings' | 'chapters'>('menu');
   const info = saveInfo();
   if (sub === 'settings') return <SettingsPanel onClose={() => setSub('menu')} />;
+  if (sub === 'chapters') return <ChapterSelectPanel onClose={() => setSub('menu')} />;
   return (
     <div className="modal-scrim">
       <section className="pause card" role="dialog" aria-label="Paused">
         <h2>Paused</h2>
         <button className="kit kit-amber kit-wide" onClick={() => useGame.setState({ panel: null })}>
           Resume
+        </button>
+        <button className="kit kit-teal kit-wide" onClick={() => setSub('chapters')}>
+          Jump to Chapter (1–9)
         </button>
         <button className="kit kit-cream kit-wide" onClick={() => saveGame()}>
           Save game

@@ -18,8 +18,18 @@ import {
   TopBar,
   UnlockBanner,
 } from './ui/Hud';
-import { BuildMenu, LibraryPanel, PauseMenu, ProgramsPanel, RosterPanel, SettingsPanel } from './ui/Panels';
+import {
+  BuildMenu,
+  ChapterSelectPanel,
+  LibraryPanel,
+  PauseMenu,
+  ProgramsPanel,
+  RosterPanel,
+  SettingsPanel,
+} from './ui/Panels';
+import { BuildingCard } from './ui/BuildingCard';
 import { BuildingTerminal } from './ui/BuildingTerminal';
+import { LearnedPopup } from './ui/LearnedPopup';
 import { MiniGameModal } from './ui/MiniGame';
 import { Terminal } from './ui/Terminal';
 import { WorldLabels } from './ui/WorldLabels';
@@ -68,7 +78,19 @@ function GameHud({ world }: { world: GameWorld }) {
   const panel = useGame((s) => s.panel);
   const terminal = useGame((s) => s.terminalMachineId || s.terminalBuildingId);
   const placing = useGame((s) => s.placing);
+  const pointer = useGame((s) => s.pointer);
+  const placingCheck =
+    placing && pointer
+      ? world.canPlace(
+          placing.type,
+          Math.round(pointer.x),
+          Math.round(pointer.z),
+          placing.rot,
+          placing.moveId,
+        )
+      : null;
   const cinematic = useGame((s) => s.cinematic);
+  const selection = useGame((s) => s.selection);
   useGame((s) => s.version);
   return (
     <div className={`hud ${cinematic ? 'is-cinematic' : ''} ${terminal ? 'has-terminal' : ''}`}>
@@ -84,15 +106,29 @@ function GameHud({ world }: { world: GameWorld }) {
           <Inspector world={world} />
         </div>
       )}
+      {!terminal && !panel && selection?.kind === 'building' && (
+        <div className="hud-right">
+          <BuildingCard world={world} id={selection.id} />
+        </div>
+      )}
       <Terminal world={world} />
       <BuildingTerminal world={world} />
       <Toasts />
       <UnlockBanner />
       <SpeechCard world={world} />
       {placing && (
-        <div className="placing-hint">
-          <b>{BUILDING_DEFS[placing.type].label}</b> · click flat ground · <kbd>R</kbd> rotate · right-click
-          to cancel
+        <div className={`placing-hint ${placingCheck && !placingCheck.ok ? 'is-bad' : ''}`}>
+          <b>
+            {placing.moveId ? 'Move ' : 'Place '}
+            {BUILDING_DEFS[placing.type].label}
+          </b>{' '}
+          {placingCheck && !placingCheck.ok ? (
+            <>· {placingCheck.reason}</>
+          ) : (
+            <>
+              · click flat ground · <kbd>R</kbd> rotate · right-click or <kbd>Esc</kbd> to cancel
+            </>
+          )}
         </div>
       )}
       {world.paused && panel !== 'pause' && <div className="paused-chip">Paused</div>}
@@ -104,17 +140,25 @@ function GameHud({ world }: { world: GameWorld }) {
       {panel === 'settings' && <SettingsPanel />}
       {panel === 'pause' && <PauseMenu />}
       <MiniGameModal world={world} />
+      <LearnedPopup world={world} />
     </div>
   );
 }
 
 function TitleScreen() {
-  const [showSettings, setShowSettings] = useState(false);
+  const [sub, setSub] = useState<'none' | 'settings' | 'chapters'>('none');
   const info = saveInfo();
-  if (showSettings) {
+  if (sub === 'settings') {
     return (
       <div className="title-screen">
-        <SettingsPanel onClose={() => setShowSettings(false)} />
+        <SettingsPanel onClose={() => setSub('none')} />
+      </div>
+    );
+  }
+  if (sub === 'chapters') {
+    return (
+      <div className="title-screen">
+        <ChapterSelectPanel onClose={() => setSub('none')} />
       </div>
     );
   }
@@ -138,10 +182,13 @@ function TitleScreen() {
           >
             New game
           </button>
+          <button className="kit kit-teal kit-lg" onClick={() => setSub('chapters')}>
+            Jump to Chapter (1–9)
+          </button>
           <button className="kit kit-cream kit-lg" disabled={!info} onClick={() => loadGame()}>
             Continue{info ? ` · ${info.label}` : ''}
           </button>
-          <button className="kit kit-steel kit-lg" onClick={() => setShowSettings(true)}>
+          <button className="kit kit-steel kit-lg" onClick={() => setSub('settings')}>
             Settings
           </button>
         </div>

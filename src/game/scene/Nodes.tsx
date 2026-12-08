@@ -61,7 +61,14 @@ export function NodeView({
     return group;
   }, [n.kind, n.x, n.z, res.scene, ind.scene]);
 
-  useEffect(() => applyRebootSurfaceStyle(pile, false, { shadowMinRadius: 0.2 }), [pile]);
+  useEffect(
+    () =>
+      applyRebootSurfaceStyle(pile, true, {
+        outlineThickness: 0.06,
+        shadowMinRadius: 0.2,
+      }),
+    [pile],
+  );
 
   useFrame(() => {
     const visible =

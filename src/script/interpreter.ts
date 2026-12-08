@@ -78,6 +78,10 @@ export class ScriptRuntime {
   heldAtBoundary = false;
   /** Set when a loop spun through its logic budget without any action in one tick. */
   spinning = false;
+  /** Number of runtime errors caught by `try / on error` since last restart. */
+  errorsCaught = 0;
+  /** True when currently running a `when message` handler triggered by another machine. */
+  handlingMessage = false;
   private frames: Frame[] = [];
   private seq = 0;
 
@@ -95,6 +99,8 @@ export class ScriptRuntime {
     this.frames = [{ stmts: this.program.body, index: 0 }];
     this.heldAtBoundary = false;
     this.spinning = false;
+    this.errorsCaught = 0;
+    this.handlingMessage = false;
   }
 
   get finished(): boolean {
@@ -355,6 +361,7 @@ export class ScriptRuntime {
     const handler = this.program.body.find((s) => s.kind === 'when' && s.message === norm);
     if (!handler || handler.kind !== 'when') return false;
     if (this.status === 'done') this.status = 'running';
+    this.handlingMessage = true;
     this.frames.push({ stmts: handler.body, index: 0 });
     return true;
   }
@@ -375,6 +382,7 @@ export class ScriptRuntime {
             }
           }
         }
+        this.errorsCaught += 1;
         this.record(line, host, `caught error: ${message}`);
         if (handler.length > 0) this.frames.push({ stmts: handler, index: 0 });
         return true;

@@ -151,7 +151,7 @@ function GameEntities({ world }: { world: GameWorld }) {
           <CharacterAgent
             entity={s}
             modelId={s.model}
-            outline={false}
+            outline={useGame.getState().settings.quality !== 'low'}
             onPointerDown={select({ kind: 'settler', id: s.id })}
             onContextMenu={order({ kind: 'settler', id: s.id })}
           />
@@ -177,8 +177,19 @@ export function GameCanvas({ world }: { world: GameWorld }) {
         if (e.button === 0) {
           if (st.placing) {
             e.stopPropagation();
-            const x = Math.round(e.point.x / 2) * 2;
-            const z = Math.round(e.point.z / 2) * 2;
+            const x = Math.round(e.point.x);
+            const z = Math.round(e.point.z);
+            if (st.placing.moveId) {
+              const moved = world.moveBuilding(st.placing.moveId, x, z, st.placing.rot);
+              if (!moved.ok) {
+                st.toast(moved.reason ?? "Can't move building here.", 'warn');
+                play('error');
+              } else {
+                useGame.setState({ placing: null, selection: { kind: 'building', id: st.placing.moveId } });
+                play('order');
+              }
+              return;
+            }
             const placed = world.placeConstruction(st.placing.type, x, z, st.placing.rot);
             if (!placed) {
               const why = world.canPlace(st.placing.type, x, z, st.placing.rot).reason;

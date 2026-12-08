@@ -2,6 +2,12 @@ export type BurstKind = 'dust' | 'sparks' | 'sparkle' | 'boot' | 'build' | 'radi
 
 export const vfxQueue: Array<{ kind: BurstKind; x: number; z: number }> = [];
 export const pulseQueue: Array<{ x: number; z: number; color: 'cyan' | 'amber'; maxRadius: number }> = [];
+export const cameraShake = { intensity: 0 };
+
+/** Triggers a crisp damped camera micro-shake on big events (Hub boot, building complete, repair). */
+export function shakeCamera(amount = 0.55): void {
+  cameraShake.intensity = Math.max(cameraShake.intensity, amount);
+}
 
 /** Requests a particle burst at a ground position (called from event handling). */
 export function burst(kind: BurstKind, x: number, z: number): void {

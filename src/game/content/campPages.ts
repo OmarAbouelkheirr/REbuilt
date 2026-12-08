@@ -1,0 +1,52 @@
+/**
+ * One plain description per building, shared by the Building Card and the Field Manual's
+ * Camp pages, so the game always explains a building the same way.
+ */
+import { BUILDING_DEFS, type BuildingType } from '../sim/defs';
+
+export const BUILDING_DOES: Record<BuildingType, string> = {
+  hub: 'The heart of the camp. It stores what you gather and lets you see and program the machines.',
+  generator: 'Makes 60 kW of power for every building in the camp. There is only one.',
+  shelter: 'A home for 3 people. New settlers only come when there is a free bed.',
+  warehouse: 'Extra storage for when the Hub fills up. Haulers can drop their cargo here.',
+  water: 'Pumps clean water. Hydro Farms can’t grow anything without it.',
+  farm: 'Grows Food for your settlers. It needs power, water and someone working in it.',
+  solar: 'Adds 20 kW of power. Build one when the Generator isn’t enough.',
+  workshop: 'Turns 2 Materials into 1 Repair Kit. Kits fix broken machines.',
+  comms: 'Carries radio messages between machines (“send” and “when message”).',
+};
+
+/** What breaks if this building stops: the reason it matters. */
+export const BUILDING_IF_STOPPED: Record<BuildingType, string> = {
+  hub: 'Everything stops: storage, settlers and machines all rely on the Hub.',
+  generator: 'Every powered building switches off.',
+  shelter: 'Fewer beds, so no newcomers.',
+  warehouse: 'Less storage. Haulers get stuck when every store is full.',
+  water: 'Hydro Farms stop growing Food.',
+  farm: 'No new Food. Settlers get hungry and slow down.',
+  solar: 'Less power. Some buildings may switch off.',
+  workshop: 'No new Repair Kits.',
+  comms: 'Machines can’t send or hear messages.',
+};
+
+/** When to build one: the decision, in one line. */
+export const BUILDING_WHEN: Record<BuildingType, string> = {
+  hub: 'You start with it. Keep it powered and don’t let it fill up.',
+  generator: 'You start with it. When the camp wants more than 60 kW, add Solar Arrays.',
+  shelter: 'When every bed is taken and you want more workers.',
+  warehouse: 'When the Hub is nearly full and haulers start waiting.',
+  water: 'Before your first Hydro Farm: farms need water to grow.',
+  farm: 'When Food lasts less than a day or two. One farm with 2 workers feeds about 10 people.',
+  solar: 'When the power bar is close to full.',
+  workshop: 'When you need Repair Kits to fix machines.',
+  comms: 'When machines should react to each other instead of running alone.',
+};
+
+export const CAMP_PAGE_PREFIX = 'camp-';
+export const campPageId = (t: BuildingType) => `${CAMP_PAGE_PREFIX}${t}`;
+
+export function campPageType(id: string): BuildingType | null {
+  if (!id.startsWith(CAMP_PAGE_PREFIX)) return null;
+  const t = id.slice(CAMP_PAGE_PREFIX.length) as BuildingType;
+  return t in BUILDING_DEFS ? t : null;
+}

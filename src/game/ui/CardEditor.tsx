@@ -12,6 +12,7 @@ import {
   type CardVerb,
 } from './cards';
 import { Icon, type IconName } from './Icons';
+import { checkCards, nudgeFor, type CardCoach } from './lessons';
 
 const VERB_ICON: Record<CardVerb, IconName> = {
   go: 'goTo',
@@ -35,11 +36,13 @@ export function CardEditor({
   machine,
   program,
   initial,
+  coach,
 }: {
   world: GameWorld;
   machine: Machine;
   program: Program;
   initial: CardProgram;
+  coach?: CardCoach | null;
 }) {
   useGame((s) => s.version);
   const [cp, setCp] = useState<CardProgram>(initial);
@@ -78,7 +81,11 @@ export function CardEditor({
   const rt = machine.runtime;
   const live = rt && !rt.finished && machine.state === 'running' && program.source === source;
   const activeCard = live ? lineToCardIndex(cp, rt.currentLine) : -1;
-  const errorCard = rt?.error ? lineToCardIndex(cp, rt.error.line) : -1;
+  // In a lesson the red card clears as soon as the player changes something.
+  const errorCard = coach ? coach.stuck : rt?.error ? lineToCardIndex(cp, rt.error.line) : -1;
+  const check = coach?.showChecks ? checkCards(cp.steps) : null;
+  const nudgeCard = coach?.showNudge ? (errorCard >= 0 ? errorCard : (check?.bad ?? -1)) : -1;
+  const nudge = nudgeCard >= 0 ? nudgeFor(cp.steps) : 0;
   const repeatOn = cp.repeat !== 'off';
   const codeLines = source.split('\n');
 
@@ -86,7 +93,7 @@ export function CardEditor({
     <div className="cards">
       {canLoop && (
         <div
-          className={`repeat-bar ${repeatOn ? 'is-on' : ''} ${!repeatOn && !world.flags.has('used_loops') ? 'is-new' : ''}`}
+          className={`repeat-bar ${repeatOn ? 'is-on' : ''} ${!repeatOn && !world.flags.has('used_loops') ? 'is-new' : ''} ${coach?.focus === 'repeat' ? 'is-coach' : ''}`}
         >
           <Icon name="repeat" size={26} />
           <b>Repeat</b>
@@ -135,9 +142,17 @@ export function CardEditor({
         {cp.steps.map((s, i) => (
           <li
             key={i}
-            className={`step step-${s.verb} ${activeCard === i ? 'is-active' : ''} ${errorCard === i ? 'is-error' : ''}`}
+            className={`step step-${s.verb} ${activeCard === i ? 'is-active' : ''} ${errorCard === i ? 'is-error' : ''} ${check?.marks[i] === 'bad' ? 'is-bad' : ''} ${check?.marks[i] === 'ok' ? 'is-ok' : ''}`}
           >
-            <span className="step-no">{i + 1}</span>
+            <span className="step-no">
+              {check?.marks[i] === 'ok' ? (
+                <Icon name="check" size={16} />
+              ) : check?.marks[i] === 'bad' || errorCard === i ? (
+                '?'
+              ) : (
+                i + 1
+              )}
+            </span>
             <span className="step-icon">
               <Icon name={VERB_ICON[s.verb]} size={26} />
             </span>
@@ -188,12 +203,19 @@ export function CardEditor({
               />
             )}
             <span className="step-tools">
-              <button onClick={() => move(i, -1)} disabled={i === 0} aria-label="Move up" title="Move up">
+              <button
+                onClick={() => move(i, -1)}
+                disabled={i === 0}
+                className={nudgeCard === i && nudge === -1 ? 'is-coach' : ''}
+                aria-label="Move up"
+                title="Move up"
+              >
                 <Icon name="up" size={16} />
               </button>
               <button
                 onClick={() => move(i, 1)}
                 disabled={i === cp.steps.length - 1}
+                className={nudgeCard === i && nudge === 1 ? 'is-coach' : ''}
                 aria-label="Move down"
                 title="Move down"
               >
@@ -203,6 +225,7 @@ export function CardEditor({
                 <Icon name="trash" size={16} />
               </button>
             </span>
+            {check && check.bad === i && <span className="step-why">{check.reason}</span>}
           </li>
         ))}
         {cp.steps.length === 0 && <li className="step step-empty">Add steps from below.</li>}

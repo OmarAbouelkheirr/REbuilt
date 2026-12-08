@@ -224,6 +224,7 @@ function actionIcon(a: ObjectiveAction | undefined): IconName {
     case 'repair-machine':
       return 'repairKits';
     case 'open-code':
+    case 'open-cart2':
       return 'programs';
     case 'library':
       return 'library';
@@ -419,7 +420,7 @@ const JOB_LABEL: Record<SettlerJob, string> = {
 export function Inspector({ world }: { world: GameWorld }) {
   useGame((s) => s.version);
   const sel = useGame((s) => s.selection);
-  if (!sel) return null;
+  if (!sel || sel.kind === 'building') return null;
   return (
     <section className="inspector card" aria-label="Selection">
       <button
@@ -514,7 +515,9 @@ function InspectorBody({ world, sel }: { world: GameWorld; sel: EntityRef }) {
           k="Home"
           v={s.homeId ? BUILDING_DEFS[world.building(s.homeId)?.type ?? 'shelter'].label : 'None yet'}
         />
-        {s.hungry && <p className="warn-line">Hungry: moving and working at 55% speed! The camp needs Food.</p>}
+        {s.hungry && (
+          <p className="warn-line">Hungry: moving and working at 55% speed! The camp needs Food.</p>
+        )}
         {s.canWork ? (
           <label className="field">
             <span>Job</span>
@@ -535,7 +538,8 @@ function InspectorBody({ world, sel }: { world: GameWorld; sel: EntityRef }) {
           </label>
         ) : (
           <p className="insp-blurb">
-            Resident (non-worker). Eats Food and lives in Shelters — build more Shelters for a chance of new workers.
+            Resident (non-worker). Eats Food and lives in Shelters — build more Shelters for a chance of new
+            workers.
           </p>
         )}
       </>
@@ -612,157 +616,8 @@ function InspectorBody({ world, sel }: { world: GameWorld; sel: EntityRef }) {
       </>
     );
   }
-  const b = world.building(sel.id);
-  if (!b) return null;
-  const def = BUILDING_DEFS[b.type];
-  const blocker = b.state === 'damaged' ? world.fixBlocker(b) : null;
-  return (
-    <>
-      <Title
-        icon={BUILDING_ICON[b.type] ?? 'build'}
-        title={b.state === 'construction' ? `${def.label} (building)` : def.label}
-        sub={b.state === 'damaged' ? 'Damaged' : `Code name: “${b.name}”`}
-      />
-      {b.state === 'construction' && (
-        <>
-          <Row k="Materials" v={`${b.delivered}/${b.required}`} />
-          <Meter value={b.delivered} max={b.required} tone="wood" />
-          <Row k="Built" v={`${Math.round(b.progress * 100)}%`} />
-          <Meter value={b.progress * 100} max={100} tone="teal" />
-          {b.delivered < b.required && world.machines.some((m) => m.state !== 'broken' && m.state !== 'malfunction') && (
-            <p className="insp-blurb">
-              <b>Faster building:</b> Program Cart-1 with <code>go to {b.name}</code> + <code>drop all</code>{' '}
-              (4 Materials/trip) so builders stay on-site instead of hauling 1 by 1!
-            </p>
-          )}
-        </>
-      )}
-      {b.state === 'damaged' && (
-        <>
-          <p className="insp-blurb">{def.blurb}</p>
-          {(b.type === 'hub' || b.type === 'generator') && (
-            <>
-              <Row k="Materials delivered" v={`${b.delivered}/${b.required}`} />
-              <Meter value={b.delivered} max={b.required} tone="wood" />
-            </>
-          )}
-          {blocker ? (
-            <p className="warn-line">{blocker}</p>
-          ) : b.type === 'hub' || b.type === 'generator' ? (
-            <p className="insp-blurb">Materials delivered! Ready to run the startup sequence.</p>
-          ) : (
-            <Row k="Repair" v={`${Math.max(0, b.required - b.delivered)} Materials from storage`} />
-          )}
-        </>
-      )}
-      {b.state === 'operational' && def.storage > 0 && (
-        <>
-          {RESOURCES.map((k) => (
-            <Row key={k} k={RESOURCE_LABEL[k]} v={b.stock[k]} />
-          ))}
-          <Row k="Space left" v={world.freeSpace(b)} />
-        </>
-      )}
-      {b.state === 'operational' && def.powerKw !== 0 && (
-        <Row
-          k="Power"
-          v={def.powerKw < 0 ? `Makes ${-def.powerKw} kW` : b.powered ? `Uses ${def.powerKw} kW` : 'No power'}
-        />
-      )}
-      {b.state === 'operational' && def.dependsOn && (
-        world.dependencyMet(b) ? (
-          <Row k="Dependency" v={`${BUILDING_DEFS[def.dependsOn].label} · Connected`} />
-        ) : (
-          <p className="warn-line">
-            Dependency missing: Build and power a {BUILDING_DEFS[def.dependsOn].label} first!
-          </p>
-        )
-      )}
-      {b.state === 'operational' && (
-        <div className="insp-io">
-          <Row k="Inputs" v={def.io.inputs} />
-          <Row k="Outputs" v={def.io.outputs} />
-          <Row k="Routes to" v={b.outputTarget ?? def.io.routeTo} />
-        </div>
-      )}
-      {def.jobs > 0 && b.state === 'operational' && <Row k="Workers" v={`${b.workers.length}/${def.jobs}`} />}
-      {def.housing > 0 && b.state === 'operational' && <Row k="Beds" v={def.housing} />}
-      <div className="actions">
-        {b.state === 'operational' && def.programmable && (
-          <button
-            className="kit kit-teal"
-            onClick={() => {
-              useGame.setState({ terminalBuildingId: b.id, terminalMachineId: null });
-              play('click');
-            }}
-          >
-            Program {def.label}
-          </button>
-        )}
-        {b.state === 'damaged' && world.hero.carrying && b.delivered < b.required && (
-          <button className="kit kit-amber" onClick={interact}>
-            Deliver Materials
-          </button>
-        )}
-        {b.state === 'damaged' && (b.type === 'hub' || b.type === 'generator') && b.delivered >= b.required && (
-          <button
-            className="kit kit-teal"
-            onClick={() => {
-              useGame.setState({ minigame: b.type as 'hub' | 'generator' });
-              play('click');
-            }}
-          >
-            {b.type === 'hub' ? 'Boot Hub' : 'Start Generator'}
-          </button>
-        )}
-        {b.state === 'damaged' && b.type !== 'hub' && b.type !== 'generator' && (
-          <button
-            className="kit kit-amber"
-            disabled={Boolean(blocker)}
-            onClick={() => {
-              world.heroFix(b.id);
-              play('order');
-              useGame.getState().bump();
-            }}
-          >
-            Fix it
-          </button>
-        )}
-        {world.hero.carrying && b.state !== 'damaged' && (
-          <button className="kit kit-cream" onClick={interact}>
-            Deliver
-          </button>
-        )}
-        {b.state === 'construction' &&
-          b.delivered < b.required &&
-          (() => {
-            const hauler = world.machines.find((m) => m.state !== 'broken' && m.state !== 'malfunction');
-            return hauler ? (
-              <button className="kit kit-teal" onClick={() => openCode(world, hauler.id)}>
-                Supply with {hauler.name}
-              </button>
-            ) : null;
-          })()}
-        {b.state === 'construction' && !world.hero.carrying && (
-          <button className="kit kit-amber" onClick={interact}>
-            Help build
-          </button>
-        )}
-        {b.state === 'construction' && (
-          <button
-            className="kit kit-cream"
-            onClick={() => {
-              world.cancelConstruction(b.id);
-              useGame.setState({ selection: null });
-              play('click');
-            }}
-          >
-            Cancel
-          </button>
-        )}
-      </div>
-    </>
-  );
+  // Buildings have their own card (BuildingCard).
+  return null;
 }
 
 function Meter({ value, max, tone }: { value: number; max: number; tone: string }) {

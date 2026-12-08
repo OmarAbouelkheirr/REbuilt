@@ -1,22 +1,38 @@
 import { startAmbience } from './audio/sfx';
-import { CampaignDirector } from './content/missions';
-import { createCampaignWorld } from './content/scenario';
+import { CampaignDirector, MISSIONS } from './content/missions';
+import { CART1_SHUFFLED, createCampaignWorld } from './content/scenario';
 import type { SaveData } from './sim/world';
-import type { GameWorld, TerrainOracle } from './sim/world';
+import type { GameWorld } from './sim/world';
 import { useGame, type GameStore } from './store';
 import { buildTerrainOracle } from './terrain';
+
+export type ChapterId = '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | 'free';
+
+export const CHAPTER_PRESETS: Array<{ id: ChapterId; label: string; desc: string }> = [
+  { id: '1', label: 'Ch 1 · Alone in the Dark', desc: 'Solo gather + Central Hub Binary puzzle' },
+  { id: '2', label: 'Ch 2 · Power the Camp', desc: 'Generator Logic Gates puzzle + first settlers' },
+  { id: '3', label: 'Ch 3 · Fix the Hauler', desc: 'Stop/repair Hauler + Sequence with Cards' },
+  { id: '4', label: 'Ch 4 · Cards to Code', desc: 'Loops → Variables → Conditions on Cart-1' },
+  {
+    id: '5',
+    label: 'Ch 5 · Solve Camp Problems',
+    desc: 'Water → Hydro Farm → Warehouse → Shelter → Solar → Workshop',
+  },
+  {
+    id: '6',
+    label: 'Ch 6 · Buildings & Functions',
+    desc: 'Program Workshop + Functions, Parameters & Return',
+  },
+  { id: '7', label: 'Ch 7 · Supply Network', desc: 'Lists & "for each" loops' },
+  { id: '8', label: 'Ch 8 · Never Stop', desc: 'Error Handling (try / on error)' },
+  { id: 'free', label: 'Free Play · Full Valley', desc: 'All buildings, machines & concepts unlocked' },
+];
 
 /** v2: the reworked opening (Chapters 1–4). Saves from the old Prologue opening are not loaded. */
 const SAVE_KEY = 'reboot-save-v2-slot-1';
 
-let oracle: TerrainOracle | null = null;
-function terrain(): TerrainOracle {
-  oracle ??= buildTerrainOracle();
-  return oracle;
-}
-
 function freshWorld(): { world: GameWorld; director: CampaignDirector } {
-  const world = createCampaignWorld(terrain());
+  const world = createCampaignWorld(buildTerrainOracle());
   const director = new CampaignDirector();
   world.director = director;
   return { world, director };
@@ -55,6 +71,146 @@ export function newGame(): void {
     speed: 1,
     cinematic: { kind: 'opening', started: performance.now(), duration: 3.5 },
   });
+  startAmbience();
+}
+
+/** Jumps directly into any chapter (1–9 or Free Play) with a ready-to-test world state. */
+export function jumpToChapter(target: ChapterId): void {
+  if (target === '1') {
+    newGame();
+    return;
+  }
+  const { world: w, director: d } = freshWorld();
+  const order: ChapterId[] = ['1', '2', '3', '4', '5', '6', '7', '8', 'free'];
+  const idx = order.indexOf(target);
+
+  // Ch 2+: Hub is operational
+  if (idx >= 1) {
+    w.completeMinigame('hub');
+    w.flags.add('library_open');
+  }
+  // Ch 3+: Generator is operational + first 3 survivors arrived
+  if (idx >= 2) {
+    w.completeMinigame('generator');
+    w.unlock('guide-power');
+    w.unlock('construction');
+    w.flags.add('hero_auto_deliver');
+    const hub = w.buildings.find((b) => b.type === 'hub');
+    if (hub) {
+      hub.stock.materials += 24;
+      hub.stock.supplies += 16;
+    }
+    w.addSettler('Mara', 'mara', 'p3-worker-builder-female', 2, 12);
+    w.addSettler('Teo', 'teo', 'p3-worker-technician', 6, 14);
+    w.addSettler('Ruth', 'ruth', 'p3-survivor-elder', 10, 12.5);
+  }
+  // Ch 4+: Cart-1 repaired, sequence learned, ready for Loops -> Variables -> Conditions
+  const hauler = w.machines.find((m) => m.name === 'Hauler' || m.name === 'Cart-1');
+  if (idx >= 3 && hauler) {
+    hauler.state = 'idle';
+    hauler.name = 'Cart-1';
+    w.flags.add('shutdown_hauler');
+    w.flags.add('repaired_hauler');
+    w.flags.add('machine_delivered_hub');
+    w.unlock('infinite-loop');
+    w.unlock('sequence');
+    w.unlock('commands');
+    w.unlock('loops');
+    const p = w.addProgram('Cart-1 program', 'go to scrap pile\npick up materials\ngo to hub\ndrop all', [
+      hauler.id,
+    ]);
+    w.assignProgram(hauler.id, p.id);
+  }
+  // Ch 5+: Real code, variables & conditions unlocked, ready for problem-first building
+  if (idx >= 4) {
+    w.flags.add('used_loops');
+    w.flags.add('text_editing');
+    w.flags.add('typed_program');
+    w.flags.add('used_variables');
+    w.flags.add('machine_said_number');
+    w.flags.add('used_conditionals');
+    w.unlock('text-code');
+    w.unlock('variables');
+    w.unlock('conditionals');
+    w.flags.add('bp-water');
+    const hub = w.buildings.find((b) => b.type === 'hub');
+    if (hub) hub.stock.materials = 40;
+  }
+  // Ch 6+: All core camp buildings operational (Water, Hydro Farm, Warehouse, Shelter, Solar, Workshop)
+  if (idx >= 5) {
+    for (const bp of ['bp-water', 'bp-farm', 'bp-warehouse', 'bp-shelter', 'bp-solar', 'bp-workshop'])
+      w.flags.add(bp);
+    w.unlock('dependency');
+    w.unlock('guide-food');
+    w.unlock('guide-homes');
+    w.addBuilding('water', 4, 24, 0, 'operational');
+    w.addBuilding('farm', 16, 24, 0, 'operational');
+    w.addBuilding('warehouse', -10, 24, 0, 'operational');
+    w.addBuilding('shelter', 26, 16, 0, 'operational');
+    w.addBuilding('solar', 26, 4, 0, 'operational');
+    w.addBuilding('workshop', -10, 12, 0, 'operational');
+    const wh = w.buildings.find((b) => b.type === 'warehouse');
+    if (wh) {
+      wh.stock.materials = 40;
+      wh.stock.supplies = 24;
+    }
+    w.updatePower();
+    w.assignHomes();
+  }
+  // Ch 7+: Functions, Parameters, Return unlocked
+  if (idx >= 6) {
+    w.flags.add('programmed_workshop');
+    w.flags.add('used_functions');
+    w.unlock('building-code');
+    w.unlock('functions');
+    w.unlock('parameters');
+    w.unlock('return-values');
+    w.unlock('lists');
+  }
+  // Ch 8+: Lists completed, Error Handling unlocked
+  if (idx >= 7) {
+    w.flags.add('used_lists');
+    w.unlock('errors');
+  }
+  // Free Play: all concepts & Cart-2 operational
+  if (target === 'free') {
+    w.flags.add('used_errors');
+    w.flags.add('bp-comms');
+    w.unlock('messages');
+    const c2 = w.machines.find((m) => m.name === 'Cart-2');
+    if (c2) c2.state = 'idle';
+    w.updatePower();
+  }
+
+  // Position CampaignDirector directly on the requested chapter
+  const mIdx = MISSIONS.findIndex((m) => m.id === target);
+  if (target === 'free' || mIdx < 0) {
+    d.s.missionIndex = MISSIONS.length;
+    d.s.phase = 'free';
+    d.s.objectiveIndex = 0;
+  } else {
+    d.s.missionIndex = mIdx;
+    d.s.phase = 'active';
+    d.s.objectiveIndex = 0;
+    const m = MISSIONS[mIdx];
+    m.onStart?.(w);
+    if (m.id === '3' && hauler && !hauler.programId) {
+      const p = w.addProgram('Cart-1 program', CART1_SHUFFLED, []);
+      w.assignProgram(hauler.id, p.id);
+    }
+  }
+  w.drainEvents();
+  useGame.setState({
+    ...RESET(),
+    world: w,
+    director: d,
+    screen: 'game',
+    speed: 1,
+    cinematic: null,
+  });
+  useGame
+    .getState()
+    .toast(`Jumped to ${CHAPTER_PRESETS.find((c) => c.id === target)?.label ?? target}`, 'good');
   startAmbience();
 }
 

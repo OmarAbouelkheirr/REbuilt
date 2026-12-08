@@ -7,6 +7,7 @@ import { BUILDING_DEFS } from '../sim/defs';
 import type { EntityRef } from '../sim/types';
 import type { GameWorld } from '../sim/world';
 import { useGame } from '../store';
+import { buildHydroFarmScene } from './hydroFarmMesh';
 import { labelView } from './labelProjection';
 import { ASSETS, buildingUrl, cloneScene, ghostify, useModel } from './models';
 
@@ -25,7 +26,7 @@ function refPos(w: GameWorld, ref: EntityRef): { x: number; z: number; r: number
     }
     case 'machine': {
       const m = w.machine(ref.id);
-      return m ? { x: m.x, z: m.z, r: 1.6 } : null;
+      return m ? { x: m.x, z: m.z, r: 2.35 } : null;
     }
     case 'node': {
       const n = w.node(ref.id);
@@ -35,7 +36,7 @@ function refPos(w: GameWorld, ref: EntityRef): { x: number; z: number; r: number
       const b = w.building(ref.id);
       if (!b) return null;
       const d = BUILDING_DEFS[b.type];
-      return { x: b.x, z: b.z, r: Math.max(d.padW, d.padD) * 0.62 };
+      return { x: b.x, z: b.z, r: Math.max(d.padW, d.padD) * 0.52 };
     }
   }
 }
@@ -132,32 +133,41 @@ function PlacementGhostModel({ world, type }: { world: GameWorld; type: keyof ty
   const def = BUILDING_DEFS[type];
   const gltf = useModel(buildingUrl(def.model));
   const ghost = useMemo(() => {
-    const s = cloneScene(gltf.scene);
-    const mats = ghostify(s, GREEN, 0.42);
+    const s = type === 'farm' ? buildHydroFarmScene() : cloneScene(gltf.scene);
+    const mats = ghostify(s, GREEN, 0.45);
     return { scene: s, mat: mats[0] as THREE.MeshBasicMaterial };
-  }, [gltf.scene]);
+  }, [type, gltf.scene]);
+  const borderGeo = useMemo(
+    () => new THREE.EdgesGeometry(new THREE.BoxGeometry(def.padW, 0.14, def.padD)),
+    [def.padW, def.padD],
+  );
   const group = useRef<THREE.Group>(null);
   const pad = useRef<THREE.Mesh>(null);
+  const border = useRef<THREE.LineSegments>(null);
   useFrame(() => {
     const st = useGame.getState();
     const p = st.placing;
     const g = group.current;
     if (!p || !g || !st.pointer) return;
-    const x = Math.round(st.pointer.x / 2) * 2;
-    const z = Math.round(st.pointer.z / 2) * 2;
-    const ok = world.canPlace(p.type, x, z, p.rot).ok;
+    const x = Math.round(st.pointer.x);
+    const z = Math.round(st.pointer.z);
+    const ok = world.canPlace(p.type, x, z, p.rot, p.moveId).ok;
     g.position.set(x, sampleWorldHeight(x, z) + 0.06, z);
     g.rotation.y = (p.rot * Math.PI) / 180;
     ghost.mat.color.set(ok ? GREEN : RUST);
     if (pad.current) (pad.current.material as THREE.MeshBasicMaterial).color.set(ok ? GREEN : RUST);
+    if (border.current) (border.current.material as THREE.LineBasicMaterial).color.set(ok ? GREEN : RUST);
   });
   return (
     <group ref={group}>
       <primitive object={ghost.scene} />
       <mesh ref={pad} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.05, 0]} renderOrder={2}>
         <planeGeometry args={[def.padW, def.padD]} />
-        <meshBasicMaterial transparent opacity={0.28} depthWrite={false} />
+        <meshBasicMaterial transparent opacity={0.22} depthWrite={false} />
       </mesh>
+      <lineSegments ref={border} geometry={borderGeo} position={[0, 0.1, 0]} renderOrder={3}>
+        <lineBasicMaterial color={GREEN} transparent opacity={0.9} />
+      </lineSegments>
     </group>
   );
 }
@@ -167,7 +177,7 @@ export function RewindGhost({ world }: { world: GameWorld }) {
   const gltf = useModel(ASSETS.props.cart);
   const ghost = useMemo(() => {
     const s = cloneScene(gltf.scene);
-    s.scale.setScalar(1.25);
+    s.scale.setScalar(0.9);
     ghostify(s, CYAN, 0.45);
     return s;
   }, [gltf.scene]);
@@ -236,19 +246,41 @@ export function DependencyLinks({ world }: { world: GameWorld }) {
     return { waterLine: mk(CYAN), powerLine: mk(AMBER) };
   }, []);
 
-  useFrame(() => {
-    // Water Pump -> Hydro Farm dependency conduits
+  const orbGeo = useMemo(() => new THREE.SphereGeometry(0.22, 10, 10), []);
+  const waterOrbMat = useMemo(() => new THREE.MeshBasicMaterial({ color: CYAN }), []);
+  const powerOrbMat = useMemo(() => new THREE.MeshBasicMaterial({ color: AMBER }), []);
+  const waterOrbs = useRef<Array<THREE.Mesh | null>>([]);
+  const powerOrbs = useRef<Array<THREE.Mesh | null>>([]);
+
+  useFrame(({ clock }) => {
+    const tFlow = (clock.elapsedTime * 0.45) % 1;
+    // Water Pump -> Hydro Farm dependency conduits + flowing cyan droplets
     const pumps = world.buildings.filter((b) => b.type === 'water' && b.state === 'operational' && b.powered);
     const farms = world.buildings.filter((b) => b.type === 'farm' && b.state === 'operational');
     const wPos = waterLine.geometry.getAttribute('position') as THREE.BufferAttribute;
     let wCount = 0;
+    let wOrbIdx = 0;
     if (pumps.length > 0) {
       for (const f of farms) {
         if (wCount + 2 > 32) break;
         const p = pumps[0];
         wPos.setXYZ(wCount++, p.x, sampleWorldHeight(p.x, p.z) + 0.16, p.z);
         wPos.setXYZ(wCount++, f.x, sampleWorldHeight(f.x, f.z) + 0.16, f.z);
+        for (const offset of [0, 0.5]) {
+          const orb = waterOrbs.current[wOrbIdx++];
+          if (orb) {
+            const u = (tFlow + offset) % 1;
+            const ox = p.x + (f.x - p.x) * u;
+            const oz = p.z + (f.z - p.z) * u;
+            orb.visible = true;
+            orb.position.set(ox, sampleWorldHeight(ox, oz) + 0.28, oz);
+          }
+        }
       }
+    }
+    for (let i = wOrbIdx; i < 6; i++) {
+      const orb = waterOrbs.current[i];
+      if (orb) orb.visible = false;
     }
     waterLine.visible = wCount > 0;
     if (wCount > 0) {
@@ -257,19 +289,34 @@ export function DependencyLinks({ world }: { world: GameWorld }) {
       waterLine.computeLineDistances();
     }
 
-    // Power sources (Generator / Solar) -> Hub power conduit
+    // Power sources (Generator / Solar) -> Hub power conduit + flowing amber energy orbs
     const hub = world.buildings.find((b) => b.type === 'hub' && b.state === 'operational');
     const powerSources = world.buildings.filter(
       (b) => (b.type === 'generator' || b.type === 'solar') && b.state === 'operational' && b.powered,
     );
     const pPos = powerLine.geometry.getAttribute('position') as THREE.BufferAttribute;
     let pCount = 0;
+    let pOrbIdx = 0;
     if (hub) {
       for (const src of powerSources) {
         if (pCount + 2 > 32) break;
         pPos.setXYZ(pCount++, src.x, sampleWorldHeight(src.x, src.z) + 0.14, src.z);
         pPos.setXYZ(pCount++, hub.x, sampleWorldHeight(hub.x, hub.z) + 0.14, hub.z);
+        for (const offset of [0, 0.5]) {
+          const orb = powerOrbs.current[pOrbIdx++];
+          if (orb) {
+            const u = (tFlow + offset) % 1;
+            const ox = src.x + (hub.x - src.x) * u;
+            const oz = src.z + (hub.z - src.z) * u;
+            orb.visible = true;
+            orb.position.set(ox, sampleWorldHeight(ox, oz) + 0.26, oz);
+          }
+        }
       }
+    }
+    for (let i = pOrbIdx; i < 6; i++) {
+      const orb = powerOrbs.current[i];
+      if (orb) orb.visible = false;
     }
     powerLine.visible = pCount > 0;
     if (pCount > 0) {
@@ -283,6 +330,28 @@ export function DependencyLinks({ world }: { world: GameWorld }) {
     <group>
       <primitive object={waterLine} />
       <primitive object={powerLine} />
+      {[0, 1, 2, 3, 4, 5].map((i) => (
+        <mesh
+          key={`w-${i}`}
+          ref={(el) => {
+            waterOrbs.current[i] = el;
+          }}
+          geometry={orbGeo}
+          material={waterOrbMat}
+          visible={false}
+        />
+      ))}
+      {[0, 1, 2, 3, 4, 5].map((i) => (
+        <mesh
+          key={`p-${i}`}
+          ref={(el) => {
+            powerOrbs.current[i] = el;
+          }}
+          geometry={orbGeo}
+          material={powerOrbMat}
+          visible={false}
+        />
+      ))}
     </group>
   );
 }

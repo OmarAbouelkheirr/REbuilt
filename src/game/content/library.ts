@@ -1,3 +1,6 @@
+import { BUILDING_DEFS, type BuildingType } from '../sim/defs';
+import type { GameWorld } from '../sim/world';
+import { BUILDING_DOES, BUILDING_IF_STOPPED, BUILDING_WHEN, campPageId, campPageType } from './campPages';
 import { PROLOGUE_HAULER_CODE } from './scenario';
 
 export type LibraryCategory = 'guide' | 'concept' | 'commands' | 'blueprint' | 'insight';
@@ -17,6 +20,8 @@ export interface LibraryEntry {
   /** Where it was learned (all sources are local to the valley). */
   source: string;
   summary: string;
+  /** Camp pages: when it's worth building one. */
+  when?: string;
   body: string[];
   /** Code examples that can be inserted into the editor. */
   examples: Array<{ label: string; code: string }>;
@@ -38,7 +43,8 @@ export const LIBRARY: LibraryEntry[] = [
     title: 'Power: Generator vs Solar Array',
     category: 'guide',
     source: 'Starting the Generator',
-    summary: 'The Generator is your main 60 kW plant (only 1 exists). Build Solar Arrays (+20 kW each) to expand power.',
+    summary:
+      'The Generator is your main 60 kW plant (only 1 exists). Build Solar Arrays (+20 kW each) to expand power.',
     body: [
       'Every building — including Shelters, Pumps, Farms, and Workshops — draws power from the grid.',
       'The heavy Generator produces 60 kW, but you cannot build a second one. When demand gets close to 60 kW, build Solar Arrays (+20 kW each) to keep everything running.',
@@ -263,9 +269,7 @@ export const LIBRARY: LibraryEntry[] = [
         code: 'set trips to 3\nrepeat trips times:\n    go to east scrap pile\n    pick up materials\n    go to hub\n    drop all',
       },
     ],
-    mistakes: [
-      'Using a variable name before setting it first with "set <name> to <value>".',
-    ],
+    mistakes: ['Using a variable name before setting it first with "set <name> to <value>".'],
   },
   {
     id: 'conditionals',
@@ -294,7 +298,8 @@ export const LIBRARY: LibraryEntry[] = [
     title: 'Programming Buildings (Input → Output)',
     category: 'concept',
     source: 'Programming the Workshop',
-    summary: 'Functional buildings take Inputs, run a job, and route Outputs — and you can control them with code.',
+    summary:
+      'Functional buildings take Inputs, run a job, and route Outputs — and you can control them with code.',
     body: [
       'Click any operational Workshop, Hydro Farm, or Water Pump and press "Program" to write REBOOT Script for it.',
       'Use "if materials > 10:" to protect your stockpile, "craft repair kit" / "grow food" to produce, and "route output to warehouse" to choose where output goes.',
@@ -329,7 +334,8 @@ export const LIBRARY: LibraryEntry[] = [
     title: 'Parameters (Function Inputs)',
     category: 'concept',
     source: 'Chapter 6 · Flexible Haul Routes',
-    summary: 'Parameters inside (source, dest) let one function work with different inputs each time you call it.',
+    summary:
+      'Parameters inside (source, dest) let one function work with different inputs each time you call it.',
     body: [
       'Instead of writing separate functions for every pile and store, add parameter names inside parentheses: "function haul(source, dest):".',
       'Each time you call haul("east scrap pile", "hub"), those values plug straight into source and dest.',
@@ -346,7 +352,8 @@ export const LIBRARY: LibraryEntry[] = [
     title: 'Return Values (Function Outputs)',
     category: 'concept',
     source: 'Chapter 6 · Smart Store Picker',
-    summary: '"return" hands an Output value back to the caller so you can store it in a variable or pass it to another function.',
+    summary:
+      '"return" hands an Output value back to the caller so you can store it in a variable or pass it to another function.',
     body: [
       'When a function runs "return \\"warehouse\\"", it stops immediately and hands "warehouse" back.',
       'You can save that output: "set target to pick_store()" and then call "haul(\\"scrap pile\\", target)".',
@@ -380,7 +387,8 @@ export const LIBRARY: LibraryEntry[] = [
     title: 'Error Handling (try / on error)',
     category: 'concept',
     source: 'Chapter 8 · Never Stop',
-    summary: 'Wrap risky steps in "try:" and give a backup plan under "on error:" so machines recover automatically.',
+    summary:
+      'Wrap risky steps in "try:" and give a backup plan under "on error:" so machines recover automatically.',
     body: [
       'If a scrap pile empties or the Hub fills up, a normal program stops with an error.',
       'Inside a "try:" block, any failure jumps straight to "on error:" instead of stopping the machine!',
@@ -396,8 +404,9 @@ export const LIBRARY: LibraryEntry[] = [
     id: 'messages',
     title: 'Events & Messages (Comm Tower)',
     category: 'concept',
-    source: 'Chapter 9 · Connected Valley',
-    summary: 'With a powered Comm Tower, machines broadcast messages ("send") and react to them ("when message").',
+    source: 'Free Play · Connected Valley',
+    summary:
+      'With a powered Comm Tower, machines broadcast messages ("send") and react to them ("when message").',
     body: [
       'Use send "need food" to broadcast a radio signal across the valley.',
       'Any other machine with a matching when message "need food": block automatically wakes up and runs its handler!',
@@ -423,6 +432,64 @@ export const LIBRARY: LibraryEntry[] = [
   },
 ];
 
+/** One Camp page per building, written from the same text the Building Card shows. */
+function campPage(t: BuildingType): LibraryEntry {
+  const d = BUILDING_DEFS[t];
+  const power =
+    d.powerKw < 0 ? `Makes ${-d.powerKw} kW` : d.powerKw > 0 ? `Uses ${d.powerKw} kW` : 'No power needed';
+  const body = [
+    `Needs: ${d.io.inputs}.`,
+    `Makes: ${d.io.outputs}.`,
+    `If it stops: ${BUILDING_IF_STOPPED[t]}`,
+    d.cost > 0 ? `Costs ${d.cost} Materials to build. ${power}.` : `${power}.`,
+  ];
+  if (d.dependsOn) body.push(`Depends on: a powered ${BUILDING_DEFS[d.dependsOn].label}.`);
+  if (d.jobs > 0)
+    body.push(`Jobs: ${d.jobs}. Click a settler and set their Job, or press “Add a worker” on the building.`);
+  const examples: LibraryEntry['examples'] = [];
+  if (d.storage > 0)
+    examples.push({
+      label: `Haul to the ${d.scriptName}`,
+      code: `go to scrap pile
+pick up materials
+go to ${d.scriptName}
+drop all`,
+    });
+  if (d.programmable && t !== 'water')
+    examples.push({
+      label: 'Building code: send output to the warehouse',
+      code: 'route output to warehouse',
+    });
+  return {
+    id: campPageId(t),
+    title: d.label,
+    category: 'guide',
+    source: 'Camp',
+    summary: BUILDING_DOES[t],
+    when: BUILDING_WHEN[t],
+    body,
+    examples,
+  };
+}
+
+const CAMP_PAGES = (Object.keys(BUILDING_DEFS) as BuildingType[]).map(campPage);
+
 export function libraryEntry(id: string): LibraryEntry | undefined {
-  return LIBRARY.find((e) => e.id === id);
+  return LIBRARY.find((e) => e.id === id) ?? CAMP_PAGES.find((e) => e.id === id);
+}
+
+/** Every page, Camp pages first. */
+export function allPages(): LibraryEntry[] {
+  return [...CAMP_PAGES, ...LIBRARY];
+}
+
+/** Is this page readable yet? Camp pages open once that building exists or can be built. */
+export function pageOpen(world: GameWorld, id: string): boolean {
+  const t = campPageType(id);
+  if (!t) return world.library.has(id);
+  const d = BUILDING_DEFS[t];
+  return (
+    world.buildings.some((b) => b.type === t) ||
+    (d.buildable && (!d.requires || world.flags.has(d.requires) || world.library.has(d.requires)))
+  );
 }

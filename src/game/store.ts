@@ -72,13 +72,15 @@ export interface GameStore {
   terminalBuildingId: string | null;
   panel: Panel;
   libraryEntry: string | null;
-  placing: { type: BuildingType; rot: number } | null;
+  placing: { type: BuildingType; rot: number; moveId?: string } | null;
   /** Build card a goal asked for (pulses in the Build menu). */
   buildHighlight: BuildingType | null;
   /** Guided startup mini-game currently open for the Hub or Generator. */
   minigame: 'hub' | 'generator' | null;
   /** Programs open as text instead of cards (once text editing is unlocked). */
   codeTextMode: boolean;
+  /** The code Toolbox beside the code panel. */
+  toolboxOpen: boolean;
   toasts: Toast[];
   floaters: Floater[];
   unlockBanner: { entryId: string; at: number } | null;
@@ -118,6 +120,7 @@ export const useGame = create<GameStore>()((set, get) => ({
   buildHighlight: null,
   minigame: null,
   codeTextMode: false,
+  toolboxOpen: false,
   toasts: [],
   floaters: [],
   unlockBanner: null,

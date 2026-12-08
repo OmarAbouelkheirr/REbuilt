@@ -63,7 +63,14 @@ export function CharacterAgent({
     return { scene, carry, tool };
   }, [gltf.scene, resources.scene, tools.scene]);
 
-  useEffect(() => applyRebootSurfaceStyle(rig.scene, outline, { shadowMinRadius: 0.3 }), [rig, outline]);
+  useEffect(
+    () =>
+      applyRebootSurfaceStyle(rig.scene, outline, {
+        outlineThickness: 0.05,
+        shadowMinRadius: 0.3,
+      }),
+    [rig, outline],
+  );
 
   // The mixer lives in an effect so StrictMode's mount → unmount → mount cycle gets a fresh one
   // (uncacheRoot in cleanup would otherwise break actions created during render).

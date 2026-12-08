@@ -1,7 +1,7 @@
 import { UI_THEME } from '../style/uiTheme';
 import { play } from './audio/sfx';
 import { libraryEntry } from './content/library';
-import { burst, pulseRing } from './scene/vfxQueue';
+import { burst, pulseRing, shakeCamera } from './scene/vfxQueue';
 import { saveGame } from './session';
 import { BUILDING_DEFS, RESOURCE_LABEL } from './sim/defs';
 import type { GameEvent } from './sim/types';
@@ -40,19 +40,24 @@ export function handleGameEvents(world: GameWorld, events: GameEvent[]): void {
           burst('build', b.x, b.z);
           burst('sparkle', b.x, b.z);
           pulseRing(b.x, b.z, 'amber', 11);
+          shakeCamera(0.45);
         }
         play('complete');
         break;
       }
       case 'repaired':
         burst('sparks', e.x, e.z);
+        pulseRing(e.x, e.z, 'amber', 9);
+        shakeCamera(0.4);
         play('repair');
         st.toast(`${e.label} repaired`, 'good');
         break;
       case 'machine-error': {
         const m = world.machine(e.machineId);
         play('error');
-        st.toast(`${m?.name ?? 'A machine'} stopped on line ${e.line}: ${e.message}`, 'warn');
+        // With its code panel open, the panel already shows the stuck card and explains it.
+        if (st.terminalMachineId !== e.machineId)
+          st.toast(`${m?.name ?? 'A machine'} stopped on line ${e.line}: ${e.message}`, 'warn');
         break;
       }
       case 'machine-done': {
@@ -95,6 +100,7 @@ export function handleGameEvents(world: GameWorld, events: GameEvent[]): void {
         if (hub) {
           burst('boot', hub.x, hub.z);
           pulseRing(hub.x, hub.z, 'cyan', 20);
+          shakeCamera(0.75);
         }
         play('boot');
         useGame.setState({ cinematic: { kind: 'hub-boot', started: performance.now(), duration: 6 } });

@@ -5,7 +5,7 @@ import {
   LAYOUT,
   PROLOGUE_HAULER_CODE,
 } from '../../src/game/content/scenario';
-import { CampaignDirector } from '../../src/game/content/missions';
+import { CampaignDirector, LESSON_PROGRAMS } from '../../src/game/content/missions';
 import { buildTerrainOracle } from '../../src/game/terrain';
 import { GameWorld, TICK_SECONDS } from '../../src/game/sim/world';
 import { cardsToSource, lineToCardIndex, sourceToCards } from '../../src/game/ui/cards';
@@ -142,18 +142,31 @@ describe('Opening chapters', () => {
     expect(w.flags.has('text_editing')).toBe(true);
     expect(w.library.has('variables')).toBe(true);
 
+    // Each code lesson hands Cart-1 a problem program first: running it shows the problem.
+    const cart = () => hauler.programId!;
+    expect(run(w, 90, () => w.program(hauler.programId!)!.source === LESSON_PROGRAMS.variables)).toBe(true);
+    expect(w.runProgram(cart()).ok).toBe(true);
+    expect(run(w, 200, () => !!hauler.runtime?.finished)).toBe(true);
+    expect(hauler.runtime?.error).toBeFalsy();
+
     w.flags.add('typed_program');
     const withVar =
-      'set trips to 2\nrepeat trips times:\n    go to east scrap pile\n    pick up materials\n    go to hub\n    drop all';
-    expect(w.setProgramSource(prog.id, withVar)).toEqual([]);
-    expect(w.runProgram(prog.id).ok).toBe(true);
-    expect(run(w, 10, () => d.s.objectiveIndex >= 2)).toBe(true);
+      'set trips to 0\nrepeat 2 times:\n    go to east scrap pile\n    pick up materials\n    go to hub\n    drop all\n    set trips to trips + 1\n    say trips';
+    expect(w.setProgramSource(cart(), withVar)).toEqual([]);
+    expect(w.runProgram(cart()).ok).toBe(true);
+    expect(run(w, 200, () => d.s.objectiveIndex >= 2)).toBe(true);
+    expect(w.flags.has('machine_said_number')).toBe(true);
     expect(w.library.has('conditionals')).toBe(true);
+    // The Hub is nearly full, so the plain route crashes on its first drop.
+    expect(run(w, 90, () => w.program(hauler.programId!)!.source === LESSON_PROGRAMS.conditions)).toBe(true);
+    expect(w.runProgram(cart()).ok).toBe(true);
+    expect(run(w, 120, () => hauler.state === 'error')).toBe(true);
+    expect(hauler.runtime?.error?.message).toMatch(/full/);
 
     const withCond =
       'repeat 2 times:\n    if hub is full:\n        wait 2 seconds\n    else:\n        go to scrap pile\n        pick up materials\n        go to hub\n        drop all';
-    expect(w.setProgramSource(prog.id, withCond)).toEqual([]);
-    expect(w.runProgram(prog.id).ok).toBe(true);
+    expect(w.setProgramSource(cart(), withCond)).toEqual([]);
+    expect(w.runProgram(cart()).ok).toBe(true);
     expect(run(w, 10, () => d.s.phase === 'offer')).toBe(true);
 
     // Chapter 5: problem-first progressive unlocks (Water -> Farm -> Warehouse -> Shelter -> Solar -> Workshop -> free play).
@@ -189,17 +202,31 @@ describe('Opening chapters', () => {
     place(w, 'workshop');
     expect(run(w, 1200, () => missionId(d) === '6')).toBe(true);
 
-    // Chapter 6: Building Code (Workshop I/O) -> Function Define/Call -> Parameters -> Return -> free play.
+    // Chapter 6: Building Code (Workshop I/O + actual crafted kit) -> Function Define/Call -> Parameters (both piles) -> Return.
     const workshop = w.buildings.find((b) => b.type === 'workshop')!;
+    expect(run(w, 60, () => w.totalStock('materials') >= 4)).toBe(true);
     const bRes = w.runBuildingCode(
       workshop.id,
-      'route output to warehouse\nif materials > 0:\n    craft repair kit',
+      'route output to warehouse\nif materials >= 4:\n    craft repair kit',
     );
     expect(bRes.ok).toBe(true);
     expect(workshop.outputTarget).toBe('warehouse');
+    expect(w.totalStock('repairKits')).toBeGreaterThanOrEqual(1);
+    // Building code can't mint goods: a loop of crafts makes nothing extra during the cooldown.
+    const kits = w.totalStock('repairKits');
+    w.runBuildingCode(workshop.id, 'repeat 30 times:\n    craft repair kit');
+    expect(w.totalStock('repairKits')).toBe(kits);
     expect(run(w, 5, () => d.s.objectiveIndex >= 1)).toBe(true);
     expect(w.library.has('functions')).toBe(true);
+    // The copy-pasted route breaks on its third copy (it forgot to pick up).
+    w.stopMachine(hauler.id);
+    expect(run(w, 90, () => w.program(hauler.programId!)!.source === LESSON_PROGRAMS.functions)).toBe(true);
+    expect(w.runProgram(hauler.programId!).ok).toBe(true);
+    expect(run(w, 200, () => hauler.state === 'error')).toBe(true);
+    expect(hauler.runtime?.error?.line).toBe(12);
+    w.assignProgram(hauler.id, forever.id);
 
+    // 6.2: Function define & call — must actually drive & deliver.
     expect(
       w.setProgramSource(
         forever.id,
@@ -207,19 +234,28 @@ describe('Opening chapters', () => {
       ),
     ).toEqual([]);
     expect(w.runProgram(forever.id).ok).toBe(true);
-    expect(run(w, 5, () => d.s.objectiveIndex >= 2)).toBe(true);
+    expect(run(w, 120, () => d.s.objectiveIndex >= 2)).toBe(true);
     expect(w.library.has('parameters')).toBe(true);
+    // The copied function for the east pile is broken too.
+    w.stopMachine(hauler.id);
+    expect(run(w, 90, () => w.program(hauler.programId!)!.source === LESSON_PROGRAMS.parameters)).toBe(true);
+    expect(w.runProgram(hauler.programId!).ok).toBe(true);
+    expect(run(w, 240, () => hauler.state === 'error')).toBe(true);
+    expect(hauler.runtime?.error?.message).toMatch(/nothing to drop/);
+    w.assignProgram(hauler.id, forever.id);
 
+    // 6.3: Parameters — must actually pick up from BOTH scrap pile AND east scrap pile.
     expect(
       w.setProgramSource(
         forever.id,
-        'function haul(source, dest):\n    go to source\n    pick up materials\n    go to dest\n    drop all\nhaul("scrap pile", "warehouse")',
+        'function haul(source, dest):\n    go to source\n    pick up materials\n    go to dest\n    drop all\nhaul("scrap pile", "warehouse")\nhaul("east scrap pile", "warehouse")',
       ),
     ).toEqual([]);
     expect(w.runProgram(forever.id).ok).toBe(true);
-    expect(run(w, 5, () => d.s.objectiveIndex >= 3)).toBe(true);
+    expect(run(w, 240, () => d.s.objectiveIndex >= 3)).toBe(true);
     expect(w.library.has('return-values')).toBe(true);
 
+    // 6.4: Return value — must return a place and complete a real delivery with it.
     expect(
       w.setProgramSource(
         forever.id,
@@ -227,9 +263,19 @@ describe('Opening chapters', () => {
       ),
     ).toEqual([]);
     expect(w.runProgram(forever.id).ok).toBe(true);
-    expect(run(w, 10, () => missionId(d) === '7')).toBe(true);
+    expect(
+      run(w, 120, () => missionId(d) === '7'),
+      JSON.stringify({
+        mission: missionId(d),
+        obj: d.s.objectiveIndex,
+        rtStatus: hauler.runtime?.status,
+        rtError: hauler.runtime?.error,
+        funcDelivery: w.flags.has('func_delivery'),
+        cargo: hauler.cargo,
+      }),
+    ).toBe(true);
 
-    // Chapter 7: Lists & for each
+    // Chapter 7: Lists & for each — must actually visit and deliver from 2+ scrap piles.
     expect(w.library.has('lists')).toBe(true);
     expect(
       w.setProgramSource(
@@ -238,34 +284,54 @@ describe('Opening chapters', () => {
       ),
     ).toEqual([]);
     expect(w.runProgram(forever.id).ok).toBe(true);
-    expect(run(w, 10, () => missionId(d) === '8')).toBe(true);
+    expect(run(w, 240, () => missionId(d) === '8')).toBe(true);
 
-    // Chapter 8: Error handling (try / on error)
+    // Chapter 8: Staged empty-pile crash! First witness the real error, then catch & recover.
     expect(w.library.has('errors')).toBe(true);
-    expect(
-      w.setProgramSource(
-        forever.id,
-        'try:\n    go to scrap pile\n    pick up materials\n    go to hub\n    drop all\non error:\n    go to warehouse\n    drop all',
-      ),
-    ).toEqual([]);
-    expect(w.runProgram(forever.id).ok).toBe(true);
-    expect(run(w, 10, () => missionId(d) === '9')).toBe(true);
+    const roadside = w.nodes.find((n) => n.name === 'roadside scrap')!;
+    expect(roadside.amount).toBe(0);
+    // Run the broken program that Ch 8 loaded on Cart-1 so it hits the empty roadside scrap pile.
+    expect(w.runProgram(hauler.programId!).ok).toBe(true);
+    expect(run(w, 120, () => d.s.objectiveIndex >= 1)).toBe(true);
+    expect(w.flags.has('saw_machine_error')).toBe(true);
 
-    // Chapter 9: Comm Tower + Messages -> free play
-    expect(w.flags.has('bp-comms')).toBe(true);
-    expect(w.library.has('messages')).toBe(true);
-    place(w, 'comms');
-    expect(run(w, 1200, () => d.s.objectiveIndex >= 1)).toBe(true);
+    // Now wrap in try / on error with east scrap pile fallback and verify real recovery delivery -> free play.
     expect(
       w.setProgramSource(
-        forever.id,
-        'send "need food"\nwhen message "need food":\n    go to supply cache\n    pick up food\n    go to hub\n    drop all',
+        hauler.programId!,
+        'try:\n    go to roadside scrap\n    pick up materials\n    go to warehouse\n    drop all\non error:\n    go to east scrap pile\n    pick up materials\n    go to warehouse\n    drop all',
       ),
     ).toEqual([]);
-    expect(w.runProgram(forever.id).ok).toBe(true);
-    const done = run(w, 10, () => d.s.phase === 'free');
-    expect(done, JSON.stringify({ view: d.view(w).objectives })).toBe(true);
+    expect(w.runProgram(hauler.programId!).ok).toBe(true);
+    const done = run(w, 240, () => d.s.phase === 'free');
+    expect(done, JSON.stringify({ view: d.view(w).objectives, flags: [...w.flags] })).toBe(true);
+    expect(w.flags.has('caught_runtime_error')).toBe(true);
+    expect(w.flags.has('recovered_delivery')).toBe(true);
   }, 60_000);
+
+  it('supports relocating player-built buildings while preserving stock and blocking landmarks', () => {
+    const { w } = setup();
+    const hub = w.buildings.find((b) => b.type === 'hub')!;
+    expect(w.moveBuilding(hub.id, 10, 30, 0).ok).toBe(false);
+
+    const wh = w.addBuilding('warehouse', 4, 32, 0, 'operational');
+    wh.stock.materials = 25;
+    // Nudge by 2m overlapping its own previous footprint — must succeed!
+    const res = w.moveBuilding(wh.id, 6, 34, 90);
+    expect(res.ok, res.reason).toBe(true);
+    expect(wh.x).toBe(6);
+    expect(wh.z).toBe(34);
+    expect(wh.rotDeg).toBe(90);
+    expect(wh.stock.materials).toBe(25);
+
+    // Open grass between Hub (8,0) and Generator (26,-18), and right beside Generator, must be buildable.
+    expect(w.canPlace('solar', 22, -9, 0).ok, w.canPlace('solar', 22, -9, 0).reason).toBe(true);
+    expect(w.canPlace('solar', 26, -11, 0).ok, w.canPlace('solar', 26, -11, 0).reason).toBe(true);
+    const solar = w.addBuilding('solar', 26, 4, 0, 'operational');
+    expect(w.canPlace('solar', 26, 4, 0, solar.id).ok, w.canPlace('solar', 26, 4, 0, solar.id).reason).toBe(
+      true,
+    );
+  });
 
   it('enforces the Water -> Hydro Farm dependency and slows hungry settlers', () => {
     const { w } = setup();

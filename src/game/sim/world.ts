@@ -465,22 +465,29 @@ export class GameWorld {
 
   // ───────────────────────────── Placement ─────────────────────────────
 
-  canPlace(type: BuildingType, x: number, z: number, rotDeg: number): { ok: boolean; reason?: string } {
+  canPlace(
+    type: BuildingType,
+    x: number,
+    z: number,
+    rotDeg: number,
+    ignoreBuildingId?: string,
+  ): { ok: boolean; reason?: string } {
     const { hw, hd } = this.footprint(type, rotDeg);
     if (!this.terrain.isBuildable(x, z, hw, hd))
-      return { ok: false, reason: 'The ground here is too steep or blocked.' };
+      return { ok: false, reason: 'The ground here is too steep, on a road, or blocked by terrain.' };
     for (const b of this.buildings) {
+      if (b.id === ignoreBuildingId) continue;
       const f = this.footprint(b.type, b.rotDeg);
-      if (Math.abs(b.x - x) < hw + f.hw + 1.5 && Math.abs(b.z - z) < hd + f.hd + 1.5) {
+      if (Math.abs(b.x - x) < hw + f.hw + 0.5 && Math.abs(b.z - z) < hd + f.hd + 0.5) {
         return { ok: false, reason: `Too close to ${BUILDING_DEFS[b.type].label}.` };
       }
     }
     for (const n of this.nodes) {
-      if (Math.abs(n.x - x) < hw + 3 && Math.abs(n.z - z) < hd + 3)
+      if (Math.abs(n.x - x) < hw + 1.8 && Math.abs(n.z - z) < hd + 1.8)
         return { ok: false, reason: `Too close to ${n.name}.` };
     }
     for (const m of this.machines) {
-      if (Math.abs(m.x - x) < hw + 1 && Math.abs(m.z - z) < hd + 1)
+      if (Math.abs(m.x - x) < hw + 0.6 && Math.abs(m.z - z) < hd + 0.6)
         return { ok: false, reason: `${m.name} is in the way.` };
     }
     return { ok: true };
@@ -491,6 +498,41 @@ export class GameWorld {
     const b = this.addBuilding(type, x, z, rotDeg, 'construction');
     this.toast(`${BUILDING_DEFS[type].label} site placed: needs ${b.required} Materials.`, 'info');
     return b;
+  }
+
+  /** Relocates an existing player-built structure to a new valid position & rotation, preserving stock & code. */
+  moveBuilding(id: string, x: number, z: number, rotDeg: number): { ok: boolean; reason?: string } {
+    const b = this.building(id);
+    if (!b) return { ok: false, reason: 'Building not found.' };
+    if (b.type === 'hub' || b.type === 'generator') {
+      return { ok: false, reason: 'Fixed valley landmarks cannot be moved.' };
+    }
+    const check = this.canPlace(b.type, x, z, rotDeg, b.id);
+    if (!check.ok) return check;
+    this.blockFootprint(b, false);
+    b.x = x;
+    b.z = z;
+    b.rotDeg = rotDeg;
+    const def = BUILDING_DEFS[b.type];
+    const rad = (rotDeg * Math.PI) / 180;
+    const quarter = rotDeg % 180 !== 0;
+    const halfDepth = (quarter ? def.padW : def.padD) / 2;
+    const fx = Math.sin(rad);
+    const fz = Math.cos(rad);
+    const access = this.snapWalkable(x + fx * (halfDepth + 2.2), z + fz * (halfDepth + 2.2));
+    b.accessX = access.x;
+    b.accessZ = access.z;
+    this.blockFootprint(b, true);
+    // Clear stale routes so settlers/machines re-path cleanly around the relocated building.
+    for (const s of this.settlers) s.path = [];
+    for (const m of this.machines) {
+      if (m.action?.kind === 'move' && m.action.place === b.name) {
+        this.setPath(m, { x: b.accessX, z: b.accessZ }, true);
+      }
+    }
+    this.emit({ type: 'repaired', x: b.x, z: b.z, label: def.label });
+    this.toast(`Moved ${def.label}.`, 'good');
+    return { ok: true };
   }
 
   cancelConstruction(id: string): void {
@@ -1115,18 +1157,25 @@ export class GameWorld {
                 ok: false,
                 message: `There's nothing here to pick up. Use "go to" a scrap pile or store first.`,
               };
-            if (m.cargo >= m.capacity)
-              return { ok: false, message: `${m.name}'s cargo is already full (${m.capacity}).` };
             const kind = req.resource ?? (src.kind === 'node' ? src.n.kind : undefined);
             if (!kind) return { ok: false, message: 'Pick up what? For example "pick up materials".' };
+            if (src.kind === 'node' && src.n.kind !== kind) {
+              return { ok: false, message: `The ${src.n.name} has ${src.n.kind}, not ${kind}.` };
+            }
+            if (src.kind === 'node' && src.n.amount <= 0) {
+              return { ok: false, message: `The ${src.n.name} is empty.` };
+            }
             if (m.cargoKind && m.cargoKind !== kind && m.cargo > 0) {
               return {
                 ok: false,
                 message: `${m.name} is carrying ${m.cargoKind}. Drop them before loading ${kind}.`,
               };
             }
-            if (src.kind === 'node' && src.n.kind !== kind) {
-              return { ok: false, message: `The ${src.n.name} has ${src.n.kind}, not ${kind}.` };
+            if (m.cargo >= m.capacity) {
+              if (src.kind === 'node') world.flags.add(`picked_${src.n.name.replace(/\s+/g, '_')}`);
+              m.action = null;
+              m.actionResult = 'done';
+              return { ok: true };
             }
             if (src.kind === 'building' && BUILDING_DEFS[src.b.type].storage <= 0) {
               return { ok: false, message: `You can't pick up from the ${src.b.name}.` };
@@ -1173,6 +1222,8 @@ export class GameWorld {
             m.action = { kind: 'wait', remaining: req.seconds ?? 1 };
             return { ok: true };
           case 'say':
+            // A machine saying a number means a variable is being read out loud (Variables lesson).
+            if (/^-?\d+(\.\d+)?$/.test((req.text ?? '').trim())) world.flags.add('machine_said_number');
             m.bubble = { text: req.text ?? '', until: world.time + 3.5 };
             world.emit({ type: 'say', machineId: m.id, text: req.text ?? '' });
             m.action = { kind: 'say', remaining: 0.6 };
@@ -1182,7 +1233,10 @@ export class GameWorld {
               (b) => b.type === 'comms' && b.state === 'operational' && b.powered,
             );
             if (!hasComms) {
-              return { ok: false, message: 'No powered Comm Tower! Build and power a Comm Tower to send messages.' };
+              return {
+                ok: false,
+                message: 'No powered Comm Tower! Build and power a Comm Tower to send messages.',
+              };
             }
             const msg = req.text ?? '';
             m.bubble = { text: `📡 ${msg}`, until: world.time + 3.5 };
@@ -1259,25 +1313,35 @@ export class GameWorld {
         m.action = null;
         const kind = a.resource!;
         const room = m.capacity - m.cargo;
-        const want = Math.min(room, a.amount ?? room);
         const node = this.node(a.sourceId);
         const store = this.building(a.sourceId);
+        if (node && node.amount <= 0) {
+          m.actionResult = { failed: `The ${node.name} is empty.` };
+          return;
+        }
+        if (store && store.stock[kind] <= 0) {
+          m.actionResult = { failed: `The ${store.name} has no ${kind}.` };
+          return;
+        }
+        if (room <= 0) {
+          if (m.cargoKind === kind) {
+            if (node) this.flags.add(`picked_${node.name.replace(/\s+/g, '_')}`);
+            m.actionResult = 'done';
+            return;
+          }
+          m.actionResult = { failed: `${m.name} is already full of ${m.cargoKind}. Drop it first.` };
+          return;
+        }
+        const want = Math.min(room, a.amount ?? room);
         let got = 0;
         if (node) {
           got = Math.min(want, node.amount);
           node.amount -= got;
-          if (got === 0) {
-            m.actionResult = { failed: `The ${node.name} is empty.` };
-            return;
-          }
           this.emit({ type: 'picked', x: node.x, z: node.z, kind, amount: got, by: m.id });
+          this.flags.add(`picked_${node.name.replace(/\s+/g, '_')}`);
         } else if (store) {
           got = Math.min(want, store.stock[kind]);
           store.stock[kind] -= got;
-          if (got === 0) {
-            m.actionResult = { failed: `The ${store.name} has no ${kind}.` };
-            return;
-          }
         }
         m.cargo += got;
         m.cargoKind = kind;
@@ -1311,6 +1375,10 @@ export class GameWorld {
         m.stats.trips += 1;
         m.stats.delivered += put;
         this.flags.add(`machine_delivered_${b.type}`);
+        if (m.runtime?.handlingMessage) this.flags.add('message_triggered_delivery');
+        if (m.runtime && m.runtime.errorsCaught > 0) this.flags.add('recovered_delivery');
+        if (m.runtime?.program.concepts.has('functions')) this.flags.add('func_delivery');
+        if (m.runtime?.program.concepts.has('lists')) this.flags.add('list_delivery');
         if (put < amount) {
           m.actionResult = { failed: `The ${b.name} is full. ${m.name} still carries ${m.cargo}.` };
           return;
@@ -1343,7 +1411,9 @@ export class GameWorld {
         rt.status = 'error';
         rt.error = { line: rt.currentLine, message: e instanceof Error ? e.message : String(e) };
       }
+      if (rt.errorsCaught > 0) this.flags.add('caught_runtime_error');
       if (rt.status === 'error' && prevStatus !== 'error') {
+        this.flags.add('saw_machine_error');
         m.state = 'error';
         m.action = null;
         m.path = [];
@@ -1406,6 +1476,25 @@ export class GameWorld {
     this.syncWorkers();
   }
 
+  /**
+   * Moves one worker into a staffed building's job: a resting or gathering settler first, never
+   * someone already working in a building of that kind. Returns their name, or null.
+   */
+  assignWorker(buildingId: string): string | null {
+    const b = this.building(buildingId);
+    const job = b
+      ? ({ water: 'water', farm: 'farm', workshop: 'workshop' } as const)[b.type as 'water']
+      : undefined;
+    if (!b || !job) return null;
+    const rank: Partial<Record<SettlerJob, number>> = { idle: 0, gatherer: 1, builder: 2 };
+    const pick = this.settlers
+      .filter((s) => s.canWork && s.job !== job && rank[s.job] !== undefined)
+      .sort((x, y) => (rank[x.job] ?? 9) - (rank[y.job] ?? 9))[0];
+    if (!pick) return null;
+    this.setSettlerJob(pick.id, job);
+    return pick.name;
+  }
+
   private syncWorkers(): void {
     for (const b of this.buildings) b.workers = [];
     for (const s of this.settlers) {
@@ -1429,25 +1518,31 @@ export class GameWorld {
     return this.depositAnywhere(kind, amount);
   }
 
-  /** Default starter code shown when opening a programmable building's terminal. */
+  /** Default starter skeleton shown when opening a programmable building's terminal. */
   defaultBuildingCode(b: Building): string {
     if (b.type === 'workshop') {
       return [
-        '# 1. Route Workshop output to Warehouse',
-        'route output to warehouse',
-        '# 2. Only craft when we have spare Materials',
-        'if materials > 10:',
-        '    craft repair kit',
+        '# Workshop Input -> Process -> Output',
+        '# TODO 1: Route output to warehouse (use: route output to warehouse)',
+        '# TODO 2: Craft a repair kit when materials >= 2 (use: if materials >= 2: / craft repair kit)',
+        '',
       ].join('\n');
     }
     if (b.type === 'farm') {
-      return ['# Hydro Farm output routing', 'grow food', 'route output to hub'].join('\n');
+      return [
+        '# Hydro Farm output routing',
+        '# TODO: grow food and route output to hub or warehouse',
+        '',
+      ].join('\n');
     }
     return ['# Water Pump control', 'pump water'].join('\n');
   }
 
   /** Parses and runs a programmable building's REBOOT Script once (for routing & production rules). */
-  runBuildingCode(buildingId: string, source: string): { ok: boolean; diagnostics: Diagnostic[]; status: string } {
+  runBuildingCode(
+    buildingId: string,
+    source: string,
+  ): { ok: boolean; diagnostics: Diagnostic[]; status: string } {
     const b = this.building(buildingId);
     if (!b || !BUILDING_DEFS[b.type].programmable) {
       return { ok: false, diagnostics: [], status: 'Building is not programmable.' };
@@ -1461,33 +1556,60 @@ export class GameWorld {
     }
     const rt = new ScriptRuntime(res.program);
     let crafted = 0;
+    let cooling = 0;
     let routedTo: string | null = null;
     const host: ScriptHost = {
       startAction: (req) => {
         if (req.command === 'route') {
           const dest = req.place ?? 'hub';
-          const store = this.buildings.find((x) => x.name.toLowerCase() === dest && BUILDING_DEFS[x.type].storage > 0);
-          if (!store) return { ok: false, message: `"${dest}" is not a storage building (try "hub" or "warehouse").` };
+          const store = this.buildings.find(
+            (x) => x.name.toLowerCase() === dest && BUILDING_DEFS[x.type].storage > 0,
+          );
+          if (!store)
+            return { ok: false, message: `"${dest}" is not a storage building (try "hub" or "warehouse").` };
           b.outputTarget = store.name;
           routedTo = store.name;
           return { ok: true };
         }
         if (req.command === 'craft') {
+          // Code decides WHEN to make a batch; it can't make goods out of nothing or faster than workers.
+          if (crafted >= 1) return { ok: true };
+          const since = this.time - (b.lastCraftAt ?? -Infinity);
+          if (since < BALANCE.craftCooldownSeconds) {
+            cooling = Math.ceil(BALANCE.craftCooldownSeconds - since);
+            return { ok: true };
+          }
           if (b.type === 'workshop') {
             if (this.totalStock('materials') < 2)
               return { ok: false, message: 'Workshop needs at least 2 Materials to craft a Repair Kit.' };
             this.withdraw('materials', 2);
             this.depositToPreferred('repairKits', 1, b.outputTarget);
-            this.emit({ type: 'delivered', x: b.accessX, z: b.accessZ, kind: 'repairKits', amount: 1, by: b.id });
+            this.emit({
+              type: 'delivered',
+              x: b.accessX,
+              z: b.accessZ,
+              kind: 'repairKits',
+              amount: 1,
+              by: b.id,
+            });
             crafted += 1;
+            b.lastCraftAt = this.time;
             return { ok: true };
           }
           if (b.type === 'farm') {
             if (!this.hasWaterSupply())
               return { ok: false, message: 'Hydro Farm depends on a powered Water Pump!' };
             this.depositToPreferred('supplies', 1, b.outputTarget);
-            this.emit({ type: 'delivered', x: b.accessX, z: b.accessZ, kind: 'supplies', amount: 1, by: b.id });
+            this.emit({
+              type: 'delivered',
+              x: b.accessX,
+              z: b.accessZ,
+              kind: 'supplies',
+              amount: 1,
+              by: b.id,
+            });
             crafted += 1;
+            b.lastCraftAt = this.time;
             return { ok: true };
           }
           return { ok: true };
@@ -1524,7 +1646,8 @@ export class GameWorld {
     this.flags.add('programmed_building');
     this.flags.add(`programmed_${b.type}`);
     const parts: string[] = [];
-    if (crafted > 0) parts.push(`produced +${crafted}`);
+    if (crafted > 0) parts.push(`made 1 batch (workers keep producing over time)`);
+    else if (cooling > 0) parts.push(`next batch in ${cooling} s`);
     if (routedTo) parts.push(`routed output → ${routedTo}`);
     b.codeStatus = parts.length > 0 ? `Running: ${parts.join(', ')}.` : 'Code active.';
     return { ok: true, diagnostics: diags, status: b.codeStatus };

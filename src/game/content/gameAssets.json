@@ -14,7 +14,7 @@
   "props": {
     "construction": "/models/runtime/p2-construction-site-kit/r_p2-construction-site-kit.glb",
     "industrial": "/models/runtime/p2-industrial-props-kit/cc0_v1_p2-industrial-props-kit.glb",
-    "cart": "/models/review/p3-utility-cart/import_2418e140-3404-450a-9391-7bcd8968131a.glb",
+    "cart": "/models/review/p3-utility-truck/import_182a443b-0464-4b0f-8773-d001fafe0e61.glb",
     "resources": "/models/review/p3-resource-props-kit/import_d24761e4-b2f5-43a0-95bc-5989b40b0984.glb",
     "tools": "/models/review/p3-tools-equipment-kit/import_20b6e3b3-2d00-471b-a774-52e00cd1fde6.glb"
   },

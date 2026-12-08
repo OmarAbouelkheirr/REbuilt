@@ -10,124 +10,171 @@ import { CardEditor } from './CardEditor';
 import { sourceToCards } from './cards';
 import { createRebootEditor, setExecLine } from './editor/rebootEditor';
 import { Icon } from './Icons';
+import { Toolbox } from './Toolbox';
+import { openLibrary } from './actions';
+import { pageOpen } from '../content/library';
+import { cardCoach, recordRun, textCoach, type CardCoach } from './lessons';
 
 interface CodingLesson {
   badge: string;
   title: string;
+  problem: string;
   concept: string;
   goal: string;
-  howTo: string;
-  example?: string;
+  syntaxTip: string;
+  /** Starter skeleton with # TODO comments — teaches without giving away the full answer! */
+  skeleton?: string;
 }
 
 const CODING_LESSONS: Record<string, CodingLesson> = {
   order: {
     badge: 'CONCEPT 1 · SEQUENCE',
     title: 'Steps run in order, top to bottom',
+    problem: 'Cart-1’s command cards got shuffled, so it tries to drop cargo before picking anything up.',
     concept:
       'A program is a list of instructions. The machine follows line 1, then line 2, then line 3 — order matters!',
-    goal: 'Drag/move the 4 cards into the right order so Cart-1 picks up scrap and drops it at the Hub, then press Run.',
-    howTo: 'Correct order: 1) Go to scrap pile → 2) Pick up materials → 3) Go to hub → 4) Drop all.',
+    goal: 'Reorder the 4 cards so Cart-1 drives to scrap pile, picks up materials, drives to hub, and drops all. Then press Run.',
+    syntaxTip: 'Order: 1) Go to scrap pile → 2) Pick up materials → 3) Go to hub → 4) Drop all.',
   },
   loop: {
     badge: 'CONCEPT 2 · LOOPS',
     title: 'Repeat avoids doing the same thing over and over',
+    problem: 'One trip only brings 4 Materials, and clicking Run again and again is slow.',
     concept:
-      'Instead of writing the same 4 steps four times, a Loop wraps your steps and repeats them automatically.',
+      'Instead of repeating the same 4 steps manually, a Loop wraps your steps and repeats them automatically.',
     goal: 'Turn on Repeat above the cards, set it to 4 times, and press Run to deliver 16 Materials.',
-    howTo: 'Click "Times" in the Repeat bar above the cards, set the number to 4, then press Run.',
+    syntaxTip: 'Click "Times" in the Repeat bar above the cards, set it to 4, then press Run.',
   },
   variables: {
     badge: 'CONCEPT 3 · VARIABLES (REAL CODE)',
     title: 'A variable is a named box that stores a value',
+    problem: 'Numbers hardcoded inside code are hard to change later. We want to name our trip count.',
     concept:
-      'Writing "set trips to 2" saves the number 2 under the name "trips". Then "repeat trips times:" uses that saved number!',
-    goal: 'Switch to "Edit as text", add "set trips to 2" at the top, use "repeat trips times:", and press Run.',
-    howTo: 'Press "Edit as text" above, or click the button below to see a clean variable example.',
-    example:
-      '# 1. Save a number in a variable\nset trips to 2\n# 2. Use the variable in your loop\nrepeat trips times:\n    go to scrap pile\n    pick up materials\n    go to hub\n    drop all',
+      'Writing "set trips to 2" stores the number 2 in a box named "trips". Then "repeat trips times:" reads that box!',
+    goal: 'Switch to "Edit as text", create a variable with "set trips to 2", use "repeat trips times:", and press Run.',
+    syntaxTip: 'Syntax: set <name> to <number>  (example: set trips to 2)',
+    skeleton:
+      '# TODO: make a variable named trips that starts at 0\n\nrepeat 3 times:\n    go to scrap pile\n    pick up materials\n    go to hub\n    drop all\n    # TODO: add 1 to trips, then say trips',
   },
   conditions: {
     badge: 'CONCEPT 4 · CONDITIONS (IF / ELSE)',
     title: 'Conditions let a machine check the world and decide',
+    problem: 'If the Hub fills up, "drop all" crashes Cart-1. It needs to check the world before acting!',
     concept:
-      '"if hub is not full:" checks whether the Hub still has room before dropping cargo — so Cart-1 never crashes when storage fills up!',
-    goal: 'Add an "if" check to Cart-1’s code (for example "if hub is not full:") and press Run.',
-    howTo: 'Remember: always name what you check before "is" (like "hub is not full" or "cargo is empty"), and indent the lines under it.',
-    example:
-      'set trips to 3\nrepeat trips times:\n    if hub is full:\n        wait 2 seconds\n    else:\n        go to scrap pile\n        pick up materials\n        go to hub\n        drop all',
+      '"if hub is not full:" asks a true/false question. The indented lines underneath ONLY run when the answer is true.',
+    goal: 'Add an "if" check (like "if hub is not full:" or "if hub is full:") to Cart-1’s code and press Run.',
+    syntaxTip: 'Syntax: if <place> is not full:  (always name a place or "cargo" before "is"!)',
+    skeleton:
+      'repeat 3 times:\n    go to scrap pile\n    pick up materials\n    go to hub\n    # TODO: if hub is full, wait 2 seconds\n    # TODO: else, drop all\n    drop all',
   },
   'func-define': {
     badge: 'CONCEPT 5 · FUNCTIONS (DEFINE vs CALL)',
-    title: 'Write a recipe once, run it anytime by name',
+    title: 'Write a recipe once, call it by name as many times as you want',
+    problem:
+      'You need Cart-1 to make multiple deliveries, and copying the same 4 lines everywhere makes messy code.',
     concept:
-      'DEFINE ("function bring_scrap():") saves a group of steps under a name — it does NOT run yet! CALL ("bring_scrap()") actually runs those steps.',
-    goal: 'Define "function bring_scrap():" with the 4 haul steps, then call "bring_scrap()" underneath and press Run.',
-    howTo: 'Notice the two parts: 1) Define the function at the top, 2) Call it by writing its name with () at the bottom.',
-    example:
-      'function bring_scrap():\n    go to scrap pile\n    pick up materials\n    go to warehouse\n    drop all\n\nbring_scrap()\nbring_scrap()',
+      '1) DEFINE ("function bring_scrap():") saves a recipe under a name — it does NOT run yet!  2) CALL ("bring_scrap()") actually runs those indented steps.',
+    goal: 'Define "function bring_scrap():", CALL it at least twice at the bottom, and watch Cart-1 complete 2 real deliveries!',
+    syntaxTip: 'Define: function bring_scrap():  |  Call: bring_scrap()',
+    skeleton:
+      '# 1. DEFINE the function (put the 4 haul steps indented inside)\nfunction bring_scrap():\n    # TODO: go to scrap pile, pick up materials, go to warehouse, drop all\n    go to scrap pile\n\n# 2. CALL your function twice below:\n',
   },
   'func-params': {
     badge: 'CONCEPT 6 · PARAMETERS (FUNCTION INPUTS)',
-    title: 'Pass different Inputs into the same Function',
+    title: 'One Function, different Inputs each time you call it',
+    problem:
+      'bring_scrap() only visits one pile! Now we need Materials from BOTH "scrap pile" AND "east scrap pile".',
     concept:
-      'Parameters inside (source, dest) are empty input slots — just like Inputs to a building! When you call haul("east scrap pile", "hub"), source becomes "east scrap pile" and dest becomes "hub".',
-    goal: 'Write "function haul(source, dest):", use "go to source" and "go to dest", and call it with 2 different routes.',
-    howTo: 'Watch the Watch panel below while running — you will see source and dest change live with each call!',
-    example:
-      'function haul(source, dest):\n    go to source\n    pick up materials\n    go to dest\n    drop all\n\nhaul("scrap pile", "warehouse")\nhaul("east scrap pile", "hub")',
+      'Parameters inside (source, dest) are Input slots — just like Inputs to a building! Calling haul("east scrap pile", "warehouse") plugs those names into source and dest.',
+    goal: 'Write "function haul(source, dest):", use "go to source" and "go to dest", and call it to haul from BOTH "scrap pile" AND "east scrap pile"!',
+    syntaxTip: 'Define: function haul(source, dest):  |  Call: haul("east scrap pile", "warehouse")',
+    skeleton:
+      '# Add parameters (source, dest) so this function works for ANY route\nfunction haul(source, dest):\n    # TODO: go to source, pick up materials, go to dest, drop all\n    go to source\n\n# TODO: call haul(...) once for "scrap pile" and once for "east scrap pile"\n',
   },
   'func-return': {
     badge: 'CONCEPT 7 · RETURN (FUNCTION OUTPUT)',
-    title: 'A Function can send an Output value back to you',
+    title: 'A Function can calculate a value and send it back as Output',
+    problem:
+      'How can Cart-1 automatically decide whether to deliver to "hub" or "warehouse" without repeating "if" everywhere?',
     concept:
-      '"return" sends an Output back from a function (just like a building outputs Food or Repair Kits). Save it with "set target to pick_store()" and pass it into haul()!',
-    goal: 'Write a function that uses "return" (like pick_store()), save its output in a variable, and pass it to haul().',
-    howTo: 'Inputs (Parameters) → Process (Function Body) → Output (return) → Function Calling!',
-    example:
-      '# 1. Function that RETURNS an output\nfunction pick_store():\n    if hub is full:\n        return "warehouse"\n    else:\n        return "hub"\n\n# 2. Reusable haul function\nfunction haul(source, dest):\n    go to source\n    pick up materials\n    go to dest\n    drop all\n\n# 3. Save output, then pass it as input!\nset target to pick_store()\nhaul("scrap pile", target)',
+      '"return" sends an Output value back to the caller! Save it in a variable ("set target to pick_store()") and pass that variable into haul("scrap pile", target).',
+    goal: 'Write a function that returns "warehouse" or "hub" using "return", save its output, call haul(), and complete a real delivery!',
+    syntaxTip: 'Inside function: return "warehouse"  |  Outside: set target to pick_store()',
+    skeleton:
+      '# 1. Write a function that RETURNS "warehouse" if hub is full, else "hub"\nfunction pick_store():\n    if hub is full:\n        # TODO: return "warehouse"\n    else:\n        # TODO: return "hub"\n\nfunction haul(source, dest):\n    go to source\n    pick up materials\n    go to dest\n    drop all\n\n# 2. Save the returned Output in target, then call haul("scrap pile", target)\n',
   },
   'use-lists': {
     badge: 'CONCEPT 8 · LISTS & FOR EACH',
-    title: 'Store multiple places in one List and loop over them',
+    title: 'Store multiple places in a List and visit every one automatically',
+    problem:
+      'You have 3 scrap piles across the valley. Calling haul() separately for each one doesn’t scale!',
     concept:
-      'A List ["a", "b"] holds several items in order. "for each pile in piles:" runs your steps once for every item in the list!',
-    goal: 'Create a List of scrap piles and use "for each pile in piles:" on Cart-1, then press Run.',
-    howTo: 'Put place names inside [ ... ] separated by commas, then loop with "for each <name> in <list>:".',
-    example:
-      'set piles to ["scrap pile", "east scrap pile"]\nfor each pile in piles:\n    go to pile\n    pick up materials\n    go to warehouse\n    drop all',
+      'A List ["a", "b", "c"] holds multiple items in one variable. "for each pile in piles:" runs the indented block once for EVERY item in the list.',
+    goal: 'Create a List with at least 2 scrap piles, loop with "for each", and watch Cart-1 actually pick up from 2 different piles and deliver!',
+    syntaxTip: 'set piles to ["scrap pile", "east scrap pile"]  |  for each pile in piles:',
+    skeleton:
+      '# 1. Create a List of at least 2 scrap piles\nset piles to ["scrap pile", "east scrap pile"]\n\n# 2. Loop through every pile in the list\nfor each pile in piles:\n    # TODO: go to pile, pick up materials, go to warehouse, drop all\n',
   },
-  'use-try': {
-    badge: 'CONCEPT 9 · ERROR HANDLING (TRY / ON ERROR)',
-    title: 'Recover from problems automatically without stopping',
+  'see-error': {
+    badge: 'CONCEPT 9 · STEP 1: SEE THE FAILURE',
+    title: 'Why programs crash in the real world',
+    problem:
+      'Roadside scrap is almost empty! Cart-1 is running a route to "roadside scrap" — watch what happens when it runs dry.',
     concept:
-      'Put your normal plan inside "try:". If any step fails (like a full Hub), the machine jumps straight to "on error:" instead of halting!',
-    goal: 'Wrap a delivery in "try:" and add a backup store under "on error:", then press Run.',
-    howTo: 'Notice "try:" and "on error:" sit at the same indent level, just like "if:" and "else:".',
-    example:
-      'try:\n    go to scrap pile\n    pick up materials\n    go to hub\n    drop all\non error:\n    go to warehouse\n    drop all',
+      'In real systems, external things fail (empty piles, full warehouses). Press Run on Cart-1 and watch it stop with a red error when roadside scrap runs out!',
+    goal: 'Run Cart-1’s current route to "roadside scrap" until it hits the real runtime error.',
+    syntaxTip: 'Press ▶ Run below and watch the red error appear when "roadside scrap" empties.',
   },
-  'use-messages': {
-    badge: 'CONCEPT 10 · EVENTS & MESSAGES',
-    title: 'Coordinate machines over radio via the Comm Tower',
+  'catch-error': {
+    badge: 'CONCEPT 9 · STEP 2: TRY / ON ERROR',
+    title: 'Catch failures and switch to a backup plan automatically',
+    problem:
+      'Cart-1 crashed because "roadside scrap" is empty! We want it to recover automatically instead of stopping.',
     concept:
-      '"send" broadcasts a message to every machine in the valley. "when message ...:" listens for that signal and reacts automatically!',
-    goal: 'Write a program using "send" or "when message" (requires a powered Comm Tower) and press Run.',
-    howTo: 'Example: send "need food" broadcasts over the Comm Tower; another machine with when message "need food": reacts!',
-    example:
-      'send "need food"\n\nwhen message "need food":\n    go to supply cache\n    pick up food\n    go to hub\n    drop all',
+      'Put the risky steps under "try:". When any line fails, instead of crashing, the machine jumps straight to "on error:" and runs your backup route!',
+    goal: 'Wrap the "roadside scrap" route in "try:", put a backup route to "east scrap pile" under "on error:", and watch Cart-1 recover and deliver!',
+    syntaxTip: 'try: (indented main route)  |  on error: (indented backup route)',
+    skeleton:
+      'try:\n    go to roadside scrap\n    pick up materials\n    go to warehouse\n    drop all\non error:\n    # TODO: fallback route to "east scrap pile" -> pick up -> "warehouse" -> drop all\n',
   },
 };
 
 function explainRuntimeError(message: string): string {
   const m = message.toLowerCase();
   if (m.includes('full'))
-    return 'Why: The Hub’s storage is full (60/60). Fix: Add "if hub is not full:" before "drop all", or build a Warehouse.';
+    return 'Why: The Hub’s storage is full. Fix: Add "if hub is not full:" before "drop all", or build a Warehouse.';
   if (m.includes('empty') || m.includes('carrying') || m.includes('nothing'))
     return 'Why: Cart-1 tried to unload or pick up when nothing was there. Fix: Check the order (go to scrap pile → pick up → go to hub → drop all).';
   if (m.includes('place') || m.includes('where'))
     return 'Why: That place name was not found. Fix: Use an exact name like "scrap pile", "east scrap pile", or "hub".';
   return 'Tip: Check the highlighted red line above, fix it, then press Run again.';
+}
+
+/** The Library page that explains a runtime error, if the player has it. */
+function pageForError(world: GameWorld, message: string): string | null {
+  const m = message.toLowerCase();
+  const order = m.includes('full')
+    ? ['storage-full', 'conditionals']
+    : m.includes('nothing') || m.includes('carrying')
+      ? ['sequence', 'commands']
+      : m.includes('empty')
+        ? ['errors', 'conditionals']
+        : m.includes('place') || m.includes('where')
+          ? ['commands']
+          : [];
+  return order.find((id) => pageOpen(world, id)) ?? null;
+}
+
+/** A code lesson while the cards are showing: watch first, then switch to text to fix it. */
+function cardsModeTextCoach(
+  world: GameWorld,
+  machine: Machine,
+  program: Program,
+  objectiveId: string | undefined,
+): CardCoach | null {
+  const c = textCoach(world, machine, program, objectiveId);
+  if (!c || c.focus === 'run' || c.line === 'Watch Cart-1…') return c && { ...c, starter: false };
+  return { ...c, starter: false, line: 'This needs real code. Press “Edit as text” above, then: ' + c.line };
 }
 
 /** Source each program was last started with, to tell the player when edits aren't running yet. */
@@ -142,23 +189,45 @@ const STATE_LABEL: Record<Machine['state'], string> = {
 };
 
 function learnedCompletions(world: GameWorld) {
-  const commands = [
-    'go to ',
-    'pick up materials',
-    'pick up food',
-    'drop all',
-    'wait 2 seconds',
-    'say "Hello"',
-  ];
+  const freePlay = useGame.getState().director?.s.phase === 'free';
+  const commands = ['go to ', 'pick up materials', 'drop all'];
   const keywords: string[] = [];
+  const resources = ['materials'];
+  const conditions: string[] = [];
+
   if (world.library.has('loops')) keywords.push('repeat 4 times:');
-  if (world.flags.has('used_loops')) keywords.push('repeat forever:', 'while ');
-  if (world.library.has('variables')) keywords.push('set trips to 3');
-  if (world.library.has('conditionals') || world.library.has('storage-full'))
-    keywords.push('if ', 'else:', ' is full', ' is empty');
-  if (world.library.has('functions')) keywords.push('function name():', 'function haul(source, dest):');
+  if (world.library.has('variables')) keywords.push('set trips to 2');
+  if (world.library.has('conditionals') || world.library.has('storage-full')) {
+    commands.push('wait 2 seconds');
+    keywords.push('if ', 'else:');
+    conditions.push('hub is full:', 'hub is not full:');
+  }
+  if (world.flags.has('bp-water') || world.flags.has('bp-farm') || freePlay) {
+    commands.push('pick up food');
+    resources.push('food');
+    keywords.push('repeat forever:');
+  }
+  if (world.library.has('functions')) keywords.push('function bring_scrap():');
+  if (world.library.has('parameters')) keywords.push('function haul(source, dest):');
   if (world.library.has('return-values')) keywords.push('return ');
-  return { commands, keywords, places: world.placeNames() };
+  if (world.library.has('lists')) keywords.push('for each pile in piles:');
+  if (world.library.has('errors')) keywords.push('try:', 'on error:');
+  if (freePlay) {
+    commands.push('say "Hello"');
+    keywords.push('while ');
+  }
+
+  // Only show clean, relevant place names (no noisy aliases like "central hub" or untaught far piles).
+  const places: string[] = [];
+  for (const b of world.buildings) {
+    if (b.state === 'operational' || b.state === 'construction') places.push(b.name);
+  }
+  places.push('scrap pile', 'east scrap pile');
+  if (world.library.has('lists') || freePlay) places.push('north scrap pile');
+  if (world.library.has('errors') || freePlay) places.push('roadside scrap');
+  if (world.flags.has('bp-farm') || freePlay) places.push('supply cache');
+
+  return { commands, keywords, places: [...new Set(places)], conditions, resources };
 }
 
 export function Terminal({ world }: { world: GameWorld }) {
@@ -166,6 +235,8 @@ export function Terminal({ world }: { world: GameWorld }) {
   const version = useGame((s) => s.version);
   const rewindIndex = useGame((s) => s.rewindIndex);
   const textPref = useGame((s) => s.codeTextMode);
+  const toolboxOpen = useGame((s) => s.toolboxOpen);
+  const editorInsert = useGame((s) => s.editorInsert);
   const machine = machineId ? world.machine(machineId) : undefined;
   const program = machine?.programId ? world.program(machine.programId) : undefined;
   const textUnlocked = world.flags.has('text_editing');
@@ -176,8 +247,17 @@ export function Terminal({ world }: { world: GameWorld }) {
     [program?.id, textPref],
   );
 
+  const director = useGame((s) => s.director);
   if (!machine) return null;
+  const objectiveId = director?.view(world).objectives.find((o) => !o.done)?.id;
   const textMode = !program || program.readOnly || !cards || (textUnlocked && textPref);
+  const coach =
+    program && !program.readOnly
+      ? textMode
+        ? textCoach(world, machine, program, objectiveId)
+        : (cardCoach(world, machine, program, objectiveId) ??
+          cardsModeTextCoach(world, machine, program, objectiveId))
+      : null;
   const switchMode = (toText: boolean) => {
     if (!toText && program && !sourceToCards(program.source)) {
       useGame
@@ -189,66 +269,79 @@ export function Terminal({ world }: { world: GameWorld }) {
     play('click');
   };
   return (
-    <aside className="terminal" aria-label={`${machine.name} code`}>
-      <TerminalHeader world={world} machine={machine} program={program} />
-      {program && !program.readOnly && (
-        <LessonCoach
-          world={world}
-          program={program}
-          textMode={textMode}
-          onLoadExample={(code) => {
-            world.flags.add('typed_program');
-            world.setProgramSource(program.id, code);
-            useGame.setState({ codeTextMode: true });
-            useGame.getState().bump();
-            play('click');
-          }}
-        />
+    <>
+      {toolboxOpen && textMode && program && !program.readOnly && (
+        <Toolbox world={world} context="machine" onInsert={editorInsert} />
       )}
-      {program && !program.readOnly && (textUnlocked || !cards) && (
-        <div className="mode-tabs" role="tablist" aria-label="Edit as">
-          <button
-            role="tab"
-            aria-selected={!textMode}
-            className={!textMode ? 'on' : ''}
-            onClick={() => switchMode(false)}
-          >
-            <Icon name="programs" size={18} /> Cards
-          </button>
-          <button
-            role="tab"
-            aria-selected={textMode}
-            className={`${textMode ? 'on' : ''} ${!textPref && textUnlocked ? 'is-new' : ''}`}
-            onClick={() => switchMode(true)}
-          >
-            <Icon name="text" size={18} /> Edit as text
-          </button>
-        </div>
-      )}
-      {program ? (
-        <>
-          {textMode || !cards ? (
-            <CodePane
-              key={`${program.id}-${program.source.length === 0 ? 'empty' : 'doc'}`}
-              world={world}
-              machine={machine}
-              program={program}
-              version={version}
-              rewindIndex={rewindIndex}
-            />
-          ) : (
-            <CardEditor key={program.id} world={world} machine={machine} program={program} initial={cards} />
-          )}
-          <Controls world={world} machine={machine} program={program} />
-          {textMode && <Watch world={world} machine={machine} rewindIndex={rewindIndex} />}
-        </>
-      ) : (
-        <div className="term-empty">
-          <p>{machine.name} has no program yet.</p>
-          <ProgramPicker world={world} machine={machine} />
-        </div>
-      )}
-    </aside>
+      <aside className="terminal" aria-label={`${machine.name} code`}>
+        <TerminalHeader world={world} machine={machine} program={program} />
+        {program && !program.readOnly && (
+          <LessonCoach
+            world={world}
+            program={program}
+            textMode={textMode}
+            coach={coach}
+            onLoadExample={(code) => {
+              world.flags.add('typed_program');
+              world.setProgramSource(program.id, code);
+              useGame.setState({ codeTextMode: true });
+              useGame.getState().bump();
+              play('click');
+            }}
+          />
+        )}
+        {program && !program.readOnly && (textUnlocked || !cards) && (
+          <div className="mode-tabs" role="tablist" aria-label="Edit as">
+            <button
+              role="tab"
+              aria-selected={!textMode}
+              className={!textMode ? 'on' : ''}
+              onClick={() => switchMode(false)}
+            >
+              <Icon name="programs" size={18} /> Cards
+            </button>
+            <button
+              role="tab"
+              aria-selected={textMode}
+              className={`${textMode ? 'on' : ''} ${!textPref && textUnlocked ? 'is-new' : ''}`}
+              onClick={() => switchMode(true)}
+            >
+              <Icon name="text" size={18} /> Edit as text
+            </button>
+          </div>
+        )}
+        {program ? (
+          <>
+            {textMode || !cards ? (
+              <CodePane
+                key={`${program.id}-${program.source.length === 0 ? 'empty' : 'doc'}`}
+                world={world}
+                machine={machine}
+                program={program}
+                version={version}
+                rewindIndex={rewindIndex}
+              />
+            ) : (
+              <CardEditor
+                key={program.id}
+                world={world}
+                machine={machine}
+                program={program}
+                initial={cards}
+                coach={coach}
+              />
+            )}
+            <Controls world={world} machine={machine} program={program} pulseRun={coach?.focus === 'run'} />
+            {textMode && <Watch world={world} machine={machine} rewindIndex={rewindIndex} />}
+          </>
+        ) : (
+          <div className="term-empty">
+            <p>{machine.name} has no program yet.</p>
+            <ProgramPicker world={world} machine={machine} />
+          </div>
+        )}
+      </aside>
+    </>
   );
 }
 
@@ -334,54 +427,117 @@ function ProgramPicker({ world, machine }: { world: GameWorld; machine: Machine 
   );
 }
 
+/** Library page that explains each code lesson. */
+const LESSON_PAGE: Record<string, string> = {
+  variables: 'variables',
+  conditions: 'conditionals',
+  'func-define': 'functions',
+  'func-params': 'parameters',
+  'func-return': 'return-values',
+  'use-lists': 'lists',
+  'see-error': 'errors',
+  'catch-error': 'errors',
+};
+
 function LessonCoach({
   world,
   program,
   textMode,
+  coach,
   onLoadExample,
 }: {
   world: GameWorld;
   program: Program;
   textMode: boolean;
+  coach: CardCoach | null;
   onLoadExample: (code: string) => void;
 }) {
   const director = useGame((s) => s.director);
-  const [collapsed, setCollapsed] = useState(false);
+  const [whyOpen, setWhyOpen] = useState(false);
   const view = director?.view(world);
   const activeObj = view?.objectives.find((o) => !o.done);
-  const lesson = activeObj ? CODING_LESSONS[activeObj.id] : undefined;
-  if (!lesson || program.readOnly) return null;
+  if (program.readOnly) return null;
 
+  const objId = activeObj?.id;
+  const lesson = objId ? CODING_LESSONS[objId] : undefined;
+  const page = objId ? LESSON_PAGE[objId] : undefined;
+  const whyButton = (
+    <button
+      className={`coach-why ${whyOpen ? 'on' : ''}`}
+      onClick={() => {
+        setWhyOpen((o) => !o);
+        play('click');
+      }}
+      aria-expanded={whyOpen}
+    >
+      Why?
+    </button>
+  );
+
+  if (coach) {
+    const showStarter = Boolean(coach.starter && lesson?.skeleton);
+    return (
+      <div className={`term-coach coach-${coach.focus ?? 'watch'}`} aria-live="polite">
+        {coach.quote && (
+          <div className="coach-quote">
+            <span className="coach-avatar">
+              <Icon name="hauler" size={26} />
+            </span>
+            <p>
+              <b>Cart-1:</b> “{coach.quote}”
+            </p>
+          </div>
+        )}
+        <div className="coach-line">
+          <p>{coach.line}</p>
+          {whyButton}
+        </div>
+        {whyOpen && (
+          <div className="coach-why-text">
+            <p>{coach.why}</p>
+            {page && pageOpen(world, page) && (
+              <button
+                className="tbx-more"
+                onClick={() => {
+                  openLibrary(page, true);
+                  play('click');
+                }}
+              >
+                Open the Library page
+              </button>
+            )}
+          </div>
+        )}
+        {showStarter && (
+          <div className="term-coach-ex">
+            <button className="kit kit-cream kit-sm" onClick={() => onLoadExample(lesson!.skeleton!)}>
+              {textMode ? 'Stuck? Start from a skeleton' : 'Switch to code & start from a skeleton'}
+            </button>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  if (!lesson) return null;
   return (
     <div className="term-coach">
-      <div className="term-coach-head">
-        <span className="guide-badge">{lesson.badge}</span>
-        <strong>{lesson.title}</strong>
-        <button
-          className="term-coach-toggle"
-          onClick={() => {
-            setCollapsed((c) => !c);
-            play('click');
-          }}
-        >
-          {collapsed ? 'Show guide' : 'Hide'}
-        </button>
+      <div className="coach-line">
+        <p>{lesson.goal}</p>
+        {whyButton}
       </div>
-      {!collapsed && (
-        <div className="term-coach-body">
-          <p className="term-coach-concept">{lesson.concept}</p>
-          <p className="term-coach-goal">
-            <b>Goal:</b> {lesson.goal}
-          </p>
-          <p className="term-coach-how">{lesson.howTo}</p>
-          {lesson.example && (
-            <div className="term-coach-ex">
-              <pre>{lesson.example}</pre>
-              <button className="kit kit-amber kit-sm" onClick={() => onLoadExample(lesson.example!)}>
-                {textMode ? 'Load example into editor' : 'Switch to code & load example'}
-              </button>
-            </div>
-          )}
+      {whyOpen && (
+        <div className="coach-why-text">
+          <p>{lesson.problem}</p>
+          <p>{lesson.concept}</p>
+          <p className="coach-syntax">{lesson.syntaxTip}</p>
+        </div>
+      )}
+      {lesson.skeleton && (
+        <div className="term-coach-ex">
+          <button className="kit kit-cream kit-sm" onClick={() => onLoadExample(lesson.skeleton!)}>
+            {textMode ? 'Stuck? Start from a skeleton' : 'Switch to code & start from a skeleton'}
+          </button>
         </div>
       )}
     </div>
@@ -403,7 +559,11 @@ function CodePane({
 }) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
-  const [diagInfo, setDiagInfo] = useState<{ errors: number; warnings: number; firstError: Diagnostic | null }>({
+  const [diagInfo, setDiagInfo] = useState<{
+    errors: number;
+    warnings: number;
+    firstError: Diagnostic | null;
+  }>({
     errors: 0,
     warnings: 0,
     firstError: null,
@@ -507,22 +667,24 @@ function CodePane({
     play('objective');
   };
 
-  const snippets: Array<{ label: string; code: string }> = [
+  const snippets: Array<{ label: string; code: string; isNew?: boolean }> = [
     { label: 'go to', code: 'go to scrap pile\n' },
     { label: 'pick up', code: 'pick up materials\n' },
     { label: 'drop all', code: 'drop all\n' },
   ];
   if (world.library.has('loops')) snippets.push({ label: 'repeat', code: 'repeat 3 times:\n    ' });
-  if (world.library.has('variables')) snippets.push({ label: 'set var', code: 'set trips to 3\n' });
+  if (world.library.has('variables')) snippets.push({ label: 'set var', code: 'set trips to 2\n' });
   if (world.library.has('conditionals') || world.library.has('storage-full'))
-    snippets.push({ label: 'if', code: 'if hub is not full:\n    ' });
-  if (world.library.has('functions'))
-    snippets.push({ label: 'function', code: 'function haul(source, dest):\n    ' });
+    snippets.push({ label: 'if', code: 'if hub is full:\n    ' });
+  if (world.library.has('functions') && !world.library.has('parameters'))
+    snippets.push({ label: 'function', code: 'function bring_scrap():\n    ' });
+  if (world.library.has('parameters'))
+    snippets.push({ label: 'function(a, b)', code: 'function haul(source, dest):\n    ' });
   if (world.library.has('return-values')) snippets.push({ label: 'return', code: 'return "warehouse"\n' });
-  if (world.library.has('lists'))
-    snippets.push({ label: 'for each', code: 'set piles to ["scrap pile", "east scrap pile"]\nfor each p in piles:\n    ' });
-  if (world.library.has('errors')) snippets.push({ label: 'try / error', code: 'try:\n    \non error:\n    ' });
-  if (world.library.has('messages')) snippets.push({ label: 'send msg', code: 'send "need food"\n' });
+  if (world.library.has('lists')) snippets.push({ label: 'for each', code: 'for each pile in piles:\n    ' });
+  if (world.library.has('errors'))
+    snippets.push({ label: 'try / error', code: 'try:\n    \non error:\n    ' });
+  if (snippets.length > 3) snippets[snippets.length - 1].isNew = true;
 
   return (
     <div className="term-code">
@@ -533,12 +695,26 @@ function CodePane({
       )}
       {!program.readOnly && (
         <div className="term-snippets" aria-label="Quick code snippets">
-          <span className="snip-label">Insert:</span>
+          <span className="snip-label">Learned:</span>
           {snippets.map((s) => (
-            <button key={s.label} className="snip-btn" onClick={() => insertSnippet(s.code)}>
+            <button
+              key={s.label}
+              className={`snip-btn ${s.isNew ? 'is-new' : ''}`}
+              onClick={() => insertSnippet(s.code)}
+            >
               + {s.label}
             </button>
           ))}
+          <button
+            className={`snip-btn tb-toggle ${useGame.getState().toolboxOpen ? 'is-on' : ''}`}
+            onClick={() => {
+              useGame.setState({ toolboxOpen: !useGame.getState().toolboxOpen });
+              play('click');
+            }}
+            title="Every command and code word you can use"
+          >
+            Toolbox
+          </button>
         </div>
       )}
       <div className="term-editor" ref={host} />
@@ -565,6 +741,17 @@ function CodePane({
               Stopped on line {err.line}: {err.message}
             </strong>
             <small>{explainRuntimeError(err.message)}</small>
+            {pageForError(world, err.message) && (
+              <button
+                className="kit kit-cream kit-sm"
+                onClick={() => {
+                  openLibrary(pageForError(world, err.message)!, true);
+                  play('click');
+                }}
+              >
+                <Icon name="library" size={16} /> Learn why
+              </button>
+            )}
           </div>
         ) : stale ? (
           <span className="ts-warn">You changed the code. Press Run to use the new version.</span>
@@ -580,7 +767,17 @@ function CodePane({
   );
 }
 
-function Controls({ world, machine, program }: { world: GameWorld; machine: Machine; program: Program }) {
+function Controls({
+  world,
+  machine,
+  program,
+  pulseRun,
+}: {
+  world: GameWorld;
+  machine: Machine;
+  program: Program;
+  pulseRun?: boolean;
+}) {
   const rt = machine.runtime;
   const running = machine.state === 'running' && rt && !rt.finished;
   const canRun = !program.readOnly && machine.state !== 'broken' && machine.state !== 'malfunction';
@@ -600,6 +797,7 @@ function Controls({ world, machine, program }: { world: GameWorld; machine: Mach
       return;
     }
     ranSource.set(program.id, program.source);
+    recordRun(world, program);
     world.resume();
     useGame.setState({ rewindIndex: null });
     play('run');
@@ -617,6 +815,7 @@ function Controls({ world, machine, program }: { world: GameWorld; machine: Mach
       const res = world.runProgram(program.id);
       if (!res.ok) return;
       ranSource.set(program.id, program.source);
+      recordRun(world, program);
       world.paused = true;
       useGame.getState().bump();
       play('step');
@@ -635,7 +834,7 @@ function Controls({ world, machine, program }: { world: GameWorld; machine: Mach
   return (
     <div className="term-controls" role="toolbar" aria-label="Program controls">
       <button
-        className="kit kit-teal run-btn"
+        className={`kit kit-teal run-btn ${pulseRun && !running ? 'is-coach' : ''}`}
         onClick={run}
         disabled={!canRun}
         title="Run from the first line"

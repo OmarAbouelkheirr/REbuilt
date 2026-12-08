@@ -59,6 +59,8 @@ export interface Building {
   outputTarget?: string;
   /** Last status message from running this building's code. */
   codeStatus?: string;
+  /** World time of the last batch crafted by building code (one batch per run, with a cooldown). */
+  lastCraftAt?: number;
 }
 
 export interface ResourceNode {

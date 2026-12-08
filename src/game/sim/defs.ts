@@ -5,15 +5,7 @@ export type BuildingModel =
   'hub' | 'generator' | 'warehouse' | 'shelter' | 'water' | 'workshop' | 'solar' | 'substation' | 'comms';
 
 export type BuildingType =
-  | 'hub'
-  | 'generator'
-  | 'warehouse'
-  | 'shelter'
-  | 'water'
-  | 'farm'
-  | 'workshop'
-  | 'solar'
-  | 'comms';
+  'hub' | 'generator' | 'warehouse' | 'shelter' | 'water' | 'farm' | 'workshop' | 'solar' | 'comms';
 
 export interface BuildingDef {
   type: BuildingType;
@@ -75,7 +67,12 @@ export const BUILDING_DEFS: Record<BuildingType, BuildingDef> = {
     jobs: 0,
     buildable: false,
     blurb: 'The settlement core. Stores resources and runs HUB.',
-    io: { inputs: '10 kW Power · Resources', process: 'Store & coordinate', outputs: '60 Storage · HUB AI', routeTo: 'Builders & Haulers' },
+    io: {
+      inputs: '10 kW Power · Resources',
+      process: 'Store & coordinate',
+      outputs: '80 Storage · HUB AI',
+      routeTo: 'Builders & Haulers',
+    },
   },
   generator: {
     type: 'generator',
@@ -92,7 +89,12 @@ export const BUILDING_DEFS: Record<BuildingType, BuildingDef> = {
     jobs: 0,
     buildable: false,
     blurb: 'Heavy main power plant (60 kW). Only one exists in the valley — expand power with Solar Arrays.',
-    io: { inputs: 'Logic Startup', process: 'Main generation', outputs: '60 kW Power', routeTo: 'Camp Power Grid' },
+    io: {
+      inputs: 'Logic Startup',
+      process: 'Main generation',
+      outputs: '60 kW Power',
+      routeTo: 'Camp Power Grid',
+    },
   },
   shelter: {
     type: 'shelter',
@@ -110,7 +112,12 @@ export const BUILDING_DEFS: Record<BuildingType, BuildingDef> = {
     buildable: true,
     blurb: 'Houses 3 newcomers (+Food & 8 kW power use). Some newcomers are workers, others are residents.',
     requires: 'bp-shelter',
-    io: { inputs: '8 kW Power · Food', process: 'Housing', outputs: '+3 Beds (60% Workers)', routeTo: 'Camp Workforce' },
+    io: {
+      inputs: '8 kW Power · Food',
+      process: 'Housing',
+      outputs: '+3 Beds (60% Workers)',
+      routeTo: 'Camp Workforce',
+    },
   },
   warehouse: {
     type: 'warehouse',
@@ -122,13 +129,18 @@ export const BUILDING_DEFS: Record<BuildingType, BuildingDef> = {
     cost: 24,
     buildSeconds: 42,
     powerKw: 6,
-    storage: 80,
+    storage: 240,
     housing: 0,
     jobs: 0,
     buildable: true,
-    blurb: 'Adds 80 storage when the Central Hub fills up. A drop-off point for haulers.',
+    blurb: 'Adds 240 storage when the Central Hub fills up. A high-capacity drop-off point for haulers.',
     requires: 'bp-warehouse',
-    io: { inputs: '6 kW Power · Cargo', process: 'Bulk storage', outputs: '+80 Storage Buffer', routeTo: 'Builders & Haulers' },
+    io: {
+      inputs: '6 kW Power · Cargo',
+      process: 'Bulk storage',
+      outputs: '+240 Storage Buffer',
+      routeTo: 'Builders & Haulers',
+    },
   },
   water: {
     type: 'water',
@@ -147,7 +159,12 @@ export const BUILDING_DEFS: Record<BuildingType, BuildingDef> = {
     programmable: true,
     blurb: 'Pumps clean water across the camp. Required by Hydro Farms to grow Food.',
     requires: 'bp-water',
-    io: { inputs: '8 kW Power · 1 Worker', process: 'Pump water', outputs: 'Clean Water Supply', routeTo: 'Hydro Farms' },
+    io: {
+      inputs: '8 kW Power · 1 Worker',
+      process: 'Pump water',
+      outputs: 'Clean Water Supply',
+      routeTo: 'Hydro Farms',
+    },
   },
   farm: {
     type: 'farm',
@@ -167,7 +184,12 @@ export const BUILDING_DEFS: Record<BuildingType, BuildingDef> = {
     blurb: 'Greenhouse that grows Food for settlers. Depends on a powered Water Pump (Power → Water → Food).',
     requires: 'bp-farm',
     dependsOn: 'water',
-    io: { inputs: '8 kW · Water · Workers', process: 'Grow crops', outputs: 'Food (30/day)', routeTo: 'Hub / Warehouse' },
+    io: {
+      inputs: '8 kW · Water · Workers',
+      process: 'Grow crops',
+      outputs: 'Food (≈30 per worker per day)',
+      routeTo: 'Hub / Warehouse',
+    },
   },
   solar: {
     type: 'solar',
@@ -204,15 +226,20 @@ export const BUILDING_DEFS: Record<BuildingType, BuildingDef> = {
     programmable: true,
     blurb: 'Crafts Repair Kits from Materials (2 Materials → 1 Repair Kit). Needed for machine repairs.',
     requires: 'bp-workshop',
-    io: { inputs: '15 kW · 2 Materials · Workers', process: 'Craft kits', outputs: '1 Repair Kit', routeTo: 'Hub / Warehouse' },
+    io: {
+      inputs: '15 kW · 2 Materials · Workers',
+      process: 'Craft kits',
+      outputs: '1 Repair Kit',
+      routeTo: 'Hub / Warehouse',
+    },
   },
   comms: {
     type: 'comms',
     label: 'Comm Tower',
     scriptName: 'comm tower',
     model: 'comms',
-    padW: 8,
-    padD: 8,
+    padW: 4,
+    padD: 4,
     cost: 24,
     buildSeconds: 38,
     powerKw: 12,
@@ -222,7 +249,12 @@ export const BUILDING_DEFS: Record<BuildingType, BuildingDef> = {
     buildable: true,
     blurb: 'Broadcasts radio messages between machines ("send" and "when message").',
     requires: 'bp-comms',
-    io: { inputs: '12 kW Power', process: 'Radio relay', outputs: 'Machine Messages', routeTo: 'All Haulers' },
+    io: {
+      inputs: '12 kW Power',
+      process: 'Radio relay',
+      outputs: 'Machine Messages',
+      routeTo: 'All Haulers',
+    },
   },
 };
 
@@ -252,6 +284,8 @@ export const BALANCE = {
   supplyPerSettlerPerDay: 6,
   waterSuppliesPerWorkerPerDay: 30,
   workshopKitsPerWorkerPerDay: 2,
+  /** Building code can start one extra batch, then waits this long. */
+  craftCooldownSeconds: 20,
   /** Interaction reach (m) from an object's access point. */
   reach: 4.5,
 } as const;
