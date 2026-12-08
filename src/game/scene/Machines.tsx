@@ -22,10 +22,12 @@ const WHEEL_RADIUS = 0.42;
 export function MachineView({
   m,
   onPointerDown,
+  onClick,
   onContextMenu,
 }: {
   m: Machine;
-  onPointerDown: (e: ThreeEvent<PointerEvent>) => void;
+  onPointerDown?: (e: ThreeEvent<PointerEvent>) => void;
+  onClick?: (e: ThreeEvent<MouseEvent>) => void;
   onContextMenu: (e: ThreeEvent<MouseEvent>) => void;
 }) {
   const gltf = useModel(ASSETS.props.cart);
@@ -116,6 +118,7 @@ export function MachineView({
     <group
       ref={group}
       onPointerDown={onPointerDown}
+      onClick={onClick}
       onContextMenu={onContextMenu}
       onPointerOver={(e) => {
         e.stopPropagation();

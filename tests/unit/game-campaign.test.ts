@@ -370,7 +370,7 @@ describe('Opening chapters', () => {
     w.addBuilding('water', 16, 32, 0, 'operational');
     w.updatePower();
     expect(w.dependencyMet(farm)).toBe(true);
-    run(w, 120);
+    run(w, 300);
     expect(w.totalStock('supplies')).toBeGreaterThan(0);
   });
 

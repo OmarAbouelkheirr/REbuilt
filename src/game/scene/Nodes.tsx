@@ -33,10 +33,12 @@ const SUPPLY_PARTS: Array<['res' | 'ind', string, number]> = [
 export function NodeView({
   n,
   onPointerDown,
+  onClick,
   onContextMenu,
 }: {
   n: ResourceNode;
-  onPointerDown: (e: ThreeEvent<PointerEvent>) => void;
+  onPointerDown?: (e: ThreeEvent<PointerEvent>) => void;
+  onClick?: (e: ThreeEvent<MouseEvent>) => void;
   onContextMenu: (e: ThreeEvent<MouseEvent>) => void;
 }) {
   const res = useModel(ASSETS.props.resources);
@@ -82,6 +84,7 @@ export function NodeView({
     <group
       position={[n.x, sampleWorldHeight(n.x, n.z) + 0.02, n.z]}
       onPointerDown={onPointerDown}
+      onClick={onClick}
       onContextMenu={onContextMenu}
     >
       <primitive object={pile} />

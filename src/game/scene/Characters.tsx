@@ -24,12 +24,14 @@ export function CharacterAgent({
   modelId,
   outline,
   onPointerDown,
+  onClick,
   onContextMenu,
 }: {
   entity: CharacterEntity;
   modelId: string;
   outline: boolean;
   onPointerDown?: (e: ThreeEvent<PointerEvent>) => void;
+  onClick?: (e: ThreeEvent<MouseEvent>) => void;
   onContextMenu?: (e: ThreeEvent<MouseEvent>) => void;
 }) {
   const gltf = useModel(characterUrl(modelId));
@@ -124,7 +126,7 @@ export function CharacterAgent({
   });
 
   return (
-    <group ref={group} onPointerDown={onPointerDown} onContextMenu={onContextMenu}>
+    <group ref={group} onPointerDown={onPointerDown} onClick={onClick} onContextMenu={onContextMenu}>
       <primitive object={rig.scene} />
     </group>
   );

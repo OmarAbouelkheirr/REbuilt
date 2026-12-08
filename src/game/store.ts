@@ -29,6 +29,7 @@ export interface Settings {
   reducedMotion: boolean;
   volume: number;
   quality: GraphicsQualityPreset;
+  leftDragPan: boolean;
   edgeScroll: boolean;
   dyslexicFont: boolean;
 }
@@ -41,6 +42,7 @@ function loadSettings(): Settings {
     reducedMotion: false,
     volume: 0.7,
     quality: resolveInitialGraphicsPreset(),
+    leftDragPan: true,
     edgeScroll: false,
     dyslexicFont: false,
   };

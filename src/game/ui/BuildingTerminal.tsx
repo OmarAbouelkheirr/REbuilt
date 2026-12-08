@@ -6,7 +6,8 @@ import { BUILDING_DEFS } from '../sim/defs';
 import type { Building } from '../sim/types';
 import type { GameWorld } from '../sim/world';
 import { useGame } from '../store';
-import { focusOn } from './actions';
+import { isSavedInVault, saveToVault, scheduleVaultAutoSave } from '../content/scriptVault';
+import { closeTerminal, focusOn } from './actions';
 import { describeBuilding } from './buildingInfo';
 import { createRebootEditor } from './editor/rebootEditor';
 import { BUILDING_ICON } from './iconMaps';
@@ -30,6 +31,7 @@ export function BuildingTerminal({ world }: { world: GameWorld }) {
   const [diag, setDiag] = useState<Diagnostic | null>(null);
   const [runMsg, setRunMsg] = useState<string | null>(null);
   const [doc, setDoc] = useState('');
+  const [coachOpen, setCoachOpen] = useState(true);
 
   const initialSource = b ? (b.codeDraft ?? b.codeSource ?? world.defaultBuildingCode(b)) : '';
 
@@ -45,6 +47,11 @@ export function BuildingTerminal({ world }: { world: GameWorld }) {
         setDoc(src);
         const errs = analyze(src).filter((d) => d.severity === 'error');
         setDiag(errs[0] ?? null);
+        scheduleVaultAutoSave(
+          `bld-${b.id}`,
+          { id: `bld-${b.id}`, name: `${b.name} script`, source: src, scope: 'building', isTemplate: false },
+          () => useGame.getState().bump(),
+        );
       },
       analyze,
       completions: () => {
@@ -76,7 +83,7 @@ export function BuildingTerminal({ world }: { world: GameWorld }) {
   const missing = info.needs.flatMap((n) => (!n.ok && n.recipe ? [n.recipe] : []));
 
   const close = () => {
-    useGame.setState({ terminalBuildingId: null });
+    closeTerminal();
     play('click');
   };
 
@@ -129,6 +136,22 @@ export function BuildingTerminal({ world }: { world: GameWorld }) {
 
   const unsent = (b.codeSource ?? world.defaultBuildingCode(b)) !== doc;
   const coach = b.type === 'workshop' ? workshopStep(world, b, doc, unsent) : null;
+  const bScriptName = `${b.name} script`;
+  const saved = isSavedInVault(bScriptName, doc, 'building');
+  const saveNow = () => {
+    saveToVault({ id: `bld-${b.id}`, name: bScriptName, source: doc, scope: 'building', isTemplate: false });
+    useGame.getState().toast(`Saved "${bScriptName}" to Script Vault.`, 'good');
+    useGame.getState().bump();
+    play('click');
+  };
+  const saveAs = () => {
+    const name = window.prompt('Save building script as:', `${b.name} custom`);
+    if (!name || !name.trim()) return;
+    saveToVault({ name: name.trim(), source: doc, scope: 'building', isTemplate: false });
+    useGame.getState().toast(`Saved "${name.trim()}" to Script Vault.`, 'good');
+    useGame.getState().bump();
+    play('click');
+  };
 
   return (
     <>
@@ -142,15 +165,36 @@ export function BuildingTerminal({ world }: { world: GameWorld }) {
               <small>Building code</small>
             </div>
           </span>
+          <div className="term-save-bar">
+            <span className={`save-pill ${saved ? 'is-saved' : 'is-unsaved'}`}>
+              {saved ? 'Saved' : 'Unsaved'}
+            </span>
+            <button type="button" className="kit kit-cream kit-sm" onClick={saveNow}>
+              Save
+            </button>
+            <button type="button" className="kit kit-cream kit-sm" onClick={saveAs}>
+              Save As
+            </button>
+          </div>
           <button className="kit-sq kit-rust" onClick={close} aria-label="Close">
             ×
           </button>
         </div>
 
         <div className="bt-top">
-          <RecipeStrip type={b.type} missing={missing} />
-          {b.type === 'workshop' && <WorkshopProblem world={world} />}
-          {coach ? (
+          <div className="coach-head-row">
+            <RecipeStrip type={b.type} missing={missing} />
+            <button
+              type="button"
+              className="coach-collapse-btn"
+              onClick={() => setCoachOpen((o) => !o)}
+              aria-expanded={coachOpen}
+            >
+              {coachOpen ? 'Hide tip ▴' : 'Show tip ▾'}
+            </button>
+          </div>
+          {coachOpen && b.type === 'workshop' && <WorkshopProblem world={world} />}
+          {coachOpen && (coach ? (
             <div className={`bt-step is-${coach.tone}`}>
               <span className="bt-step-text">{coach.text}</span>
               {coach.kind === 'add' && (
@@ -180,7 +224,7 @@ export function BuildingTerminal({ world }: { world: GameWorld }) {
                 <span className="bt-step-text">{info.why.fix}</span>
               </div>
             )
-          )}
+          ))}
         </div>
 
         <div className="term-snippets">

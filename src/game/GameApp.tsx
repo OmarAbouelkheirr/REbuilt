@@ -103,13 +103,8 @@ function GameHud({ world }: { world: GameWorld }) {
       <TopBar world={world} />
       <div className="hud-left">
         <MissionTracker world={world} />
+        {!terminal && !briefActive && !panel && <Inspector world={world} />}
       </div>
-      {/* The code panel already shows the open machine, so the inspector steps aside. */}
-      {!terminal && !briefActive && !panel && (
-        <div className="hud-bottom-left">
-          <Inspector world={world} />
-        </div>
-      )}
       {!terminal && !panel && !briefActive && selection?.kind === 'building' && (
         <div className="hud-right">
           <BuildingCard world={world} id={selection.id} />

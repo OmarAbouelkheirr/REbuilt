@@ -4,6 +4,7 @@ import type { DialogueLine, EntityRef, GameEvent } from '../sim/types';
 import type { Director, GameWorld } from '../sim/world';
 import { SETTLER_MODELS, SETTLER_NAMES } from './cast';
 import { CART1_SHUFFLED } from './scenario';
+import { saveToVault } from './scriptVault';
 
 type BuildingKind = keyof typeof BUILDING_DEFS;
 
@@ -100,13 +101,23 @@ function loadLesson(w: GameWorld, name: string, source: string, fillHub = false)
 function applyLesson(w: GameWorld, l: PendingLesson): void {
   const m = cart1(w);
   if (!m) return;
+  const prev = m.programId ? w.program(m.programId) : undefined;
+  if (prev && !prev.readOnly && !prev.isTemplate && prev.source.trim().length > 0) {
+    const saved = saveToVault({
+      name: `${prev.name} (before ${l.name})`,
+      source: prev.source,
+      scope: prev.scope ?? 'machine',
+      description: `Auto-saved before loading lesson "${l.name}"`,
+    });
+    w.toast(`Saved your previous code to Script Vault as "${saved.name}".`, 'info');
+  }
   if (l.fillHub) {
     // Fill the Hub to the brim so the next run really hits a full store.
     const hub = w.buildings.find((b) => b.type === 'hub');
     if (hub) hub.stock.materials += Math.max(0, w.freeSpace(hub) - 1);
   }
   if (m.state === 'running') w.stopMachine(m.id);
-  const p = w.addProgram(l.name, l.source, []);
+  const p = w.addProgram(l.name, l.source, [], false, { scope: 'machine', isTemplate: true });
   w.assignProgram(m.id, p.id);
 }
 

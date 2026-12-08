@@ -12,6 +12,7 @@ import { handleGameEvents } from '../events';
 import type { EntityRef } from '../sim/types';
 import { TICK_SECONDS, type GameWorld } from '../sim/world';
 import { useGame } from '../store';
+import { closeTerminal } from '../ui/actions';
 import { BuildingView } from './Buildings';
 import { CharacterAgent } from './Characters';
 import { MachineView } from './Machines';
@@ -71,30 +72,21 @@ function GameEntities({ world }: { world: GameWorld }) {
   void key;
 
   const select = useCallback(
-    (ref: EntityRef) => (e: ThreeEvent<PointerEvent>) => {
-      if (e.button !== 0) return;
+    (ref: EntityRef) => (e: ThreeEvent<MouseEvent>) => {
+      if (e.button !== 0 || e.delta > 6) return;
       e.stopPropagation();
       const st = useGame.getState();
       if (st.placing) return;
-      if (
-        st.terminalMachineId &&
-        st.editorInsert &&
-        ref.kind !== 'machine' &&
-        ref.kind !== 'settler' &&
-        ref.kind !== 'hero'
-      ) {
-        // Click-to-insert names into the code editor.
-        const name = ref.kind === 'building' ? world.building(ref.id)?.name : world.node(ref.id)?.name;
-        if (name) {
-          st.editorInsert(name);
-          play('click');
-          return;
-        }
+      const openSameMachine = ref.kind === 'machine' && st.terminalMachineId === ref.id;
+      const openSameBuilding = ref.kind === 'building' && st.terminalBuildingId === ref.id;
+      if ((st.terminalMachineId || st.terminalBuildingId) && !openSameMachine && !openSameBuilding) {
+        closeTerminal(ref);
+      } else {
+        set({ selection: ref });
       }
-      set({ selection: ref });
       play('select');
     },
-    [set, world],
+    [set],
   );
   const order = useCallback(
     (ref: EntityRef) => (e: ThreeEvent<MouseEvent>) => {
@@ -120,7 +112,7 @@ function GameEntities({ world }: { world: GameWorld }) {
           <BuildingView
             b={b}
             outline={useGame.getState().settings.quality !== 'low'}
-            onPointerDown={select({ kind: 'building', id: b.id })}
+            onClick={select({ kind: 'building', id: b.id })}
             onContextMenu={order({ kind: 'building', id: b.id })}
           />
         </Suspense>
@@ -129,7 +121,7 @@ function GameEntities({ world }: { world: GameWorld }) {
         <NodeView
           key={n.id}
           n={n}
-          onPointerDown={select({ kind: 'node', id: n.id })}
+          onClick={select({ kind: 'node', id: n.id })}
           onContextMenu={order({ kind: 'node', id: n.id })}
         />
       ))}
@@ -137,7 +129,7 @@ function GameEntities({ world }: { world: GameWorld }) {
         <MachineView
           key={m.id}
           m={m}
-          onPointerDown={select({ kind: 'machine', id: m.id })}
+          onClick={select({ kind: 'machine', id: m.id })}
           onContextMenu={order({ kind: 'machine', id: m.id })}
         />
       ))}
@@ -145,7 +137,7 @@ function GameEntities({ world }: { world: GameWorld }) {
         entity={world.hero}
         modelId="p3-programmer-hero"
         outline
-        onPointerDown={select({ kind: 'hero', id: 'hero' })}
+        onClick={select({ kind: 'hero', id: 'hero' })}
       />
       {world.settlers.map((s) => (
         <Suspense key={s.id} fallback={null}>
@@ -153,7 +145,7 @@ function GameEntities({ world }: { world: GameWorld }) {
             entity={s}
             modelId={s.model}
             outline={useGame.getState().settings.quality !== 'low'}
-            onPointerDown={select({ kind: 'settler', id: s.id })}
+            onClick={select({ kind: 'settler', id: s.id })}
             onContextMenu={order({ kind: 'settler', id: s.id })}
           />
         </Suspense>
@@ -201,8 +193,13 @@ export function GameCanvas({ world }: { world: GameWorld }) {
             }
             return;
           }
-          useGame.setState({ selection: null });
         }
+      },
+      onClick: (e) => {
+        if (e.button !== 0 || e.delta > 6) return;
+        const st = useGame.getState();
+        if (st.placing) return;
+        closeTerminal(null);
       },
       onContextMenu: (e) => {
         e.nativeEvent.preventDefault();

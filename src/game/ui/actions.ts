@@ -37,6 +37,20 @@ export function showObjectiveOnMap(world: GameWorld, target: EntityRef | null, h
   play('click');
 }
 
+export function closeTerminal(nextSelection?: EntityRef | null): void {
+  const st = useGame.getState();
+  const patch: Partial<ReturnType<typeof useGame.getState>> = {
+    terminalMachineId: null,
+    terminalBuildingId: null,
+    rewindIndex: null,
+    editorInsert: null,
+  };
+  if (nextSelection !== undefined) patch.selection = nextSelection;
+  if (st.terminalMachineId || st.terminalBuildingId || nextSelection !== undefined) {
+    useGame.setState(patch);
+  }
+}
+
 export function openCode(world: GameWorld, machineId: string): void {
   const m = world.machine(machineId);
   if (!m) return;

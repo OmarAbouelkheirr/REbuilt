@@ -1,4 +1,4 @@
-/* REBOOT game UI: "field kit" direction (docs/style/UI_STYLE_GUIDE.md).
+﻿/* REBOOT game UI: "field kit" direction (docs/style/UI_STYLE_GUIDE.md).
    Cream cards with ink outlines, steel frames and glossy buttons from the recoloured Kenney UI Pack
    (./kit, CC0). Colours come only from --ui-* variables published by src/style/uiTheme.ts. */
 
@@ -20,6 +20,7 @@
 
 :root {
   --ui-scale: 1;
+  --topbar-h: 4.3rem;
   --font: 'Nunito', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
   --font-display: 'Fredoka', 'Nunito', 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono', 'Cascadia Mono', Consolas, monospace;
@@ -97,7 +98,7 @@ kbd {
   font-family: var(--font-display);
 }
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ Layout â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ------------- Layout ------------- */
 
 .game-root,
 .canvas-wrap {
@@ -119,9 +120,15 @@ kbd {
 
 .hud-left {
   position: absolute;
-  top: 5.2rem;
+  top: calc(var(--topbar-h) + 0.9rem);
   left: 0.9rem;
   width: 22rem;
+  max-height: calc(100vh - var(--topbar-h) - 1.8rem);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding-right: 0.2rem;
   pointer-events: none;
 }
 
@@ -142,7 +149,7 @@ kbd {
   transition: opacity 0.4s;
 }
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ Card (the base surface) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ------------- Card (the base surface) ------------- */
 
 .card {
   position: relative;
@@ -172,7 +179,7 @@ kbd {
   filter: brightness(1.1);
 }
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ Kit buttons (Kenney glossy, 9-slice) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ------------- Kit buttons (Kenney glossy, 9-slice) ------------- */
 
 .kit,
 .kit-sq {
@@ -291,7 +298,7 @@ kbd {
   margin-top: 1px;
 }
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ Top bar â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ------------- Top bar ------------- */
 
 .topbar {
   position: absolute;
@@ -410,7 +417,7 @@ kbd {
   text-shadow: var(--ink-text);
 }
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ Goal card â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ------------- Goal card ------------- */
 
 .goal {
   overflow: visible;
@@ -656,7 +663,7 @@ kbd {
   font-size: 0.66rem;
 }
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ Inspector â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ------------- Inspector ------------- */
 
 .inspector {
   padding: 0.85rem 0.95rem 0.95rem;
@@ -804,7 +811,7 @@ kbd {
   background: transparent;
 }
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ Command bar â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ------------- Command bar ------------- */
 
 .commandbar {
   position: absolute;
@@ -888,7 +895,7 @@ kbd {
   }
 }
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ Toasts, banner, speech â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ------------- Toasts, banner, speech ------------- */
 
 .toasts {
   position: absolute;
@@ -1056,11 +1063,11 @@ kbd {
   letter-spacing: 0.1em;
 }
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ Sheets (panels) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ------------- Sheets (panels) ------------- */
 
 .sheet {
   position: absolute;
-  top: 5.2rem;
+  top: calc(var(--topbar-h) + 0.9rem);
   right: 0.9rem;
   bottom: 6.6rem;
   display: flex;
@@ -1512,13 +1519,14 @@ kbd {
   font-size: 0.78rem;
 }
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ Terminal (the code device) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ------------- Terminal (the code device) ------------- */
 
 .terminal {
   position: absolute;
-  top: 5.2rem;
+  top: calc(var(--topbar-h) + 0.9rem);
   right: 0.9rem;
   bottom: 0.9rem;
+  z-index: 20;
   display: flex;
   flex-direction: column;
   width: min(32rem, 42vw);
@@ -2050,7 +2058,7 @@ kbd {
   color: var(--ui-amber);
 }
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ Title screen â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ------------- Title screen ------------- */
 
 .title-screen {
   position: absolute;
@@ -2108,7 +2116,7 @@ kbd {
   height: min(36rem, 80vh);
 }
 
-/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ World labels (DOM layer projected from the 3D camera) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+/* ------------- World labels (DOM layer projected from the 3D camera) ------------- */
 
 .world-labels {
   position: absolute;
@@ -2930,14 +2938,6 @@ kbd {
   min-width: 18rem;
 }
 
-.speech {
-  z-index: 25;
-}
-
-.terminal {
-  z-index: 20;
-}
-
 .library {
   min-height: 0;
 }
@@ -3138,7 +3138,7 @@ kbd {
 
 .hud-right {
   position: absolute;
-  top: 5.2rem;
+  top: calc(var(--topbar-h) + 0.9rem);
   right: 0.9rem;
   width: min(23rem, 38vw);
   max-height: calc(100% - 12rem);
@@ -3166,6 +3166,7 @@ kbd {
   display: flex;
   align-items: center;
   gap: 0.7rem;
+  padding-right: 2rem;
 }
 .bcard-head h3 {
   margin: 0;
@@ -3321,7 +3322,7 @@ kbd {
 
 .toolbox {
   position: absolute;
-  top: 5.2rem;
+  top: calc(var(--topbar-h) + 0.9rem);
   right: calc(min(32rem, 42vw) + 1.6rem);
   bottom: 0.9rem;
   z-index: 19;
@@ -3502,9 +3503,6 @@ kbd {
 .bcard .card-close {
   top: 0.55rem;
   right: 0.55rem;
-}
-.bcard-head {
-  padding-right: 2rem;
 }
 .toolbox .tbx-group {
   display: block;
@@ -3841,11 +3839,11 @@ kbd {
   font-size: 0.82rem;
 }
 .goal-checklist li.is-done {
-  color: #165b33;
-  background: rgba(46, 160, 92, 0.12);
+  color: var(--ui-teal-dark);
+  background: color-mix(in srgb, var(--ui-green) 14%, transparent);
 }
 .goal-checklist li.is-done .goal-step-icon {
-  color: #167a3f;
+  color: var(--ui-green);
   margin-top: 0.1rem;
 }
 .goal-checklist li.is-done .goal-text p {
@@ -3880,7 +3878,7 @@ kbd {
   margin: 0.25rem 0 0;
   font-size: 0.78rem !important;
   font-weight: 700 !important;
-  color: #5c4318 !important;
+  color: var(--ui-amber-dark) !important;
   line-height: 1.3;
 }
 .map-hint {
@@ -3890,7 +3888,7 @@ kbd {
   margin: 0 0.7rem 0.5rem;
   padding: 0.45rem 0.65rem;
   border-radius: 8px;
-  background: #fff6db;
+  background: var(--ui-amber-light);
   border: 2px solid var(--ui-amber);
   color: var(--ui-ink);
   font-size: 0.8rem;
@@ -3900,7 +3898,7 @@ kbd {
 .brief-card {
   position: absolute;
   left: 50%;
-  top: 5.2rem;
+  top: calc(var(--topbar-h) + 0.9rem);
   transform: translateX(-50%);
   width: min(32rem, calc(100% - 4rem));
   padding: 1rem 1.15rem;
@@ -3942,7 +3940,7 @@ kbd {
   font: 700 0.75rem var(--font-display);
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: #6b4810;
+  color: var(--ui-amber-dark);
   margin-bottom: 0.18rem;
 }
 .brief-row p {
@@ -4003,4 +4001,203 @@ kbd {
 .discovery-actions .kit {
   font-size: 0.78rem;
   padding: 0.32rem 0.6rem;
+}
+
+
+/* --- TopBar Details Popover --- */
+.tb-more-btn {
+  margin-left: 0.25rem;
+}
+.tb-popover {
+  position: absolute;
+  top: calc(var(--topbar-h) + 0.35rem);
+  right: 12rem;
+  z-index: 35;
+  padding: 0.65rem 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+  font-size: 0.82rem;
+  min-width: 11rem;
+}
+
+/* --- Terminal Save Bar, Collapsible Coach & Editor 60%+ Height --- */
+.term-save-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-left: auto;
+  margin-right: 0.4rem;
+}
+.save-pill {
+  padding: 0.16rem 0.48rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.save-pill.is-saved {
+  background: color-mix(in srgb, var(--ui-green) 22%, transparent);
+  color: var(--ui-green);
+}
+.save-pill.is-unsaved {
+  background: color-mix(in srgb, var(--ui-amber) 24%, transparent);
+  color: var(--ui-amber-light);
+}
+.coach-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.coach-badge {
+  font: 700 0.72rem var(--font-display);
+  letter-spacing: 0.05em;
+  color: var(--ui-amber-light);
+}
+.coach-collapse-btn {
+  border: 0;
+  background: transparent;
+  color: var(--ui-text-light-muted);
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 0.15rem 0.35rem;
+}
+.coach-collapse-btn:hover {
+  color: var(--ui-text-light);
+}
+.terminal .code-pane,
+.terminal .cm-editor {
+  flex: 1 1 60%;
+  min-height: 60%;
+}
+
+/* --- Code Repository (P Panel) --- */
+.repo-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-height: 0;
+  flex: 1 1 auto;
+}
+.repo-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.repo-filters {
+  display: flex;
+  gap: 0.3rem;
+}
+.repo-search {
+  flex: 1 1 10rem;
+  min-width: 8rem;
+  padding: 0.35rem 0.6rem;
+  border-radius: var(--r-sm);
+  border: 2px solid var(--ui-card-edge);
+  background: var(--ui-text-light);
+  color: var(--ui-ink);
+  font-size: 0.85rem;
+}
+.repo-empty {
+  margin: 1rem 0;
+  font-size: 0.88rem;
+  color: var(--ui-text-muted);
+}
+.repo-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  overflow-y: auto;
+  min-height: 0;
+}
+.repo-item {
+  padding: 0.65rem 0.75rem;
+  border-radius: 12px;
+  background: var(--ui-card-deep);
+  border: 2px solid var(--ui-card-edge);
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+.repo-item-head {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+.repo-item-head small {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--ui-text-muted);
+}
+.repo-rename {
+  display: flex;
+  gap: 0.35rem;
+  flex: 1 1 auto;
+}
+.repo-rename input {
+  flex: 1 1 auto;
+  padding: 0.25rem 0.45rem;
+  border-radius: var(--r-sm);
+  border: 2px solid var(--ui-amber);
+}
+.repo-preview {
+  margin: 0;
+  padding: 0.45rem 0.6rem;
+  border-radius: 8px;
+  background: var(--ui-inset);
+  color: var(--ui-code-text);
+  font: 500 0.76rem/1.35 var(--font-mono);
+  overflow-x: auto;
+}
+.repo-assign label {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.repo-assign select {
+  padding: 0.22rem 0.45rem;
+  border-radius: var(--r-sm);
+  border: 2px solid var(--ui-card-edge);
+  background: var(--ui-text-light);
+  color: var(--ui-ink);
+}
+
+/* --- Responsive Breakpoints --- */
+@media (max-width: 1366px) {
+  :root {
+    --topbar-h: 4rem;
+  }
+  .hud-left {
+    width: 19.5rem;
+  }
+  .terminal {
+    width: min(28rem, 44vw);
+  }
+  .hud-right {
+    width: min(20rem, 36vw);
+  }
+}
+
+@media (max-width: 1024px) {
+  :root {
+    --topbar-h: 4.5rem;
+    font-size: calc(13.5px * var(--ui-scale));
+  }
+  .hud-left {
+    width: 17.5rem;
+  }
+  .terminal {
+    width: min(25rem, 48vw);
+  }
+  .speech {
+    min-width: 16rem;
+    width: min(26rem, calc(100vw - 22rem));
+  }
 }

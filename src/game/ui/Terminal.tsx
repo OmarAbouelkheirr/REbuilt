@@ -11,7 +11,8 @@ import { sourceToCards } from './cards';
 import { createRebootEditor, setExecLine } from './editor/rebootEditor';
 import { Icon } from './Icons';
 import { Toolbox } from './Toolbox';
-import { openLibrary } from './actions';
+import { isSavedInVault, saveToVault, scheduleVaultAutoSave } from '../content/scriptVault';
+import { closeTerminal, openLibrary } from './actions';
 import { pageOpen } from '../content/library';
 import { cardCoach, recordRun, textCoach, type CardCoach } from './lessons';
 
@@ -314,7 +315,7 @@ export function Terminal({ world }: { world: GameWorld }) {
           <>
             {textMode || !cards ? (
               <CodePane
-                key={`${program.id}-${program.source.length === 0 ? 'empty' : 'doc'}`}
+                key={program.id}
                 world={world}
                 machine={machine}
                 program={program}
@@ -355,7 +356,38 @@ function TerminalHeader({
   program?: Program;
 }) {
   const close = () => {
-    useGame.setState({ terminalMachineId: null, rewindIndex: null, editorInsert: null });
+    closeTerminal();
+    play('click');
+  };
+  const saved = program ? isSavedInVault(program.name, program.source, 'machine') : false;
+  const saveNow = () => {
+    if (!program || program.readOnly) return;
+    program.isTemplate = false;
+    saveToVault({
+      id: program.id,
+      name: program.name,
+      source: program.source,
+      scope: 'machine',
+      isTemplate: false,
+    });
+    useGame.getState().toast(`Saved "${program.name}" to Script Vault.`, 'good');
+    useGame.getState().bump();
+    play('click');
+  };
+  const saveAs = () => {
+    if (!program || program.readOnly) return;
+    const name = window.prompt('Save script as:', `${program.name} copy`);
+    if (!name || !name.trim()) return;
+    program.name = name.trim();
+    program.isTemplate = false;
+    saveToVault({
+      name: program.name,
+      source: program.source,
+      scope: 'machine',
+      isTemplate: false,
+    });
+    useGame.getState().toast(`Saved "${program.name}" to Script Vault.`, 'good');
+    useGame.getState().bump();
     play('click');
   };
   return (
@@ -367,6 +399,19 @@ function TerminalHeader({
           <small>{STATE_LABEL[machine.state]}</small>
         </div>
       </div>
+      {program && !program.readOnly && (
+        <div className="term-save-bar">
+          <span className={`save-pill ${saved ? 'is-saved' : 'is-unsaved'}`}>
+            {saved ? 'Saved' : 'Unsaved'}
+          </span>
+          <button type="button" className="kit kit-cream kit-sm" onClick={saveNow}>
+            Save
+          </button>
+          <button type="button" className="kit kit-cream kit-sm" onClick={saveAs}>
+            Save As
+          </button>
+        </div>
+      )}
       {program && !program.readOnly && <ProgramPicker world={world} machine={machine} />}
       <button className="kit-sq kit-rust" onClick={close} aria-label="Close code panel" title="Close (Esc)">
         <Icon name="close" size={18} />
@@ -454,6 +499,7 @@ function LessonCoach({
 }) {
   const director = useGame((s) => s.director);
   const [whyOpen, setWhyOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
   const view = director?.view(world);
   const activeObj = view?.objectives.find((o) => !o.done);
   if (program.readOnly) return null;
@@ -477,43 +523,58 @@ function LessonCoach({
   if (coach) {
     const showStarter = Boolean(coach.starter && lesson?.skeleton);
     return (
-      <div className={`term-coach coach-${coach.focus ?? 'watch'}`} aria-live="polite">
-        {coach.quote && (
-          <div className="coach-quote">
-            <span className="coach-avatar">
-              <Icon name="hauler" size={26} />
-            </span>
-            <p>
-              <b>Cart-1:</b> “{coach.quote}”
-            </p>
-          </div>
-        )}
-        <div className="coach-line">
-          <p>{coach.line}</p>
-          {whyButton}
+      <div className={`term-coach coach-${coach.focus ?? 'watch'} ${collapsed ? 'is-collapsed' : ''}`} aria-live="polite">
+        <div className="coach-head-row">
+          <small className="coach-badge">{lesson?.badge ?? 'COACH'}</small>
+          <button
+            type="button"
+            className="coach-collapse-btn"
+            onClick={() => setCollapsed((c) => !c)}
+            aria-expanded={!collapsed}
+          >
+            {collapsed ? 'Show tip ▾' : 'Hide tip ▴'}
+          </button>
         </div>
-        {whyOpen && (
-          <div className="coach-why-text">
-            <p>{coach.why}</p>
-            {page && pageOpen(world, page) && (
-              <button
-                className="tbx-more"
-                onClick={() => {
-                  openLibrary(page, true);
-                  play('click');
-                }}
-              >
-                Open the Library page
-              </button>
+        {!collapsed && (
+          <>
+            {coach.quote && (
+              <div className="coach-quote">
+                <span className="coach-avatar">
+                  <Icon name="hauler" size={26} />
+                </span>
+                <p>
+                  <b>Cart-1:</b> “{coach.quote}”
+                </p>
+              </div>
             )}
-          </div>
-        )}
-        {showStarter && (
-          <div className="term-coach-ex">
-            <button className="kit kit-cream kit-sm" onClick={() => onLoadExample(lesson!.skeleton!)}>
-              {textMode ? 'Stuck? Start from a skeleton' : 'Switch to code & start from a skeleton'}
-            </button>
-          </div>
+            <div className="coach-line">
+              <p>{coach.line}</p>
+              {whyButton}
+            </div>
+            {whyOpen && (
+              <div className="coach-why-text">
+                <p>{coach.why}</p>
+                {page && pageOpen(world, page) && (
+                  <button
+                    className="tbx-more"
+                    onClick={() => {
+                      openLibrary(page, true);
+                      play('click');
+                    }}
+                  >
+                    Open the Library page
+                  </button>
+                )}
+              </div>
+            )}
+            {showStarter && (
+              <div className="term-coach-ex">
+                <button className="kit kit-cream kit-sm" onClick={() => onLoadExample(lesson!.skeleton!)}>
+                  {textMode ? 'Stuck? Start from a skeleton' : 'Switch to code & start from a skeleton'}
+                </button>
+              </div>
+            )}
+          </>
         )}
       </div>
     );
@@ -521,24 +582,39 @@ function LessonCoach({
 
   if (!lesson) return null;
   return (
-    <div className="term-coach">
-      <div className="coach-line">
-        <p>{lesson.goal}</p>
-        {whyButton}
+    <div className={`term-coach ${collapsed ? 'is-collapsed' : ''}`}>
+      <div className="coach-head-row">
+        <small className="coach-badge">{lesson.badge}</small>
+        <button
+          type="button"
+          className="coach-collapse-btn"
+          onClick={() => setCollapsed((c) => !c)}
+          aria-expanded={!collapsed}
+        >
+          {collapsed ? 'Show tip ▾' : 'Hide tip ▴'}
+        </button>
       </div>
-      {whyOpen && (
-        <div className="coach-why-text">
-          <p>{lesson.problem}</p>
-          <p>{lesson.concept}</p>
-          <p className="coach-syntax">{lesson.syntaxTip}</p>
-        </div>
-      )}
-      {lesson.skeleton && (
-        <div className="term-coach-ex">
-          <button className="kit kit-cream kit-sm" onClick={() => onLoadExample(lesson.skeleton!)}>
-            {textMode ? 'Stuck? Start from a skeleton' : 'Switch to code & start from a skeleton'}
-          </button>
-        </div>
+      {!collapsed && (
+        <>
+          <div className="coach-line">
+            <p>{lesson.goal}</p>
+            {whyButton}
+          </div>
+          {whyOpen && (
+            <div className="coach-why-text">
+              <p>{lesson.problem}</p>
+              <p>{lesson.concept}</p>
+              <p className="coach-syntax">{lesson.syntaxTip}</p>
+            </div>
+          )}
+          {lesson.skeleton && (
+            <div className="term-coach-ex">
+              <button className="kit kit-cream kit-sm" onClick={() => onLoadExample(lesson.skeleton!)}>
+                {textMode ? 'Stuck? Start from a skeleton' : 'Switch to code & start from a skeleton'}
+              </button>
+            </div>
+          )}
+        </>
       )}
     </div>
   );
@@ -583,8 +659,17 @@ function CodePane({
       doc: program.source,
       readOnly: Boolean(program.readOnly),
       onChange: (doc) => {
-        if (!program.readOnly) world.flags.add('typed_program');
+        if (!program.readOnly) {
+          program.isTemplate = false;
+          world.flags.add('typed_program');
+          scheduleVaultAutoSave(
+            program.id,
+            { id: program.id, name: program.name, source: doc, scope: 'machine', isTemplate: false },
+            () => useGame.getState().bump(),
+          );
+        }
         summarize(world.setProgramSource(program.id, doc));
+        useGame.getState().bump();
       },
       analyze: (doc) => world.analyze(doc, Boolean(program.readOnly)),
       completions: () => learnedCompletions(world),

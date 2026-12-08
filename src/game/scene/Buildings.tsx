@@ -35,11 +35,13 @@ export function BuildingView({
   b,
   outline,
   onPointerDown,
+  onClick,
   onContextMenu,
 }: {
   b: Building;
   outline: boolean;
-  onPointerDown: (e: ThreeEvent<PointerEvent>) => void;
+  onPointerDown?: (e: ThreeEvent<PointerEvent>) => void;
+  onClick?: (e: ThreeEvent<MouseEvent>) => void;
   onContextMenu: (e: ThreeEvent<MouseEvent>) => void;
 }) {
   const def = BUILDING_DEFS[b.type];
@@ -210,6 +212,7 @@ export function BuildingView({
     <group
       visible={!movingThis}
       onPointerDown={onPointerDown}
+      onClick={onClick}
       onContextMenu={onContextMenu}
       onPointerOver={(e) => {
         e.stopPropagation();

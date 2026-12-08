@@ -53,10 +53,13 @@ function foodDays(world: GameWorld): number | null {
 export function TopBar({ world }: { world: GameWorld }) {
   useGame((s) => s.version);
   const speed = useGame((s) => s.speed);
+  const [infoOpen, setInfoOpen] = useState(false);
   const used = world.storageUsed();
   const cap = world.storageCapacity();
   const power = world.power;
   const short = power.demand > power.produced;
+  const water = world.water;
+  const waterShort = water.demand > water.produced;
   const hours = world.clockHours;
   const hh = Math.floor(hours);
   const mm = Math.floor((hours - hh) * 60);
@@ -85,11 +88,11 @@ export function TopBar({ world }: { world: GameWorld }) {
             tone={k === 'supplies' && (hungryCount > 0 || (days !== null && days < 0.6)) ? 'warn' : undefined}
             sub={
               k === 'supplies' && hungryCount > 0 ? (
-                <>Hungry! 55% speed</>
+                <>Hungry!</>
               ) : k === 'supplies' && days !== null ? (
                 <>
                   {farming && <span className="up">▲</span>}
-                  {days >= 10 ? 'Food: plenty' : `Food: ${days.toFixed(1)} days`}
+                  {days >= 10 ? 'Plenty' : `${days.toFixed(1)}d`}
                 </>
               ) : undefined
             }
@@ -99,8 +102,8 @@ export function TopBar({ world }: { world: GameWorld }) {
           <Stat
             icon={RESOURCE_ICON[world.hero.carrying.kind]}
             value={world.hero.carrying.amount}
-            label="In hands"
-            title={`You are carrying ${world.hero.carrying.amount} ${RESOURCE_LABEL[world.hero.carrying.kind]} — deliver to a building`}
+            label="Hands"
+            title={`Carrying ${world.hero.carrying.amount} ${RESOURCE_LABEL[world.hero.carrying.kind]}`}
             tone="good"
           />
         )}
@@ -108,8 +111,8 @@ export function TopBar({ world }: { world: GameWorld }) {
           <Stat
             icon="storage"
             value={`${used}/${cap}`}
-            label="Storage"
-            title="Storage used / space"
+            label="Store"
+            title="Storage used / capacity"
             tone={used >= cap ? 'warn' : undefined}
           />
         )}
@@ -117,7 +120,7 @@ export function TopBar({ world }: { world: GameWorld }) {
       <div className="tb-group">
         <div className={`stat stat-power ${short ? 'is-warn' : ''}`} title="Power used / made">
           <span className="stat-icon">
-            <Icon name="power" size={30} />
+            <Icon name="power" size={28} />
           </span>
           <span className="stat-body">
             <b>
@@ -132,22 +135,57 @@ export function TopBar({ world }: { world: GameWorld }) {
             </span>
           </span>
         </div>
+        <div
+          className={`stat stat-water ${waterShort ? 'is-warn' : ''}`}
+          title={`Water used / capacity (${Math.round(water.pressure * 100)}% pressure)`}
+        >
+          <span className="stat-icon">
+            <Icon name="water" size={26} />
+          </span>
+          <span className="stat-body">
+            <b>
+              {Math.round(water.demand)}/{Math.round(water.produced)} L
+            </b>
+            <span className="power-bar">
+              <i
+                style={{
+                  width: `${water.produced > 0 ? Math.min(100, (water.demand / water.produced) * 100) : 0}%`,
+                }}
+              />
+            </span>
+          </span>
+        </div>
         <Stat
           icon="people"
           value={world.settlers.length}
-          label={`${workerCount} workers · ${housing} beds`}
-          title={`${world.settlers.length} settlers (${workerCount} workers, ${world.settlers.length - workerCount} residents) · ${housing} beds`}
+          label="Crew"
+          title={`${world.settlers.length} settlers (${workerCount} workers, ${housing} beds)${morale !== null ? ` · Mood ${morale}%` : ''} · Tier: ${TIER_LABEL[world.tier]}`}
         />
-        {morale !== null && (
-          <Stat
-            icon="mood"
-            value={`${morale}%`}
-            label="Mood"
-            title="Average mood"
-            tone={morale < 40 ? 'warn' : undefined}
-          />
+        <button
+          type="button"
+          className={`kit-sq ${infoOpen ? 'kit-amber' : 'kit-steel'} tb-more-btn`}
+          onClick={() => setInfoOpen((o) => !o)}
+          title={`Mood: ${morale ?? '—'}% · Tier: ${TIER_LABEL[world.tier]} · Beds: ${housing}`}
+          aria-expanded={infoOpen}
+          aria-label="Camp details"
+        >
+          <Icon name="tier" size={18} />
+        </button>
+        {infoOpen && (
+          <div className="tb-popover card" role="region" aria-label="Camp details">
+            <div>
+              <b>Tier:</b> {TIER_LABEL[world.tier]}
+            </div>
+            <div>
+              <b>Workers / Beds:</b> {workerCount} / {housing}
+            </div>
+            {morale !== null && (
+              <div>
+                <b>Mood:</b> {morale}%
+              </div>
+            )}
+          </div>
         )}
-        <Stat icon="tier" value={TIER_LABEL[world.tier]} label="Tier" title="Settlement tier" />
       </div>
       <div className="tb-group">
         <div className="clock" title="In-game day and time">

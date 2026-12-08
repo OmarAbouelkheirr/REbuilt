@@ -42,6 +42,7 @@ export interface TerrainOracle {
 
 /** Story and mission logic plugged into the world (src/game/content). */
 export interface Director {
+  readonly s?: { missionIndex: number; phase: string };
   tick(world: GameWorld, dt: number): void;
   onEvent(world: GameWorld, e: GameEvent): void;
   serialize(): unknown;
@@ -95,6 +96,7 @@ export class GameWorld {
   dialogueAge = 0;
   tier: SettlementTier = 'none';
   power = { produced: 0, demand: 0 };
+  water = { produced: 0, demand: 0, pressure: 1 };
   director: Director | null = null;
   /** Settler arrivals waiting at the valley road. */
   arrivalQueue: Array<Pick<Settler, 'name' | 'role' | 'model'>> = [];
@@ -164,7 +166,9 @@ export class GameWorld {
   /** Total stock of a resource across all operational stores. */
   totalStock(kind: ResourceKind): number {
     let n = 0;
-    for (const b of this.buildings) if (BUILDING_DEFS[b.type].storage > 0) n += b.stock[kind];
+    for (const b of this.buildings) {
+      if (BUILDING_DEFS[b.type].storage > 0 || b.type === 'farm' || b.type === 'workshop') n += b.stock[kind];
+    }
     return n;
   }
 
@@ -193,6 +197,13 @@ export class GameWorld {
   }
 
   /** Free space in a store, or 0 when it isn't an operational store. */
+  /** True from Chapter 5 onward (and in Free Play / standalone worlds). */
+  logisticsEnabled(): boolean {
+    if (!this.director?.s) return true;
+    if (this.director.s.phase === 'free') return true;
+    return this.director.s.missionIndex >= BALANCE.logisticsFromChapter - 1;
+  }
+
   freeSpace(b: Building): number {
     const cap = BUILDING_DEFS[b.type].storage;
     if (cap <= 0 || b.state !== 'operational') return 0;
@@ -477,8 +488,25 @@ export class GameWorld {
     this.arrivalQueue.push(...list);
   }
 
-  addProgram(name: string, source: string, machineIds: string[] = [], readOnly = false): Program {
-    const p: Program = { id: this.uid('p'), name, source, machineIds: [], readOnly };
+  addProgram(
+    name: string,
+    source: string,
+    machineIds: string[] = [],
+    readOnly = false,
+    meta?: Partial<Pick<Program, 'scope' | 'description' | 'pinned' | 'isTemplate'>>,
+  ): Program {
+    const p: Program = {
+      id: this.uid('p'),
+      name,
+      source,
+      machineIds: [],
+      readOnly,
+      scope: meta?.scope ?? 'machine',
+      updatedAt: Date.now(),
+      description: meta?.description,
+      pinned: meta?.pinned,
+      isTemplate: meta?.isTemplate,
+    };
     this.programs.push(p);
     for (const id of machineIds) this.assignProgram(id, p.id);
     return p;
@@ -632,6 +660,9 @@ export class GameWorld {
     if (b.state === 'construction')
       return kind === 'materials' && b.delivered < b.required ? 'construct' : 'none';
     if (b.state === 'damaged') return kind === 'materials' && b.delivered < b.required ? 'repair' : 'none';
+    if (b.type === 'workshop' && kind === 'materials' && this.logisticsEnabled()) {
+      return b.stock.materials < BALANCE.bufferCapacity ? 'store' : 'none';
+    }
     if (this.freeSpace(b) > 0) return 'store';
     return 'none';
   }
@@ -653,7 +684,11 @@ export class GameWorld {
         }
       }
     } else if (mode === 'store') {
-      put = Math.min(amount, this.freeSpace(b));
+      const cap =
+        b.type === 'workshop' && kind === 'materials'
+          ? Math.max(0, BALANCE.bufferCapacity - b.stock.materials)
+          : this.freeSpace(b);
+      put = Math.min(amount, cap);
       b.stock[kind] += put;
     }
     if (put > 0) this.emit({ type: 'delivered', x: b.accessX, z: b.accessZ, kind, amount: put, by });
@@ -1111,6 +1146,7 @@ export class GameWorld {
     if (!p || p.readOnly) return [];
     const diags = this.analyze(source);
     p.source = source;
+    p.updatedAt = Date.now();
     return diags;
   }
 
@@ -2067,13 +2103,19 @@ export class GameWorld {
   // ───────────────────────────── Economy ─────────────────────────────
 
   updatePower(): void {
+    const h = this.clockHours;
+    const isDay = h >= BALANCE.solarDayStartHour && h < BALANCE.solarDayEndHour;
     let produced = 0;
     let demand = 0;
     for (const b of this.buildings) {
       const kw = BUILDING_DEFS[b.type].powerKw;
       if (b.state !== 'operational') continue;
-      if (kw < 0) produced += -kw;
-      else demand += kw;
+      if (kw < 0) {
+        const factor = b.type === 'solar' && !isDay ? BALANCE.solarNightFactor : 1;
+        produced += -kw * factor;
+      } else {
+        demand += kw;
+      }
     }
     // Power buildings in priority order until supply runs out.
     let left = produced;
@@ -2088,6 +2130,25 @@ export class GameWorld {
       if (b.powered) left -= kw;
     }
     this.power = { produced, demand };
+    this.updateWater();
+  }
+
+  updateWater(): void {
+    let produced = 0;
+    let demand = this.settlers.length * BALANCE.waterDemandPerSettler;
+    for (const b of this.buildings) {
+      if (b.state !== 'operational') continue;
+      if (b.type === 'water' && b.powered) {
+        const workers = this.settlers.filter(
+          (s) => s.task.kind === 'work' && s.task.buildingId === b.id && this.dist2(s, b) < 120,
+        ).length;
+        produced += BALANCE.waterPumpBaseCapacity + (workers > 0 ? BALANCE.waterPumpWorkerBonus : 0);
+      } else if (b.type === 'farm') {
+        demand += BALANCE.waterDemandPerFarm;
+      }
+    }
+    const pressure = demand <= 0 ? 1 : Math.min(1, produced / demand);
+    this.water = { produced, demand, pressure };
   }
 
   private tickEconomy(dt: number): void {
@@ -2096,7 +2157,9 @@ export class GameWorld {
     const step = this.economyTimer;
     this.economyTimer = 0;
     this.updatePower();
+    this.updateWater();
     const dayFrac = step / BALANCE.daySeconds;
+    const buffered = this.logisticsEnabled();
     // Production
     for (const b of this.buildings) {
       if (b.state !== 'operational' || !b.powered) continue;
@@ -2105,14 +2168,25 @@ export class GameWorld {
       ).length;
       if (workers === 0) continue;
       if (b.type === 'farm' && this.hasWaterSupply()) {
-        // Hydro Farm produces Food, scaled by worker morale and hunger, ONLY when a Water Pump is running.
+        if (buffered && b.stock.supplies >= BALANCE.bufferCapacity) continue;
+        // Hydro Farm produces Food, scaled by water pressure, morale, and hunger.
         const workerEff = this.settlers
           .filter((s) => s.task.kind === 'work' && s.task.buildingId === b.id && this.dist2(s, b) < 120)
           .reduce((sum, s) => sum + (0.65 + s.morale / 200) * (s.hungry ? 0.55 : 1), 0);
-        b.produce += workerEff * BALANCE.waterSuppliesPerWorkerPerDay * dayFrac;
+        b.produce += workerEff * this.water.pressure * BALANCE.waterSuppliesPerWorkerPerDay * dayFrac;
         while (b.produce >= 1) {
+          if (buffered && b.stock.supplies >= BALANCE.bufferCapacity) {
+            b.produce = Math.min(b.produce, 1);
+            break;
+          }
           b.produce -= 1;
-          if (this.depositToPreferred('supplies', 1, b.outputTarget) > 0)
+          const put = buffered
+            ? (() => {
+                b.stock.supplies += 1;
+                return 1;
+              })()
+            : this.depositToPreferred('supplies', 1, b.outputTarget);
+          if (put > 0)
             this.emit({
               type: 'delivered',
               x: b.accessX,
@@ -2122,12 +2196,25 @@ export class GameWorld {
               by: b.id,
             });
         }
-      } else if (b.type === 'workshop' && this.totalStock('materials') >= 2) {
+      } else if (b.type === 'workshop') {
+        const hasMat = buffered ? b.stock.materials >= 2 : this.totalStock('materials') >= 2;
+        if (!hasMat) continue;
+        if (buffered && b.stock.repairKits >= BALANCE.bufferCapacity) continue;
         b.produce = Math.min(1, b.produce + workers * BALANCE.workshopKitsPerWorkerPerDay * dayFrac);
-        while (b.produce >= 1 && this.totalStock('materials') >= 2 && this.workshopHasOrder(b)) {
+        while (
+          b.produce >= 1 &&
+          (buffered ? b.stock.materials >= 2 : this.totalStock('materials') >= 2) &&
+          this.workshopHasOrder(b)
+        ) {
+          if (buffered && b.stock.repairKits >= BALANCE.bufferCapacity) break;
           b.produce -= 1;
-          this.withdraw('materials', 2);
-          this.depositToPreferred('repairKits', 1, b.outputTarget);
+          if (buffered) {
+            b.stock.materials -= 2;
+            b.stock.repairKits += 1;
+          } else {
+            this.withdraw('materials', 2);
+            this.depositToPreferred('repairKits', 1, b.outputTarget);
+          }
           this.emit({
             type: 'delivered',
             x: b.accessX,

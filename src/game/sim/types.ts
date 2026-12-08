@@ -184,6 +184,11 @@ export interface Program {
   machineIds: string[];
   /** Read-only legacy MERIDIAN code (Prologue). */
   readOnly?: boolean;
+  scope?: 'machine' | 'building';
+  updatedAt?: number;
+  description?: string;
+  pinned?: boolean;
+  isTemplate?: boolean;
 }
 
 export type GameEvent =

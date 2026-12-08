@@ -9,6 +9,16 @@ import {
   type LibraryCategory,
   type LibraryEntry,
 } from '../content/library';
+import {
+  deleteVaultScript,
+  duplicateVaultScript,
+  loadVault,
+  renameVaultScript,
+  saveToVault,
+  togglePinVaultScript,
+  type ScriptScope,
+  type VaultScript,
+} from '../content/scriptVault';
 import { CHAPTER_PRESETS, jumpToChapter, loadGame, quitToTitle, saveGame, saveInfo } from '../session';
 import { BUILDING_DEFS, type BuildingType } from '../sim/defs';
 import type { GameWorld } from '../sim/world';
@@ -105,46 +115,317 @@ export function BuildMenu({ world }: { world: GameWorld }) {
   );
 }
 
-// ───────────────────────────── Programs ─────────────────────────────
+// ───────────────────────────── Code Repository (P panel) ─────────────────────────────
+
+const PROGRAMMABLE_BUILDINGS: BuildingType[] = ['workshop', 'farm', 'water'];
 
 export function ProgramsPanel({ world }: { world: GameWorld }) {
   useGame((s) => s.version);
+  const [tab, setTab] = useState<'scripts' | 'devices'>('scripts');
+  const [filter, setFilter] = useState<'all' | ScriptScope>('all');
+  const [query, setQuery] = useState('');
+  const [renamingId, setRenamingId] = useState<string | null>(null);
+  const [renameText, setRenameText] = useState('');
+  const [vaultVersion, setVaultVersion] = useState(0);
+
+  void vaultVersion;
+  const scripts = loadVault().filter((s) => {
+    if (filter !== 'all' && s.scope !== filter) return false;
+    if (query.trim()) {
+      const q = query.trim().toLowerCase();
+      return s.name.toLowerCase().includes(q) || s.source.toLowerCase().includes(q);
+    }
+    return true;
+  });
+
+  const programmableBuildings = world.buildings.filter(
+    (b) => b.state === 'operational' && PROGRAMMABLE_BUILDINGS.includes(b.type),
+  );
+
+  const assignScriptTo = (script: VaultScript, targetKey: string) => {
+    if (!targetKey) return;
+    const [kind, id] = targetKey.split(':');
+    if (kind === 'machine') {
+      const p = world.addProgram(script.name, script.source, [id], false, {
+        scope: 'machine',
+        isTemplate: false,
+      });
+      world.assignProgram(id, p.id);
+      useGame.getState().toast(`Assigned "${script.name}" to ${world.machine(id)?.name ?? id}`, 'good');
+      useGame.getState().bump();
+      play('click');
+    } else if (kind === 'building') {
+      const b = world.building(id);
+      if (b) {
+        b.codeDraft = script.source;
+        const res = world.runBuildingCode(b.id, script.source);
+        useGame.getState().toast(
+          res.ok ? `Assigned "${script.name}" to ${b.name}` : res.status,
+          res.ok ? 'good' : 'warn',
+        );
+        useGame.getState().bump();
+        play(res.ok ? 'click' : 'error');
+      }
+    }
+  };
+
+  const createNewScript = () => {
+    const scope: ScriptScope = filter === 'building' ? 'building' : 'machine';
+    const created = saveToVault({
+      name: `New ${scope} script`,
+      source: scope === 'building' ? 'craft repair kit\n' : 'go to scrap pile\npick up materials\ngo to hub\ndrop all\n',
+      scope,
+    });
+    setVaultVersion((v) => v + 1);
+    setRenamingId(created.id);
+    setRenameText(created.name);
+    play('click');
+  };
+
   return (
-    <PanelFrame title="Machines" icon="programs">
-      <ul className="list">
-        {world.machines.map((m) => {
-          const p = m.programId ? world.program(m.programId) : undefined;
-          return (
-            <li key={m.id} className="list-row">
-              <span className={`state-dot sd-${m.state}`} />
+    <PanelFrame title="Code Repository" icon="programs" wide>
+      <div className="manual-tabs" role="tablist">
+        <button
+          role="tab"
+          aria-selected={tab === 'scripts'}
+          className={tab === 'scripts' ? 'on' : ''}
+          onClick={() => {
+            setTab('scripts');
+            play('click');
+          }}
+        >
+          Saved Scripts <small>{loadVault().length}</small>
+        </button>
+        <button
+          role="tab"
+          aria-selected={tab === 'devices'}
+          className={tab === 'devices' ? 'on' : ''}
+          onClick={() => {
+            setTab('devices');
+            play('click');
+          }}
+        >
+          Active Devices <small>{world.machines.length + programmableBuildings.length}</small>
+        </button>
+      </div>
+
+      {tab === 'scripts' ? (
+        <div className="repo-body">
+          <div className="repo-toolbar">
+            <div className="repo-filters" role="group" aria-label="Filter scripts">
+              {(['all', 'machine', 'building'] as const).map((f) => (
+                <button
+                  key={f}
+                  type="button"
+                  className={`kit kit-sm ${filter === f ? 'kit-amber' : 'kit-cream'}`}
+                  onClick={() => setFilter(f)}
+                >
+                  {f === 'all' ? 'All' : f === 'machine' ? 'Machines' : 'Buildings'}
+                </button>
+              ))}
+            </div>
+            <input
+              type="search"
+              className="repo-search"
+              placeholder="Search scripts..."
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              aria-label="Search saved scripts"
+            />
+            <button type="button" className="kit kit-teal kit-sm" onClick={createNewScript}>
+              + New
+            </button>
+          </div>
+
+          {scripts.length === 0 ? (
+            <p className="repo-empty">
+              No saved scripts yet. Click <b>Save</b> in any terminal or <b>+ New</b> above to store scripts across
+              chapters.
+            </p>
+          ) : (
+            <ul className="list repo-list">
+              {scripts.map((s) => (
+                <li key={s.id} className="repo-item">
+                  <div className="repo-item-head">
+                    {renamingId === s.id ? (
+                      <form
+                        className="repo-rename"
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          renameVaultScript(s.id, renameText);
+                          setRenamingId(null);
+                          setVaultVersion((v) => v + 1);
+                        }}
+                      >
+                        <input
+                          type="text"
+                          value={renameText}
+                          onChange={(e) => setRenameText(e.target.value)}
+                          autoFocus
+                        />
+                        <button type="submit" className="kit kit-teal kit-sm">
+                          OK
+                        </button>
+                      </form>
+                    ) : (
+                      <div className="grow">
+                        <b>
+                          {s.pinned ? '★ ' : ''}
+                          {s.name}
+                        </b>
+                        <small>
+                          {s.scope === 'building' ? 'Building' : 'Machine'} ·{' '}
+                          {new Date(s.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                        </small>
+                      </div>
+                    )}
+                    <button
+                      type="button"
+                      className="kit kit-cream kit-sm"
+                      onClick={() => {
+                        togglePinVaultScript(s.id);
+                        setVaultVersion((v) => v + 1);
+                      }}
+                      title={s.pinned ? 'Unpin' : 'Pin'}
+                    >
+                      {s.pinned ? 'Unpin' : 'Pin'}
+                    </button>
+                    <button
+                      type="button"
+                      className="kit kit-cream kit-sm"
+                      onClick={() => {
+                        setRenamingId(s.id);
+                        setRenameText(s.name);
+                      }}
+                    >
+                      Rename
+                    </button>
+                    <button
+                      type="button"
+                      className="kit kit-cream kit-sm"
+                      onClick={() => {
+                        duplicateVaultScript(s.id);
+                        setVaultVersion((v) => v + 1);
+                        play('click');
+                      }}
+                    >
+                      Duplicate
+                    </button>
+                    <button
+                      type="button"
+                      className="kit kit-rust kit-sm"
+                      onClick={() => {
+                        deleteVaultScript(s.id);
+                        setVaultVersion((v) => v + 1);
+                        play('click');
+                      }}
+                    >
+                      Delete
+                    </button>
+                  </div>
+                  <pre className="repo-preview">{s.source.split('\n').slice(0, 4).join('\n')}</pre>
+                  <div className="repo-assign">
+                    <label>
+                      <span>Assign to:</span>
+                      <select
+                        defaultValue=""
+                        onChange={(e) => {
+                          assignScriptTo(s, e.target.value);
+                          e.target.value = '';
+                        }}
+                      >
+                        <option value="" disabled>
+                          Choose device…
+                        </option>
+                        {s.scope === 'machine' &&
+                          world.machines
+                            .filter((m) => m.state !== 'broken' && m.state !== 'malfunction')
+                            .map((m) => (
+                              <option key={m.id} value={`machine:${m.id}`}>
+                                {m.name}
+                              </option>
+                            ))}
+                        {s.scope === 'building' &&
+                          programmableBuildings.map((b) => (
+                            <option key={b.id} value={`building:${b.id}`}>
+                              {b.name}
+                            </option>
+                          ))}
+                      </select>
+                    </label>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      ) : (
+        <ul className="list">
+          {world.machines.map((m) => {
+            const p = m.programId ? world.program(m.programId) : undefined;
+            return (
+              <li key={m.id} className="list-row">
+                <span className={`state-dot sd-${m.state}`} />
+                <div className="grow">
+                  <b>{m.name}</b>
+                  <small>
+                    Machine · {p ? p.name : 'No program'} · {m.state}
+                    {m.stats.trips > 0 ? ` · ${m.stats.delivered} delivered` : ''}
+                  </small>
+                </div>
+                <button
+                  className="kit kit-cream kit-sm"
+                  onClick={() => focusOn(world, { kind: 'machine', id: m.id })}
+                >
+                  Find
+                </button>
+                {m.state !== 'broken' && m.state !== 'malfunction' && (
+                  <button
+                    className="kit kit-cream kit-sm"
+                    onClick={() => {
+                      useGame.setState({ panel: null });
+                      openCode(world, m.id);
+                    }}
+                  >
+                    Code
+                  </button>
+                )}
+              </li>
+            );
+          })}
+          {programmableBuildings.map((b) => (
+            <li key={b.id} className="list-row">
+              <span className={`state-dot sd-${b.powered ? 'running' : 'idle'}`} />
               <div className="grow">
-                <b>{m.name}</b>
+                <b>{b.name}</b>
                 <small>
-                  {p ? p.name : 'No program'} · {m.state}
-                  {m.stats.trips > 0 ? ` · ${m.stats.delivered} delivered` : ''}
+                  Building · {b.codeSource ? 'Custom script' : 'Default'} · {b.codeStatus ?? (b.powered ? 'Online' : 'No power')}
                 </small>
               </div>
               <button
                 className="kit kit-cream kit-sm"
-                onClick={() => focusOn(world, { kind: 'machine', id: m.id })}
+                onClick={() => focusOn(world, { kind: 'building', id: b.id })}
               >
                 Find
               </button>
-              {m.state !== 'broken' && m.state !== 'malfunction' && (
-                <button
-                  className="kit kit-cream kit-sm"
-                  onClick={() => {
-                    useGame.setState({ panel: null });
-                    openCode(world, m.id);
-                  }}
-                >
-                  Code
-                </button>
-              )}
+              <button
+                className="kit kit-cream kit-sm"
+                onClick={() => {
+                  useGame.setState({
+                    panel: null,
+                    selection: { kind: 'building', id: b.id },
+                    terminalBuildingId: b.id,
+                    terminalMachineId: null,
+                  });
+                  play('click');
+                }}
+              >
+                Code
+              </button>
             </li>
-          );
-        })}
-      </ul>
+          ))}
+        </ul>
+      )}
     </PanelFrame>
   );
 }
@@ -441,6 +722,14 @@ export function SettingsPanel({ onClose }: { onClose?: () => void }) {
         <label className="toggle">
           <input
             type="checkbox"
+            checked={settings.leftDragPan}
+            onChange={(e) => update({ leftDragPan: e.target.checked })}
+          />
+          <span>Left-drag to pan camera</span>
+        </label>
+        <label className="toggle">
+          <input
+            type="checkbox"
             checked={settings.edgeScroll}
             onChange={(e) => update({ edgeScroll: e.target.checked })}
           />
@@ -462,10 +751,10 @@ export function SettingsPanel({ onClose }: { onClose?: () => void }) {
           <dd>Walk / work with something</dd>
           <dt>Left-click</dt>
           <dd>Select</dd>
-          <dt>WASD, arrows, middle-drag</dt>
+          <dt>Left-drag / Middle-drag / WASD</dt>
           <dd>Move camera</dd>
-          <dt>Wheel · Q / E</dt>
-          <dd>Zoom · rotate</dd>
+          <dt>Wheel · Shift+drag / Q / E</dt>
+          <dd>Zoom to cursor · rotate</dd>
           <dt>Space · 1 2 3</dt>
           <dd>Pause · speed</dd>
           <dt>B P L O</dt>

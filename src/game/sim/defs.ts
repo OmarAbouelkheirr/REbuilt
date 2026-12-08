@@ -280,10 +280,23 @@ export const BALANCE = {
   heroGatherSeconds: 1.6,
   /** Seconds the hero works to fix a damaged building. */
   fixSeconds: 3,
-  /** Units a resource pile gives per hand-gather by a settler. */
+  /** Units a settler eats per day. */
   supplyPerSettlerPerDay: 6,
-  waterSuppliesPerWorkerPerDay: 30,
+  /** Food produced per worker per day at a Hydro Farm (lowered from 30 -> 13 for realistic multi-farm scaling). */
+  waterSuppliesPerWorkerPerDay: 13,
   workshopKitsPerWorkerPerDay: 2,
+  /** Water capacity network (L): pump base (unmanned) + bonus when staffed, and demand per farm/settler. */
+  waterPumpBaseCapacity: 8,
+  waterPumpWorkerBonus: 12,
+  waterDemandPerFarm: 8,
+  waterDemandPerSettler: 1,
+  /** Solar day/night cycle: 100% output 06:00-18:00, 25% at night. */
+  solarDayStartHour: 6,
+  solarDayEndHour: 18,
+  solarNightFactor: 0.25,
+  /** Input/output buffer capacity on Farms & Workshops (enabled from Chapter 5+). */
+  bufferCapacity: 14,
+  logisticsFromChapter: 5,
   /** Building code can start one extra batch, then waits this long. */
   craftCooldownSeconds: 20,
   /** Interaction reach (m) from an object's access point. */
