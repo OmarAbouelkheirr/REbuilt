@@ -30,6 +30,12 @@ export type ObjectiveAction =
 /** HUD elements a goal can point at with a pulsing coach mark. */
 export type HighlightId = 'build' | 'library' | 'code' | 'goal';
 
+export interface ChapterBrief {
+  problem: string;
+  goal: string;
+  learn: string;
+}
+
 interface ObjectiveDef {
   id: string;
   text: string;
@@ -37,6 +43,8 @@ interface ObjectiveDef {
   progress?(w: GameWorld, c: MissionCounters): [number, number];
   /** Gradual hints: a nudge first, then stronger. */
   hints: string[];
+  /** Clear one-line instruction on what to do and how to do it in the world. */
+  howTo?: string;
   /** Where to point the "!" marker in the world. */
   target?(w: GameWorld): EntityRef | null;
   action?: ObjectiveAction;
@@ -53,6 +61,7 @@ interface MissionDef {
   giver: DialogueLine['speaker'];
   /** One-line pitch on the offer card. */
   pitch: string;
+  brief: ChapterBrief;
   intro: DialogueLine[];
   /** Sequential objectives unless `parallel` is set. */
   objectives: ObjectiveDef[];
@@ -182,7 +191,11 @@ export const MISSIONS: MissionDef[] = [
     title: 'Alone in the Dark',
     giver: 'hero',
     pitch: '',
-    autoStart: true,
+    brief: {
+      problem: 'The Central Hub is dark and out of power, and you are alone in the valley.',
+      goal: 'Gather 3 Materials from the scrap pile, deliver them to the Hub, and boot its backup battery.',
+      learn: 'Controls & Hand-Gathering (no coding yet — guided startup only).',
+    },
     intro: [
       {
         speaker: 'hero',
@@ -194,6 +207,7 @@ export const MISSIONS: MissionDef[] = [
         id: 'gather-hub',
         target: (w) => (w.hero.carrying ? buildingRef('hub')(w) : scrapNodeRef(w)),
         text: 'Gather scrap and carry it to the Central Hub',
+        howTo: 'Right-click the scrap pile to gather Materials, then right-click the Central Hub to deliver them.',
         action: { kind: 'gather-deliver', building: 'hub', label: 'Gather / Deliver' },
         done: (w) => deliveredEnough(w, 'hub'),
         progress: deliverProgress('hub'),
@@ -206,6 +220,7 @@ export const MISSIONS: MissionDef[] = [
         id: 'boot-hub',
         target: buildingRef('hub'),
         text: 'Boot the Central Hub (guided startup)',
+        howTo: 'Click the Central Hub in the world and press Boot Hub to run the guided startup.',
         action: { kind: 'minigame', building: 'hub', label: 'Boot Hub' },
         done: (w) => w.flags.has('hub_powered'),
         hints: [
@@ -213,12 +228,7 @@ export const MISSIONS: MissionDef[] = [
         ],
         onDone: (w) => {
           w.flags.add('library_open');
-          w.say([
-            {
-              speaker: 'hub',
-              text: 'HUB online! You are not alone anymore. Next, let’s power up the Generator.',
-            },
-          ]);
+          w.toast('HUB online! Next, let’s power up the Generator.', 'good');
         },
       },
     ],
@@ -231,7 +241,11 @@ export const MISSIONS: MissionDef[] = [
     title: 'Power the Camp',
     giver: 'hub',
     pitch: '',
-    autoStart: true,
+    brief: {
+      problem: "The Hub's backup battery won't last — the Generator is damaged and needs 60 kW brought online.",
+      goal: 'Carry 3 Materials to the Generator and pass its startup check so survivors can join.',
+      learn: 'Power Grid & Logic Gates (bringing power online before building the camp).',
+    },
     intro: [
       {
         speaker: 'hub',
@@ -243,6 +257,7 @@ export const MISSIONS: MissionDef[] = [
         id: 'gather-gen',
         target: (w) => (w.hero.carrying ? buildingRef('generator')(w) : scrapNodeRef(w)),
         text: 'Carry scrap to the Generator',
+        howTo: 'Right-click the scrap pile to gather Materials, then right-click the Generator to deliver them.',
         action: { kind: 'gather-deliver', building: 'generator', label: 'Gather / Deliver' },
         done: (w) => deliveredEnough(w, 'generator'),
         progress: deliverProgress('generator'),
@@ -252,6 +267,7 @@ export const MISSIONS: MissionDef[] = [
         id: 'start-gen',
         target: buildingRef('generator'),
         text: 'Start the Generator (guided startup)',
+        howTo: 'Click the Generator and press Start Generator to solve its logic gate circuit.',
         action: { kind: 'minigame', building: 'generator', label: 'Start Generator' },
         done: (w) => operational(w, 'generator') >= 1,
         hints: ['Press "Start Generator" and follow the 2 glowing switches to bring 60 kW online.'],
@@ -290,7 +306,11 @@ export const MISSIONS: MissionDef[] = [
     title: 'Fix the Hauler (Sequence & Cards)',
     giver: 'teo',
     pitch: '',
-    autoStart: true,
+    brief: {
+      problem: 'A runaway Hauler is stuck in an endless loop on the road and will not bring Materials.',
+      goal: 'Stop and repair Cart-1, then fix its scrambled Command Cards so it delivers to the Hub.',
+      learn: 'Sequence (putting commands in the exact order a machine needs).',
+    },
     intro: [
       {
         speaker: 'teo',
@@ -302,6 +322,7 @@ export const MISSIONS: MissionDef[] = [
         id: 'stop',
         target: cartRef,
         text: 'Stop the runaway hauler',
+        howTo: 'Click the runaway Hauler on the road, then press Stop it in the inspector.',
         action: { kind: 'shutdown', label: 'Stop it' },
         done: (w) => w.flags.has('shutdown_hauler'),
         hints: ['Click the hauler on the road, then press Stop it.'],
@@ -314,6 +335,7 @@ export const MISSIONS: MissionDef[] = [
         id: 'repair',
         target: cartRef,
         text: 'Repair the hauler',
+        howTo: 'Click the stopped Hauler and press Repair (costs 2 Materials).',
         action: { kind: 'repair-machine', label: 'Repair' },
         done: (w) => w.flags.has('repaired_hauler'),
         hints: ['Click the hauler and press Repair. It takes 2 Materials.'],
@@ -323,18 +345,14 @@ export const MISSIONS: MissionDef[] = [
           w.unlock('commands');
           const p = w.addProgram('Cart-1 program', CART1_SHUFFLED, []);
           w.assignProgram(cart1(w).id, p.id);
-          w.say([
-            {
-              speaker: 'hub',
-              text: 'Cart-1 is fixed, but its memory got scrambled. Open its cards and press Run. Let’s see what it does.',
-            },
-          ]);
+          w.toast('Cart-1 is fixed, but its cards got scrambled. Open its code and press Run.', 'info');
         },
       },
       {
         id: 'order',
         target: cartRef,
         text: 'Get Cart-1 to bring Materials to the Hub',
+        howTo: 'Click Cart-1, press Program, reorder its cards (Scrap → Pick up → Hub → Drop), and press Run.',
         highlight: 'code',
         action: { kind: 'open-code', label: 'Open Cards' },
         done: (w) => w.flags.has('machine_delivered_hub'),
@@ -361,7 +379,11 @@ export const MISSIONS: MissionDef[] = [
     title: 'Cards to Real Code',
     giver: 'hub',
     pitch: '',
-    autoStart: true,
+    brief: {
+      problem: 'Cart-1 only carries 4 Materials per trip, loses count of trips, and crashes when the Hub is full.',
+      goal: 'Deliver 16 Materials, count trips out loud, and guard against a full Hub.',
+      learn: 'Loops, Variables & Conditionals (repeat, set, and if / else in real code).',
+    },
     intro: [
       {
         speaker: 'hub',
@@ -386,12 +408,7 @@ export const MISSIONS: MissionDef[] = [
           w.unlock('text-code');
           w.unlock('variables');
           loadLesson(w, 'Trip counter', LESSON_PROGRAMS.variables);
-          w.say([
-            {
-              speaker: 'ruth',
-              text: 'How many trips has Cart-1 made today? Open its code and press Run — let’s hear what it says.',
-            },
-          ]);
+          w.toast('Ruth: Open Cart-1’s code and press Run to see how it counts trips.', 'info');
         },
       },
       {
@@ -409,12 +426,7 @@ export const MISSIONS: MissionDef[] = [
         onDone: (w) => {
           w.unlock('conditionals');
           loadLesson(w, 'Hub route', LESSON_PROGRAMS.conditions, true);
-          w.say([
-            {
-              speaker: 'hub',
-              text: 'My storage is almost full! Run Cart-1’s route and see what happens.',
-            },
-          ]);
+          w.toast('HUB: My storage is almost full! Run Cart-1’s route and see what happens.', 'info');
         },
       },
       {
@@ -444,6 +456,11 @@ export const MISSIONS: MissionDef[] = [
     title: 'Solve Camp Problems',
     giver: 'mara',
     pitch: 'Food is running low, storage is filling up, and the camp needs power and repair kits.',
+    brief: {
+      problem: 'Settlers are getting hungry, the Hub fills up at 80 items, and power is nearing its 60 kW limit.',
+      goal: 'Build Water Pump, Hydro Farm, Warehouse, Shelter, Solar Array, and Workshop.',
+      learn: 'Building Dependencies & Logistics (routing Cart-1 to supply building sites).',
+    },
     intro: [
       {
         speaker: 'mara',
@@ -460,16 +477,11 @@ export const MISSIONS: MissionDef[] = [
         done: (w) => operational(w, 'water') >= 1,
         progress: buildProgress('water'),
         hints: [
-          'Press Build (B) and place a Water Pump (18 Materials). Program Cart-1 to "go to water pump" + "drop all" to supply it fast!',
+          'Press Build (B) and place a Water Pump (18 Materials). Program Cart-1 to "go to scraps" → "pick up materials" → "go to building site" → "drop all" to supply it automatically!',
         ],
         onDone: (w) => {
           w.flags.add('bp-farm');
-          w.say([
-            {
-              speaker: 'mara',
-              text: 'Water is flowing! Now I unlocked the Hydro Farm — build it to turn Water into Food before people go hungry.',
-            },
-          ]);
+          w.toast('Water is flowing! Hydro Farm blueprint unlocked.', 'good');
         },
       },
       {
@@ -487,12 +499,7 @@ export const MISSIONS: MissionDef[] = [
           w.unlock('dependency');
           w.unlock('guide-food');
           w.flags.add('bp-warehouse');
-          w.say([
-            {
-              speaker: 'hub',
-              text: 'Notice the Central Hub only holds 80 items and fills up fast! I unlocked the Warehouse (+240 storage) so Cart-1 never gets blocked.',
-            },
-          ]);
+          w.toast('Hydro Farm online! Warehouse blueprint (+240 storage) unlocked.', 'good');
         },
       },
       {
@@ -504,16 +511,11 @@ export const MISSIONS: MissionDef[] = [
         done: (w) => operational(w, 'warehouse') >= 1,
         progress: buildProgress('warehouse'),
         hints: [
-          'A Warehouse takes 24 Materials. Program Cart-1 to "go to warehouse" + "drop all" so builders finish it fast!',
+          'A Warehouse takes 24 Materials. With "go to building site" + "drop all", Cart-1 automatically delivers to whichever site needs Materials next!',
         ],
         onDone: (w) => {
           w.flags.add('bp-shelter');
-          w.say([
-            {
-              speaker: 'mara',
-              text: 'New survivors want to join and we need more workers! I unlocked Shelter (+3 beds) — more people means more Food & Power used, and a chance of new workers.',
-            },
-          ]);
+          w.toast('Warehouse online! Shelter blueprint (+3 beds) unlocked.', 'good');
         },
       },
       {
@@ -530,12 +532,7 @@ export const MISSIONS: MissionDef[] = [
         onDone: (w) => {
           w.unlock('guide-homes');
           w.flags.add('bp-solar');
-          w.say([
-            {
-              speaker: 'teo',
-              text: 'Watch the power meter — our 60 kW Generator is near its limit! We can’t build another Generator, so I unlocked Solar Array (+20 kW expansion power).',
-            },
-          ]);
+          w.toast('Shelter built! Solar Array blueprint (+20 kW) unlocked.', 'good');
         },
       },
       {
@@ -551,12 +548,7 @@ export const MISSIONS: MissionDef[] = [
         ],
         onDone: (w) => {
           w.flags.add('bp-workshop');
-          w.say([
-            {
-              speaker: 'teo',
-              text: 'Cart-2 is broken and only a Repair Kit can fix it. I unlocked the Workshop: it makes Repair Kits.',
-            },
-          ]);
+          w.toast('Solar Array online! Workshop blueprint unlocked.', 'good');
         },
       },
       {
@@ -574,12 +566,6 @@ export const MISSIONS: MissionDef[] = [
     ],
     onStart(w) {
       w.flags.add('bp-water');
-      w.say([
-        {
-          speaker: 'hub',
-          text: 'Tip: Buildings now need more Materials — program Cart-1 to deliver straight to each construction site ("go to <name>" → "drop all") so builders work nonstop!',
-        },
-      ]);
     },
     outro: [
       {
@@ -600,7 +586,11 @@ export const MISSIONS: MissionDef[] = [
     giver: 'hub',
     pitch:
       'Program your Workshop’s Input/Output, then master Functions, Parameters, and Return with real deliveries.',
-    autoStart: true,
+    brief: {
+      problem: "The Workshop is idle, Cart-2 is broken, and Cart-1's route is full of copy-pasted code.",
+      goal: "Craft a Repair Kit, fix Cart-2, and refactor Cart-1's route using reusable functions.",
+      learn: 'Building Orders, Functions, Parameters & Return Values.',
+    },
     intro: [
       {
         speaker: 'teo',
@@ -641,12 +631,7 @@ export const MISSIONS: MissionDef[] = [
           w.unlock('functions');
           w.flags.delete('func_delivery');
           loadLesson(w, 'Copy-paste route', LESSON_PROGRAMS.functions);
-          w.say([
-            {
-              speaker: 'hub',
-              text: 'I found Cart-1’s old route: one trip copied three times. Run it and watch the third trip.',
-            },
-          ]);
+          w.toast('HUB: Loaded Cart-1’s copy-pasted route. Run it and watch the third trip.', 'info');
         },
       },
       {
@@ -667,12 +652,7 @@ export const MISSIONS: MissionDef[] = [
           w.flags.delete('picked_scrap_pile');
           w.flags.delete('picked_east_scrap_pile');
           loadLesson(w, 'Two pile functions', LESSON_PROGRAMS.parameters);
-          w.say([
-            {
-              speaker: 'hub',
-              text: 'Now we need scrap from the east pile too. Someone copied the function for it… Run it and see.',
-            },
-          ]);
+          w.toast('HUB: Loaded two pile functions — combine them with parameters.', 'info');
         },
       },
       {
@@ -697,12 +677,7 @@ export const MISSIONS: MissionDef[] = [
         onDone: (w) => {
           w.unlock('return-values');
           w.flags.delete('func_delivery');
-          w.say([
-            {
-              speaker: 'hub',
-              text: 'Last step of Functions: Return (Output)! Write pick_store() using "return", save its output, and let Cart-1 complete a delivery to that store!',
-            },
-          ]);
+          w.toast('HUB: Last step — write pick_store() using "return" and complete a delivery.', 'info');
         },
       },
       {
@@ -739,7 +714,11 @@ export const MISSIONS: MissionDef[] = [
     title: 'Supply Network (Lists)',
     giver: 'hub',
     pitch: 'Visit multiple scrap piles in one clean loop using Lists and "for each".',
-    autoStart: true,
+    brief: {
+      problem: 'The valley has three scrap piles, and writing separate code for each one does not scale.',
+      goal: 'Make Cart-1 gather from at least 2 different scrap piles in one loop and deliver.',
+      learn: 'Lists & "for each" Loops (handling multiple places with one clean loop).',
+    },
     intro: [
       {
         speaker: 'hub',
@@ -788,7 +767,11 @@ export const MISSIONS: MissionDef[] = [
     giver: 'teo',
     pitch:
       'Watch a real empty-pile crash happen, then fix it with "try / on error" so Cart-1 recovers automatically.',
-    autoStart: true,
+    brief: {
+      problem: 'Roadside scrap just ran dry — when a pile empties, Cart-1 crashes and stops working.',
+      goal: 'See the empty-pile crash happen, then catch it so Cart-1 switches to east scrap pile.',
+      learn: 'Error Handling (try / on error so machines recover automatically).',
+    },
     intro: [
       {
         speaker: 'teo',
@@ -870,7 +853,7 @@ const REQUESTS: RequestDef[] = [
     done: (w) => w.machines.some((m) => m.name === 'Cart-2' && m.state !== 'broken'),
     grant: (w) => {
       w.unlock('group-programs');
-      w.say([{ speaker: 'teo', text: 'Two haulers, one program. Try "All haulers" in the code editor.' }]);
+      w.toast('Teo: Two haulers, one program. Try "All haulers" in the code editor.', 'good');
     },
   },
   {
@@ -908,11 +891,14 @@ const REQUESTS: RequestDef[] = [
 ];
 
 export interface DirectorView {
-  mission: { number: string; act: string; title: string } | null;
+  mission: { number: string; act: string; title: string; brief: ChapterBrief } | null;
   objectives: Array<{
     id: string;
     text: string;
     done: boolean;
+    current: boolean;
+    howTo: string;
+    target: EntityRef | null;
     progress?: [number, number];
     action?: ObjectiveAction;
     highlight?: HighlightId;
@@ -920,9 +906,11 @@ export interface DirectorView {
   offer: {
     missionId: string;
     number: string;
+    act: string;
     title: string;
     giver: DialogueLine['speaker'];
     pitch: string;
+    brief: ChapterBrief;
   } | null;
   hints: string[];
   hasMoreHints: boolean;
@@ -1009,7 +997,7 @@ export class CampaignDirector implements Director {
     this.s.hintLevel = 0;
     this.s.stuckSeconds = 0;
     this.s.nudged = false;
-    w.say(m.intro);
+    w.dialogue = m.intro.slice(0, 1);
     m.onStart?.(w);
     for (const r of REQUESTS)
       if (r.opensAfterStartOf === m.id && !this.s.requests[r.id]) this.s.requests[r.id] = 'open';
@@ -1133,7 +1121,7 @@ export class CampaignDirector implements Director {
 
   private completeMission(w: GameWorld): void {
     const m = this.mission!;
-    w.say(m.outro);
+    w.dialogue = [];
     m.onComplete?.(w);
     w.emit({ type: 'mission-done', missionId: m.id });
     this.s.missionIndex += 1;
@@ -1183,25 +1171,41 @@ export class CampaignDirector implements Director {
       done: this.s.requests[r.id] === 'done',
     }));
     const showMission = m && (this.s.phase === 'active' || this.s.phase === 'offer');
+    const firstUndoneIdx = m ? m.objectives.findIndex((o) => !this.s.done.includes(o.id)) : -1;
     return {
       mission:
-        showMission && this.s.phase === 'active' ? { number: m.number, act: m.act, title: m.title } : null,
+        showMission && this.s.phase === 'active'
+          ? { number: m.number, act: m.act, title: m.title, brief: m.brief }
+          : null,
       objectives:
         this.s.phase === 'active' && m
-          ? m.objectives
-              .filter((_o, i) => m.parallel || i <= this.s.objectiveIndex)
-              .map((o) => ({
+          ? m.objectives.map((o, i) => {
+              const done = this.s.done.includes(o.id);
+              const current = !done && (m.parallel ? i === firstUndoneIdx : i === this.s.objectiveIndex);
+              return {
                 id: o.id,
                 text: o.text,
-                done: this.s.done.includes(o.id),
+                done,
+                current,
+                howTo: o.howTo ?? o.hints[0] ?? '',
+                target: o.target?.(w) ?? null,
                 progress: o.progress?.(w, this.s.counters),
                 action: o.action,
                 highlight: o.highlight,
-              }))
+              };
+            })
           : [],
       offer:
         this.s.phase === 'offer' && m
-          ? { missionId: m.id, number: m.number, title: m.title, giver: m.giver, pitch: m.pitch }
+          ? {
+              missionId: m.id,
+              number: m.number,
+              act: m.act,
+              title: m.title,
+              giver: m.giver,
+              pitch: m.pitch,
+              brief: m.brief,
+            }
           : null,
       hints: first ? first.hints.slice(0, this.s.hintLevel) : [],
       hasMoreHints: first ? this.s.hintLevel < first.hints.length : false,

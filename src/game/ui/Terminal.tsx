@@ -218,7 +218,7 @@ function learnedCompletions(world: GameWorld) {
   }
 
   // Only show clean, relevant place names (no noisy aliases like "central hub" or untaught far piles).
-  const places: string[] = [];
+  const places: string[] = ['scraps', 'building site'];
   for (const b of world.buildings) {
     if (b.state === 'operational' || b.state === 'construction') places.push(b.name);
   }

@@ -9,6 +9,7 @@ import { preloadGameModels } from './scene/models';
 import { useGame } from './store';
 import { focusOn, openCode, openPanel, togglePause } from './ui/actions';
 import {
+  ChapterBriefCard,
   CommandBar,
   Inspector,
   Letterbox,
@@ -16,7 +17,6 @@ import {
   SpeechCard,
   Toasts,
   TopBar,
-  UnlockBanner,
 } from './ui/Hud';
 import {
   BuildMenu,
@@ -30,7 +30,7 @@ import {
 import { BuildingCard } from './ui/BuildingCard';
 import { RecipeStrip } from './ui/RecipeStrip';
 import { BuildingTerminal } from './ui/BuildingTerminal';
-import { LearnedPopup } from './ui/LearnedPopup';
+import { DiscoveryToast } from './ui/LearnedPopup';
 import { MiniGameModal } from './ui/MiniGame';
 import { Terminal } from './ui/Terminal';
 import { WorldLabels } from './ui/WorldLabels';
@@ -92,6 +92,9 @@ function GameHud({ world }: { world: GameWorld }) {
       : null;
   const cinematic = useGame((s) => s.cinematic);
   const selection = useGame((s) => s.selection);
+  const briefOpen = useGame((s) => s.briefOpen);
+  const inOffer = useGame((s) => s.director?.s.phase === 'offer');
+  const briefActive = briefOpen || inOffer;
   useGame((s) => s.version);
   return (
     <div className={`hud ${cinematic ? 'is-cinematic' : ''} ${terminal ? 'has-terminal' : ''}`}>
@@ -102,12 +105,12 @@ function GameHud({ world }: { world: GameWorld }) {
         <MissionTracker world={world} />
       </div>
       {/* The code panel already shows the open machine, so the inspector steps aside. */}
-      {!terminal && (
+      {!terminal && !briefActive && !panel && (
         <div className="hud-bottom-left">
           <Inspector world={world} />
         </div>
       )}
-      {!terminal && !panel && selection?.kind === 'building' && (
+      {!terminal && !panel && !briefActive && selection?.kind === 'building' && (
         <div className="hud-right">
           <BuildingCard world={world} id={selection.id} />
         </div>
@@ -115,7 +118,6 @@ function GameHud({ world }: { world: GameWorld }) {
       <Terminal world={world} />
       <BuildingTerminal world={world} />
       <Toasts />
-      <UnlockBanner />
       <SpeechCard world={world} />
       {placing && (
         <div className={`placing-hint ${placingCheck && !placingCheck.ok ? 'is-bad' : ''}`}>
@@ -144,7 +146,8 @@ function GameHud({ world }: { world: GameWorld }) {
       {panel === 'settings' && <SettingsPanel />}
       {panel === 'pause' && <PauseMenu />}
       <MiniGameModal world={world} />
-      <LearnedPopup world={world} />
+      <ChapterBriefCard world={world} />
+      <DiscoveryToast world={world} />
     </div>
   );
 }

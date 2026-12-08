@@ -1,14 +1,13 @@
 import { useEffect, useState } from 'react';
 import { play } from '../audio/sfx';
 import { CAST } from '../content/cast';
-import { libraryEntry } from '../content/library';
 import type { DirectorView, HighlightId, ObjectiveAction } from '../content/missions';
 import { BALANCE, BUILDING_DEFS, RESOURCE_LABEL, RESOURCES } from '../sim/defs';
 import type { DialogueLine, EntityRef, SettlerJob } from '../sim/types';
 import { GameWorld } from '../sim/world';
 import { useGame, type Panel } from '../store';
 import { useCoachHighlight } from './coach';
-import { focusOn, openCode, openLibrary, openPanel, runObjectiveAction, togglePause } from './actions';
+import { focusOn, openCode, openLibrary, openPanel, showObjectiveOnMap, togglePause } from './actions';
 import { BUILDING_ICON, RESOURCE_ICON } from './iconMaps';
 import { Icon, type IconName } from './Icons';
 
@@ -201,14 +200,6 @@ export function TopBar({ world }: { world: GameWorld }) {
 
 // ───────────────────────────── Goal card ─────────────────────────────
 
-/** A Build goal whose site is already placed only needs a look. */
-function actionLabel(world: GameWorld, a: ObjectiveAction): string {
-  if (a.kind === 'gather-deliver') return world.hero.carrying ? 'Deliver' : 'Gather';
-  if (a.kind === 'build' && world.buildings.some((b) => b.type === a.building && b.state === 'construction'))
-    return 'Show';
-  return a.label;
-}
-
 function actionIcon(a: ObjectiveAction | undefined): IconName {
   if (!a) return 'star';
   switch (a.kind) {
@@ -238,19 +229,63 @@ export function MissionTracker({ world }: { world: GameWorld }) {
   const [collapsed, setCollapsed] = useState(false);
   if (!director) return null;
   const v = director.view(world);
+  const total = v.objectives.length;
+  const doneCount = v.objectives.filter((o) => o.done).length;
+  const stepNum = total > 0 ? Math.min(doneCount + 1, total) : 0;
+
   return (
     <section className={`goal card ${collapsed ? 'is-collapsed' : ''}`} aria-label="Goals">
       {v.offer ? (
-        <Offer world={world} v={v} />
+        <div className="goal-ribbon goal-ribbon-offer">
+          <small>Next Chapter</small>
+          <b>
+            Chapter {v.offer.number}: {v.offer.title}
+          </b>
+          <button
+            type="button"
+            className="kit-sq kit-cream goal-brief-btn"
+            onClick={() => useGame.setState({ briefOpen: true, panel: null })}
+            title="Open Chapter Brief"
+            aria-label="Open Chapter Brief"
+          >
+            <Icon name="library" size={16} />
+          </button>
+        </div>
       ) : v.mission ? (
         <>
-          <button className="goal-ribbon" onClick={() => setCollapsed((c) => !c)} aria-expanded={!collapsed}>
-            <small>{v.mission.act}</small>
-            <b>{v.mission.title}</b>
-            <span className="goal-fold" aria-hidden>
-              {collapsed ? '▾' : '▴'}
-            </span>
-          </button>
+          <div className="goal-header-row">
+            <button
+              className="goal-ribbon"
+              onClick={() => setCollapsed((c) => !c)}
+              aria-expanded={!collapsed}
+            >
+              <small>
+                {v.mission.act}
+                {total > 0 ? ` · Step ${stepNum} of ${total}` : ''}
+              </small>
+              <b>{v.mission.title}</b>
+              <span className="goal-fold" aria-hidden>
+                {collapsed ? '▾' : '▴'}
+              </span>
+            </button>
+            <button
+              type="button"
+              className="kit-sq kit-cream goal-brief-btn"
+              onClick={() => {
+                useGame.setState({
+                  briefOpen: true,
+                  panel: null,
+                  terminalMachineId: null,
+                  terminalBuildingId: null,
+                });
+                play('click');
+              }}
+              title="Open Chapter Brief"
+              aria-label="Open Chapter Brief"
+            >
+              <Icon name="library" size={16} />
+            </button>
+          </div>
           {!collapsed && <GoalList world={world} v={v} />}
         </>
       ) : (
@@ -282,67 +317,129 @@ export function MissionTracker({ world }: { world: GameWorld }) {
   );
 }
 
-function Offer({ world, v }: { world: GameWorld; v: DirectorView }) {
-  const director = useGame((s) => s.director)!;
-  const offer = v.offer!;
+export function ChapterBriefCard({ world }: { world: GameWorld }) {
+  useGame((s) => s.version);
+  const director = useGame((s) => s.director);
+  const briefOpen = useGame((s) => s.briefOpen);
+  const cinematic = useGame((s) => s.cinematic);
+  const minigame = useGame((s) => s.minigame);
+  if (!director || cinematic || minigame) return null;
+
+  const v = director.view(world);
+  const data = v.offer
+    ? {
+        act: v.offer.act,
+        title: v.offer.title,
+        giver: v.offer.giver,
+        brief: v.offer.brief,
+        isOffer: true,
+      }
+    : briefOpen && v.mission
+      ? {
+          act: v.mission.act,
+          title: v.mission.title,
+          giver: 'hub' as const,
+          brief: v.mission.brief,
+          isOffer: false,
+        }
+      : null;
+
+  if (!data) return null;
+
+  const onClose = () => {
+    if (data.isOffer) {
+      director.accept(world);
+      play('objective');
+    } else {
+      play('click');
+    }
+    useGame.setState({ briefOpen: false });
+    useGame.getState().bump();
+  };
+
   return (
-    <div className="offer">
-      <div className="goal-ribbon goal-ribbon-offer">
-        <small>New chapter · from {CAST[offer.giver].name}</small>
-        <b>{offer.title}</b>
+    <section className="brief-card card" role="dialog" aria-label={`${data.act} Brief`}>
+      <div className="brief-head">
+        <Badge speaker={data.giver} />
+        <div>
+          <small>{data.act} · Brief</small>
+          <h3>{data.title}</h3>
+        </div>
       </div>
-      <div className="offer-body">
-        <Badge speaker={offer.giver} />
-        <p>{offer.pitch}</p>
+      <div className="brief-rows">
+        <div className="brief-row">
+          <span className="brief-label">The Problem</span>
+          <p>{data.brief.problem}</p>
+        </div>
+        <div className="brief-row">
+          <span className="brief-label">Chapter Goal</span>
+          <p>{data.brief.goal}</p>
+        </div>
+        <div className="brief-row">
+          <span className="brief-label">What You’ll Learn</span>
+          <p>{data.brief.learn}</p>
+        </div>
       </div>
-      <button
-        className="kit kit-amber kit-wide"
-        onClick={() => {
-          director.accept(world);
-          play('objective');
-          useGame.getState().bump();
-        }}
-      >
-        Let’s go
+      <button type="button" className="kit kit-amber kit-wide" onClick={onClose}>
+        {data.isOffer ? 'Start Chapter' : 'Got it'}
       </button>
-    </div>
+    </section>
   );
 }
 
 function GoalList({ world, v }: { world: GameWorld; v: DirectorView }) {
   const director = useGame((s) => s.director)!;
-  const open = v.objectives.filter((o) => !o.done);
-  const done = v.objectives.filter((o) => o.done);
+  const mapHint = useGame((s) => s.mapHint);
+  useEffect(() => {
+    if (!mapHint) return;
+    const id = window.setTimeout(() => useGame.setState({ mapHint: null }), 12000);
+    return () => window.clearTimeout(id);
+  }, [mapHint]);
   return (
     <>
-      <ul className="goal-open">
-        {open.map((o, i) => (
-          <li key={o.id} className={i === 0 ? 'is-first' : ''}>
-            <span className="goal-icon">
-              <Icon name={actionIcon(o.action)} size={i === 0 ? 34 : 26} />
-            </span>
-            <div className="goal-text">
-              <p>{o.text}</p>
-              {o.progress && (
-                <span className="bar">
-                  <i
-                    style={{ width: `${Math.min(100, (o.progress[0] / Math.max(1, o.progress[1])) * 100)}%` }}
-                  />
-                  <em>{o.progress[1] === 100 ? `${o.progress[0]}%` : `${o.progress[0]}/${o.progress[1]}`}</em>
-                </span>
+      <ul className="goal-checklist">
+        {v.objectives.map((o) => {
+          const cls = o.done ? 'is-done' : o.current ? 'is-current' : 'is-upcoming';
+          return (
+            <li key={o.id} className={cls}>
+              <span className="goal-step-icon" aria-hidden>
+                {o.done ? (
+                  <Icon name="check" size={16} />
+                ) : (
+                  <Icon name={actionIcon(o.action)} size={o.current ? 24 : 18} />
+                )}
+              </span>
+              <div className="goal-text">
+                <p>{o.text}</p>
+                {o.current && o.howTo && <p className="goal-howto">{o.howTo}</p>}
+                {o.current && o.progress && (
+                  <span className="bar">
+                    <i
+                      style={{ width: `${Math.min(100, (o.progress[0] / Math.max(1, o.progress[1])) * 100)}%` }}
+                    />
+                    <em>{o.progress[1] === 100 ? `${o.progress[0]}%` : `${o.progress[0]}/${o.progress[1]}`}</em>
+                  </span>
+                )}
+              </div>
+              {o.current && o.target && (
+                <button
+                  type="button"
+                  className="kit kit-amber goal-go"
+                  onClick={() => showObjectiveOnMap(world, o.target, o.howTo)}
+                >
+                  Show on Map
+                </button>
               )}
-            </div>
-            {o.action && (
-              <button
-                className={`kit ${i === 0 ? 'kit-amber' : 'kit-cream'} goal-go`}
-                onClick={() => runObjectiveAction(world, o.action!)}
-              >
-                {actionLabel(world, o.action)}
-              </button>
-            )}
-          </li>
-        ))}
+            </li>
+          );
+        })}
       </ul>
+      {mapHint && (
+        <div className="map-hint" role="status">
+          <Icon name="target" size={16} />
+          <span>{mapHint.text}</span>
+        </div>
+      )}
       {v.hints.length > 0 && (
         <div className="hint-bubble">
           <Icon name="hint" size={22} />
@@ -357,9 +454,9 @@ function GoalList({ world, v }: { world: GameWorld; v: DirectorView }) {
         {v.target && (
           <button
             className="kit-sq kit-cream"
-            onClick={() => focusOn(world, v.target)}
-            title="Show me where"
-            aria-label="Show me where"
+            onClick={() => showObjectiveOnMap(world, v.target, v.objectives.find((x) => x.current)?.howTo ?? '')}
+            title="Show on Map"
+            aria-label="Show on Map"
           >
             <Icon name="target" size={20} />
           </button>
@@ -377,16 +474,6 @@ function GoalList({ world, v }: { world: GameWorld; v: DirectorView }) {
           >
             <Icon name="hint" size={20} />
           </button>
-        )}
-        {done.length > 0 && (
-          <ul className="goal-done" aria-label="Done">
-            {done.map((o) => (
-              <li key={o.id} title={o.text}>
-                <Icon name="check" size={14} />
-                {o.text}
-              </li>
-            ))}
-          </ul>
         )}
       </div>
     </>
@@ -743,63 +830,37 @@ export function Toasts() {
 }
 
 export function UnlockBanner() {
-  const banner = useGame((s) => s.unlockBanner);
-  useEffect(() => {
-    if (!banner) return;
-    const id = window.setTimeout(() => useGame.setState({ unlockBanner: null }), 6000);
-    return () => window.clearTimeout(id);
-  }, [banner]);
-  if (!banner) return null;
-  const entry = libraryEntry(banner.entryId);
-  if (!entry) return null;
-  return (
-    <div className="unlock card" role="status">
-      <span className="unlock-icon">
-        <Icon name="library" size={36} />
-      </span>
-      <div>
-        <small className="label">New in your Library</small>
-        <b>{entry.title}</b>
-      </div>
-      <button
-        className="kit kit-cream"
-        onClick={() => {
-          openLibrary(entry.id);
-          useGame.setState({ unlockBanner: null });
-        }}
-      >
-        Open
-      </button>
-    </div>
-  );
+  return null;
 }
 
-/** Speech: one short line at a time, advancing by itself. Click to skip; it never blocks play. */
+/** Speech: shown once at chapter start, closed only via its explicit button. */
 export function SpeechCard({ world }: { world: GameWorld }) {
   useGame((s) => s.version);
+  const briefOpen = useGame((s) => s.briefOpen);
+  const director = useGame((s) => s.director);
   const line = world.dialogue[0];
-  if (!line) return null;
+  if (!line || briefOpen || director?.s.phase === 'offer') return null;
   const c = CAST[line.speaker];
-  const left = Math.max(0, 1 - world.dialogueAge / GameWorld.lineSeconds(line));
   return (
-    <button
-      className="speech card"
-      aria-label={`${c.name}: ${line.text} (click to skip)`}
-      onClick={() => {
-        world.skipLine();
-        useGame.getState().bump();
-        play('click');
-      }}
-    >
+    <div className="speech card" role="region" aria-label={`${c.name} says`}>
       <Badge speaker={line.speaker} />
       <span className="speech-body">
         <b style={{ color: `var(--ui-${c.color === 'cyan' ? 'blue' : c.color})` }}>{c.name}</b>
         <span>{line.text}</span>
       </span>
-      <span className="speech-time" aria-hidden>
-        <i style={{ width: `${left * 100}%` }} />
-      </span>
-    </button>
+      <button
+        type="button"
+        className="kit kit-cream speech-close"
+        aria-label="Close dialogue"
+        onClick={() => {
+          world.skipLine();
+          useGame.getState().bump();
+          play('click');
+        }}
+      >
+        Got it
+      </button>
+    </div>
   );
 }
 

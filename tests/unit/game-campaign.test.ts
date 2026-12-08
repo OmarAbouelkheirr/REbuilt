@@ -101,7 +101,9 @@ describe('Opening chapters', () => {
     expect(run(w, 40, () => hub.delivered >= hub.required)).toBe(true);
     expect(w.fixBlocker(hub)).toBeNull();
     expect(w.completeMinigame('hub')).toBe(true);
-    expect(run(w, 2, () => missionId(d) === '2')).toBe(true);
+    expect(run(w, 2, () => d.s.phase === 'offer')).toBe(true);
+    d.accept(w);
+    expect(missionId(d)).toBe('2');
     expect(w.flags.has('hub_powered')).toBe(true);
     expect(w.settlers).toHaveLength(0);
 
@@ -111,7 +113,9 @@ describe('Opening chapters', () => {
     w.heroInteract({ kind: 'building', id: gen.id });
     expect(run(w, 40, () => gen.delivered >= gen.required)).toBe(true);
     expect(w.completeMinigame('generator')).toBe(true);
-    expect(run(w, 2, () => missionId(d) === '3')).toBe(true);
+    expect(run(w, 2, () => d.s.phase === 'offer')).toBe(true);
+    d.accept(w);
+    expect(missionId(d)).toBe('3');
     expect(w.settlers.map((s) => s.name)).toEqual(['Mara', 'Teo', 'Ruth']);
     expect(w.settlers.map((s) => s.canWork)).toEqual([true, true, false]);
     expect(w.library.has('construction')).toBe(true);
@@ -131,7 +135,9 @@ describe('Opening chapters', () => {
     const ordered = { ...cards, steps: [cards.steps[3], cards.steps[2], cards.steps[1], cards.steps[0]] };
     expect(w.setProgramSource(prog.id, cardsToSource(ordered))).toEqual([]);
     expect(w.runProgram(prog.id).ok).toBe(true);
-    expect(run(w, 120, () => missionId(d) === '4')).toBe(true);
+    expect(run(w, 120, () => d.s.phase === 'offer')).toBe(true);
+    d.accept(w);
+    expect(missionId(d)).toBe('4');
     expect(w.library.has('loops')).toBe(true);
 
     // Chapter 4: Loops (cards) -> Real Code + Variables -> Conditions.
@@ -200,7 +206,9 @@ describe('Opening chapters', () => {
     place(w, 'solar');
     expect(run(w, 900, () => w.flags.has('bp-workshop'))).toBe(true);
     place(w, 'workshop');
-    expect(run(w, 1200, () => missionId(d) === '6')).toBe(true);
+    expect(run(w, 1200, () => d.s.phase === 'offer')).toBe(true);
+    d.accept(w);
+    expect(missionId(d)).toBe('6');
 
     // Chapter 6: Building Code (Workshop I/O + actual crafted kit) -> Function Define/Call -> Parameters (both piles) -> Return.
     const workshop = w.buildings.find((b) => b.type === 'workshop')!;
@@ -274,17 +282,9 @@ describe('Opening chapters', () => {
       ),
     ).toEqual([]);
     expect(w.runProgram(forever.id).ok).toBe(true);
-    expect(
-      run(w, 120, () => missionId(d) === '7'),
-      JSON.stringify({
-        mission: missionId(d),
-        obj: d.s.objectiveIndex,
-        rtStatus: hauler.runtime?.status,
-        rtError: hauler.runtime?.error,
-        funcDelivery: w.flags.has('func_delivery'),
-        cargo: hauler.cargo,
-      }),
-    ).toBe(true);
+    expect(run(w, 120, () => d.s.phase === 'offer')).toBe(true);
+    d.accept(w);
+    expect(missionId(d)).toBe('7');
 
     // Chapter 7: Lists & for each — must actually visit and deliver from 2+ scrap piles.
     expect(w.library.has('lists')).toBe(true);
@@ -295,7 +295,9 @@ describe('Opening chapters', () => {
       ),
     ).toEqual([]);
     expect(w.runProgram(forever.id).ok).toBe(true);
-    expect(run(w, 240, () => missionId(d) === '8')).toBe(true);
+    expect(run(w, 240, () => d.s.phase === 'offer')).toBe(true);
+    d.accept(w);
+    expect(missionId(d)).toBe('8');
 
     // Chapter 8: Staged empty-pile crash! First witness the real error, then catch & recover.
     expect(w.library.has('errors')).toBe(true);
@@ -372,10 +374,10 @@ describe('Opening chapters', () => {
     expect(w.totalStock('supplies')).toBeGreaterThan(0);
   });
 
-  it('advances speech by itself without blocking goals', () => {
+  it('keeps speech open until explicitly dismissed without blocking goals', () => {
     const { w, d } = setup();
     run(w, 0.2, undefined, false);
-    expect(w.dialogue.length).toBeGreaterThan(0);
+    expect(w.dialogue.length).toBe(1);
     const scrap = w.nodes.find((n) => n.name === 'scrap pile')!;
     const hub = w.buildings.find((b) => b.type === 'hub')!;
     w.heroInteract({ kind: 'node', id: scrap.id });
@@ -383,7 +385,23 @@ describe('Opening chapters', () => {
     w.heroInteract({ kind: 'building', id: hub.id });
     expect(run(w, 40, () => d.s.objectiveIndex >= 1, false)).toBe(true);
     run(w, 8, undefined, false);
+    expect(w.dialogue).toHaveLength(1);
+    w.skipLine();
     expect(w.dialogue).toHaveLength(0);
+  });
+
+  it('exposes chapter briefs and full checklist states in DirectorView', () => {
+    const { w, d } = setup();
+    run(w, 0.2);
+    const v = d.view(w);
+    expect(v.mission?.brief.problem).toBeTruthy();
+    expect(v.mission?.brief.goal).toBeTruthy();
+    expect(v.mission?.brief.learn).toBeTruthy();
+    expect(v.objectives).toHaveLength(2);
+    expect(v.objectives.map((o) => [o.done, o.current])).toEqual([
+      [false, true],
+      [false, false],
+    ]);
   });
 
   it('saves and restores a game', () => {
@@ -436,5 +454,58 @@ describe('Library replay', () => {
     expect(steps.map((s) => s.line)).toEqual([3, 4, 5, 3, 4, 5, 3, 4, 5]);
     expect(steps[3].loopBack).toBe(true);
     expect(steps[1].place).toBe('road east');
+  });
+});
+
+describe('Smart targets (scraps & building site)', () => {
+  it('exposes and validates scraps and building site smart targets', () => {
+    const { w } = setup();
+    expect(w.placeNames()).toContain('scraps');
+    expect(w.placeNames()).toContain('building site');
+    for (const target of ['scraps', 'scrap', 'nearest scrap', 'building site', 'construction site']) {
+      expect(w.analyze(`go to ${target}`).filter((d) => d.severity === 'error')).toEqual([]);
+    }
+  });
+
+  it('resolves scraps to the nearest non-empty materials pile', () => {
+    const { w } = setup();
+    const scrap = w.nodes.find((n) => n.name === 'scrap pile')!;
+    const east = w.nodes.find((n) => n.name === 'east scrap pile')!;
+    const nearHub = w.resolvePlace('scraps', { x: LAYOUT.hub.x, z: LAYOUT.hub.z });
+    expect(nearHub?.kind === 'node' && nearHub.n.name).toBe('scrap pile');
+    const nearEast = w.resolvePlace('scraps', { x: LAYOUT.eastScrap.x - 2, z: LAYOUT.eastScrap.z });
+    expect(nearEast?.kind === 'node' && nearEast.n.name).toBe('east scrap pile');
+    // When the nearest pile runs empty, scraps automatically skips it for the next closest pile.
+    scrap.amount = 0;
+    const afterEmpty = w.resolvePlace('scraps', { x: scrap.x, z: scrap.z });
+    expect(afterEmpty?.kind === 'node' && afterEmpty.n.name).not.toBe('scrap pile');
+    expect(afterEmpty?.kind === 'node' && afterEmpty.n.amount).toBeGreaterThan(0);
+    expect(east.amount).toBeGreaterThan(0);
+  });
+
+  it('hauls from scraps to building site without crashing on partial final drop and falls back to store when done', () => {
+    const { w } = setup();
+    const hub = w.buildings.find((b) => b.type === 'hub')!;
+    hub.state = 'operational';
+    const cart = w.machines.find((m) => m.name === 'Hauler')!;
+    cart.name = 'Cart-1';
+    cart.state = 'idle';
+    cart.x = LAYOUT.hub.x;
+    cart.z = LAYOUT.hub.z + 2;
+
+    const water = place(w, 'water');
+    expect(water.delivered).toBe(0);
+    const p = w.addProgram(
+      'Auto build',
+      'repeat 6 times:\n    go to scraps\n    pick up materials\n    go to building site\n    drop all',
+      [cart.id],
+    );
+    w.assignProgram(cart.id, p.id);
+    expect(w.runProgram(p.id).ok).toBe(true);
+    expect(run(w, 360, () => cart.state === 'idle')).toBe(true);
+    expect(cart.runtime?.error).toBeFalsy();
+    expect(water.delivered).toBe(water.required);
+    // Remaining cargo from the partial drop + later trips should land safely in the Hub.
+    expect(hub.stock.materials).toBeGreaterThan(0);
   });
 });

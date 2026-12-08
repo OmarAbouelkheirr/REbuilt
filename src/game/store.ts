@@ -93,6 +93,10 @@ export interface GameStore {
   /** Ground point under the cursor (for placement). */
   pointer: { x: number; z: number } | null;
   lastOrder: { x: number; z: number; at: number; color: string } | null;
+  /** Whether the Chapter Brief card is explicitly open. */
+  briefOpen: boolean;
+  /** One-line hint shown after clicking "Show on Map". */
+  mapHint: { text: string; at: number } | null;
   /** World marker for the current objective. */
   objectiveTarget: EntityRef | null;
   settings: Settings;
@@ -130,6 +134,8 @@ export const useGame = create<GameStore>()((set, get) => ({
   editorInsert: null,
   pointer: null,
   lastOrder: null,
+  briefOpen: false,
+  mapHint: null,
   objectiveTarget: null,
   settings: loadSettings(),
   set: (patch) => set(patch),

@@ -63,6 +63,50 @@ export function SelectionRing({ world }: { world: GameWorld }) {
   );
 }
 
+/** Pulsing amber ring + bobbing 3D arrow above the active objective target. */
+export function ObjectiveMarker({ world }: { world: GameWorld }) {
+  const ring = useRef<THREE.Mesh>(null);
+  const arrow = useRef<THREE.Group>(null);
+  useFrame(({ clock }) => {
+    const target = useGame.getState().objectiveTarget;
+    const p = target ? refPos(world, target) : null;
+    if (ring.current) {
+      ring.current.visible = Boolean(p);
+      if (p) {
+        const pulse = 1.08 + Math.sin(clock.elapsedTime * 4.5) * 0.08;
+        ring.current.position.set(p.x, sampleWorldHeight(p.x, p.z) + 0.11, p.z);
+        ring.current.scale.setScalar(p.r * pulse);
+      }
+    }
+    if (arrow.current) {
+      arrow.current.visible = Boolean(p);
+      if (p) {
+        const bob = Math.sin(clock.elapsedTime * 4.5) * 0.35;
+        arrow.current.position.set(p.x, sampleWorldHeight(p.x, p.z) + 3.6 + bob, p.z);
+        arrow.current.rotation.y = clock.elapsedTime * 1.4;
+      }
+    }
+  });
+  return (
+    <>
+      <mesh ref={ring} rotation={[-Math.PI / 2, 0, 0]} renderOrder={3}>
+        <ringGeometry args={[0.84, 1.02, 48]} />
+        <meshBasicMaterial color={AMBER} transparent opacity={0.95} depthWrite={false} />
+      </mesh>
+      <group ref={arrow} visible={false} renderOrder={4}>
+        <mesh position={[0, 0, 0]} rotation={[Math.PI, 0, 0]}>
+          <coneGeometry args={[0.55, 1.1, 4]} />
+          <meshBasicMaterial color={AMBER} transparent opacity={0.95} depthWrite={false} />
+        </mesh>
+        <mesh position={[0, 0.85, 0]}>
+          <boxGeometry args={[0.26, 0.7, 0.26]} />
+          <meshBasicMaterial color={AMBER} transparent opacity={0.95} depthWrite={false} />
+        </mesh>
+      </group>
+    </>
+  );
+}
+
 /** Expanding ring where the hero was ordered to go. */
 export function OrderMarker() {
   const mesh = useRef<THREE.Mesh>(null);

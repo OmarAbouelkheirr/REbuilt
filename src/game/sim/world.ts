@@ -202,6 +202,8 @@ export class GameWorld {
   /** All names a program can use as places (lower-case). */
   placeNames(): string[] {
     const names = new Set<string>();
+    if (this.nodes.some((n) => n.kind === 'materials')) names.add('scraps');
+    names.add('building site');
     for (const b of this.buildings) {
       names.add(b.name);
       if (b.type === 'hub') names.add('central hub');
@@ -212,16 +214,59 @@ export class GameWorld {
     return [...names].sort();
   }
 
-  /** Resolves a script place name to an entity. */
-  resolvePlace(name: string): { kind: 'building'; b: Building } | { kind: 'node'; n: ResourceNode } | null {
+  /** All valid place names accepted by static analysis, including smart-target aliases. */
+  scriptPlaces(legacy = false): string[] {
+    const names = new Set(this.placeNames());
+    names.add('scraps');
+    names.add('scrap');
+    names.add('nearest scrap');
+    names.add('building site');
+    names.add('construction site');
+    if (legacy) {
+      for (const mk of this.markers) names.add(mk.name);
+    }
+    return [...names];
+  }
+
+  /** Resolves a script place name to an entity, picking the nearest match for smart targets. */
+  resolvePlace(
+    name: string,
+    from: Vec2 = this.hero,
+  ): { kind: 'building'; b: Building } | { kind: 'node'; n: ResourceNode } | null {
     const key = name.toLowerCase().trim();
     if (key === 'central hub') {
       const hub = this.buildings.find((b) => b.type === 'hub');
       return hub ? { kind: 'building', b: hub } : null;
     }
-    if (key === 'construction site') {
-      const site = this.buildings.find((b) => b.state === 'construction');
-      return site ? { kind: 'building', b: site } : null;
+    if (key === 'scraps' || key === 'scrap' || key === 'nearest scrap') {
+      const mats = this.nodes.filter((n) => n.kind === 'materials');
+      if (mats.length === 0) return null;
+      const available = mats.filter((n) => n.amount > 0);
+      const pool = available.length > 0 ? available : mats;
+      let best = pool[0];
+      let bestD = dist(from, best);
+      for (let i = 1; i < pool.length; i++) {
+        const d = dist(from, pool[i]);
+        if (d < bestD) {
+          bestD = d;
+          best = pool[i];
+        }
+      }
+      return { kind: 'node', n: best };
+    }
+    if (key === 'building site' || key === 'construction site') {
+      const pool = this.buildings.filter((b) => b.state === 'construction' && b.delivered < b.required);
+      if (pool.length === 0) return null;
+      let best = pool[0];
+      let bestD = dist(from, { x: best.accessX, z: best.accessZ });
+      for (let i = 1; i < pool.length; i++) {
+        const d = dist(from, { x: pool[i].accessX, z: pool[i].accessZ });
+        if (d < bestD) {
+          bestD = d;
+          best = pool[i];
+        }
+      }
+      return { kind: 'building', b: best };
     }
     const b = this.buildings.find(
       (x) => x.name === key || (x.state === 'construction' && `${x.name} site` === key),
@@ -1057,8 +1102,7 @@ export class GameWorld {
 
   /** Checks source. Legacy MERIDIAN code may also name the old route markers. */
   analyze(source: string, legacy = false): Diagnostic[] {
-    const places = legacy ? [...this.placeNames(), ...this.markers.map((m) => m.name)] : this.placeNames();
-    return analyzeProgram(source, { places }).diagnostics;
+    return analyzeProgram(source, { places: this.scriptPlaces(legacy) }).diagnostics;
   }
 
   /** Saves new source. Returns diagnostics; the program only changes when there are no errors. */
@@ -1074,7 +1118,7 @@ export class GameWorld {
   runProgram(programId: string): { ok: boolean; diagnostics: Diagnostic[] } {
     const p = this.program(programId);
     if (!p) return { ok: false, diagnostics: [] };
-    const res = analyzeProgram(p.source, { places: this.placeNames() });
+    const res = analyzeProgram(p.source, { places: this.scriptPlaces() });
     if (hasErrors(res.diagnostics)) return { ok: false, diagnostics: res.diagnostics };
     for (const id of p.machineIds) {
       const m = this.machine(id);
@@ -1156,16 +1200,31 @@ export class GameWorld {
         m.actionResult = 'running';
         switch (req.command) {
           case 'goTo': {
-            const place = world.resolvePlace(req.place ?? '');
+            const rawPlace = req.place ?? '';
+            const placeKey = rawPlace.toLowerCase().trim();
+            let place = world.resolvePlace(rawPlace, m);
+            let targetLabel = rawPlace;
+            if (!place && (placeKey === 'building site' || placeKey === 'construction site')) {
+              const store = world.nearestAccepting(m, 'materials', 'store');
+              if (store) {
+                place = { kind: 'building', b: store };
+                targetLabel = store.name;
+              } else {
+                return {
+                  ok: false,
+                  message: 'No building site needs Materials right now, and storage is full.',
+                };
+              }
+            }
             if (!place) return { ok: false, message: `There's no place called "${req.place}".` };
             const goal =
               place.kind === 'node'
                 ? world.snapWalkable(place.n.x, place.n.z)
                 : { x: place.b.accessX, z: place.b.accessZ };
             if (!world.setPath(m, goal, true))
-              return { ok: false, message: `${m.name} can't find a way to ${req.place}.` };
-            m.target = req.place ?? null;
-            m.action = { kind: 'move', place: req.place ?? '' };
+              return { ok: false, message: `${m.name} can't find a way to ${targetLabel}.` };
+            m.target = place.kind === 'node' ? place.n.name : place.b.name;
+            m.action = { kind: 'move', place: m.target };
             return { ok: true };
           }
           case 'pickUp': {
@@ -1279,13 +1338,23 @@ export class GameWorld {
         if (e.kind === 'cargo') return m.cargo;
         if (e.kind === 'stock') {
           if (!e.place) return world.totalStock(e.resource);
-          const p = world.resolvePlace(e.place);
-          if (!p) throw new Error(`There's no place called "${e.place}".`);
+          const placeKey = e.place.toLowerCase().trim();
+          const p = world.resolvePlace(e.place, m);
+          if (!p) {
+            if (placeKey === 'building site' || placeKey === 'construction site') return 0;
+            throw new Error(`There's no place called "${e.place}".`);
+          }
           return p.kind === 'node' ? (p.n.kind === e.resource ? p.n.amount : 0) : p.b.stock[e.resource];
         }
         if (e.place === '__cargo__') return e.state === 'full' ? m.cargo >= m.capacity : m.cargo === 0;
-        const p = world.resolvePlace(e.place);
-        if (!p) throw new Error(`There's no place called "${e.place}".`);
+        const placeKey = e.place.toLowerCase().trim();
+        const p = world.resolvePlace(e.place, m);
+        if (!p) {
+          if (placeKey === 'building site' || placeKey === 'construction site') {
+            return e.state === 'empty';
+          }
+          throw new Error(`There's no place called "${e.place}".`);
+        }
         if (p.kind === 'node') return e.state === 'full' ? p.n.amount >= p.n.max : p.n.amount <= 0;
         const b = p.b;
         if (b.state !== 'operational')
@@ -1397,7 +1466,7 @@ export class GameWorld {
         if (m.runtime && m.runtime.errorsCaught > 0) this.flags.add('recovered_delivery');
         if (m.runtime?.program.concepts.has('functions')) this.flags.add('func_delivery');
         if (m.runtime?.program.concepts.has('lists')) this.flags.add('list_delivery');
-        if (put < amount) {
+        if (put < amount && mode !== 'construct' && mode !== 'repair') {
           m.actionResult = { failed: `The ${b.name} is full. ${m.name} still carries ${m.cargo}.` };
           return;
         }
@@ -1660,13 +1729,13 @@ export class GameWorld {
     if (e.kind === 'cargo') return 0;
     if (e.kind === 'stock') {
       if (!e.place) return this.totalStock(e.resource);
-      const p = this.resolvePlace(e.place);
+      const p = this.resolvePlace(e.place, { x: 0, z: 0 });
       if (!p) return 0;
       if (p.kind === 'building') return p.b.stock[e.resource];
       if (p.kind === 'node') return p.n.kind === e.resource ? p.n.amount : 0;
       return 0;
     }
-    const p = this.resolvePlace(e.place);
+    const p = this.resolvePlace(e.place, { x: 0, z: 0 });
     if (p?.kind === 'building') {
       const cap = BUILDING_DEFS[p.b.type].storage;
       const used = RESOURCES.reduce((sum, k) => sum + p.b.stock[k], 0);
@@ -2159,7 +2228,7 @@ export class GameWorld {
     return Math.min(5, Math.max(2.4, 1.2 + line.text.length * 0.045));
   }
 
-  /** Skips the current speech line (click or Enter). */
+  /** Skips the current speech line (explicit close button or Enter). */
   skipLine(): void {
     if (this.dialogue.length === 0) return;
     this.dialogue.shift();
@@ -2173,7 +2242,6 @@ export class GameWorld {
       return;
     }
     this.dialogueAge += dt;
-    if (this.dialogueAge >= GameWorld.lineSeconds(line)) this.skipLine();
   }
 
   // ───────────────────────────── Save / load ─────────────────────────────

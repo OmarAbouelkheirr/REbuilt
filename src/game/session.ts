@@ -51,6 +51,8 @@ const RESET = (): Partial<GameStore> => ({
   rewindIndex: null,
   editorInsert: null,
   lastOrder: null,
+  briefOpen: false,
+  mapHint: null,
   objectiveTarget: null,
 });
 
@@ -69,6 +71,7 @@ export function newGame(): void {
     director,
     screen: 'game',
     speed: 1,
+    briefOpen: true,
     cinematic: { kind: 'opening', started: performance.now(), duration: 3.5 },
   });
   startAmbience();
@@ -210,6 +213,7 @@ export function jumpToChapter(target: ChapterId): void {
     director: d,
     screen: 'game',
     speed: 1,
+    briefOpen: target !== 'free',
     cinematic: null,
   });
   useGame

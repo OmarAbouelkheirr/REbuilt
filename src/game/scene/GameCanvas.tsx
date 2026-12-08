@@ -22,6 +22,7 @@ import {
   EnableClipping,
   LabelTap,
   MachinePath,
+  ObjectiveMarker,
   OrderMarker,
   PlacementGhost,
   RewindGhost,
@@ -253,6 +254,7 @@ export function GameCanvas({ world }: { world: GameWorld }) {
         />
         <GameEntities world={world} />
         <SelectionRing world={world} />
+        <ObjectiveMarker world={world} />
         <OrderMarker />
         <MachinePath world={world} />
         <DependencyLinks world={world} />

@@ -33,8 +33,8 @@ export const TOOLBOX: ToolItem[] = [
     id: 'go',
     group: 'commands',
     label: 'go to <place>',
-    meaning: 'Drive to a building or pile.',
-    code: 'go to scrap pile\n',
+    meaning: 'Drive to a building or pile. Use "scraps" for nearest scrap, or "building site" for any open site.',
+    code: 'go to scraps\n',
     page: 'commands',
   },
   {
