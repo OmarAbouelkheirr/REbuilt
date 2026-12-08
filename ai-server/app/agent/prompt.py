@@ -1,0 +1,43 @@
+"""Builds the prompt. Static parts (persona, rules, format) form the system prompt, which stays
+identical across turns so provider prompt caching works. Changing data goes into the user turn."""
+
+import json
+import re
+from functools import lru_cache
+from pathlib import Path
+
+from app.protocol import UserMessage
+
+PROMPTS_DIR = Path(__file__).resolve().parents[1] / "prompts"
+PROMPT_FILES = ("persona.md", "teaching_rules.md", "syntax.md", "format.md")
+
+
+@lru_cache
+def system_prompt() -> str:
+    return "\n\n".join((PROMPTS_DIR / name).read_text(encoding="utf-8").strip() for name in PROMPT_FILES)
+
+
+def render_user_message(message: UserMessage) -> str:
+    parts: list[str] = []
+    if message.context is not None:
+        context = json.dumps(message.context.model_dump(), ensure_ascii=False)
+        parts.append(f"<game_context>\n{context}\n</game_context>")
+    if message.intent:
+        parts.append(f"<button>{message.intent}</button>")
+    parts.append(f"<reply_language>{reply_language(message.text)}</reply_language>")
+    parts.append(f"<player_message>\n{message.text}\n</player_message>")
+    return "\n".join(parts)
+
+
+def reply_language(text: str) -> str:
+    """Decided here, not by the model: small models drift to English when the prompt is English."""
+    return "Egyptian Arabic" if ARABIC_LETTER.search(text) else "English"
+
+
+ARABIC_LETTER = re.compile(r"[؀-ۿ]")
+
+
+CODE_RETRY_NOTE = (
+    "[Server note] Your last draft had a code block longer than 2 lines during a code lesson. "
+    "Write the reply again without it: point to the line or the idea, and let the player write the code."
+)
