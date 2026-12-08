@@ -1,0 +1,353 @@
+{
+  "protocol_version": 1,
+  "phase": "AI-3 (read + signal)",
+  "description": "Contract between the AI server (ai-server/) and the game (src/game/assistant/). The server sends these definitions to the model; the game implements one handler per tool. Adding or changing a tool is a contract change and must land on both sides in the same phase.",
+  "rules": [
+    "Every tool returns a small JSON object.",
+    "No tool returns the content of a locked library page or a hint the player has not unlocked.",
+    "Read-only tools never change game state.",
+    "Signal tools are visual-only (code highlight, camera focus, opening an unlocked library page, HUD pulse) and never change simulation state."
+  ],
+  "tools": [
+    {
+      "name": "get_current_objective",
+      "description": "Returns the current mission, the current objective, the progress, the character who gave the task, the mission dialogue so far (lines the player may have skipped), and the code lesson text if there is one. Use it when the player asks what they need to do.",
+      "input_schema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "mission_id": { "type": "string" },
+          "mission_title": { "type": "string" },
+          "objective_id": { "type": "string" },
+          "objective_text": { "type": "string" },
+          "progress": { "type": "string", "description": "Short human-readable progress, e.g. '2 of 5 done'." },
+          "giver": { "type": "string", "description": "Cast id of the character who gave the task." },
+          "dialogue": {
+            "type": "array",
+            "description": "Dialogue since the mission started, oldest first, at most 20 lines.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "speaker": { "type": "string", "description": "Cast id." },
+                "text": { "type": "string" }
+              },
+              "required": ["speaker", "text"]
+            }
+          },
+          "lesson": {
+            "type": ["object", "null"],
+            "description": "Code lesson for this objective, or null if it is not a code lesson.",
+            "properties": {
+              "watch": { "type": "string", "description": "What to watch for before the first Run." },
+              "fix": { "type": "string", "description": "The task, as the game states it." },
+              "why": { "type": "string", "description": "The concept behind it." }
+            },
+            "required": ["fix", "why"]
+          }
+        },
+        "required": ["mission_id", "objective_id", "objective_text", "dialogue", "lesson"]
+      }
+    },
+    {
+      "name": "get_objective_hints",
+      "description": "Returns the hints the player has already unlocked for the current objective, and whether more hints exist. Only unlocked hints are returned, so the model cannot skip ahead to the solution. In missions with parallel objectives, hints cover the first unfinished objective only.",
+      "input_schema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "hints": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "Unlocked hints, in order."
+          },
+          "has_more_hints": { "type": "boolean" }
+        },
+        "required": ["hints", "has_more_hints"]
+      }
+    },
+    {
+      "name": "get_player_code",
+      "description": "Returns the source code of the program the player has open, or of a specific machine or building program when an id is given.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "machine_id": { "type": "string", "description": "Optional. Machine whose program to read." },
+          "building_id": { "type": "string", "description": "Optional. Building whose program to read." }
+        },
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "owner": { "type": "string", "description": "What the program belongs to, e.g. 'machine:<id>'." },
+          "source": { "type": "string" }
+        },
+        "required": ["owner", "source"]
+      }
+    },
+    {
+      "name": "get_code_diagnostics",
+      "description": "Returns the parser diagnostics for the player's code: severity, line, column range, and message. Use it to point at the exact line that has a problem.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "machine_id": { "type": "string" },
+          "building_id": { "type": "string" }
+        },
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "diagnostics": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "severity": { "type": "string", "description": "As reported by the game's parser, e.g. 'error' or 'warning'." },
+                "line": { "type": "integer", "minimum": 1, "description": "1-based line number." },
+                "from": { "type": "integer", "minimum": 0, "description": "0-based start column within the line." },
+                "to": { "type": "integer", "minimum": 0, "description": "0-based end column, exclusive." },
+                "message": { "type": "string" }
+              },
+              "required": ["severity", "line", "message"]
+            }
+          }
+        },
+        "required": ["diagnostics"]
+      }
+    },
+    {
+      "name": "get_runtime_trace",
+      "description": "Returns the interpreter state: whether the program is running, the last runtime error, and the last N executed steps.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "steps": { "type": "integer", "minimum": 1, "maximum": 50, "default": 10 }
+        },
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "status": { "type": "string", "enum": ["ready", "running", "waiting", "done", "error"] },
+          "last_error": {
+            "type": ["object", "null"],
+            "properties": {
+              "line": { "type": "integer", "minimum": 1 },
+              "message": { "type": "string" }
+            }
+          },
+          "recent_steps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "line": { "type": "integer", "minimum": 1 },
+                "summary": { "type": "string" }
+              },
+              "required": ["line", "summary"]
+            }
+          }
+        },
+        "required": ["status", "recent_steps"]
+      }
+    },
+    {
+      "name": "get_world_summary",
+      "description": "Returns a short summary of the world: buildings, inventory, and machines with their state.",
+      "input_schema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "buildings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": { "type": "string" },
+                "kind": { "type": "string" }
+              },
+              "required": ["id", "kind"]
+            }
+          },
+          "inventory": {
+            "type": "object",
+            "additionalProperties": { "type": "integer", "minimum": 0 }
+          },
+          "machines": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": { "type": "string" },
+                "kind": { "type": "string" },
+                "state": { "type": "string" }
+              },
+              "required": ["id", "kind", "state"]
+            }
+          }
+        },
+        "required": ["buildings", "inventory", "machines"]
+      }
+    },
+    {
+      "name": "get_player_progress",
+      "description": "Returns the current chapter, the completed missions, and the library pages the player can read (id and title). Use the ids with get_library_entry.",
+      "input_schema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "chapter": { "type": "integer", "minimum": 1 },
+          "completed_missions": { "type": "array", "items": { "type": "string" } },
+          "library_pages": {
+            "type": "array",
+            "description": "Readable pages only (Library and Camp pages).",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": { "type": "string" },
+                "title": { "type": "string" }
+              },
+              "required": ["id", "title"]
+            }
+          }
+        },
+        "required": ["chapter", "completed_missions", "library_pages"]
+      }
+    },
+    {
+      "name": "get_library_entry",
+      "description": "Returns one library page in full. Only pages the player has already opened can be read; a locked page returns an error.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "page_id": { "type": "string" }
+        },
+        "required": ["page_id"],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "page_id": { "type": "string" },
+          "title": { "type": "string" },
+          "body": { "type": "string" }
+        },
+        "required": ["page_id", "title", "body"]
+      },
+      "errors": ["page_locked", "page_not_found"]
+    },
+    {
+      "name": "highlight_code_line",
+      "description": "Visually highlights a 1-based line in the player's code editor for a few seconds to draw attention to a bug or a line to edit. Visual-only; does not modify code or game state.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "line": { "type": "integer", "minimum": 1, "description": "1-based line number to highlight." },
+          "machine_id": { "type": "string", "description": "Optional. Machine whose code editor should be targeted." },
+          "building_id": { "type": "string", "description": "Optional. Building whose code editor should be targeted." }
+        },
+        "required": ["line"],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "highlighted": { "type": "boolean" },
+          "line": { "type": "integer", "minimum": 1 }
+        },
+        "required": ["highlighted", "line"]
+      },
+      "errors": ["editor_closed", "line_out_of_range", "target_not_found"]
+    },
+    {
+      "name": "focus_camera",
+      "description": "Smoothly pans the camera to a building or machine in the world so the player can see it. Visual-only; does not change game state. Pass a target_id from get_world_summary.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "target_id": { "type": "string", "description": "Building or machine id from get_world_summary." },
+          "kind": {
+            "type": "string",
+            "enum": ["building", "machine"],
+            "description": "Optional. Disambiguates whether target_id is a building or a machine."
+          }
+        },
+        "required": ["target_id"],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "focused": { "type": "boolean" },
+          "target_id": { "type": "string" }
+        },
+        "required": ["focused", "target_id"]
+      },
+      "errors": ["target_not_found"]
+    },
+    {
+      "name": "open_library_page",
+      "description": "Opens a specific unlocked page in the Knowledge Library UI for the player to read. Visual-only; locked pages cannot be opened and return an error.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "page_id": { "type": "string", "description": "Unlocked library page id from get_player_progress." }
+        },
+        "required": ["page_id"],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "opened": { "type": "boolean" },
+          "page_id": { "type": "string" }
+        },
+        "required": ["opened", "page_id"]
+      },
+      "errors": ["page_locked", "page_not_found"]
+    },
+    {
+      "name": "point_at_hud",
+      "description": "Pulses a coach mark on one of the main HUD controls ('build', 'library', 'code', or 'goal') to guide the player's eyes. Visual-only; does not change game state.",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "element": {
+            "type": "string",
+            "enum": ["build", "library", "code", "goal"],
+            "description": "HUD element to pulse."
+          }
+        },
+        "required": ["element"],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "pointed": { "type": "boolean" },
+          "element": { "type": "string", "enum": ["build", "library", "code", "goal"] }
+        },
+        "required": ["pointed", "element"]
+      },
+      "errors": ["unknown_hud_element"]
+    }
+  ]
+}
