@@ -1,0 +1,247 @@
+"""FastAPI app with the WebSocket endpoint for the game.
+
+Run locally from ai-server/:  uv run uvicorn app.main:app --port 8787
+"""
+
+import asyncio
+import contextlib
+import logging
+import uuid
+from typing import Any
+
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from pydantic import TypeAdapter, ValidationError
+
+from app.agent.loop import Agent
+from app.agent.memory import MemoryStore
+from app.agent.session import Session, SessionStore
+from app.agent.summarizer import Summarizer
+from app.config import Settings, get_settings
+from app.llm.fake import FakeSummarizerProvider
+from app.llm.provider import Provider, make_provider
+from app.protocol import (
+    PROTOCOL_VERSION,
+    Cancel,
+    ClientMessage,
+    ErrorMessage,
+    ForgetMe,
+    Hello,
+    MemoryCleared,
+    ServerMessage,
+    ToolRequest,
+    ToolResult,
+    UserMessage,
+)
+
+log = logging.getLogger(__name__)
+_client_message = TypeAdapter(ClientMessage)
+
+
+class Connection:
+    """One game socket. Reads messages while a turn runs as a separate task."""
+
+    def __init__(self, ws: WebSocket, app: FastAPI) -> None:
+        self.ws = ws
+        self.app = app
+        self.settings: Settings = app.state.settings
+        self.session: Session | None = None
+        self.turn: asyncio.Task[None] | None = None
+        self.pending: dict[str, asyncio.Future[dict[str, Any]]] = {}
+        self._send_lock = asyncio.Lock()
+
+    async def send(self, msg: ServerMessage) -> None:
+        async with self._send_lock:
+            await self.ws.send_json(msg.model_dump())
+
+    async def call_tool(self, name: str, args: dict[str, Any]) -> dict[str, Any]:
+        req_id = uuid.uuid4().hex
+        future: asyncio.Future[dict[str, Any]] = asyncio.get_running_loop().create_future()
+        self.pending[req_id] = future
+        try:
+            await self.send(ToolRequest(id=req_id, name=name, args=args))
+            return await asyncio.wait_for(future, self.settings.tool_timeout_s)
+        except asyncio.TimeoutError:
+            return {"ok": False, "error": "timeout"}
+        finally:
+            self.pending.pop(req_id, None)
+
+    async def run(self) -> None:
+        try:
+            while True:
+                raw = await self.ws.receive_json()
+                try:
+                    msg = _client_message.validate_python(raw)
+                except ValidationError as exc:
+                    await self.send(ErrorMessage(code="bad_message", message=str(exc.errors()[0]["msg"])))
+                    continue
+                if not await self.handle(msg):
+                    return
+        except WebSocketDisconnect:
+            pass
+        finally:
+            await self.cancel_turn()
+            self._schedule_summary()
+
+    async def handle(self, msg: Any) -> bool:
+        """Returns False when the socket should close."""
+        if isinstance(msg, Hello):
+            if msg.protocol_version != PROTOCOL_VERSION:
+                await self.send(ErrorMessage(code="protocol_mismatch", message=f"server speaks protocol {PROTOCOL_VERSION}"))
+                await self.ws.close()
+                return False
+            memory = (
+                self.app.state.memory_store.get(msg.player_id)
+                if msg.player_id
+                else None
+            )
+            self.session = self.app.state.sessions.get(
+                msg.session_id,
+                msg.locale,
+                msg.profile,
+                player_id=msg.player_id,
+                memory=memory,
+            )
+        elif isinstance(msg, UserMessage):
+            await self.start_turn(msg)
+        elif isinstance(msg, ToolResult):
+            future = self.pending.get(msg.id)
+            if future is not None and not future.done():
+                future.set_result({"ok": True, "result": msg.result} if msg.ok else {"ok": False, "error": msg.error or "error"})
+        elif isinstance(msg, ForgetMe):
+            await self.handle_forget_me()
+        elif isinstance(msg, Cancel):
+            await self.cancel_turn()
+        return True
+
+    async def handle_forget_me(self) -> None:
+        if self.session is None:
+            await self.send(ErrorMessage(code="no_hello", message="send hello first"))
+            return
+        await self.cancel_turn()
+        player_id = self.session.player_id
+        if player_id:
+            await cancel_summary_task(self.app, player_id)
+            self.app.state.memory_store.delete(player_id)
+        self.session.memory = None
+        self.session.history.clear()
+        self.session.player_code.clear()
+        self.session.needs_summary = False
+        await self.send(MemoryCleared())
+
+    def _schedule_summary(self) -> None:
+        session = self.session
+        if session is None or not session.player_id or not session.needs_summary or not session.history:
+            return
+        summarizer = get_summarizer(self.app)
+        if summarizer is None:
+            return
+        player_id = session.player_id
+        history_snapshot = [dict(m) for m in session.history]
+        session.needs_summary = False
+        schedule_summary_task(self.app, player_id, history_snapshot, summarizer)
+
+    async def start_turn(self, msg: UserMessage) -> None:
+        if self.session is None:
+            await self.send(ErrorMessage(code="no_hello", message="send hello first"))
+            return
+        try:
+            agent = get_agent(self.app)
+        except ValueError as exc:
+            await self.send(ErrorMessage(code="no_model", message=f"{exc}. Set it in ai-server/.env"))
+            return
+        await self.cancel_turn()  # a new question replaces a running answer
+        self.turn = asyncio.create_task(agent.run_turn(self.session, msg, self.send, self.call_tool))
+
+    async def cancel_turn(self) -> None:
+        if self.turn is not None and not self.turn.done():
+            self.turn.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await self.turn
+        self.turn = None
+        for future in self.pending.values():
+            future.cancel()
+        self.pending.clear()
+
+
+def get_agent(app: FastAPI) -> Agent:
+    if app.state.agent is None:
+        provider = app.state.provider or make_provider(app.state.settings.model)
+        app.state.agent = Agent(provider, max_tool_calls=app.state.settings.max_tool_calls)
+    return app.state.agent
+
+
+def get_summarizer(app: FastAPI) -> Summarizer | None:
+    if app.state.summarizer is not None:
+        return app.state.summarizer
+    provider = app.state.summarizer_provider
+    if provider is None:
+        model_name = app.state.settings.summarizer_model or app.state.settings.model
+        if not model_name:
+            return None
+        provider = FakeSummarizerProvider() if model_name == "fake" else make_provider(model_name)
+    app.state.summarizer = Summarizer(provider, app.state.memory_store)
+    return app.state.summarizer
+
+
+def schedule_summary_task(
+    app: FastAPI,
+    player_id: str,
+    history: list[dict[str, Any]],
+    summarizer: Summarizer,
+) -> asyncio.Task[Any]:
+    previous: asyncio.Task[Any] | None = app.state.summary_tasks.get(player_id)
+
+    async def _run() -> None:
+        if previous is not None and not previous.done():
+            with contextlib.suppress(Exception, asyncio.CancelledError):
+                await previous
+        await summarizer.summarize(player_id, history)
+
+    task = asyncio.create_task(_run())
+    app.state.summary_tasks[player_id] = task
+
+    def _cleanup(done: asyncio.Task[Any]) -> None:
+        if app.state.summary_tasks.get(player_id) is done:
+            app.state.summary_tasks.pop(player_id, None)
+
+    task.add_done_callback(_cleanup)
+    return task
+
+
+async def cancel_summary_task(app: FastAPI, player_id: str) -> None:
+    task: asyncio.Task[Any] | None = app.state.summary_tasks.pop(player_id, None)
+    if task is not None and not task.done():
+        task.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await task
+
+
+def create_app(
+    settings: Settings | None = None,
+    provider: Provider | None = None,
+    summarizer_provider: Provider | None = None,
+    memory_store: MemoryStore | None = None,
+) -> FastAPI:
+    app = FastAPI(title="REBOOT AI server")
+    app.state.settings = settings or get_settings()
+    app.state.provider = provider
+    app.state.summarizer_provider = summarizer_provider
+    app.state.agent = None
+    app.state.summarizer = None
+    app.state.sessions = SessionStore()
+    app.state.memory_store = memory_store or MemoryStore(app.state.settings.memory_db_path)
+    app.state.summary_tasks: dict[str, asyncio.Task[Any]] = {}
+
+    @app.get("/health")
+    async def health() -> dict[str, object]:
+        return {"ok": True, "protocol_version": PROTOCOL_VERSION, "model_configured": bool(app.state.settings.model)}
+
+    @app.websocket("/ws")
+    async def ws_endpoint(ws: WebSocket) -> None:
+        await ws.accept()
+        await Connection(ws, app).run()
+
+    return app
+
+
+app = create_app()
