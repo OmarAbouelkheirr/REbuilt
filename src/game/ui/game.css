@@ -1024,10 +1024,6 @@ kbd {
   height: 8vh;
 }
 
-.placing-hint,
-.placing-hint.is-bad {
-  background: var(--ui-rust-light);
-}
 .paused-chip {
   position: absolute;
   left: 50%;
@@ -3590,4 +3586,198 @@ kbd {
   display: flex;
   gap: 0.5rem;
   margin-top: 0.3rem;
+}
+
+/* ───────────── Recipe strip: in → building → out ───────────── */
+.rcp {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+.rcp-tag {
+  align-self: flex-start;
+  padding: 0.1rem 0.55rem;
+  border: 2px solid var(--ui-ink);
+  border-radius: 999px;
+  background: var(--ui-amber);
+  color: var(--ui-ink);
+  font: 700 0.78rem var(--font-display);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.rcp-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+}
+.rcp-side {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+.rcp-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.15rem 0.4rem;
+  border: 2px solid var(--ui-ink);
+  border-radius: 0.5rem;
+  background: var(--ui-card);
+  color: var(--ui-ink);
+  line-height: 1.1;
+}
+.rcp-chip b {
+  font-size: 0.95rem;
+}
+.rcp-chip small {
+  color: var(--ui-text-muted);
+  font-size: 0.72rem;
+}
+.rcp-chip.is-off {
+  background: var(--ui-rust-light);
+  border-color: var(--ui-rust-dark);
+}
+.rcp-chip.is-off small {
+  color: var(--ui-rust-dark);
+  font-weight: 700;
+}
+.rcp-bld {
+  display: inline-grid;
+  place-items: center;
+  padding: 0.15rem;
+  border: 2px solid var(--ui-ink);
+  border-radius: 0.6rem;
+  background: var(--ui-teal-light);
+}
+.rcp-arrow {
+  color: var(--ui-ink);
+  font-weight: 800;
+  font-size: 1.1rem;
+}
+.rcp-sm .rcp-chip {
+  padding: 0.1rem 0.3rem;
+}
+.rcp-sm .rcp-chip small {
+  font-size: 0.66rem;
+}
+.rcp-sm .rcp-tag {
+  font-size: 0.68rem;
+}
+.build-card .rcp {
+  align-self: stretch;
+  margin-top: 0.25rem;
+}
+.bcard > .rcp {
+  margin: 0.4rem 0 0.5rem;
+}
+.placing-hint {
+  position: absolute;
+  top: 4.7rem;
+  left: 50%;
+  z-index: 25;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.45rem 0.9rem;
+  transform: translateX(-50%);
+  border: var(--outline);
+  border-radius: 0.8rem;
+  background: var(--ui-card);
+  box-shadow: var(--depth);
+  color: var(--ui-ink);
+  font-size: 0.9rem;
+  pointer-events: none;
+}
+.placing-hint.is-bad {
+  background: var(--ui-rust-light);
+}
+.placing-hint .rcp {
+  align-items: center;
+}
+.placing-hint .rcp-tag {
+  align-self: center;
+}
+
+/* ───────────── Building code: problem + one next step ───────────── */
+.bt-top {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.6rem 0.75rem;
+  border-bottom: 2px solid var(--ui-ink);
+  background: var(--ui-card);
+  color: var(--ui-ink);
+}
+.bt-problem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.4rem 0.5rem;
+  border: 2px solid var(--ui-ink);
+  border-radius: 0.6rem;
+  background: var(--ui-card-deep);
+}
+.bt-prob-tag {
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  background: var(--ui-rust);
+  color: var(--ui-text-light);
+  font: 700 0.72rem var(--font-display);
+  text-transform: uppercase;
+}
+.bt-prob-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.1rem 0.4rem;
+  border: 2px solid var(--ui-ink);
+  border-radius: 0.5rem;
+  background: var(--ui-card);
+  font-weight: 700;
+}
+.bt-prob-item.is-off {
+  background: var(--ui-rust-light);
+}
+.bt-prob-item.is-ok {
+  background: var(--ui-teal-light);
+}
+.bt-prob-sep {
+  color: var(--ui-text-muted);
+  font-size: 0.8rem;
+}
+.bt-step {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.45rem 0.6rem;
+  border: 2px solid var(--ui-ink);
+  border-radius: 0.6rem;
+  background: var(--ui-amber-light);
+  font-weight: 700;
+}
+.bt-step.is-ok {
+  background: var(--ui-teal-light);
+}
+.bt-step.is-warn {
+  background: var(--ui-rust-light);
+}
+.bt-step-text {
+  flex: 1 1 12rem;
+}
+.bt-pulse {
+  animation: coach-pulse 1.1s ease-in-out infinite;
+}
+.rcp-sm .rcp-row,
+.rcp-sm .rcp-side {
+  gap: 0.15rem;
+}
+.rcp-sm .rcp-arrow {
+  font-size: 0.9rem;
+}
+.placing-line {
+  white-space: nowrap;
 }

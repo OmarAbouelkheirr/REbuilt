@@ -22,6 +22,7 @@ export type ObjectiveAction =
   | { kind: 'build'; building: BuildingKind; label: string }
   | { kind: 'shutdown'; label: string }
   | { kind: 'repair-machine'; label: string }
+  | { kind: 'repair-cart2'; label: string }
   | { kind: 'open-code'; label: string }
   | { kind: 'open-cart2'; label: string }
   | { kind: 'library'; entry: string; label: string };
@@ -553,7 +554,7 @@ export const MISSIONS: MissionDef[] = [
           w.say([
             {
               speaker: 'teo',
-              text: 'We still have 0 Repair Kits to fix machines like Cart-2! I unlocked the Workshop — it turns Materials into Repair Kits.',
+              text: 'Cart-2 is broken and only a Repair Kit can fix it. I unlocked the Workshop: it makes Repair Kits.',
             },
           ]);
         },
@@ -561,13 +562,13 @@ export const MISSIONS: MissionDef[] = [
       {
         id: 'workshop',
         target: buildingRef('workshop'),
-        text: 'Problem: 0 Repair Kits → build a Workshop',
+        text: 'Cart-2 is broken → build a Workshop (makes Repair Kits)',
         highlight: 'build',
         action: { kind: 'build', building: 'workshop', label: 'Build' },
         done: (w) => operational(w, 'workshop') >= 1,
         progress: buildProgress('workshop'),
         hints: [
-          'Press Build (B) and place a Workshop (28 Materials, 15 kW). Staffed and powered, it crafts Repair Kits from Materials!',
+          'Build (B) → Workshop.',
         ],
       },
     ],
@@ -602,28 +603,39 @@ export const MISSIONS: MissionDef[] = [
     autoStart: true,
     intro: [
       {
-        speaker: 'hub',
-        text: 'Every building works like a Function: Inputs go in, a job runs, and an Output comes out. First, program your Workshop to craft Repair Kits and route them to the Warehouse!',
+        speaker: 'teo',
+        text: 'The Workshop is built, but it isn’t making anything. Cart-2 still needs a Repair Kit.',
       },
     ],
     objectives: [
       {
         id: 'program-workshop',
         target: buildingRef('workshop'),
-        text: 'Step 1 (Building Code): Route Workshop output to Warehouse & craft 1 Repair Kit',
+        text: 'Give the Workshop an order: make a Repair Kit',
         highlight: 'code',
-        action: { kind: 'open-building-code', building: 'workshop', label: 'Program Workshop' },
+        action: { kind: 'open-building-code', building: 'workshop', label: 'Give order' },
         done: (w) => {
           const ws = w.buildings.find((b) => b.type === 'workshop');
+          const c2 = w.machines.find((m) => m.name === 'Cart-2');
           return Boolean(
+            ws &&
             w.flags.has('programmed_workshop') &&
-            ws?.outputTarget === 'warehouse' &&
-            w.totalStock('repairKits') >= 1,
+            w.workshopHasOrder(ws) &&
+            (w.totalStock('repairKits') >= 1 || (c2 && c2.state !== 'broken')),
           );
         },
-        hints: [
-          'Click Workshop → "Program Workshop". Write: route output to warehouse, then craft repair kit (or if materials > 10: craft repair kit) and press Run!',
-        ],
+        hints: ['Open the Workshop code, add "craft repair kit", press Run.'],
+      },
+      {
+        id: 'fix-cart2',
+        target: (w) => {
+          const c2 = w.machines.find((m) => m.name === 'Cart-2');
+          return c2 ? { kind: 'machine', id: c2.id } : null;
+        },
+        text: 'Use the kit: repair Cart-2',
+        action: { kind: 'repair-cart2', label: 'Repair' },
+        done: (w) => w.machines.some((m) => m.name === 'Cart-2' && m.state !== 'broken'),
+        hints: ['Click Cart-2 (east of the Hub) → Repair.'],
         onDone: (w) => {
           w.unlock('building-code');
           w.unlock('functions');
@@ -852,7 +864,7 @@ const REQUESTS: RequestDef[] = [
     id: 'cart2',
     giver: 'teo',
     title: 'The hauler by the scrap',
-    text: 'Repair Cart-2, east of the Hub (4 Materials).',
+    text: 'Repair Cart-2, east of the Hub. It needs 1 Repair Kit.',
     reward: 'Library: Group programs',
     opensAfterStartOf: '5',
     done: (w) => w.machines.some((m) => m.name === 'Cart-2' && m.state !== 'broken'),

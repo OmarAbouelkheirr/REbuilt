@@ -160,6 +160,10 @@ export function jumpToChapter(target: ChapterId): void {
   // Ch 7+: Functions, Parameters, Return unlocked
   if (idx >= 6) {
     w.flags.add('programmed_workshop');
+    const ws = w.buildings.find((b) => b.type === 'workshop');
+    if (ws) w.runBuildingCode(ws.id, 'craft repair kit');
+    const c2 = w.machines.find((m) => m.name === 'Cart-2');
+    if (c2) c2.state = 'idle';
     w.flags.add('used_functions');
     w.unlock('building-code');
     w.unlock('functions');

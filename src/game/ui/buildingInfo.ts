@@ -25,7 +25,9 @@ export interface Need {
   /** What to do when it isn't met. */
   fix?: string;
   /** One-click fix the card can offer. */
-  action?: 'assign-worker' | 'build-solar' | 'build-water' | 'build-warehouse';
+  /** The recipe chip this need lights up red when missing. */
+  recipe?: string;
+  action?: 'assign-worker' | 'build-solar' | 'build-water' | 'build-warehouse' | 'program';
 }
 
 export interface BuildingInfo {
@@ -55,12 +57,23 @@ export function describeBuilding(world: GameWorld, b: Building): BuildingInfo {
 
   const needs: Need[] = [];
   const { produced, demand } = world.power;
+  if (b.type === 'workshop')
+    needs.push({
+      icon: 'text',
+      label: 'An order (code)',
+      ok: world.workshopHasOrder(b),
+      short: 'No orders',
+      recipe: 'Your order',
+      fix: 'No orders. Tell it what to make: craft repair kit.',
+      action: 'program',
+    });
   if (def.powerKw > 0)
     needs.push({
       icon: 'power',
       label: `Power ${def.powerKw} kW`,
       ok: b.powered,
       short: 'No power',
+      recipe: 'Power',
       fix: `Not enough power (${produced} kW made, ${demand} kW wanted). Build a Solar Array.`,
       action: world.flags.has('bp-solar') ? 'build-solar' : undefined,
     });
@@ -71,6 +84,7 @@ export function describeBuilding(world: GameWorld, b: Building): BuildingInfo {
       label: dep.label === 'Water Pump' ? 'Water' : dep.label,
       ok: world.dependencyMet(b),
       short: 'No water',
+      recipe: 'Water',
       fix: `No water. Build a ${dep.label} and make sure it has power.`,
       action: world.flags.has('bp-water') ? 'build-water' : undefined,
     });
@@ -82,6 +96,7 @@ export function describeBuilding(world: GameWorld, b: Building): BuildingInfo {
       label: `Workers ${b.workers.length}/${def.jobs}`,
       ok: b.workers.length > 0,
       short: 'No worker',
+      recipe: 'Workers',
       fix: 'Nobody works here yet. Give a settler this job.',
       action: 'assign-worker',
     });
@@ -91,6 +106,7 @@ export function describeBuilding(world: GameWorld, b: Building): BuildingInfo {
       label: '2 Materials per kit',
       ok: world.totalStock('materials') >= 2,
       short: 'No Materials',
+      recipe: 'Materials',
       fix: 'Needs at least 2 Materials in storage. Gather or haul some scrap.',
     });
   if (b.type === 'shelter')

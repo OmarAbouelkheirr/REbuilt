@@ -65,7 +65,7 @@ export function createCampaignWorld(terrain: TerrainOracle): GameWorld {
   hauler.programId = legacy.id;
   hauler.runtime = new ScriptRuntime(parseProgram(PROLOGUE_HAULER_CODE).program);
 
-  w.addMachine('Cart-2', LAYOUT.cart2.x, LAYOUT.cart2.z, 'broken', 4);
+  w.addMachine('Cart-2', LAYOUT.cart2.x, LAYOUT.cart2.z, 'broken', 0, 1);
 
   // You start alone by the dark Hub. Carry scrap by hand to repair the Hub and Generator first.
   w.hero.x = 4;

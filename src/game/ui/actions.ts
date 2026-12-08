@@ -140,6 +140,15 @@ export function runObjectiveAction(world: GameWorld, action: ObjectiveAction): v
       if (m) openCode(world, m.id);
       break;
     }
+    case 'repair-cart2': {
+      const c2 = world.machines.find((m) => m.name === 'Cart-2');
+      if (!c2) return;
+      useGame.setState({ selection: { kind: 'machine', id: c2.id } });
+      focusOn(world, { kind: 'machine', id: c2.id });
+      world.heroInteract({ kind: 'machine', id: c2.id });
+      play('order');
+      break;
+    }
     case 'open-cart2': {
       const c2 = world.machines.find((m) => m.name === 'Cart-2');
       if (c2) openCode(world, c2.id);

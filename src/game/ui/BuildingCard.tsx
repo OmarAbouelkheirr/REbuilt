@@ -8,6 +8,7 @@ import { openCode, openLibrary } from './actions';
 import { describeBuilding, type Need } from './buildingInfo';
 import { BUILDING_ICON } from './iconMaps';
 import { Icon } from './Icons';
+import { RecipeStrip } from './RecipeStrip';
 
 /** A building, explained: what it does, what it needs right now, what it makes, and why it stopped. */
 export function BuildingCard({ world, id }: { world: GameWorld; id: string }) {
@@ -40,12 +41,17 @@ export function BuildingCard({ world, id }: { world: GameWorld; id: string }) {
     } else if (n.action === 'build-solar') startPlacing('solar');
     else if (n.action === 'build-water') startPlacing('water');
     else if (n.action === 'build-warehouse') startPlacing('warehouse');
+    else if (n.action === 'program') {
+      useGame.setState({ terminalBuildingId: b.id, terminalMachineId: null });
+      play('click');
+    }
   };
   const FIX_LABEL: Record<NonNullable<Need['action']>, string> = {
     'assign-worker': 'Add a worker',
     'build-solar': 'Build Solar Array',
     'build-water': 'Build Water Pump',
     'build-warehouse': 'Build Warehouse',
+    program: 'Give it an order',
   };
   const page = campPageId(b.type);
   const hauler = world.machines.find((m) => m.state !== 'broken' && m.state !== 'malfunction');
@@ -68,7 +74,7 @@ export function BuildingCard({ world, id }: { world: GameWorld; id: string }) {
           </small>
         </div>
       </header>
-      <p className="bcard-does">{info.does}</p>
+      <RecipeStrip type={b.type} missing={info.needs.flatMap((n) => (!n.ok && n.recipe ? [n.recipe] : []))} />
 
       {info.why && (
         <div className="bcard-why" role="alert">

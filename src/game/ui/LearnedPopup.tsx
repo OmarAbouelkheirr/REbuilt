@@ -13,6 +13,7 @@ const LEARNED_PAGE: Record<string, string> = {
   loop: 'loops',
   variables: 'variables',
   conditions: 'conditionals',
+  'program-workshop': 'building-code',
   'func-define': 'functions',
   'func-params': 'parameters',
   'func-return': 'return-values',

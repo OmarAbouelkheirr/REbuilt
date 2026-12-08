@@ -321,6 +321,10 @@ export function textCoach(
 
 /** Named after the player has done it: shown once, in the guide. Keyed by objective id. */
 export const LEARNED: Record<string, { word: string; text: string }> = {
+  'program-workshop': {
+    word: 'Input → Output',
+    text: '2 Materials went in, your order ran, 1 Repair Kit came out. Every building works this way, and so do functions.',
+  },
   order: {
     word: 'Sequence',
     text: 'Steps that run one after another, top to bottom. Order matters: Cart-1 has to pick up before it can drop.',

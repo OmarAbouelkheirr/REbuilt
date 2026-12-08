@@ -16,6 +16,7 @@ import { useGame } from '../store';
 import { focusOn, openCode } from './actions';
 import { describeBuilding } from './buildingInfo';
 import { BUILDING_ICON } from './iconMaps';
+import { RecipeStrip } from './RecipeStrip';
 import { Icon, type IconName } from './Icons';
 import { ProgramReplay } from './Replay';
 import type { GraphicsQualityPreset } from '../../style/graphicsPresets';
@@ -91,34 +92,14 @@ export function BuildMenu({ world }: { world: GameWorld }) {
                 <span className={`cost ${short ? 'is-short' : ''}`}>
                   <Icon name="materials" size={16} /> {d.cost}
                 </span>
-                {d.powerKw > 0 && (
-                  <span className="cost cost-power">
-                    <Icon name="power" size={16} /> {d.powerKw}
-                  </span>
-                )}
-                {d.powerKw < 0 && (
-                  <span className="cost cost-power">
-                    <Icon name="power" size={16} /> +{-d.powerKw}
-                  </span>
-                )}
               </span>
-              {d.dependsOn && (
-                <span className="cost cost-power" style={{ alignSelf: 'flex-start', whiteSpace: 'nowrap' }}>
-                  Needs: {BUILDING_DEFS[d.dependsOn].label}
-                </span>
-              )}
-              <p>{d.blurb}</p>
-              <small className="build-io">
-                <b>In:</b> {d.io.inputs} · <b>Out:</b> {d.io.outputs}
-              </small>
+              <RecipeStrip type={t} size="sm" />
             </button>
           );
         })}
       </div>
       <p className="tip">
-        You have <b>{materials}</b> Materials. Click a card, then flat ground. <b>Tip:</b> Settlers carry 1
-        Material at a time — program <b>Cart-1</b> to <code>go to &lt;building name&gt;</code> +{' '}
-        <code>drop all</code> (4 per trip) so builders work nonstop!
+        <Icon name="materials" size={16} /> You have <b>{materials}</b>. Pick a card, then click flat ground.
       </p>
     </PanelFrame>
   );

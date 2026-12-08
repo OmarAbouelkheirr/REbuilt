@@ -55,6 +55,8 @@ export interface Building {
   booted: boolean;
   /** Optional REBOOT Script code controlling this building's production & output routing. */
   codeSource?: string;
+  /** Edited in the terminal but not Run yet: the building ignores it. */
+  codeDraft?: string;
   /** Preferred store name for this building's output (e.g. "warehouse" or "hub"). */
   outputTarget?: string;
   /** Last status message from running this building's code. */
@@ -101,6 +103,8 @@ export interface Machine extends Mover {
   bubble: { text: string; until: number } | null;
   /** Materials needed to repair when broken. */
   repairCost: number;
+  /** Repair Kits needed to repair when broken (made by a Workshop). */
+  repairKits: number;
   /** Current destination name for labels and the watch panel. */
   target: string | null;
   stats: { trips: number; delivered: number; idleSeconds: number };

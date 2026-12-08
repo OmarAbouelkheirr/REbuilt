@@ -222,6 +222,7 @@ function actionIcon(a: ObjectiveAction | undefined): IconName {
     case 'shutdown':
       return 'hauler';
     case 'repair-machine':
+    case 'repair-cart2':
       return 'repairKits';
     case 'open-code':
     case 'open-cart2':
@@ -588,7 +589,15 @@ function InspectorBody({ world, sel }: { world: GameWorld; sel: EntityRef }) {
           )}
           {m.state === 'broken' && (
             <button className="kit kit-amber" onClick={interact}>
-              Repair · {m.repairCost} <Icon name="materials" size={18} />
+              {m.repairKits > 0 ? (
+                <>
+                  Repair · {m.repairKits} <Icon name="repairKits" size={18} />
+                </>
+              ) : (
+                <>
+                  Repair · {m.repairCost} <Icon name="materials" size={18} />
+                </>
+              )}
             </button>
           )}
           {prog && m.state !== 'broken' && m.state !== 'malfunction' && (

@@ -204,6 +204,9 @@ describe('Opening chapters', () => {
 
     // Chapter 6: Building Code (Workshop I/O + actual crafted kit) -> Function Define/Call -> Parameters (both piles) -> Return.
     const workshop = w.buildings.find((b) => b.type === 'workshop')!;
+    // A Workshop with no orders makes nothing, however long it stands.
+    expect(w.workshopHasOrder(workshop)).toBe(false);
+    expect(w.totalStock('repairKits')).toBe(0);
     expect(run(w, 60, () => w.totalStock('materials') >= 4)).toBe(true);
     const bRes = w.runBuildingCode(
       workshop.id,
@@ -217,6 +220,14 @@ describe('Opening chapters', () => {
     w.runBuildingCode(workshop.id, 'repeat 30 times:\n    craft repair kit');
     expect(w.totalStock('repairKits')).toBe(kits);
     expect(run(w, 5, () => d.s.objectiveIndex >= 1)).toBe(true);
+    // The kit is what fixes Cart-2.
+    const cart2 = w.machines.find((m) => m.name === 'Cart-2')!;
+    expect(cart2.state).toBe('broken');
+    const kitsBefore = w.totalStock('repairKits');
+    w.heroInteract({ kind: 'machine', id: cart2.id });
+    expect(run(w, 120, () => cart2.state !== 'broken')).toBe(true);
+    expect(w.totalStock('repairKits')).toBe(kitsBefore - 1);
+    expect(run(w, 5, () => d.s.objectiveIndex >= 2)).toBe(true);
     expect(w.library.has('functions')).toBe(true);
     // The copy-pasted route breaks on its third copy (it forgot to pick up).
     w.stopMachine(hauler.id);
@@ -234,7 +245,7 @@ describe('Opening chapters', () => {
       ),
     ).toEqual([]);
     expect(w.runProgram(forever.id).ok).toBe(true);
-    expect(run(w, 120, () => d.s.objectiveIndex >= 2)).toBe(true);
+    expect(run(w, 120, () => d.s.objectiveIndex >= 3)).toBe(true);
     expect(w.library.has('parameters')).toBe(true);
     // The copied function for the east pile is broken too.
     w.stopMachine(hauler.id);
@@ -252,7 +263,7 @@ describe('Opening chapters', () => {
       ),
     ).toEqual([]);
     expect(w.runProgram(forever.id).ok).toBe(true);
-    expect(run(w, 240, () => d.s.objectiveIndex >= 3)).toBe(true);
+    expect(run(w, 240, () => d.s.objectiveIndex >= 4)).toBe(true);
     expect(w.library.has('return-values')).toBe(true);
 
     // 6.4: Return value — must return a place and complete a real delivery with it.

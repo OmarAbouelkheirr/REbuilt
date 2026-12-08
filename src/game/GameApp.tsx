@@ -28,6 +28,7 @@ import {
   SettingsPanel,
 } from './ui/Panels';
 import { BuildingCard } from './ui/BuildingCard';
+import { RecipeStrip } from './ui/RecipeStrip';
 import { BuildingTerminal } from './ui/BuildingTerminal';
 import { LearnedPopup } from './ui/LearnedPopup';
 import { MiniGameModal } from './ui/MiniGame';
@@ -118,17 +119,20 @@ function GameHud({ world }: { world: GameWorld }) {
       <SpeechCard world={world} />
       {placing && (
         <div className={`placing-hint ${placingCheck && !placingCheck.ok ? 'is-bad' : ''}`}>
-          <b>
-            {placing.moveId ? 'Move ' : 'Place '}
-            {BUILDING_DEFS[placing.type].label}
-          </b>{' '}
-          {placingCheck && !placingCheck.ok ? (
-            <>· {placingCheck.reason}</>
-          ) : (
-            <>
-              · click flat ground · <kbd>R</kbd> rotate · right-click or <kbd>Esc</kbd> to cancel
-            </>
-          )}
+          <span className="placing-line">
+            <b>
+              {placing.moveId ? 'Move ' : 'Place '}
+              {BUILDING_DEFS[placing.type].label}
+            </b>{' '}
+            {placingCheck && !placingCheck.ok ? (
+              <>· {placingCheck.reason}</>
+            ) : (
+              <>
+                · click flat ground · <kbd>R</kbd> rotate · <kbd>Esc</kbd> cancel
+              </>
+            )}
+          </span>
+          {!placing.moveId && <RecipeStrip type={placing.type} size="sm" />}
         </div>
       )}
       {world.paused && panel !== 'pause' && <div className="paused-chip">Paused</div>}

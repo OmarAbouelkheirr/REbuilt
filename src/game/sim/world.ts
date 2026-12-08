@@ -355,7 +355,14 @@ export class GameWorld {
     return n;
   }
 
-  addMachine(name: string, x: number, z: number, state: Machine['state'], repairCost = 0): Machine {
+  addMachine(
+    name: string,
+    x: number,
+    z: number,
+    state: Machine['state'],
+    repairCost = 0,
+    repairKits = 0,
+  ): Machine {
     const m: Machine = {
       id: this.uid('m'),
       name,
@@ -375,6 +382,7 @@ export class GameWorld {
       actionResult: 'done',
       bubble: null,
       repairCost,
+      repairKits,
       target: null,
       stats: { trips: 0, delivered: 0, idleSeconds: 0 },
       odometer: 0,
@@ -908,6 +916,15 @@ export class GameWorld {
         if (t.phase === 'to') {
           const have =
             (h.carrying?.kind === 'materials' ? h.carrying.amount : 0) + this.totalStock('materials');
+          if (m.repairKits > 0 && this.totalStock('repairKits') < m.repairKits) {
+            this.emit({
+              type: 'hero-blocked',
+              message: `${m.name} needs ${m.repairKits} Repair Kit. A Workshop makes them.`,
+            });
+            h.task = { kind: 'none' };
+            h.status = 'Ready';
+            return;
+          }
           if (have < m.repairCost) {
             this.emit({
               type: 'hero-blocked',
@@ -931,6 +948,7 @@ export class GameWorld {
             if (h.carrying.amount <= 0) h.carrying = null;
           }
           if (need > 0) this.withdraw('materials', need);
+          if (m.repairKits > 0) this.withdraw('repairKits', m.repairKits);
           m.state = 'idle';
           this.emit({ type: 'repaired', x: m.x, z: m.z, label: m.name });
           this.flags.add(`repaired_${m.name.toLowerCase()}`);
@@ -1521,12 +1539,7 @@ export class GameWorld {
   /** Default starter skeleton shown when opening a programmable building's terminal. */
   defaultBuildingCode(b: Building): string {
     if (b.type === 'workshop') {
-      return [
-        '# Workshop Input -> Process -> Output',
-        '# TODO 1: Route output to warehouse (use: route output to warehouse)',
-        '# TODO 2: Craft a repair kit when materials >= 2 (use: if materials >= 2: / craft repair kit)',
-        '',
-      ].join('\n');
+      return ['# Workshop orders (none yet, so it makes nothing)', ''].join('\n');
     }
     if (b.type === 'farm') {
       return [
@@ -1557,6 +1570,7 @@ export class GameWorld {
     const rt = new ScriptRuntime(res.program);
     let crafted = 0;
     let cooling = 0;
+    let ordered = false;
     let routedTo: string | null = null;
     const host: ScriptHost = {
       startAction: (req) => {
@@ -1572,6 +1586,7 @@ export class GameWorld {
           return { ok: true };
         }
         if (req.command === 'craft') {
+          ordered = true;
           // Code decides WHEN to make a batch; it can't make goods out of nothing or faster than workers.
           if (crafted >= 1) return { ok: true };
           const since = this.time - (b.lastCraftAt ?? -Infinity);
@@ -1617,24 +1632,7 @@ export class GameWorld {
         return { ok: true };
       },
       actionStatus: () => 'done',
-      sense: (e) => {
-        if (e.kind === 'cargo') return 0;
-        if (e.kind === 'stock') {
-          if (!e.place) return this.totalStock(e.resource);
-          const p = this.resolvePlace(e.place);
-          if (!p) return 0;
-          if (p.kind === 'building') return p.b.stock[e.resource];
-          if (p.kind === 'node') return p.n.kind === e.resource ? p.n.amount : 0;
-          return 0;
-        }
-        const p = this.resolvePlace(e.place);
-        if (p?.kind === 'building') {
-          const cap = BUILDING_DEFS[p.b.type].storage;
-          const used = RESOURCES.reduce((sum, k) => sum + p.b.stock[k], 0);
-          return e.state === 'full' ? cap > 0 && used >= cap : used === 0;
-        }
-        return false;
-      },
+      sense: (e) => this.buildingSense(e),
       snapshot: () => ({ x: b.x, z: b.z, cargo: 0, cargoKind: null, target: b.outputTarget ?? null }),
     };
     for (let i = 0; i < 40 && !rt.finished; i++) rt.tick(host);
@@ -1646,11 +1644,58 @@ export class GameWorld {
     this.flags.add('programmed_building');
     this.flags.add(`programmed_${b.type}`);
     const parts: string[] = [];
+    if (b.type === 'workshop' && !ordered) {
+      b.codeStatus = 'No orders: the Workshop makes nothing. Add "craft repair kit".';
+      return { ok: true, diagnostics: diags, status: b.codeStatus };
+    }
     if (crafted > 0) parts.push(`made 1 batch (workers keep producing over time)`);
     else if (cooling > 0) parts.push(`next batch in ${cooling} s`);
     if (routedTo) parts.push(`routed output → ${routedTo}`);
     b.codeStatus = parts.length > 0 ? `Running: ${parts.join(', ')}.` : 'Code active.';
     return { ok: true, diagnostics: diags, status: b.codeStatus };
+  }
+
+  /** What building code reads with "materials", "hub is full" and the like. */
+  private buildingSense(e: Parameters<ScriptHost['sense']>[0]): number | boolean {
+    if (e.kind === 'cargo') return 0;
+    if (e.kind === 'stock') {
+      if (!e.place) return this.totalStock(e.resource);
+      const p = this.resolvePlace(e.place);
+      if (!p) return 0;
+      if (p.kind === 'building') return p.b.stock[e.resource];
+      if (p.kind === 'node') return p.n.kind === e.resource ? p.n.amount : 0;
+      return 0;
+    }
+    const p = this.resolvePlace(e.place);
+    if (p?.kind === 'building') {
+      const cap = BUILDING_DEFS[p.b.type].storage;
+      const used = RESOURCES.reduce((sum, k) => sum + p.b.stock[k], 0);
+      return e.state === 'full' ? cap > 0 && used >= cap : used === 0;
+    }
+    return false;
+  }
+
+  /**
+   * A Workshop's code is its standing orders: workers only make a batch when the code,
+   * read right now, says "craft". No code or no craft means no Repair Kits.
+   */
+  workshopHasOrder(b: Building): boolean {
+    if (!b.codeSource) return false;
+    const res = parseProgram(b.codeSource);
+    if (hasErrors(res.diagnostics)) return false;
+    const rt = new ScriptRuntime(res.program);
+    let wants = false;
+    const host: ScriptHost = {
+      startAction: (req) => {
+        if (req.command === 'craft') wants = true;
+        return { ok: true };
+      },
+      actionStatus: () => 'done',
+      sense: (e) => this.buildingSense(e),
+      snapshot: () => ({ x: b.x, z: b.z, cargo: 0, cargoKind: null, target: b.outputTarget ?? null }),
+    };
+    for (let i = 0; i < 40 && !rt.finished && !wants; i++) rt.tick(host);
+    return wants && !rt.error;
   }
 
   /** True when at least one Water Pump is operational and powered (required by Hydro Farms). */
@@ -2009,8 +2054,8 @@ export class GameWorld {
             });
         }
       } else if (b.type === 'workshop' && this.totalStock('materials') >= 2) {
-        b.produce += workers * BALANCE.workshopKitsPerWorkerPerDay * dayFrac;
-        while (b.produce >= 1 && this.totalStock('materials') >= 2) {
+        b.produce = Math.min(1, b.produce + workers * BALANCE.workshopKitsPerWorkerPerDay * dayFrac);
+        while (b.produce >= 1 && this.totalStock('materials') >= 2 && this.workshopHasOrder(b)) {
           b.produce -= 1;
           this.withdraw('materials', 2);
           this.depositToPreferred('repairKits', 1, b.outputTarget);
@@ -2154,6 +2199,7 @@ export class GameWorld {
         cargoKind: m.cargoKind,
         programId: m.programId,
         repairCost: m.repairCost,
+        repairKits: m.repairKits,
         stats: { ...m.stats },
       })),
       settlers: this.settlers.map((s) => ({
@@ -2195,7 +2241,10 @@ export class GameWorld {
     this.programs = data.programs.map((p) => ({ ...p, machineIds: [...p.machineIds] }));
     this.machines = [];
     for (const sm of data.machines) {
-      const m = this.addMachine(sm.name, sm.x, sm.z, sm.state as Machine['state'], sm.repairCost);
+      const m = this.addMachine(sm.name, sm.x, sm.z, sm.state as Machine['state'],
+        sm.repairCost,
+        sm.repairKits ?? 0,
+      );
       m.id = sm.id;
       m.yaw = sm.yaw;
       m.cargo = sm.cargo;
@@ -2249,6 +2298,7 @@ export interface SaveData {
     cargoKind: ResourceKind | null;
     programId: string | null;
     repairCost: number;
+    repairKits?: number;
     stats: Machine['stats'];
   }>;
   settlers: Array<{
