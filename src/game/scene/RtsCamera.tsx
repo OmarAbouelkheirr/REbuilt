@@ -56,7 +56,7 @@ export function RtsCamera({ focusRef }: { focusRef: React.MutableRefObject<THREE
   useEffect(() => {
     const el = gl.domElement;
     const down = (e: KeyboardEvent) => {
-      if (isTypingTarget(e.target)) return;
+      if (isTypingTarget(e.target) || useGame.getState().cinematic) return;
       keys.current.add(e.code);
       if (e.code === 'KeyQ') azGoal.current += Math.PI / 2;
       if (e.code === 'KeyE' && !e.ctrlKey) azGoal.current -= Math.PI / 2;
@@ -69,6 +69,7 @@ export function RtsCamera({ focusRef }: { focusRef: React.MutableRefObject<THREE
     };
     const wheel = (e: WheelEvent) => {
       e.preventDefault();
+      if (useGame.getState().cinematic) return;
       const cam = camera as THREE.OrthographicCamera;
       const oldZoom = zoomGoal.current;
       const nextZoom = THREE.MathUtils.clamp(
@@ -89,6 +90,7 @@ export function RtsCamera({ focusRef }: { focusRef: React.MutableRefObject<THREE
     };
     const pdown = (e: PointerEvent) => {
       const st = useGame.getState();
+      if (st.cinematic) return;
       if (e.button === 1) {
         e.preventDefault();
         drag.current = {
@@ -118,6 +120,13 @@ export function RtsCamera({ focusRef }: { focusRef: React.MutableRefObject<THREE
     const pmove = (e: PointerEvent) => {
       const r = el.getBoundingClientRect();
       mouse.current = { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height, inside: true };
+      if (useGame.getState().cinematic) {
+        if (drag.current) {
+          drag.current = null;
+          el.style.cursor = '';
+        }
+        return;
+      }
       const d = drag.current;
       if (!d) return;
       if (!d.active) {
@@ -194,8 +203,8 @@ export function RtsCamera({ focusRef }: { focusRef: React.MutableRefObject<THREE
       } else if (cine.kind === 'hub-boot' && world) {
         const hub = world.buildings.find((b) => b.type === 'hub');
         if (hub) goal.current = new THREE.Vector3(hub.x, 0, hub.z);
-        zoomGoal.current = 22 + Math.min(1, t / cine.duration) * 6;
-        azGoal.current += dt * 0.08 * (st.settings.reducedMotion ? 0 : 1);
+        zoomGoal.current = 24;
+        azGoal.current = azimuth.current;
       }
     }
     const speed = (60 / cam.zoom) * 9 * dt;

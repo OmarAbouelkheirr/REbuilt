@@ -64,32 +64,32 @@ export function DiscoveryToast({ world }: { world: GameWorld }) {
     const l = LEARNED[learnedKey];
     const page = LEARNED_PAGE[learnedKey];
     return (
-      <aside className="discovery-toast card" role="status" aria-label={`New idea: ${l.word}`}>
-        <span className="discovery-icon">
-          <Icon name="star" size={28} />
-        </span>
-        <div className="discovery-body">
-          <small className="label">You just used</small>
-          <b>{l.word}</b>
+      <div className="learned-backdrop" role="dialog" aria-modal="true" aria-label={`New concept: ${l.word}`}>
+        <div className="learned-pop card">
+          <span className="learned-star">
+            <Icon name="star" size={32} />
+          </span>
+          <small>New Concept Learned</small>
+          <h2>{l.word}</h2>
           <p>{l.text}</p>
-        </div>
-        <div className="discovery-actions">
-          {page && pageOpen(world, page) && (
-            <button
-              className="kit kit-cream"
-              onClick={() => {
-                dismiss();
-                openLibrary(page, true);
-              }}
-            >
-              Library
+          <div className="learned-actions">
+            {page && pageOpen(world, page) && (
+              <button
+                className="kit kit-cream"
+                onClick={() => {
+                  dismiss();
+                  openLibrary(page, true);
+                }}
+              >
+                Open in Library
+              </button>
+            )}
+            <button className="kit kit-teal" onClick={dismiss}>
+              Got it
             </button>
-          )}
-          <button className="kit kit-teal" onClick={dismiss}>
-            Got it
-          </button>
+          </div>
         </div>
-      </aside>
+      </div>
     );
   }
 

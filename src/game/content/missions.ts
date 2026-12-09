@@ -26,6 +26,7 @@ export type ObjectiveAction =
   | { kind: 'repair-cart2'; label: string }
   | { kind: 'open-code'; label: string }
   | { kind: 'open-cart2'; label: string }
+  | { kind: 'open-report'; label: string }
   | { kind: 'library'; entry: string; label: string };
 
 /** HUD elements a goal can point at with a pulsing coach mark. */
@@ -714,6 +715,69 @@ export const MISSIONS: MissionDef[] = [
       {
         speaker: 'hub',
         text: 'Building Code, Functions, Parameters, and Return Outputs — you actually ran all of them in the valley!',
+      },
+      { speaker: 'hub', text: 'Next up: Logs & Monitoring — watch every truck and building in real time.' },
+    ],
+  },
+  {
+    id: 'logs',
+    number: '6B',
+    act: 'Logs & Monitoring',
+    title: 'Logs & Monitoring',
+    giver: 'hub',
+    pitch: 'Monitor your camp economy in the Camp Report and stream live logs from trucks and buildings into the Log Console.',
+    brief: {
+      problem: 'Your camp now runs multiple trucks and buildings at once — without monitoring and logs, you cannot spot bottlenecks fast.',
+      goal: 'Inspect the Camp Report (I), stream a live log from Cart-1 into the Log Console (K), and log from the Workshop.',
+      learn: 'Monitoring & Logging (Camp Report dashboards + live say/print logs).',
+    },
+    intro: [
+      {
+        speaker: 'hub',
+        text: 'Good engineers monitor their systems! Open the Camp Report (I) to inspect production, then print live logs from Cart-1 and your Workshop into the Log Console (K).',
+      },
+    ],
+    onStart(w) {
+      w.flags.delete('opened_report');
+      w.flags.delete('logged_machine');
+      w.flags.delete('logged_building');
+      w.addLog('HUB', 'system', 'System Log Console online — use say "..." or print "..." in any script.', 'info');
+    },
+    objectives: [
+      {
+        id: 'open-report',
+        text: 'Step 1 (Monitoring): Open the Camp Report (I) to inspect buildings, power, water, and crew',
+        action: { kind: 'open-report', label: 'Open Report' },
+        done: (w) => w.flags.has('opened_report'),
+        hints: ['Click Report in the bottom bar (or press I) to see every building’s IN → OUT and economy status.'],
+      },
+      {
+        id: 'log-machine',
+        target: cartRef,
+        text: 'Step 2 (Truck Logs): Add `say "Haul done"` to Cart-1, press Run, and open the Log Console (K)',
+        highlight: 'code',
+        action: { kind: 'open-code', label: 'Edit Cart-1' },
+        done: (w) => w.flags.has('logged_machine') && w.flags.has('opened_console'),
+        hints: [
+          'Open Cart-1, add a line like `say "Haul done"` (or `print "Haul done"`), press Run, then click Logs (K) in the bottom bar.',
+        ],
+      },
+      {
+        id: 'log-building',
+        target: buildingRef('workshop'),
+        text: 'Step 3 (Building Logs): Add `say "Kit ready"` inside Workshop code and press Run Building Code',
+        highlight: 'code',
+        action: { kind: 'open-building-code', building: 'workshop', label: 'Edit Workshop' },
+        done: (w) => w.flags.has('logged_building'),
+        hints: [
+          'Open Workshop Code, add `say "Kit ready"` (or `print "Kit ready"`), and press Run Building Code to see it appear in the Log Console!',
+        ],
+      },
+    ],
+    outro: [
+      {
+        speaker: 'hub',
+        text: 'Now you can monitor your entire camp in Report (I) and watch live script logs anytime in Logs (K)!',
       },
       { speaker: 'hub', text: 'Next up: Lists — visiting multiple scrap piles cleanly with one loop.' },
     ],

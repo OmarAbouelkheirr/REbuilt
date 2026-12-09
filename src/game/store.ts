@@ -6,7 +6,7 @@ import type { BuildingType } from './sim/defs';
 import type { EntityRef } from './sim/types';
 import type { GameWorld } from './sim/world';
 
-export type Panel = 'library' | 'programs' | 'roster' | 'build' | 'settings' | 'pause' | 'requests' | null;
+export type Panel = 'library' | 'programs' | 'roster' | 'build' | 'report' | 'settings' | 'pause' | 'requests' | null;
 
 export interface Toast {
   id: number;
@@ -83,6 +83,8 @@ export interface GameStore {
   codeTextMode: boolean;
   /** The code Toolbox beside the code panel. */
   toolboxOpen: boolean;
+  /** Global live log console open. */
+  consoleOpen: boolean;
   toasts: Toast[];
   floaters: Floater[];
   unlockBanner: { entryId: string; at: number } | null;
@@ -127,6 +129,7 @@ export const useGame = create<GameStore>()((set, get) => ({
   minigame: null,
   codeTextMode: false,
   toolboxOpen: false,
+  consoleOpen: false,
   toasts: [],
   floaters: [],
   unlockBanner: null,

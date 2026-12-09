@@ -2,10 +2,22 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
 import { applyRebootSurfaceStyle } from '../../render/outlines';
+import { getPaletteHex, STYLE_TOKENS } from '../../style/tokens';
 import { sampleWorldHeight } from '../../world/mapTerrain';
 import type { ResourceKind } from '../../script';
 import type { CharacterClip, Mover } from '../sim/types';
 import { ASSETS, characterUrl, clonePart, cloneScene, useModel } from './models';
+
+const HERO_RING_COLOR = new THREE.Color(getPaletteHex('safety-amber'));
+const HERO_LANTERN_COLOR = new THREE.Color(STYLE_TOKENS.lighting.key.color).lerp(HERO_RING_COLOR, 0.32);
+
+function heroNightFactor(hour: number): number {
+  const h = ((hour % 24) + 24) % 24;
+  if (h >= 18.75 || h <= 5.5) return 1;
+  if (h > 16.75 && h < 18.75) return (h - 16.75) / 2;
+  if (h > 5.5 && h < 7.5) return 1 - (h - 5.5) / 2;
+  return 0;
+}
 
 interface CharacterEntity extends Mover {
   clip: CharacterClip;
@@ -23,6 +35,8 @@ export function CharacterAgent({
   entity,
   modelId,
   outline,
+  isHero = false,
+  getHour,
   onPointerDown,
   onClick,
   onContextMenu,
@@ -30,6 +44,8 @@ export function CharacterAgent({
   entity: CharacterEntity;
   modelId: string;
   outline: boolean;
+  isHero?: boolean;
+  getHour?: () => number;
   onPointerDown?: (e: ThreeEvent<PointerEvent>) => void;
   onClick?: (e: ThreeEvent<MouseEvent>) => void;
   onContextMenu?: (e: ThreeEvent<MouseEvent>) => void;
@@ -38,6 +54,9 @@ export function CharacterAgent({
   const resources = useModel(ASSETS.props.resources);
   const tools = useModel(ASSETS.props.tools);
   const group = useRef<THREE.Group>(null);
+  const ringRef = useRef<THREE.Mesh>(null);
+  const markerRef = useRef<THREE.Mesh>(null);
+  const lanternRef = useRef<THREE.PointLight | null>(null);
 
   const rig = useMemo(() => {
     const scene = cloneScene(gltf.scene);
@@ -94,12 +113,24 @@ export function CharacterAgent({
     };
   }, [gltf.animations, rig.scene]);
 
-  useFrame((_, delta) => {
+  useFrame(({ clock }, delta) => {
     const g = group.current;
     if (!g || !anim.current) return;
     const { mixer, actions } = anim.current;
     g.position.set(entity.x, sampleWorldHeight(entity.x, entity.z) + 0.02, entity.z);
     g.rotation.y = entity.yaw;
+    if (isHero) {
+      const pulse = 1 + Math.sin(clock.elapsedTime * 3.6) * 0.08;
+      if (ringRef.current) ringRef.current.scale.set(pulse, pulse, 1);
+      if (markerRef.current) {
+        markerRef.current.position.y = 2.65 + Math.sin(clock.elapsedTime * 3.2) * 0.14;
+        markerRef.current.rotation.y = clock.elapsedTime * 1.8;
+      }
+      if (lanternRef.current) {
+        const night = getHour ? heroNightFactor(getHour()) : 0;
+        lanternRef.current.intensity = night * 26;
+      }
+    }
     for (const kind of Object.keys(rig.carry) as ResourceKind[]) {
       rig.carry[kind]!.visible = entity.carrying?.kind === kind;
     }
@@ -127,7 +158,39 @@ export function CharacterAgent({
 
   return (
     <group ref={group} onPointerDown={onPointerDown} onClick={onClick} onContextMenu={onContextMenu}>
-      <primitive object={rig.scene} />
+      <group scale={isHero ? 1.12 : 1}>
+        <primitive object={rig.scene} />
+      </group>
+      {isHero && (
+        <>
+          <mesh
+            ref={ringRef}
+            position={[0, 0.08, 0]}
+            rotation={[-Math.PI / 2, 0, 0]}
+            raycast={() => undefined}
+          >
+            <ringGeometry args={[0.78, 1.08, 28]} />
+            <meshBasicMaterial color={HERO_RING_COLOR} transparent opacity={0.9} depthWrite={false} />
+          </mesh>
+          <mesh ref={markerRef} position={[0, 2.65, 0]} raycast={() => undefined}>
+            <octahedronGeometry args={[0.24, 0]} />
+            <meshStandardMaterial
+              color={HERO_RING_COLOR}
+              emissive={HERO_RING_COLOR}
+              emissiveIntensity={1.6}
+              roughness={0.25}
+            />
+          </mesh>
+          <pointLight
+            ref={lanternRef}
+            position={[0, 2.1, 0]}
+            color={HERO_LANTERN_COLOR}
+            intensity={0}
+            distance={15}
+            decay={1.45}
+          />
+        </>
+      )}
     </group>
   );
 }

@@ -284,6 +284,22 @@ describe('Opening chapters', () => {
     expect(w.runProgram(forever.id).ok).toBe(true);
     expect(run(w, 120, () => d.s.phase === 'offer')).toBe(true);
     d.accept(w);
+    expect(missionId(d)).toBe('logs');
+
+    // Chapter 6B: Logs & Monitoring — open Camp Report, log from Cart-1, log from Workshop.
+    w.flags.add('opened_report');
+    expect(run(w, 2, () => d.s.objectiveIndex >= 1)).toBe(true);
+    expect(w.setProgramSource(forever.id, 'say "Haul done"')).toEqual([]);
+    expect(w.runProgram(forever.id).ok).toBe(true);
+    w.flags.add('opened_console');
+    expect(run(w, 5, () => d.s.objectiveIndex >= 2)).toBe(true);
+    expect(w.logs.some((l) => l.sourceKind === 'machine' && l.message === 'Haul done')).toBe(true);
+
+    const logBRes = w.runBuildingCode(workshop.id, 'route output to warehouse\nsay "Kit ready"');
+    expect(logBRes.ok).toBe(true);
+    expect(w.logs.some((l) => l.sourceKind === 'building' && l.message === 'Kit ready')).toBe(true);
+    expect(run(w, 5, () => d.s.phase === 'offer')).toBe(true);
+    d.accept(w);
     expect(missionId(d)).toBe('7');
 
     // Chapter 7: Lists & for each — must actually visit and deliver from 2+ scrap piles.

@@ -20,6 +20,7 @@ import type {
   EntityRef,
   GameEvent,
   Hero,
+  LogEntry,
   Machine,
   Mover,
   Program,
@@ -92,11 +93,14 @@ export class GameWorld {
   flags = new Set<string>();
   events: GameEvent[] = [];
   dialogue: DialogueLine[] = [];
+  logs: LogEntry[] = [];
+  private logSeq = 1;
   /** Seconds the first dialogue line has been on screen. Lines advance by themselves. */
   dialogueAge = 0;
   tier: SettlementTier = 'none';
-  power = { produced: 0, demand: 0 };
+  power = { produced: 0, demand: 0, batteryStored: 0, batteryCap: 0, batteryFlowKw: 0 };
   water = { produced: 0, demand: 0, pressure: 1 };
+  private lowBatteryWarned = false;
   director: Director | null = null;
   /** Settler arrivals waiting at the valley road. */
   arrivalQueue: Array<Pick<Settler, 'name' | 'role' | 'model'>> = [];
@@ -535,6 +539,23 @@ export class GameWorld {
 
   toast(text: string, tone: 'info' | 'good' | 'warn' = 'info'): void {
     this.emit({ type: 'toast', text, tone });
+  }
+
+  addLog(
+    source: string,
+    sourceKind: LogEntry['sourceKind'],
+    message: string,
+    level: LogEntry['level'] = 'info',
+  ): void {
+    const h = Math.floor(this.clockHours);
+    const m = Math.floor((this.clockHours - h) * 60);
+    const clock = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+    this.logs.push({ id: this.logSeq++, day: this.day, clock, source, sourceKind, level, message });
+    if (this.logs.length > 120) this.logs.shift();
+  }
+
+  clearLogs(): void {
+    this.logs = [];
   }
 
   snapWalkable(x: number, z: number): Vec2 {
@@ -1256,7 +1277,7 @@ export class GameWorld {
             const goal =
               place.kind === 'node'
                 ? world.snapWalkable(place.n.x, place.n.z)
-                : { x: place.b.accessX, z: place.b.accessZ };
+                : world.snapWalkable(place.b.accessX, place.b.accessZ);
             if (!world.setPath(m, goal, true))
               return { ok: false, message: `${m.name} can't find a way to ${targetLabel}.` };
             m.target = place.kind === 'node' ? place.n.name : place.b.name;
@@ -1290,7 +1311,12 @@ export class GameWorld {
               m.actionResult = 'done';
               return { ok: true };
             }
-            if (src.kind === 'building' && BUILDING_DEFS[src.b.type].storage <= 0) {
+            if (
+              src.kind === 'building' &&
+              BUILDING_DEFS[src.b.type].storage <= 0 &&
+              src.b.type !== 'farm' &&
+              src.b.type !== 'workshop'
+            ) {
               return { ok: false, message: `You can't pick up from the ${src.b.name}.` };
             }
             m.action = {
@@ -1304,13 +1330,30 @@ export class GameWorld {
           }
           case 'drop': {
             if (m.cargo <= 0) return { ok: false, message: `${m.name} has nothing to drop.` };
+            const buildingDist = (b: Building) => {
+              const { hw, hd } = world.footprint(b.type, b.rotDeg);
+              const edgeD = Math.hypot(
+                Math.max(0, Math.abs(m.x - b.x) - hw),
+                Math.max(0, Math.abs(m.z - b.z) - hd),
+              );
+              return Math.min(dist(m, { x: b.accessX, z: b.accessZ }), edgeD);
+            };
+            const dropReach = BALANCE.reach + 3.5;
             let target: Building | null = null;
-            let bestD: number = BALANCE.reach;
-            for (const b of world.buildings) {
-              const d = dist(m, { x: b.accessX, z: b.accessZ });
-              if (d < bestD) {
-                bestD = d;
-                target = b;
+            if (m.target) {
+              const resolved = world.resolvePlace(m.target, m);
+              if (resolved?.kind === 'building' && buildingDist(resolved.b) <= dropReach) {
+                target = resolved.b;
+              }
+            }
+            if (!target) {
+              let bestD = dropReach;
+              for (const b of world.buildings) {
+                const d = buildingDist(b);
+                if (d < bestD) {
+                  bestD = d;
+                  target = b;
+                }
               }
             }
             if (!target) {
@@ -1337,6 +1380,8 @@ export class GameWorld {
           case 'say':
             // A machine saying a number means a variable is being read out loud (Variables lesson).
             if (/^-?\d+(\.\d+)?$/.test((req.text ?? '').trim())) world.flags.add('machine_said_number');
+            world.addLog(m.name, 'machine', req.text ?? '', 'info');
+            world.flags.add('logged_machine');
             m.bubble = { text: req.text ?? '', until: world.time + 3.5 };
             world.emit({ type: 'say', machineId: m.id, text: req.text ?? '' });
             m.action = { kind: 'say', remaining: 0.6 };
@@ -1540,6 +1585,7 @@ export class GameWorld {
         m.state = 'error';
         m.action = null;
         m.path = [];
+        this.addLog(m.name, 'machine', `Line ${rt.error?.line ?? 0}: ${rt.error?.message ?? 'Error'}`, 'error');
         this.emit({
           type: 'machine-error',
           machineId: m.id,
@@ -1679,6 +1725,11 @@ export class GameWorld {
     let routedTo: string | null = null;
     const host: ScriptHost = {
       startAction: (req) => {
+        if (req.command === 'say') {
+          this.addLog(BUILDING_DEFS[b.type].label, 'building', req.text ?? '', 'info');
+          this.flags.add('logged_building');
+          return { ok: true };
+        }
         if (req.command === 'route') {
           const dest = req.place ?? 'hub';
           const store = this.buildings.find(
@@ -2102,34 +2153,88 @@ export class GameWorld {
 
   // ───────────────────────────── Economy ─────────────────────────────
 
-  updatePower(): void {
+  updatePower(dt = 0): void {
     const h = this.clockHours;
     const isDay = h >= BALANCE.solarDayStartHour && h < BALANCE.solarDayEndHour;
-    let produced = 0;
+    let rawProduced = 0;
     let demand = 0;
+    let banks = 0;
     for (const b of this.buildings) {
-      const kw = BUILDING_DEFS[b.type].powerKw;
       if (b.state !== 'operational') continue;
+      if (b.type === 'substation') {
+        banks += 1;
+        b.powered = true;
+        continue;
+      }
+      const kw = BUILDING_DEFS[b.type].powerKw;
       if (kw < 0) {
         const factor = b.type === 'solar' && !isDay ? BALANCE.solarNightFactor : 1;
-        produced += -kw * factor;
+        rawProduced += -kw * factor;
+        b.powered = true;
       } else {
         demand += kw;
       }
     }
-    // Power buildings in priority order until supply runs out.
-    let left = produced;
+
+    // Battery Bank storage: charge daytime surplus, discharge automatically at night/deficit.
+    const batteryCap = banks * BALANCE.batteryCapacityPerBank;
+    const maxRate = banks * BALANCE.batteryRateKwPerBank;
+    let batteryStored = Math.min(batteryCap, this.power.batteryStored);
+    let batteryFlowKw = 0;
+    let effectiveProduced = rawProduced;
+    const hoursDt = dt > 0 ? (dt / BALANCE.daySeconds) * 24 : 0;
+
+    if (batteryCap > 0 && rawProduced >= demand) {
+      const surplus = rawProduced - demand;
+      const chargeKw = Math.min(surplus, maxRate);
+      if (chargeKw > 0 && batteryStored < batteryCap) {
+        batteryStored = Math.min(batteryCap, batteryStored + chargeKw * hoursDt);
+        batteryFlowKw = chargeKw;
+      }
+      if (batteryStored / batteryCap > 0.3) this.lowBatteryWarned = false;
+    } else if (batteryCap > 0 && rawProduced < demand && batteryStored > 0) {
+      const needKw = demand - rawProduced;
+      const wantKw = Math.min(needKw, maxRate);
+      const maxDeliverable = hoursDt > 0 ? batteryStored / hoursDt : wantKw;
+      const dischargeKw = Math.min(wantKw, maxDeliverable);
+      batteryStored = Math.max(0, batteryStored - dischargeKw * hoursDt);
+      effectiveProduced = rawProduced + dischargeKw;
+      batteryFlowKw = -dischargeKw;
+      if (batteryStored / batteryCap < 0.2 && !this.lowBatteryWarned) {
+        this.lowBatteryWarned = true;
+        this.addLog(
+          'Power Grid',
+          'system',
+          `Battery low (${Math.round((batteryStored / batteryCap) * 100)}%) — add Solar or Battery Bank!`,
+          'warn',
+        );
+      }
+    }
+
+    // Smart Load Shedding: power critical survival buildings first (Hub -> Water -> Farm -> Shelter -> Warehouse -> Workshop -> Comms).
+    const priority: Record<BuildingType, number> = {
+      hub: 0,
+      water: 1,
+      farm: 2,
+      shelter: 3,
+      warehouse: 4,
+      workshop: 5,
+      comms: 6,
+      lamp: 7,
+      generator: 99,
+      solar: 99,
+      substation: 99,
+    };
+    let left = effectiveProduced;
     const order = this.buildings
       .filter((b) => b.state === 'operational' && BUILDING_DEFS[b.type].powerKw > 0)
-      .sort((a, b) => (a.type === 'hub' ? -1 : b.type === 'hub' ? 1 : 0));
-    for (const b of this.buildings)
-      if (BUILDING_DEFS[b.type].powerKw < 0) b.powered = b.state === 'operational';
+      .sort((a, b) => priority[a.type] - priority[b.type]);
     for (const b of order) {
       const kw = BUILDING_DEFS[b.type].powerKw;
       b.powered = left >= kw;
       if (b.powered) left -= kw;
     }
-    this.power = { produced, demand };
+    this.power = { produced: effectiveProduced, demand, batteryStored, batteryCap, batteryFlowKw };
     this.updateWater();
   }
 
@@ -2156,8 +2261,7 @@ export class GameWorld {
     if (this.economyTimer < 1) return;
     const step = this.economyTimer;
     this.economyTimer = 0;
-    this.updatePower();
-    this.updateWater();
+    this.updatePower(step);
     const dayFrac = step / BALANCE.daySeconds;
     const buffered = this.logisticsEnabled();
     // Production

@@ -44,21 +44,49 @@ describe('Phase 4 systems depth & balance', () => {
     expect(w.water.pressure).toBe(1);
   });
 
-  it('applies day/night cycle to solar output (full 06:00-18:00, 25% at night)', () => {
+  it('applies day/night cycle to solar output (full +25 kW day, 0 kW night) and charges/discharges Battery Banks', () => {
     const { w } = makeWorld();
     w.completeMinigame('hub');
     w.completeMinigame('generator');
     w.addBuilding('solar', 4, 32, 0, 'operational');
+    w.addBuilding('substation', 14, 32, 0, 'operational');
 
-    // Daytime (12:00)
+    // Daytime (12:00): 60 kW generator + 25 kW solar = 85 kW, surplus charges Battery Bank
     w.time = BALANCE.daySeconds * 0.25; // 06:00 + 6h = 12:00
-    w.updatePower();
-    expect(w.power.produced).toBe(80); // 60 generator + 20 solar
+    w.updatePower(10);
+    expect(w.power.produced).toBe(85);
+    expect(w.power.batteryCap).toBe(BALANCE.batteryCapacityPerBank);
+    expect(w.power.batteryStored).toBeGreaterThan(0);
+    expect(w.power.batteryFlowKw).toBeGreaterThan(0);
 
-    // Nighttime (00:00)
-    w.time = BALANCE.daySeconds * 0.75; // 06:00 + 18h = 24:00 (00:00)
-    w.updatePower();
-    expect(w.power.produced).toBe(60 + 20 * BALANCE.solarNightFactor);
+    // Add heavy load (demand > 60 kW generator alone) and switch to Nighttime (00:00)
+    w.addBuilding('workshop', 24, 32, 0, 'operational');
+    w.addBuilding('workshop', 34, 32, 0, 'operational');
+    w.addBuilding('workshop', 44, 32, 0, 'operational');
+    w.addBuilding('workshop', 54, 32, 0, 'operational'); // Hub 10 + 4*15 = 70 kW > 60 kW
+    w.time = BALANCE.daySeconds * 0.75; // 00:00 (night: solar = 0 kW)
+    const beforeNight = w.power.batteryStored;
+    w.updatePower(2);
+    expect(w.power.demand).toBe(70);
+    expect(w.power.produced).toBe(70); // 60 kW generator + 10 kW battery discharge
+    expect(w.power.batteryFlowKw).toBeLessThan(0);
+    expect(w.power.batteryStored).toBeLessThan(beforeNight);
+  });
+
+  it('uses smart load shedding priority (Hub & Water stay powered before Workshop during blackout)', () => {
+    const { w } = makeWorld();
+    w.completeMinigame('hub');
+    w.completeMinigame('generator');
+    const pump = w.addBuilding('water', 4, 32, 0, 'operational');
+    // Add 5 workshops (5 * 15 = 75 kW) -> total demand = 10 + 8 + 75 = 93 kW > 60 kW generator
+    const workshops = [0, 1, 2, 3, 4].map((i) =>
+      w.addBuilding('workshop', 16 + i * 12, 32, 0, 'operational'),
+    );
+    w.updatePower(1);
+    const hub = w.buildings.find((b) => b.type === 'hub')!;
+    expect(hub.powered).toBe(true);
+    expect(pump.powered).toBe(true);
+    expect(workshops.some((ws) => !ws.powered)).toBe(true);
   });
 
   it('enables farm/workshop buffers from Chapter 5+ and pauses production when buffer is full', () => {

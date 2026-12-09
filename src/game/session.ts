@@ -6,7 +6,7 @@ import type { GameWorld } from './sim/world';
 import { useGame, type GameStore } from './store';
 import { buildTerrainOracle } from './terrain';
 
-export type ChapterId = '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | 'free';
+export type ChapterId = '1' | '2' | '3' | '4' | '5' | '6' | 'logs' | '7' | '8' | 'free';
 
 export const CHAPTER_PRESETS: Array<{ id: ChapterId; label: string; desc: string }> = [
   { id: '1', label: 'Ch 1 · Alone in the Dark', desc: 'Solo gather + Central Hub Binary puzzle' },
@@ -22,6 +22,11 @@ export const CHAPTER_PRESETS: Array<{ id: ChapterId; label: string; desc: string
     id: '6',
     label: 'Ch 6 · Buildings & Functions',
     desc: 'Program Workshop + Functions, Parameters & Return',
+  },
+  {
+    id: 'logs',
+    label: 'Ch 6B · Logs & Monitoring',
+    desc: 'Camp Report (I) + Global Log Console (K) for trucks & buildings',
   },
   { id: '7', label: 'Ch 7 · Supply Network', desc: 'Lists & "for each" loops' },
   { id: '8', label: 'Ch 8 · Never Stop', desc: 'Error Handling (try / on error)' },
@@ -84,7 +89,7 @@ export function jumpToChapter(target: ChapterId): void {
     return;
   }
   const { world: w, director: d } = freshWorld();
-  const order: ChapterId[] = ['1', '2', '3', '4', '5', '6', '7', '8', 'free'];
+  const order: ChapterId[] = ['1', '2', '3', '4', '5', '6', 'logs', '7', '8', 'free'];
   const idx = order.indexOf(target);
 
   // Ch 2+: Hub is operational

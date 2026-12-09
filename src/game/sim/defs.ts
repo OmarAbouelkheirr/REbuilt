@@ -5,7 +5,17 @@ export type BuildingModel =
   'hub' | 'generator' | 'warehouse' | 'shelter' | 'water' | 'workshop' | 'solar' | 'substation' | 'comms';
 
 export type BuildingType =
-  'hub' | 'generator' | 'warehouse' | 'shelter' | 'water' | 'farm' | 'workshop' | 'solar' | 'comms';
+  | 'hub'
+  | 'generator'
+  | 'warehouse'
+  | 'shelter'
+  | 'water'
+  | 'farm'
+  | 'workshop'
+  | 'solar'
+  | 'substation'
+  | 'comms'
+  | 'lamp';
 
 export interface BuildingDef {
   type: BuildingType;
@@ -200,14 +210,32 @@ export const BUILDING_DEFS: Record<BuildingType, BuildingDef> = {
     padD: 4,
     cost: 20,
     buildSeconds: 32,
-    powerKw: -20,
+    powerKw: -25,
     storage: 0,
     housing: 0,
     jobs: 0,
     buildable: true,
-    blurb: 'Buildable expansion power (+20 kW). Use it when the 60 kW Generator is no longer enough.',
+    blurb: 'Daytime expansion power (+25 kW, 0 kW at night). Pair with a Battery Bank to store daytime surplus.',
     requires: 'bp-solar',
-    io: { inputs: 'Sunlight', process: 'Photovoltaic', outputs: '+20 kW Power', routeTo: 'Camp Power Grid' },
+    io: { inputs: 'Sunlight (06:00–18:00)', process: 'Photovoltaic', outputs: '+25 kW Day Power', routeTo: 'Grid & Batteries' },
+  },
+  substation: {
+    type: 'substation',
+    label: 'Battery Bank',
+    scriptName: 'battery bank',
+    model: 'substation',
+    padW: 8,
+    padD: 8,
+    cost: 22,
+    buildSeconds: 32,
+    powerKw: 0,
+    storage: 0,
+    housing: 0,
+    jobs: 0,
+    buildable: true,
+    blurb: 'Stores 200 kWh of daytime solar surplus and discharges up to 30 kW automatically at night.',
+    requires: 'bp-solar',
+    io: { inputs: 'Daytime Surplus kW', process: 'Store energy', outputs: '200 kWh · 30 kW Night', routeTo: 'Camp Power Grid' },
   },
   workshop: {
     type: 'workshop',
@@ -256,6 +284,28 @@ export const BUILDING_DEFS: Record<BuildingType, BuildingDef> = {
       routeTo: 'All Haulers',
     },
   },
+  lamp: {
+    type: 'lamp',
+    label: 'Floodlight',
+    scriptName: 'floodlight',
+    model: 'comms',
+    padW: 3,
+    padD: 3,
+    cost: 6,
+    buildSeconds: 10,
+    powerKw: 2,
+    storage: 0,
+    housing: 0,
+    jobs: 0,
+    buildable: true,
+    blurb: 'Tall industrial floodlight tower that illuminates roads, yards, and work sites at night.',
+    io: {
+      inputs: '2 kW Power',
+      process: 'Night lighting',
+      outputs: 'Wide Warm Light',
+      routeTo: 'Nearby Roads & Buildings',
+    },
+  },
 };
 
 export const RESOURCE_LABEL: Record<ResourceKind, string> = {
@@ -267,8 +317,8 @@ export const RESOURCE_LABEL: Record<ResourceKind, string> = {
 export const RESOURCES: ResourceKind[] = ['materials', 'supplies', 'repairKits'];
 
 export const BALANCE = {
-  /** Real seconds per in-game day (design: 10 minutes). */
-  daySeconds: 600,
+  /** Real seconds per in-game day (8 minutes at 1x: 4 min day + 4 min night, ~2 min full cycle at 4x). */
+  daySeconds: 480,
   haulerCapacity: 4,
   haulerSpeed: 5.5,
   heroSpeed: 4.6,
@@ -290,10 +340,13 @@ export const BALANCE = {
   waterPumpWorkerBonus: 12,
   waterDemandPerFarm: 8,
   waterDemandPerSettler: 1,
-  /** Solar day/night cycle: 100% output 06:00-18:00, 25% at night. */
+  /** Solar day/night cycle: 100% output 06:00-18:00, 0% at night (covered by Generator & Battery Banks). */
   solarDayStartHour: 6,
   solarDayEndHour: 18,
-  solarNightFactor: 0.25,
+  solarNightFactor: 0,
+  /** Battery Bank (substation) energy storage & charge/discharge rate. */
+  batteryCapacityPerBank: 200,
+  batteryRateKwPerBank: 30,
   /** Input/output buffer capacity on Farms & Workshops (enabled from Chapter 5+). */
   bufferCapacity: 14,
   logisticsFromChapter: 5,

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
 import { applyRebootSurfaceStyle } from '../../render/outlines';
-import { getPaletteHex } from '../../style/tokens';
+import { getPaletteHex, STYLE_TOKENS } from '../../style/tokens';
 import { sampleWorldHeight } from '../../world/mapTerrain';
 import type { Machine } from '../sim/types';
 import { ASSETS, clonePart, cloneScene, useModel } from './models';
@@ -17,15 +17,29 @@ const STATE_COLORS: Record<Machine['state'], THREE.Color> = {
 };
 
 const WHEEL_RADIUS = 0.42;
+const HEADLIGHT_COLOR = new THREE.Color(STYLE_TOKENS.lighting.key.color).lerp(
+  new THREE.Color(getPaletteHex('safety-amber')),
+  0.28,
+);
 
-/** A programmable utility pickup truck: rolling wheels, visible cargo bed and a cab roof status beacon. */
+function truckNightFactor(hour: number): number {
+  const h = ((hour % 24) + 24) % 24;
+  if (h >= 18.75 || h <= 5.5) return 1;
+  if (h > 16.75 && h < 18.75) return (h - 16.75) / 2;
+  if (h > 5.5 && h < 7.5) return 1 - (h - 5.5) / 2;
+  return 0;
+}
+
+/** A programmable utility pickup truck: rolling wheels, visible cargo bed, headlights at night and cab roof beacon. */
 export function MachineView({
   m,
+  getHour,
   onPointerDown,
   onClick,
   onContextMenu,
 }: {
   m: Machine;
+  getHour?: () => number;
   onPointerDown?: (e: ThreeEvent<PointerEvent>) => void;
   onClick?: (e: ThreeEvent<MouseEvent>) => void;
   onContextMenu: (e: ThreeEvent<MouseEvent>) => void;
@@ -81,6 +95,28 @@ export function MachineView({
   const lastOdo = useRef(m.odometer);
   const dustTimer = useRef(0);
   const hovered = useRef(false);
+  const headLightRef = useRef<THREE.PointLight | null>(null);
+  const headLampMat = useMemo(
+    () =>
+      new THREE.MeshStandardMaterial({
+        color: HEADLIGHT_COLOR,
+        emissive: HEADLIGHT_COLOR,
+        emissiveIntensity: 0.2,
+        roughness: 0.2,
+      }),
+    [],
+  );
+  const beamMat = useMemo(
+    () =>
+      new THREE.MeshBasicMaterial({
+        color: HEADLIGHT_COLOR,
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      }),
+    [],
+  );
 
   useFrame(({ clock }, delta) => {
     const g = group.current;
@@ -112,6 +148,12 @@ export function MachineView({
     const blink =
       m.state === 'malfunction' || m.state === 'error' ? 0.6 + 0.6 * Math.sin(clock.elapsedTime * 8) : 1;
     beaconMat.emissiveIntensity = m.state === 'broken' ? 0.1 : 1.4 * blink;
+
+    // Nighttime truck headlights + forward road glow
+    const night = getHour && m.state !== 'broken' ? truckNightFactor(getHour()) : 0;
+    headLampMat.emissiveIntensity = 0.15 + night * 3.2;
+    beamMat.opacity = night * 0.24;
+    if (headLightRef.current) headLightRef.current.intensity = night * 24;
   });
 
   return (
@@ -134,6 +176,24 @@ export function MachineView({
       <mesh position={[0, 2.35, 0.35]} material={beaconMat}>
         <sphereGeometry args={[0.16, 12, 8]} />
       </mesh>
+      {/* Front headlights & subtle forward road beam at night */}
+      <mesh position={[-0.62, 0.92, 1.88]} material={headLampMat}>
+        <boxGeometry args={[0.24, 0.16, 0.08]} />
+      </mesh>
+      <mesh position={[0.62, 0.92, 1.88]} material={headLampMat}>
+        <boxGeometry args={[0.24, 0.16, 0.08]} />
+      </mesh>
+      <mesh position={[0, 0.12, 4.1]} rotation={[-Math.PI / 2, 0, 0]} material={beamMat} raycast={() => undefined}>
+        <circleGeometry args={[2.6, 16]} />
+      </mesh>
+      <pointLight
+        ref={headLightRef}
+        position={[0, 1.25, 3.2]}
+        color={HEADLIGHT_COLOR}
+        intensity={0}
+        distance={14}
+        decay={1.5}
+      />
       <mesh position={[0, 1.15, 0]}>
         <boxGeometry args={[2.4, 2.3, 4.2]} />
         <meshBasicMaterial transparent opacity={0} depthWrite={false} colorWrite={false} />

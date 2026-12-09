@@ -9,8 +9,10 @@ export const BUILDING_ICON: Record<string, IconName> = {
   water: 'water',
   farm: 'food',
   solar: 'solar',
+  substation: 'power',
   workshop: 'gear',
   comms: 'hub',
+  lamp: 'solar',
 };
 
 export const RESOURCE_ICON = {

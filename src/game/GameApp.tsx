@@ -29,6 +29,8 @@ import {
 } from './ui/Panels';
 import { BuildingCard } from './ui/BuildingCard';
 import { RecipeStrip } from './ui/RecipeStrip';
+import { LogConsole } from './ui/LogConsole';
+import { ReportPanel } from './ui/ReportPanel';
 import { BuildingTerminal } from './ui/BuildingTerminal';
 import { DiscoveryToast } from './ui/LearnedPopup';
 import { MiniGameModal } from './ui/MiniGame';
@@ -138,6 +140,8 @@ function GameHud({ world }: { world: GameWorld }) {
       {panel === 'programs' && <ProgramsPanel world={world} />}
       {panel === 'roster' && <RosterPanel world={world} />}
       {panel === 'library' && <LibraryPanel world={world} />}
+      {panel === 'report' && <ReportPanel world={world} />}
+      <LogConsole world={world} />
       {panel === 'settings' && <SettingsPanel />}
       {panel === 'pause' && <PauseMenu />}
       <MiniGameModal world={world} />
@@ -259,6 +263,13 @@ function useGameKeys(world: GameWorld | null) {
           break;
         case 'o':
           if (world.settlers.length > 0) openPanel('roster');
+          break;
+        case 'i':
+          openPanel('report');
+          break;
+        case 'k':
+          useGame.setState((s) => ({ consoleOpen: !s.consoleOpen }));
+          play('click');
           break;
         case 'h':
           st.director?.requestHint();

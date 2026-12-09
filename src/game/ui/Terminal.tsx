@@ -392,30 +392,34 @@ function TerminalHeader({
   };
   return (
     <header className="term-head">
-      <div className="term-title">
-        <span className={`state-dot sd-${machine.state}`} />
-        <div>
-          <strong>{machine.name}</strong>
-          <small>{STATE_LABEL[machine.state]}</small>
+      <div className="term-head-top">
+        <div className="term-title">
+          <span className={`state-dot sd-${machine.state}`} />
+          <div>
+            <strong>{machine.name}</strong>
+            <small>{STATE_LABEL[machine.state]}</small>
+          </div>
         </div>
+        <button className="kit-sq kit-rust" onClick={close} aria-label="Close code panel" title="Close (Esc)">
+          <Icon name="close" size={18} />
+        </button>
       </div>
       {program && !program.readOnly && (
-        <div className="term-save-bar">
-          <span className={`save-pill ${saved ? 'is-saved' : 'is-unsaved'}`}>
-            {saved ? 'Saved' : 'Unsaved'}
-          </span>
-          <button type="button" className="kit kit-cream kit-sm" onClick={saveNow}>
-            Save
-          </button>
-          <button type="button" className="kit kit-cream kit-sm" onClick={saveAs}>
-            Save As
-          </button>
+        <div className="term-head-tools">
+          <ProgramPicker world={world} machine={machine} />
+          <div className="term-save-bar">
+            <span className={`save-pill ${saved ? 'is-saved' : 'is-unsaved'}`}>
+              {saved ? 'Saved' : 'Unsaved'}
+            </span>
+            <button type="button" className="kit kit-cream kit-sm" onClick={saveNow}>
+              Save
+            </button>
+            <button type="button" className="kit kit-cream kit-sm" onClick={saveAs}>
+              Save As
+            </button>
+          </div>
         </div>
       )}
-      {program && !program.readOnly && <ProgramPicker world={world} machine={machine} />}
-      <button className="kit-sq kit-rust" onClick={close} aria-label="Close code panel" title="Close (Esc)">
-        <Icon name="close" size={18} />
-      </button>
     </header>
   );
 }

@@ -52,9 +52,14 @@ const RECIPES: Record<BuildingType, Recipe> = {
     outputs: [{ icon: 'food', label: 'Food' }],
   },
   solar: {
-    tag: 'More power',
+    tag: 'Daytime power',
     inputs: [],
-    outputs: [{ icon: 'power', n: '+20 kW', label: 'Power' }],
+    outputs: [{ icon: 'power', n: '+25 kW', label: 'Day Power' }],
+  },
+  substation: {
+    tag: 'Night battery',
+    inputs: [{ icon: 'power', label: 'Day Surplus' }],
+    outputs: [{ icon: 'power', n: '200 kWh', label: 'Night Power' }],
   },
   workshop: {
     tag: 'Fixes machines',
@@ -68,6 +73,11 @@ const RECIPES: Record<BuildingType, Recipe> = {
     tag: 'Machines talk',
     inputs: [],
     outputs: [{ icon: 'say', label: 'Messages' }],
+  },
+  lamp: {
+    tag: 'Night lighting',
+    inputs: [],
+    outputs: [{ icon: 'solar', label: 'Warm Light' }],
   },
 };
 

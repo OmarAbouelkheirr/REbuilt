@@ -135,6 +135,34 @@ export function TopBar({ world }: { world: GameWorld }) {
             </span>
           </span>
         </div>
+        {power.batteryCap > 0 && (() => {
+          const pct = Math.round((power.batteryStored / power.batteryCap) * 100);
+          const arrow = power.batteryFlowKw > 0.5 ? ' ↑' : power.batteryFlowKw < -0.5 ? ' ↓' : '';
+          return (
+            <div
+              className={`stat stat-power ${pct < 20 ? 'is-warn' : ''}`}
+              title={`Battery Bank: ${Math.round(power.batteryStored)}/${Math.round(power.batteryCap)} kWh (${pct}%)${
+                power.batteryFlowKw > 0.5
+                  ? ` · Charging +${Math.round(power.batteryFlowKw)} kW`
+                  : power.batteryFlowKw < -0.5
+                    ? ` · Discharging ${Math.round(power.batteryFlowKw)} kW`
+                    : ' · Standby'
+              }`}
+            >
+              <span className="stat-icon">
+                <Icon name="power" size={24} />
+              </span>
+              <span className="stat-body">
+                <b>
+                  {pct}%{arrow}
+                </b>
+                <span className="power-bar">
+                  <i style={{ width: `${pct}%` }} />
+                </span>
+              </span>
+            </div>
+          );
+        })()}
         <div
           className={`stat stat-water ${waterShort ? 'is-warn' : ''}`}
           title={`Water used / capacity (${Math.round(water.pressure * 100)}% pressure)`}
@@ -256,6 +284,8 @@ function actionIcon(a: ObjectiveAction | undefined): IconName {
     case 'open-code':
     case 'open-cart2':
       return 'programs';
+    case 'open-report':
+      return 'storage';
     case 'library':
       return 'library';
   }
@@ -799,6 +829,7 @@ export function CommandBar({ world }: { world: GameWorld }) {
     { id: 'programs', label: 'Machines', key: 'P', show: hasPrograms, icon: 'programs', coach: 'code' },
     { id: 'library', label: 'Library', key: 'L', show: hasLibrary, icon: 'library', coach: 'library' },
     { id: 'roster', label: 'People', key: 'O', show: world.settlers.length > 0, icon: 'people' },
+    { id: 'report', label: 'Report', key: 'I', show: true, icon: 'storage' },
   ];
   return (
     <nav className="commandbar" aria-label="Commands">
@@ -842,6 +873,20 @@ export function CommandBar({ world }: { world: GameWorld }) {
             </button>
           );
         })}
+      <button
+        className={`cmd ${useGame.getState().consoleOpen ? 'on' : ''}`}
+        onClick={() => {
+          useGame.setState((s) => ({ consoleOpen: !s.consoleOpen }));
+          play('click');
+        }}
+        title="Toggle Log Console (K)"
+      >
+        <span className={`cmd-tile kit-sq ${useGame.getState().consoleOpen ? 'kit-amber' : 'kit-cream'}`}>
+          <Icon name="text" size={32} />
+        </span>
+        <span className="cmd-label">Logs{world.logs.length > 0 ? ` (${world.logs.length})` : ''}</span>
+        <kbd>K</kbd>
+      </button>
     </nav>
   );
 }

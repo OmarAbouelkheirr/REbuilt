@@ -135,6 +135,14 @@ export function describeBuilding(world: GameWorld, b: Building): BuildingInfo {
     case 'solar':
       makes.push(`${-def.powerKw} kW of power`);
       break;
+    case 'substation': {
+      const pct =
+        world.power.batteryCap > 0 ? Math.round((world.power.batteryStored / world.power.batteryCap) * 100) : 0;
+      makes.push(
+        `Stores ${BALANCE.batteryCapacityPerBank} kWh · Grid battery ${pct}% (${BALANCE.batteryRateKwPerBank} kW max)`,
+      );
+      break;
+    }
     case 'farm': {
       const perDay = Math.round(b.workers.length * BALANCE.waterSuppliesPerWorkerPerDay);
       makes.push(working ? `Food, about ${perDay} a day` : 'Food (stopped)');
@@ -165,6 +173,9 @@ export function describeBuilding(world: GameWorld, b: Building): BuildingInfo {
     }
     case 'comms':
       makes.push('Radio messages between machines');
+      break;
+    case 'lamp':
+      makes.push('Wide warm floodlight after sunset');
       break;
   }
 

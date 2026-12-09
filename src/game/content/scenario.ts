@@ -39,6 +39,9 @@ export const LAYOUT = {
   scrapPile: { x: -12, z: 6 },
   eastScrap: { x: 38, z: 8 },
   northScrap: { x: -6, z: -16 },
+  southScrap: { x: 18, z: 24 },
+  westScrap: { x: -22, z: 20 },
+  northeastScrap: { x: 34, z: -26 },
   supplyCache: { x: -24, z: -8 },
   cart2: { x: 42, z: 0 },
 } as const;
@@ -53,10 +56,13 @@ export function createCampaignWorld(terrain: TerrainOracle): GameWorld {
   });
 
   w.addNode('roadside scrap', 'materials', LAYOUT.roadsideScrap.x, LAYOUT.roadsideScrap.z, 6, 0);
-  w.addNode('scrap pile', 'materials', LAYOUT.scrapPile.x, LAYOUT.scrapPile.z, 240, 14);
-  w.addNode('east scrap pile', 'materials', LAYOUT.eastScrap.x, LAYOUT.eastScrap.z, 200, 12);
-  w.addNode('north scrap pile', 'materials', LAYOUT.northScrap.x, LAYOUT.northScrap.z, 180, 10);
-  w.addNode('supply cache', 'supplies', LAYOUT.supplyCache.x, LAYOUT.supplyCache.z, 140, 10);
+  w.addNode('scrap pile', 'materials', LAYOUT.scrapPile.x, LAYOUT.scrapPile.z, 360, 14);
+  w.addNode('east scrap pile', 'materials', LAYOUT.eastScrap.x, LAYOUT.eastScrap.z, 320, 14);
+  w.addNode('north scrap pile', 'materials', LAYOUT.northScrap.x, LAYOUT.northScrap.z, 280, 12);
+  w.addNode('south scrap pile', 'materials', LAYOUT.southScrap.x, LAYOUT.southScrap.z, 280, 12);
+  w.addNode('west scrap pile', 'materials', LAYOUT.westScrap.x, LAYOUT.westScrap.z, 260, 12);
+  w.addNode('northeast scrap pile', 'materials', LAYOUT.northeastScrap.x, LAYOUT.northeastScrap.z, 300, 14);
+  w.addNode('supply cache', 'supplies', LAYOUT.supplyCache.x, LAYOUT.supplyCache.z, 180, 10);
 
   w.markers.push({ name: 'road east', ...LAYOUT.roadEast }, { name: 'road west', ...LAYOUT.roadWest });
 

@@ -218,3 +218,13 @@ export interface DialogueLine {
   speaker: 'hub' | 'hero' | 'mara' | 'teo' | 'ruth' | 'settler';
   text: string;
 }
+
+export interface LogEntry {
+  id: number;
+  day: number;
+  clock: string;
+  source: string;
+  sourceKind: 'machine' | 'building' | 'system';
+  level: 'info' | 'warn' | 'error';
+  message: string;
+}

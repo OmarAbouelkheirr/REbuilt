@@ -58,7 +58,7 @@ export function BuildingTerminal({ world }: { world: GameWorld }) {
         const ownCmd =
           b.type === 'farm' ? 'grow food' : b.type === 'water' ? 'pump water' : 'craft repair kit';
         return {
-          commands: [ownCmd, 'route output to warehouse', 'route output to hub'],
+          commands: [ownCmd, 'route output to warehouse', 'route output to hub', 'say "Status OK"'],
           keywords: ['if ', 'else:'],
           conditions: ['materials >= 2:', 'materials > 10:'],
           places: ['warehouse', 'hub'],
@@ -158,27 +158,31 @@ export function BuildingTerminal({ world }: { world: GameWorld }) {
       {toolboxOpen && <Toolbox world={world} context="building" onInsert={insertSnippet} />}
       <aside className="terminal" aria-label={`${def.label} code`}>
         <div className="term-head">
-          <span className="term-title">
-            <Icon name={BUILDING_ICON[b.type] ?? 'build'} size={24} />
-            <div>
-              <strong>{def.label}</strong>
-              <small>Building code</small>
-            </div>
-          </span>
-          <div className="term-save-bar">
-            <span className={`save-pill ${saved ? 'is-saved' : 'is-unsaved'}`}>
-              {saved ? 'Saved' : 'Unsaved'}
+          <div className="term-head-top">
+            <span className="term-title">
+              <Icon name={BUILDING_ICON[b.type] ?? 'build'} size={24} />
+              <div>
+                <strong>{def.label}</strong>
+                <small>Building code</small>
+              </div>
             </span>
-            <button type="button" className="kit kit-cream kit-sm" onClick={saveNow}>
-              Save
-            </button>
-            <button type="button" className="kit kit-cream kit-sm" onClick={saveAs}>
-              Save As
+            <button className="kit-sq kit-rust" onClick={close} aria-label="Close">
+              ×
             </button>
           </div>
-          <button className="kit-sq kit-rust" onClick={close} aria-label="Close">
-            ×
-          </button>
+          <div className="term-head-tools">
+            <div className="term-save-bar">
+              <span className={`save-pill ${saved ? 'is-saved' : 'is-unsaved'}`}>
+                {saved ? 'Saved' : 'Unsaved'}
+              </span>
+              <button type="button" className="kit kit-cream kit-sm" onClick={saveNow}>
+                Save
+              </button>
+              <button type="button" className="kit kit-cream kit-sm" onClick={saveAs}>
+                Save As
+              </button>
+            </div>
+          </div>
         </div>
 
         <div className="bt-top">

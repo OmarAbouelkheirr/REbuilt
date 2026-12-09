@@ -186,6 +186,9 @@ export function runObjectiveAction(world: GameWorld, action: ObjectiveAction): v
       if (c2) openCode(world, c2.id);
       break;
     }
+    case 'open-report':
+      openPanel('report');
+      break;
     case 'library':
       openLibrary(action.entry);
       break;

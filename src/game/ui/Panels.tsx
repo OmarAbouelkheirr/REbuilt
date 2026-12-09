@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { play, setVolume } from '../audio/sfx';
 import { CAST } from '../content/cast';
-import { campPageType } from '../content/campPages';
+import { BUILDING_IF_STOPPED, campPageType } from '../content/campPages';
 import {
   allPages,
   libraryEntry,
@@ -25,6 +25,7 @@ import type { GameWorld } from '../sim/world';
 import { useGame } from '../store';
 import { focusOn, openCode } from './actions';
 import { describeBuilding } from './buildingInfo';
+import { BuildingThumbnail } from './BuildingThumbnail';
 import { BUILDING_ICON } from './iconMaps';
 import { RecipeStrip } from './RecipeStrip';
 import { Icon, type IconName } from './Icons';
@@ -552,9 +553,98 @@ function ManualPage({
   insert: ((t: string) => void) | null;
 }) {
   const bt = campPageType(entry.id);
+  const def = bt ? BUILDING_DEFS[bt] : null;
   const built = bt ? world.buildings.filter((b) => b.type === bt && b.state === 'operational') : [];
   const stopped = bt ? built.filter((b) => describeBuilding(world, b).why).length : 0;
   const hasMore = entry.more && world.flags.has(entry.more.unlockFlag);
+
+  if (bt && def) {
+    return (
+      <article className="lib-entry lib-bld-page">
+        <div className="lib-bld-hero">
+          <BuildingThumbnail type={bt} label={def.label} />
+          <div className="lib-bld-meta">
+            <div className="lib-bld-title-row">
+              <h3>{entry.title}</h3>
+              <span className="lib-camp-badge">
+                In camp: <b>{built.length}</b>
+                {stopped > 0 && <em> · {stopped} stopped</em>}
+              </span>
+            </div>
+            <p className="lib-summary">{entry.summary}</p>
+            <div className="lib-stats">
+              {def.cost > 0 && (
+                <span className="lib-stat">
+                  <Icon name="materials" size={14} /> {def.cost} Materials
+                </span>
+              )}
+              {def.powerKw !== 0 && (
+                <span className={`lib-stat ${def.powerKw < 0 ? 'is-good' : ''}`}>
+                  <Icon name="power" size={14} /> {def.powerKw < 0 ? `+${-def.powerKw} kW` : `${def.powerKw} kW`}
+                </span>
+              )}
+              {def.storage > 0 && (
+                <span className="lib-stat is-good">
+                  <Icon name="storage" size={14} /> +{def.storage} Storage
+                </span>
+              )}
+              {def.housing > 0 && (
+                <span className="lib-stat is-good">
+                  <Icon name={BUILDING_ICON.shelter ?? 'build'} size={14} /> +{def.housing} Beds
+                </span>
+              )}
+              {def.jobs > 0 && (
+                <span className="lib-stat">
+                  <Icon name="people" size={14} /> {def.jobs} {def.jobs === 1 ? 'Worker' : 'Workers'}
+                </span>
+              )}
+              <span className="lib-stat">
+                {def.padW}×{def.padD}m
+              </span>
+            </div>
+            {built[0] && (
+              <button
+                className="kit kit-cream kit-sm lib-show-btn"
+                onClick={() => {
+                  useGame.setState({ panel: null, selection: { kind: 'building', id: built[0].id } });
+                  focusOn(world, { kind: 'building', id: built[0].id });
+                  play('click');
+                }}
+              >
+                Show on Map
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div className="lib-flow-box">
+          <div className="lib-flow-head">
+            <span>How it works</span>
+            <small>Routes to: {def.io.routeTo}</small>
+          </div>
+          <RecipeStrip type={bt} size="md" showTag={false} />
+        </div>
+
+        <div className="lib-callouts">
+          {entry.when && (
+            <div className="lib-callout is-when">
+              <b>When to build</b>
+              <p>{entry.when}</p>
+            </div>
+          )}
+          <div className="lib-callout is-warn">
+            <b>If it stops</b>
+            <p>{BUILDING_IF_STOPPED[bt]}</p>
+          </div>
+        </div>
+
+        {entry.examples.map((ex) => (
+          <Example key={ex.label} label={ex.label} code={ex.code} insert={insert} />
+        ))}
+      </article>
+    );
+  }
+
   return (
     <article className="lib-entry">
       <h3>{entry.title}</h3>
@@ -563,26 +653,6 @@ function ManualPage({
         <p className="lib-when">
           <b>Build one:</b> {entry.when}
         </p>
-      )}
-      {bt && (
-        <div className="lib-live">
-          <span>
-            In your camp: <b>{built.length}</b>
-            {stopped > 0 && <em> · {stopped} stopped</em>}
-          </span>
-          {built[0] && (
-            <button
-              className="kit kit-cream kit-sm"
-              onClick={() => {
-                useGame.setState({ panel: null, selection: { kind: 'building', id: built[0].id } });
-                focusOn(world, { kind: 'building', id: built[0].id });
-                play('click');
-              }}
-            >
-              Show me
-            </button>
-          )}
-        </div>
       )}
       {entry.replay && (
         <ProgramReplay world={world} code={entry.replay.code} machine={entry.replay.machine} />
@@ -601,8 +671,8 @@ function ManualPage({
         </div>
       )}
       {(entry.body.length > 0 || hasMore) && (
-        <details className="lib-details" open={Boolean(bt)}>
-          <summary>{bt ? 'Details' : 'Read more'}</summary>
+        <details className="lib-details">
+          <summary>Read more</summary>
           {entry.body.map((p, i) => (
             <p key={i}>{p}</p>
           ))}
@@ -619,7 +689,7 @@ function ManualPage({
           )}
         </details>
       )}
-      {!bt && <small className="lib-source">Found: {entry.source}</small>}
+      <small className="lib-source">Found: {entry.source}</small>
     </article>
   );
 }

@@ -112,6 +112,7 @@ function GameEntities({ world }: { world: GameWorld }) {
           <BuildingView
             b={b}
             outline={useGame.getState().settings.quality !== 'low'}
+            getHour={() => world.clockHours}
             onClick={select({ kind: 'building', id: b.id })}
             onContextMenu={order({ kind: 'building', id: b.id })}
           />
@@ -129,6 +130,7 @@ function GameEntities({ world }: { world: GameWorld }) {
         <MachineView
           key={m.id}
           m={m}
+          getHour={() => world.clockHours}
           onClick={select({ kind: 'machine', id: m.id })}
           onContextMenu={order({ kind: 'machine', id: m.id })}
         />
@@ -137,6 +139,8 @@ function GameEntities({ world }: { world: GameWorld }) {
         entity={world.hero}
         modelId="p3-programmer-hero"
         outline
+        isHero
+        getHour={() => world.clockHours}
         onClick={select({ kind: 'hero', id: 'hero' })}
       />
       {world.settlers.map((s) => (
@@ -238,6 +242,7 @@ export function GameCanvas({ world }: { world: GameWorld }) {
         shadowMapSize={q.shadowMapSize}
         enableHorizonFog
         shadowFocusRef={focusRef}
+        getHour={() => world.clockHours}
       />
       <SimDriver world={world} />
       <Suspense fallback={null}>
