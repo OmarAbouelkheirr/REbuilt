@@ -10,6 +10,7 @@ import { useCoachHighlight } from './coach';
 import { focusOn, openCode, openLibrary, openPanel, showObjectiveOnMap, togglePause } from './actions';
 import { BUILDING_ICON, PROFESSION_ICON, RESOURCE_ICON } from './iconMaps';
 import { Icon, type IconName } from './Icons';
+import { doneFlag, LEARNED, seenFlag } from './lessons';
 
 const TIER_LABEL = { none: 'Ruins', camp: 'Camp', outpost: 'Outpost' } as const;
 
@@ -375,19 +376,31 @@ export function MissionTracker({ world }: { world: GameWorld }) {
   return (
     <section className={`goal card ${collapsed ? 'is-collapsed' : ''}`} aria-label="Goals">
       {v.offer ? (
-        <div className="goal-ribbon goal-ribbon-offer">
-          <small>Next Chapter</small>
-          <b>
-            Chapter {v.offer.number}: {v.offer.title}
-          </b>
+        <div className="goal-offer-box">
+          <div className="goal-ribbon goal-ribbon-offer">
+            <div>
+              <small>Next Chapter Ready</small>
+              <b>
+                Chapter {v.offer.number}: {v.offer.title}
+              </b>
+            </div>
+          </div>
           <button
             type="button"
-            className="kit-sq kit-cream goal-brief-btn"
-            onClick={() => useGame.setState({ briefOpen: true, panel: null })}
-            title="Open Chapter Brief"
-            aria-label="Open Chapter Brief"
+            className="kit kit-amber kit-wide goal-offer-cta"
+            onClick={() => {
+              useGame.setState({
+                offerDeferred: false,
+                briefOpen: true,
+                panel: null,
+                terminalMachineId: null,
+                terminalBuildingId: null,
+                ordersOpen: false,
+              });
+              play('click');
+            }}
           >
-            <Icon name="library" size={16} />
+            Start Chapter {v.offer.number} →
           </button>
         </div>
       ) : v.mission ? (
@@ -456,16 +469,128 @@ export function MissionTracker({ world }: { world: GameWorld }) {
   );
 }
 
+export function ChapterCompleteCard({ world }: { world: GameWorld }) {
+  useGame((s) => s.version);
+  const notice = useGame((s) => s.chapterComplete);
+  const director = useGame((s) => s.director);
+  const cinematic = useGame((s) => s.cinematic);
+  const minigame = useGame((s) => s.minigame);
+  const hasPendingLearned = Object.keys(LEARNED).some(
+    (k) => world.flags.has(doneFlag(k)) && !world.flags.has(seenFlag(k)),
+  );
+  if (!notice || cinematic || minigame || hasPendingLearned) return null;
+
+  const stayInValley = () => {
+    useGame.setState({ chapterComplete: null, offerDeferred: true, briefOpen: false });
+    play('click');
+  };
+
+  const goNext = () => {
+    if (director && director.s.phase === 'waiting') {
+      director.s.offerTimer = 0;
+      director.tick(world, 0);
+    }
+    useGame.setState({
+      chapterComplete: null,
+      offerDeferred: false,
+      briefOpen: Boolean(notice.next),
+      panel: null,
+      terminalMachineId: null,
+      terminalBuildingId: null,
+      ordersOpen: false,
+    });
+    useGame.getState().bump();
+    play('objective');
+  };
+
+  return (
+    <div className="chapter-scrim">
+      <section className="chapter-complete-card card" role="dialog" aria-label={`${notice.act} Complete`}>
+      <div className="cc-header">
+        <span className="cc-check" aria-hidden>
+          <Icon name="check" size={22} />
+        </span>
+        <div className="cc-title">
+          <small>{notice.act} · Complete</small>
+          <h3>{notice.title}</h3>
+        </div>
+      </div>
+
+      {notice.outro.length > 0 && (
+        <div className="cc-outro">
+          {notice.outro.map((line, i) => {
+            const c = CAST[line.speaker];
+            return (
+              <div key={i} className="cc-quote">
+                <Badge speaker={line.speaker} small />
+                <div>
+                  <b style={{ color: `var(--ui-${c.color === 'cyan' ? 'blue' : c.color})` }}>{c.name}</b>
+                  <p>{line.text}</p>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      <div className="cc-learn">
+        <span className="brief-label">What You Mastered</span>
+        <p>{notice.learn}</p>
+      </div>
+
+      {notice.objectives.length > 0 && (
+        <ul className="cc-list">
+          {notice.objectives.map((text, i) => (
+            <li key={i}>
+              <Icon name="check" size={14} />
+              <span>{text}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <div className="cc-next-preview">
+        {notice.next ? (
+          <>
+            <small>Up Next</small>
+            <b>
+              Chapter {notice.next.number}: {notice.next.title}
+            </b>
+          </>
+        ) : (
+          <>
+            <small>Campaign Complete</small>
+            <b>Free Play unlocked — the valley is yours!</b>
+          </>
+        )}
+      </div>
+
+      <div className="cc-actions">
+        <button type="button" className="kit kit-cream" onClick={stayInValley}>
+          Stay in Valley
+        </button>
+        <button type="button" className="kit kit-amber" onClick={goNext}>
+          {notice.next ? `Next: Chapter ${notice.next.number} →` : 'Continue to Free Play →'}
+        </button>
+      </div>
+    </section>
+    </div>
+  );
+}
+
 export function ChapterBriefCard({ world }: { world: GameWorld }) {
   useGame((s) => s.version);
   const director = useGame((s) => s.director);
   const briefOpen = useGame((s) => s.briefOpen);
+  const chapterComplete = useGame((s) => s.chapterComplete);
+  const offerDeferred = useGame((s) => s.offerDeferred);
   const cinematic = useGame((s) => s.cinematic);
   const minigame = useGame((s) => s.minigame);
-  if (!director || cinematic || minigame) return null;
+  if (!director || cinematic || minigame || chapterComplete) return null;
 
   const v = director.view(world);
-  const data = v.offer
+  const showOffer = Boolean(v.offer && (!offerDeferred || briefOpen));
+  const data = showOffer && v.offer
     ? {
         act: v.offer.act,
         title: v.offer.title,
@@ -492,12 +617,13 @@ export function ChapterBriefCard({ world }: { world: GameWorld }) {
     } else {
       play('click');
     }
-    useGame.setState({ briefOpen: false });
+    useGame.setState({ briefOpen: false, offerDeferred: false });
     useGame.getState().bump();
   };
 
   return (
-    <section className="brief-card card" role="dialog" aria-label={`${data.act} Brief`}>
+    <div className="chapter-scrim">
+      <section className="brief-card card" role="dialog" aria-label={`${data.act} Brief`}>
       <div className="brief-head">
         <Badge speaker={data.giver} />
         <div>
@@ -523,6 +649,7 @@ export function ChapterBriefCard({ world }: { world: GameWorld }) {
         {data.isOffer ? 'Start Chapter' : 'Got it'}
       </button>
     </section>
+    </div>
   );
 }
 

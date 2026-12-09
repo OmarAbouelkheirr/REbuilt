@@ -10,6 +10,7 @@ import { useGame } from './store';
 import { focusOn, openCode, openPanel, togglePause } from './ui/actions';
 import {
   ChapterBriefCard,
+  ChapterCompleteCard,
   CommandBar,
   Inspector,
   Letterbox,
@@ -96,8 +97,10 @@ function GameHud({ world }: { world: GameWorld }) {
   const cinematic = useGame((s) => s.cinematic);
   const selection = useGame((s) => s.selection);
   const briefOpen = useGame((s) => s.briefOpen);
+  const chapterComplete = useGame((s) => s.chapterComplete);
+  const offerDeferred = useGame((s) => s.offerDeferred);
   const inOffer = useGame((s) => s.director?.s.phase === 'offer');
-  const briefActive = briefOpen || inOffer;
+  const briefActive = briefOpen || Boolean(chapterComplete) || (inOffer && !offerDeferred);
   useGame((s) => s.version);
   return (
     <div className={`hud ${cinematic ? 'is-cinematic' : ''} ${terminal ? 'has-terminal' : ''}`}>
@@ -147,6 +150,7 @@ function GameHud({ world }: { world: GameWorld }) {
       {panel === 'settings' && <SettingsPanel />}
       {panel === 'pause' && <PauseMenu />}
       <MiniGameModal world={world} />
+      <ChapterCompleteCard world={world} />
       <ChapterBriefCard world={world} />
       <DiscoveryToast world={world} />
     </div>
@@ -220,6 +224,7 @@ function useGameKeys(world: GameWorld | null) {
         }
         e.preventDefault();
         if (st.minigame) useGame.setState({ minigame: null });
+        else if (st.chapterComplete) useGame.setState({ chapterComplete: null, offerDeferred: true });
         else if (st.placing) useGame.setState({ placing: null });
         else if (st.panel) useGame.setState({ panel: null });
         else if (st.terminalMachineId || st.terminalBuildingId)
