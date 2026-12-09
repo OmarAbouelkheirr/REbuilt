@@ -429,6 +429,11 @@ kbd {
 .goal {
   overflow: hidden;
 }
+.goal.is-coached {
+  animation: coach-pulse 1.1s ease-in-out infinite;
+  outline: 3px solid var(--ui-amber);
+  outline-offset: 2px;
+}
 .goal-ribbon {
   box-sizing: border-box;
   display: flex;
@@ -1766,6 +1771,10 @@ kbd {
 .cm-exec-line.cm-exec-error {
   background: color-mix(in srgb, var(--ui-rust) 24%, transparent);
   box-shadow: inset 3px 0 0 var(--ui-rust);
+}
+.cm-assistant-line {
+  background: color-mix(in srgb, var(--ui-cyan) 22%, transparent);
+  box-shadow: inset 3px 0 0 var(--ui-cyan);
 }
 .term-editor .cm-tooltip {
   border: 2px solid var(--ui-ink);

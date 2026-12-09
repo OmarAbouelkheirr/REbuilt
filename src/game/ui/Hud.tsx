@@ -367,6 +367,7 @@ function actionIcon(a: ObjectiveAction | undefined): IconName {
 export function MissionTracker({ world }: { world: GameWorld }) {
   useGame((s) => s.version);
   const director = useGame((s) => s.director);
+  const coach = useCoachHighlight(world);
   const [collapsed, setCollapsed] = useState(false);
   if (!director) return null;
   const v = director.view(world);
@@ -375,7 +376,10 @@ export function MissionTracker({ world }: { world: GameWorld }) {
   const stepNum = total > 0 ? Math.min(doneCount + 1, total) : 0;
 
   return (
-    <section className={`goal card ${collapsed ? 'is-collapsed' : ''}`} aria-label="Goals">
+    <section
+      className={`goal card ${collapsed ? 'is-collapsed' : ''} ${coach === 'goal' ? 'is-coached' : ''}`}
+      aria-label="Goals"
+    >
       {v.offer ? (
         <div className="goal-offer-box">
           <div className="goal-ribbon goal-ribbon-offer">

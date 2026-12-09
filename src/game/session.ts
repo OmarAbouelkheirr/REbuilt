@@ -72,6 +72,8 @@ const RESET = (): Partial<GameStore> => ({
   ordersOpen: false,
   assistantOpen: false,
   onboardingOpen: false,
+  assistantHighlightLine: null,
+  assistantCoachHighlight: null,
 });
 
 /** World shown behind the title screen (the simulation does not advance there). */

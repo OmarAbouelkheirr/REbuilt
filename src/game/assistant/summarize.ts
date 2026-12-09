@@ -15,6 +15,8 @@ export interface AssistantGameState {
   terminalMachineId?: string | null;
   terminalBuildingId?: string | null;
   ordersOpen?: boolean;
+  /** Mirrors the store flag: card-legal programs stay on the card editor until this is on. */
+  codeTextMode?: boolean;
 }
 
 /** Matches ai-server/app/protocol.py `TurnContext` (extra="forbid"). */

@@ -71,6 +71,7 @@ function defaultGetState(): AssistantGameState | null {
     terminalMachineId: s.terminalMachineId,
     terminalBuildingId: s.terminalBuildingId,
     ordersOpen: s.ordersOpen,
+    codeTextMode: s.codeTextMode,
   };
 }
 

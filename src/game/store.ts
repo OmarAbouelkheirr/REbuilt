@@ -7,7 +7,7 @@ import {
   saveStoredProfile,
   type LearnerProfile,
 } from './assistant/profile';
-import type { CampaignDirector } from './content/missions';
+import type { CampaignDirector, HighlightId } from './content/missions';
 import type { BuildingType } from './sim/defs';
 import type { DialogueLine, EntityRef } from './sim/types';
 import type { GameWorld } from './sim/world';
@@ -118,6 +118,16 @@ export interface GameStore {
   floaters: Floater[];
   unlockBanner: { entryId: string; at: number } | null;
   cameraFocus: { x: number; z: number; ts: number } | null;
+  /** Temporary assistant highlight on one line of the open code editor. */
+  assistantHighlightLine: {
+    line: number;
+    ts: number;
+    machineId: string | null;
+    buildingId: string | null;
+    orders: boolean;
+  } | null;
+  /** Temporary coach pulse on a HUD control, cleared when `until` passes. */
+  assistantCoachHighlight: { element: HighlightId; until: number } | null;
   cinematic: Cinematic | null;
   /** Rewind cursor: index into the open machine's execution history (null = live). */
   rewindIndex: number | null;
@@ -173,6 +183,8 @@ export const useGame = create<GameStore>()((set, get) => ({
   floaters: [],
   unlockBanner: null,
   cameraFocus: null,
+  assistantHighlightLine: null,
+  assistantCoachHighlight: null,
   cinematic: null,
   rewindIndex: null,
   editorInsert: null,

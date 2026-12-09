@@ -103,6 +103,7 @@ function downloadEvalSnapshot(world: GameWorld): void {
     terminalMachineId: st.terminalMachineId,
     terminalBuildingId: st.terminalBuildingId,
     ordersOpen: st.ordersOpen,
+    codeTextMode: st.codeTextMode,
   });
   const missionId = st.director?.mission?.id ?? 'free';
   const blob = new Blob([JSON.stringify(snap, null, 2)], { type: 'application/json' });
@@ -140,6 +141,7 @@ export function AssistantPanel({ world }: { world: GameWorld }) {
         terminalMachineId: st.terminalMachineId,
         terminalBuildingId: st.terminalBuildingId,
         ordersOpen: st.ordersOpen,
+        codeTextMode: st.codeTextMode,
       });
     };
     return () => {
