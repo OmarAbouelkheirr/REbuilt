@@ -1,10 +1,10 @@
 /**
  * WebSocket client connecting the REBOOT browser game to the local AI assistant server (ai-server/).
- * Handles hello handshake, stable session_id across reconnects, tool_request execution,
- * streaming deltas, assistant_reset, cancel, and graceful offline mode.
+ * Handles hello handshake (including stable player_id), session_id across reconnects, tool_request
+ * execution, streaming deltas, assistant_reset, cancel, forget_me / memory_cleared, and offline mode.
  */
 import { useGame } from '../store';
-import { toProtocolProfile, type LearnerProfile } from './profile';
+import { getOrCreatePlayerId, toProtocolProfile, type LearnerProfile } from './profile';
 import { buildTurnContext, type AssistantGameState } from './summarize';
 import { executeAssistantTool } from './toolHandlers';
 
@@ -28,6 +28,8 @@ export interface AssistantBridgeSnapshot {
   messages: readonly ChatMessage[];
   streaming: boolean;
   lastError: string | null;
+  /** Set when the server confirms `forget_me` with `memory_cleared`. */
+  memoryClearedAt: number | null;
 }
 
 export interface WebSocketLike {
@@ -48,6 +50,8 @@ export interface AssistantBridgeOptions {
   sessionId?: string;
   getState?: () => AssistantGameState | null;
   getProfile?: () => LearnerProfile | null;
+  /** Stable learner id sent on hello. Defaults to the localStorage UUID. */
+  getPlayerId?: () => string;
   createSocket?: WebSocketFactory;
   reconnectBaseMs?: number;
   reconnectMaxMs?: number;
@@ -91,6 +95,7 @@ export class AssistantBridge {
   private readonly locale: 'ar' | 'en';
   private readonly getState: () => AssistantGameState | null;
   private readonly getProfile: () => LearnerProfile | null;
+  private readonly getPlayerId: () => string;
   private readonly createSocket: WebSocketFactory;
   private readonly reconnectBaseMs: number;
   private readonly reconnectMaxMs: number;
@@ -100,6 +105,7 @@ export class AssistantBridge {
   private messages: ChatMessage[] = [];
   private streaming = false;
   private lastError: string | null = null;
+  private memoryClearedAt: number | null = null;
   private disposed = false;
   private reconnectAttempts = 0;
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
@@ -112,6 +118,7 @@ export class AssistantBridge {
     this.locale = opts.locale ?? 'en';
     this.getState = opts.getState ?? defaultGetState;
     this.getProfile = opts.getProfile ?? (() => useGame.getState().profile);
+    this.getPlayerId = opts.getPlayerId ?? (() => getOrCreatePlayerId());
     this.createSocket =
       opts.createSocket ?? ((url) => new WebSocket(url) as unknown as WebSocketLike);
     this.reconnectBaseMs = opts.reconnectBaseMs ?? 1500;
@@ -133,6 +140,7 @@ export class AssistantBridge {
         messages: this.messages,
         streaming: this.streaming,
         lastError: this.lastError,
+        memoryClearedAt: this.memoryClearedAt,
       };
     }
     return this.snapshotCache;
@@ -218,7 +226,7 @@ export class AssistantBridge {
     this.connect();
   }
 
-  /** Sends (or re-sends) the hello handshake with the latest learner profile. */
+  /** Sends (or re-sends) the hello handshake with the latest learner profile and stable player_id. */
   sendHello(): void {
     const profile = toProtocolProfile(this.getProfile());
     const payload: Record<string, unknown> = {
@@ -228,7 +236,19 @@ export class AssistantBridge {
       protocol_version: PROTOCOL_VERSION,
     };
     if (profile) payload.profile = profile;
+    const playerId = this.getPlayerId().trim();
+    if (playerId.length > 0 && playerId.length <= 128) payload.player_id = playerId;
     this.sendRaw(payload);
+  }
+
+  /**
+   * Asks the server to delete this player's stored learner summary.
+   * Returns false when the socket is not open. Confirmation arrives as `memory_cleared`.
+   */
+  forgetMe(): boolean {
+    if (this.status !== 'connected' || !this.ws || this.ws.readyState !== WS_OPEN) return false;
+    this.sendRaw({ type: 'forget_me' });
+    return true;
   }
 
   sendMessage(text: string, intent?: AssistantIntent): boolean {
@@ -316,6 +336,14 @@ export class AssistantBridge {
         const text = typeof msg.message === 'string' ? msg.message : 'Assistant error.';
         this.lastError = text;
         this.finishStreaming(true, text);
+        this.notify();
+        break;
+      }
+      case 'memory_cleared': {
+        this.messages = [];
+        this.streaming = false;
+        this.lastError = null;
+        this.memoryClearedAt = Date.now();
         this.notify();
         break;
       }

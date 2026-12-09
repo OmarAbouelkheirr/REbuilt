@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { getAssistantBridge } from '../assistant/assistantBridge';
 import {
   AGE_BAND_OPTIONS,
@@ -1137,6 +1137,8 @@ export function SettingsPanel({ onClose }: { onClose?: () => void }) {
   const profile = useGame((s) => s.profile);
   const updateProfile = useGame((s) => s.updateProfile);
   const [nameDraft, setNameDraft] = useState(profile.name ?? '');
+  const bridge = getAssistantBridge();
+  const assistant = useSyncExternalStore(bridge.subscribe, bridge.getSnapshot, bridge.getSnapshot);
 
   const commitProfile = (patch: Partial<typeof profile>) => {
     updateProfile(patch);
@@ -1266,6 +1268,29 @@ export function SettingsPanel({ onClose }: { onClose?: () => void }) {
               ))}
             </select>
           </label>
+          <p className="muted profile-memory-note">
+            HUB remembers a short summary of how you play across sessions, so it can pick up your pace next time.
+            This is not a transcript of your chat or your code.
+          </p>
+          <button
+            type="button"
+            className="kit kit-cream"
+            data-testid="settings-forget-memory"
+            disabled={assistant.status !== 'connected'}
+            title={
+              assistant.status === 'connected'
+                ? 'Erase the summary HUB saved about how you play'
+                : 'Assistant is offline'
+            }
+            onClick={() => bridge.forgetMe()}
+          >
+            Clear Assistant Memory
+          </button>
+          {assistant.memoryClearedAt !== null && (
+            <p className="profile-memory-cleared" role="status" data-testid="settings-memory-cleared">
+              Assistant memory cleared.
+            </p>
+          )}
         </div>
       </div>
       <details className="keys">

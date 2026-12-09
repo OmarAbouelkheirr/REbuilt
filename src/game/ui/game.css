@@ -6875,3 +6875,13 @@ kbd {
   margin: 0 0 0.2rem;
   font: 700 0.92rem var(--font-display);
 }
+.profile-memory-note {
+  margin: 0.15rem 0 0.35rem;
+  font-size: 0.82rem;
+  line-height: 1.35;
+}
+.profile-memory-cleared {
+  margin: 0.2rem 0 0;
+  color: var(--ui-teal-dark);
+  font-weight: 700;
+}

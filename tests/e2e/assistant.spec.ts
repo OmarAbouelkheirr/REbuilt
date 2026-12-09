@@ -1,5 +1,6 @@
 import { spawn, type ChildProcess } from 'node:child_process';
-import { resolve } from 'node:path';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
 
 const TEST_PORT = 8789;
@@ -20,7 +21,12 @@ async function waitForHealth(url: string, timeoutMs = 15_000): Promise<void> {
 }
 
 function startFakeAiServer(port: number): ChildProcess {
-  const env = { ...process.env, ASSISTANT_MODEL: 'fake' };
+  const env = {
+    ...process.env,
+    ASSISTANT_MODEL: 'fake',
+    // Keep the e2e server off the developer's live memory database.
+    ASSISTANT_MEMORY_DB_PATH: join(tmpdir(), `reboot-assistant-e2e-${port}.sqlite3`),
+  };
   const cmd = process.platform === 'win32' ? 'uv.exe' : 'uv';
   return spawn(
     cmd,
@@ -72,7 +78,7 @@ async function startNewGame(
   }
 }
 
-test.describe('AI Assistant E2E (GAME-1 & GAME-2)', () => {
+test.describe('AI Assistant E2E (GAME-1, GAME-2 & GAME-4)', () => {
   test.setTimeout(60_000);
 
   test('onboarding sets hero name, connects to ai-server (ASSISTANT_MODEL=fake), runs get_current_objective, and streams reply', async ({
@@ -122,5 +128,35 @@ test.describe('AI Assistant E2E (GAME-1 & GAME-2)', () => {
     await expect(toggle).toBeDisabled();
     await expect(toggle).toContainText(/Offline/i);
     await expect(page.getByTestId('assistant-panel')).toHaveCount(0);
+  });
+
+  test('Clear Assistant Memory sends forget_me and shows the server confirmation', async ({ page }) => {
+    const port = TEST_PORT + 2;
+    const proc = startFakeAiServer(port);
+    try {
+      await waitForHealth(`http://127.0.0.1:${port}/health`);
+      await startNewGame(page, `ws://127.0.0.1:${port}/ws`);
+      await expect(page.getByTestId('assistant-toggle')).toBeEnabled({ timeout: 10_000 });
+
+      // Speech sits above the pause menu, so dismiss it before opening Settings.
+      for (let i = 0; i < 6; i += 1) {
+        const gotIt = page.getByRole('button', { name: 'Got it' });
+        if ((await gotIt.count()) === 0) break;
+        if (!(await gotIt.first().isVisible().catch(() => false))) break;
+        await gotIt.first().click();
+      }
+
+      await page.getByRole('button', { name: 'Menu' }).click();
+      await page.getByRole('button', { name: 'Settings' }).click();
+      await expect(page.getByTestId('settings-profile')).toContainText(/short summary of how you play/i);
+
+      const forget = page.getByTestId('settings-forget-memory');
+      await expect(forget).toBeEnabled();
+      await forget.click();
+      await expect(page.getByTestId('settings-memory-cleared')).toBeVisible({ timeout: 10_000 });
+      await expect(page.getByTestId('settings-memory-cleared')).toHaveText(/Assistant memory cleared/i);
+    } finally {
+      proc.kill();
+    }
   });
 });

@@ -4,6 +4,7 @@ import {
   PROTOCOL_VERSION,
   type WebSocketLike,
 } from '../../src/game/assistant/assistantBridge';
+import { getOrCreatePlayerId, type PlayerIdStorage } from '../../src/game/assistant/profile';
 import { CampaignDirector } from '../../src/game/content/missions';
 import { createCampaignWorld } from '../../src/game/content/scenario';
 import { buildTerrainOracle } from '../../src/game/terrain';
@@ -72,6 +73,7 @@ describe('AssistantBridge', () => {
       session_id: 'sess-fixed',
       locale: 'en',
       protocol_version: PROTOCOL_VERSION,
+      player_id: getOrCreatePlayerId(),
     });
 
     expect(bridge.sendMessage('What should I do?', 'what_now')).toBe(true);
@@ -134,7 +136,9 @@ describe('AssistantBridge', () => {
       session_id: 'sess-keep',
       locale: 'en',
       protocol_version: PROTOCOL_VERSION,
+      player_id: getOrCreatePlayerId(),
     });
+    expect(sockets[1].sent[0].player_id).toBe(sockets[0].sent[0].player_id);
 
     bridge.disconnect();
   });
@@ -185,6 +189,7 @@ describe('AssistantBridge', () => {
       session_id: 'sess-prof',
       locale: 'en',
       protocol_version: PROTOCOL_VERSION,
+      player_id: getOrCreatePlayerId(),
       profile: { name: 'Laila', age_band: '10_13', experience: 'blocks' },
     });
 
@@ -195,9 +200,75 @@ describe('AssistantBridge', () => {
       session_id: 'sess-prof',
       locale: 'en',
       protocol_version: PROTOCOL_VERSION,
+      player_id: getOrCreatePlayerId(),
       profile: { name: 'ليلى', age_band: '10_13', experience: 'blocks' },
     });
 
     bridge.disconnect();
   });
+
+  it('sends a stable player_id and clears local chat when memory_cleared arrives', () => {
+    const storage = memoryStorage();
+    const sockets: FakeSocket[] = [];
+    const bridge = new AssistantBridge({
+      url: 'ws://test/ws',
+      sessionId: 'sess-player',
+      getPlayerId: () => getOrCreatePlayerId(storage),
+      getState: () => makeWorldState(),
+      createSocket: () => {
+        const s = new FakeSocket();
+        sockets.push(s);
+        return s;
+      },
+    });
+
+    expect(bridge.forgetMe()).toBe(false);
+    bridge.connect();
+    expect(bridge.getSnapshot().status).toBe('connecting');
+    expect(bridge.forgetMe()).toBe(false);
+
+    sockets[0].open();
+    const playerId = getOrCreatePlayerId(storage);
+    expect(sockets[0].sent[0]).toEqual({
+      type: 'hello',
+      session_id: 'sess-player',
+      locale: 'en',
+      protocol_version: PROTOCOL_VERSION,
+      player_id: playerId,
+    });
+    expect(Object.keys(sockets[0].sent[0]).sort()).toEqual([
+      'locale',
+      'player_id',
+      'protocol_version',
+      'session_id',
+      'type',
+    ]);
+
+    bridge.sendHello();
+    expect(sockets[0].sent[1].player_id).toBe(playerId);
+
+    expect(bridge.forgetMe()).toBe(true);
+    expect(sockets[0].sent.at(-1)).toEqual({ type: 'forget_me' });
+
+    expect(bridge.sendMessage('Remember this')).toBe(true);
+    expect(bridge.getSnapshot().messages).toHaveLength(2);
+    sockets[0].receive({ type: 'memory_cleared' });
+    const snap = bridge.getSnapshot();
+    expect(snap.messages).toEqual([]);
+    expect(snap.streaming).toBe(false);
+    expect(snap.memoryClearedAt).toEqual(expect.any(Number));
+
+    bridge.disconnect();
+    expect(bridge.forgetMe()).toBe(false);
+  });
 });
+
+function memoryStorage(): PlayerIdStorage {
+  const values = new Map<string, string>();
+  return {
+    getItem: (key) => values.get(key) ?? null,
+    setItem: (key, value) => {
+      values.set(key, value);
+    },
+  };
+}
