@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { play } from '../audio/sfx';
-import type { GameWorld } from '../sim/world';
+import type { GameWorld, RadioSignal } from '../sim/world';
 import { useGame } from '../store';
 import { Icon } from './Icons';
 
-/** Playable CS-themed mini-games: Binary Encoding (Central Hub) and SVG Logic Gates (Generator). */
+/** Playable CS-themed mini-games: Binary Encoding (Central Hub), Logic Gates (Generator), and Radio Encoding (Comm Tower). */
 export function MiniGameModal({ world }: { world: GameWorld }) {
   const kind = useGame((s) => s.minigame);
   if (!kind) return null;
@@ -13,7 +13,11 @@ export function MiniGameModal({ world }: { world: GameWorld }) {
     play('click');
   };
   const finish = () => {
-    world.completeMinigame(kind);
+    if (kind === 'radio') {
+      world.completeRadioDecode();
+    } else {
+      world.completeMinigame(kind);
+    }
     useGame.setState({ minigame: null });
     useGame.getState().bump();
   };
@@ -22,8 +26,10 @@ export function MiniGameModal({ world }: { world: GameWorld }) {
       <div className="card minigame-card">
         {kind === 'hub' ? (
           <BinaryEncoderMiniGame onFinish={finish} onClose={close} />
-        ) : (
+        ) : kind === 'generator' ? (
           <LogicGatesMiniGame onFinish={finish} onClose={close} />
+        ) : (
+          <RadioDecoderMiniGame signal={world.radioSignal()} onFinish={finish} onClose={close} />
         )}
       </div>
     </div>
@@ -517,6 +523,282 @@ function LogicGatesMiniGame({ onFinish, onClose }: { onFinish: () => void; onClo
           ) : (
             <button className="kit kit-amber kit-lg" onClick={onFinish}>
               Start Generator (60 kW)
+            </button>
+          )}
+        </div>
+      </div>
+    </>
+  );
+}
+
+// ───────────────────── Mini-Game 3: Night Radio Encoding Decoder (Comm Tower) ─────────────────────
+// Teaches Encoding (computers store letters as numbers, and ciphers shift those numbers).
+// Each night brings a new message from world.radioSignal():
+//   Stage 1: word 1 arrives as numbers in a REVERSED code (Z=1 … A=26) -> letters.
+//   Stage 2: word 2 arrives shifted (Caesar). Turn the wheel until it reads; it names who is coming.
+//   Stage 3: the survivor's position is decoded -> they walk in at dawn.
+// Hints explain the method; the answer itself only shows after 3 wrong tries.
+
+const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const REV_ALPHABET = [...ALPHABET].reverse().join(''); // Z=1, Y=2 ... A=26
+const SHOW_ANSWER_AFTER = 3;
+
+/** Shifts letters back by `shift` (decoding). */
+function shiftText(text: string, shift: number): string {
+  return [...text]
+    .map((ch) => {
+      const idx = ALPHABET.indexOf(ch);
+      if (idx < 0) return ch;
+      return ALPHABET[(idx - shift + 26) % 26];
+    })
+    .join('');
+}
+
+/** Encodes a word in the reversed number code (Z=1 … A=26). */
+function toReversedNumbers(word: string): number[] {
+  return [...word].map((ch) => REV_ALPHABET.indexOf(ch) + 1);
+}
+
+function RadioDecoderMiniGame({
+  signal,
+  onFinish,
+  onClose,
+}: {
+  signal: RadioSignal;
+  onFinish: () => void;
+  onClose: () => void;
+}) {
+  const nums = toReversedNumbers(signal.first);
+  const cipher = shiftText(signal.second, -signal.shift);
+  const [stage, setStage] = useState<0 | 1 | 2>(0);
+  const [word, setWord] = useState('');
+  const [shift, setShift] = useState(0);
+  const [misses, setMisses] = useState(0);
+  const [showHint, setShowHint] = useState(false);
+  const [feedback, setFeedback] = useState<{ tone: 'info' | 'warn' | 'good'; text: string }>({
+    tone: 'info',
+    text: `Stage 1: numbers came in. In this code Z=1, Y=2 … A=26. Turn ${nums.join(' · ')} into letters.`,
+  });
+
+  const decodedCaesar = shiftText(cipher, shift);
+
+  const checkStage1 = () => {
+    if (word.trim().toUpperCase() === signal.first) {
+      play('complete');
+      setStage(1);
+      setMisses(0);
+      setShowHint(false);
+      setFeedback({
+        tone: 'good',
+        text: `"${signal.first}"! Stage 2: the next word is shifted. Turn the wheel until it becomes a real word.`,
+      });
+    } else {
+      play('error');
+      setMisses((m) => m + 1);
+      setFeedback({
+        tone: 'warn',
+        text: `Not quite ("${word.trim().toUpperCase() || 'empty'}"). Look up each number in the buttons below (1=Z … 26=A).`,
+      });
+    }
+  };
+
+  const checkStage2 = () => {
+    if (decodedCaesar === signal.second) {
+      play('complete');
+      setStage(2);
+      setShowHint(false);
+      setFeedback({
+        tone: 'good',
+        text: `Shift ${signal.shift} → ${signal.second}! A ${signal.profession} is out there. Guide them in.`,
+      });
+    } else {
+      play('error');
+      setMisses((m) => m + 1);
+      setFeedback({
+        tone: 'warn',
+        text: `"${decodedCaesar}" is still scrambled. Keep turning until it reads as a job (who is coming?).`,
+      });
+    }
+  };
+
+  const hintText =
+    stage === 0
+      ? misses >= SHOW_ANSWER_AFTER
+        ? `Answer: ${nums.map((n) => `${n}=${REV_ALPHABET[n - 1]}`).join(', ')} → ${signal.first}.`
+        : 'Each number is one letter. Count from Z: 1=Z, 2=Y, 3=X… Click the matching buttons in order.'
+      : stage === 1
+        ? misses >= SHOW_ANSWER_AFTER
+          ? `Answer: shift ${signal.shift} → ${signal.second}.`
+          : 'Every letter moved by the same amount. Try +1 again and again and watch the decoded text.'
+        : 'Press the button to guide the survivor. They walk in at dawn.';
+
+  return (
+    <>
+      <div className="minigame-head">
+        <Icon name="target" size={26} />
+        <h2>Comm Tower · Night Radio Decoder</h2>
+        <button className="kit-sq kit-cream" onClick={onClose} aria-label="Close">
+          ×
+        </button>
+      </div>
+      <div className="minigame-body">
+        <div className="mg-stage-bar">
+          <span className="label">
+            {stage === 0
+              ? 'Stage 1 of 3 · Numbers → Letters (Z=1 … A=26)'
+              : stage === 1
+                ? 'Stage 2 of 3 · Shifted Letters'
+                : 'Stage 3 of 3 · Who is coming'}
+          </span>
+          <div className="mg-dots" aria-hidden="true">
+            {[0, 1, 2].map((i) => (
+              <span key={i} className={`mg-dot ${i < stage ? 'is-done' : i === stage ? 'is-cur' : ''}`} />
+            ))}
+          </div>
+        </div>
+
+        <div
+          className={`minigame-guide ${feedback.tone === 'good' ? 'is-done' : feedback.tone === 'warn' ? 'is-warn' : ''}`}
+        >
+          <span className="guide-badge">
+            {feedback.tone === 'good' ? 'DECODED' : feedback.tone === 'warn' ? 'STATIC' : 'SIGNAL'}
+          </span>
+          <span>{feedback.text}</span>
+        </div>
+
+        {stage === 0 && (
+          <div className="bin-panel">
+            <div className="bin-readouts">
+              <div className="bin-meter-box">
+                <small>INCOMING NUMBERS</small>
+                <strong className="bin-target-num">{nums.join(' · ')}</strong>
+              </div>
+              <div className="bin-meter-box">
+                <small>YOUR DECODED WORD</small>
+                <input
+                  type="text"
+                  maxLength={signal.first.length + 2}
+                  value={word}
+                  onChange={(e) => setWord(e.target.value.toUpperCase())}
+                  placeholder={`Type ${signal.first.length} letters…`}
+                  className="radio-word-input"
+                />
+              </div>
+            </div>
+            <div className="bin-equation radio-letters">
+              {[...REV_ALPHABET].map((ch, i) => (
+                <button
+                  key={ch}
+                  type="button"
+                  className="kit kit-cream kit-sm"
+                  onClick={() => {
+                    if (word.length < signal.first.length) setWord((w) => w + ch);
+                    play('click');
+                  }}
+                >
+                  {i + 1}={ch}
+                </button>
+              ))}
+              <button
+                type="button"
+                className="kit kit-rust kit-sm"
+                onClick={() => {
+                  setWord((w) => w.slice(0, -1));
+                  play('click');
+                }}
+              >
+                ⌫
+              </button>
+            </div>
+          </div>
+        )}
+
+        {stage === 1 && (
+          <div className="bin-panel">
+            <div className="bin-readouts">
+              <div className="bin-meter-box">
+                <small>SHIFTED SIGNAL</small>
+                <strong className="bin-target-num">{cipher}</strong>
+              </div>
+              <div className="bin-meter-box">
+                <small>SHIFT</small>
+                <strong className="bin-cur-num">{shift}</strong>
+              </div>
+              <div className="bin-meter-box">
+                <small>DECODED TEXT</small>
+                <code className="bin-code">{decodedCaesar}</code>
+              </div>
+            </div>
+            <div className="radio-wheel">
+              <button
+                type="button"
+                className="kit kit-cream kit-sm"
+                onClick={() => {
+                  setShift((s) => (s + 25) % 26);
+                  play('click');
+                }}
+              >
+                −1
+              </button>
+              <input type="range" min={0} max={25} value={shift} onChange={(e) => setShift(Number(e.target.value))} />
+              <button
+                type="button"
+                className="kit kit-cream kit-sm"
+                onClick={() => {
+                  setShift((s) => (s + 1) % 26);
+                  play('click');
+                }}
+              >
+                +1
+              </button>
+            </div>
+          </div>
+        )}
+
+        {stage === 2 && (
+          <div className="bin-panel">
+            <div className="bin-readouts">
+              <div className="bin-meter-box">
+                <small>FULL MESSAGE</small>
+                <strong className="bin-cur-num is-match">
+                  {signal.first} · {signal.second}
+                </strong>
+              </div>
+              <div className="bin-meter-box">
+                <small>ARRIVES</small>
+                <code className="bin-code">AT DAWN · VALLEY ROAD</code>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {showHint && (
+          <div className="minigame-hint">
+            <b>Hint:</b> {hintText}
+          </div>
+        )}
+
+        <div className="minigame-foot">
+          <button
+            className="kit kit-cream"
+            onClick={() => {
+              setShowHint((h) => !h);
+              play('click');
+            }}
+          >
+            {showHint ? 'Hide hint' : 'Need a hint?'}
+          </button>
+          {stage === 0 ? (
+            <button className="kit kit-teal" onClick={checkStage1}>
+              Decode Word
+            </button>
+          ) : stage === 1 ? (
+            <button className="kit kit-teal" onClick={checkStage2}>
+              Lock Shift
+            </button>
+          ) : (
+            <button className="kit kit-amber kit-lg" onClick={onFinish}>
+              Guide Survivor to Camp
             </button>
           )}
         </div>

@@ -158,10 +158,19 @@ export const TOOLBOX: ToolItem[] = [
     id: 'is_night',
     group: 'checks',
     label: 'is_night',
-    meaning: 'True after sunset (18:00–06:00) when Solar Arrays sleep. Unlocked in late game.',
+    meaning: 'True after sunset (18:00–06:00) when Solar Arrays sleep and lamps are needed.',
     code: 'is_night',
-    unlock: 'errors',
-    page: 'errors',
+    unlock: 'conditionals',
+    page: 'conditionals',
+  },
+  {
+    id: 'is_day',
+    group: 'checks',
+    label: 'is_day',
+    meaning: 'True during daylight (06:00–18:00) when Solar Arrays produce power and exploration is safe.',
+    code: 'is_day',
+    unlock: 'conditionals',
+    page: 'conditionals',
   },
 
   // Code words
@@ -352,6 +361,24 @@ export const TOOLBOX: ToolItem[] = [
     code: 'materials >= 4',
     unlock: 'building-code',
     page: 'building-code',
+  },
+  {
+    id: 'turn_on',
+    group: 'building',
+    label: 'turn on',
+    meaning: 'Switch a programmable Floodlight ON (uses 6 kW, removes night penalty nearby).',
+    code: 'turn on\n',
+    unlock: 'conditionals',
+    page: 'conditionals',
+  },
+  {
+    id: 'turn_off',
+    group: 'building',
+    label: 'turn off',
+    meaning: 'Switch a programmable Floodlight OFF to save 6 kW during the day.',
+    code: 'turn off\n',
+    unlock: 'conditionals',
+    page: 'conditionals',
   },
 ];
 

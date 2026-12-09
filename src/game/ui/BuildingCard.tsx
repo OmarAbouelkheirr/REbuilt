@@ -69,9 +69,30 @@ export function BuildingCard({ world, id }: { world: GameWorld; id: string }) {
         <div>
           <h3>{def.label}</h3>
           <span className={`bcard-pill pill-${info.status}`}>{info.statusLabel}</span>
-          <small className="bcard-code">
-            Code name <code>{b.name}</code>
-          </small>
+          <div className="bcard-code" style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '4px' }}>
+            <span>
+              Name: <code>{b.name}</code>
+            </span>
+            {b.type !== 'hub' && b.type !== 'generator' && (
+              <button
+                type="button"
+                className="kit kit-cream kit-sm"
+                style={{ padding: '1px 7px', fontSize: '0.7rem' }}
+                onClick={() => {
+                  const next = window.prompt('Rename building (used in code, e.g. "north farm"):', b.name);
+                  if (!next) return;
+                  const res = world.renameBuilding(b.id, next);
+                  useGame
+                    .getState()
+                    .toast(res.ok ? `Renamed to "${res.name}"` : (res.reason ?? 'Invalid name'), res.ok ? 'good' : 'warn');
+                  play(res.ok ? 'click' : 'error');
+                  bump();
+                }}
+              >
+                Rename
+              </button>
+            )}
+          </div>
         </div>
       </header>
       <RecipeStrip type={b.type} missing={info.needs.flatMap((n) => (!n.ok && n.recipe ? [n.recipe] : []))} />
@@ -176,6 +197,55 @@ export function BuildingCard({ world, id }: { world: GameWorld; id: string }) {
         </div>
       )}
 
+      {b.state === 'operational' && b.type === 'garage' && (
+        <div className="bcard-block">
+          <h4>Scout Truck for Nadia</h4>
+          <div className="actions">
+            <button
+              className={`kit ${world.scoutVehicle ? 'kit-cream' : 'kit-amber'} kit-sm`}
+              disabled={world.scoutVehicle}
+              onClick={() => {
+                const res = world.buildScoutVehicle();
+                if (!res.ok) useGame.getState().toast(res.reason ?? 'Cannot build it yet.', 'warn');
+                play(res.ok ? 'complete' : 'error');
+                bump();
+              }}
+            >
+              {world.scoutVehicle ? '✓ Scout Truck built' : '🚙 Build Scout Truck (30 🧱 + 4 🧰)'}
+            </button>
+          </div>
+          <h4>Scout Buggy Upgrades (12 Materials each)</h4>
+          <div className="actions">
+            {(
+              [
+                ['turbo', 'Turbo Engine (+25% speed)'],
+                ['trunk', 'Expanded Trunk (+2 cargo)'],
+                ['lights', 'Long-Range Headlights'],
+              ] as const
+            ).map(([key, label]) => {
+              const owned = world.roverUpgrades[key];
+              return (
+                <button
+                  key={key}
+                  className={`kit ${owned ? 'kit-cream' : 'kit-teal'} kit-sm`}
+                  disabled={owned}
+                  onClick={() => {
+                    const ok = world.buyRoverUpgrade(key);
+                    useGame
+                      .getState()
+                      .toast(ok ? `Installed ${label}!` : 'Need 12 Materials in storage.', ok ? 'good' : 'warn');
+                    play(ok ? 'complete' : 'error');
+                    bump();
+                  }}
+                >
+                  {owned ? `✓ ${label}` : label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {b.state === 'operational' && (
         <p className="bcard-if">
           <b>If it stops:</b> {info.ifStopped}
@@ -183,6 +253,44 @@ export function BuildingCard({ world, id }: { world: GameWorld; id: string }) {
       )}
 
       <div className="actions">
+        {b.state === 'operational' && b.type === 'comms' && b.powered && (
+          world.radioSignalReady() ? (
+            <button
+              className="kit kit-amber bt-pulse"
+              onClick={() => {
+                useGame.setState({ minigame: 'radio' });
+                play('click');
+              }}
+            >
+              📻 Decode signal
+            </button>
+          ) : world.radioDoneTonight() ? (
+            <button
+              className="kit kit-cream"
+              onClick={() => {
+                if (world.paused) world.resume();
+                useGame.setState({ skipTo: 'morning' });
+                play('click');
+                bump();
+              }}
+              title="Tonight's signal is decoded. The newcomer walks in at dawn; the next signal comes tomorrow night."
+            >
+              ⏭ ☀️ Newcomer at dawn
+            </button>
+          ) : (
+            <button
+              className="kit kit-cream"
+              onClick={() => {
+                if (world.paused) world.resume();
+                useGame.setState({ skipTo: 'night' });
+                play('click');
+                bump();
+              }}
+            >
+              ⏭ 🌙 Skip to night
+            </button>
+          )
+        )}
         {b.state === 'operational' && def.programmable && (
           <button
             className="kit kit-teal"

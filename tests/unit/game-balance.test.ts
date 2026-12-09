@@ -172,4 +172,184 @@ describe('Phase 4 systems depth & balance', () => {
     for (let i = 0; i < 40; i++) w.tick();
     expect(farm.stock.supplies).toBe(BALANCE.bufferCapacity);
   });
+
+  it('controls Floodlight power and night lighting via if is_night: turn on / else: turn off', () => {
+    const { w } = makeWorld();
+    w.completeMinigame('hub');
+    w.completeMinigame('generator');
+    const farm = w.addBuilding('farm', 16, 32, 0, 'operational');
+    const lamp = w.addBuilding('lamp', 20, 32, 0, 'operational');
+    const code = 'if is_night:\n    turn on\nelse:\n    turn off';
+
+    // A fresh lamp has no rules: it stays ON day and night.
+    expect(w.lampHasNightRule(lamp)).toBe(false);
+
+    // Daytime (08:00): lamp switches OFF -> 0 kW draw
+    w.setClockTo(8);
+    const dayRes = w.runBuildingCode(lamp.id, code);
+    expect(dayRes.ok).toBe(true);
+    expect(lamp.switchedOff).toBe(true);
+    expect(w.lampHasNightRule(lamp)).toBe(true);
+    expect(w.isBuildingLit(farm)).toBe(true); // daylight
+
+    // Nighttime (20:00): lamp switches ON -> farm is lit
+    w.setClockTo(20);
+    const nightRes = w.runBuildingCode(lamp.id, code);
+    expect(nightRes.ok).toBe(true);
+    expect(lamp.switchedOff).toBe(false);
+    expect(w.isBuildingLit(farm)).toBe(true);
+
+    // Explicitly switch lamp OFF at night -> farm becomes dark
+    w.runBuildingCode(lamp.id, 'turn off');
+    expect(lamp.switchedOff).toBe(true);
+    expect(w.isBuildingLit(farm)).toBe(false);
+  });
+
+  it('decodes radio signals to unlock Scout and discovers Mechanic + Garage upgrades', () => {
+    const { w } = makeWorld();
+    w.completeMinigame('hub');
+    w.completeMinigame('generator');
+
+    // A powered Comm Tower only gets a signal at night.
+    w.addBuilding('comms', -16, -12, 0, 'operational');
+    w.addBuilding('substation', 26, -4, 0, 'operational');
+    w.setClockTo(10);
+    w.updatePower();
+    expect(w.radioSignalReady()).toBe(false);
+    w.setClockTo(21);
+    w.updatePower();
+    expect(w.radioSignalReady()).toBe(true);
+
+    // First signal names the Scout; the word is shifted and the first word is in the reversed code.
+    const sig = w.radioSignal();
+    expect(sig.second).toBe('SCOUT');
+    const first = w.completeRadioDecode();
+    expect(first.firstTime).toBe(true);
+    expect(first.profession).toBe('scout');
+    expect(w.flags.has('scout_unlocked')).toBe(true);
+    // One message per night; Nadia walks in at dawn, not at once.
+    expect(w.radioSignalReady()).toBe(false);
+    expect(w.settlers.some((s) => s.profession === 'scout')).toBe(false);
+    w.setClockTo(6.2);
+    for (let i = 0; i < 200; i++) w.tick();
+    expect(w.settlers.some((s) => s.profession === 'scout')).toBe(true);
+
+    // The next night brings a random core worker.
+    w.setClockTo(21);
+    w.updatePower();
+    expect(w.radioSignalReady()).toBe(true);
+    const second = w.completeRadioDecode();
+    expect(second.firstTime).toBe(false);
+    expect(['worker', 'engineer', 'farmer']).toContain(second.profession);
+
+    // The hero walking past a site only gets a hint: Nadia does the searching.
+    const mechPoi = w.explorationSites.find((p) => p.reward === 'mechanic')!;
+    w.hero.x = mechPoi.x;
+    w.hero.z = mechPoi.z;
+    for (let i = 0; i < 25; i++) w.tick();
+    expect(mechPoi.discovered).toBe(false);
+    w.discoverSite(mechPoi);
+    expect(mechPoi.discovered).toBe(true);
+    expect(w.flags.has('bp-garage')).toBe(true);
+    expect(w.flags.has('mechanic_unlocked')).toBe(true);
+
+    // Buy Scout Buggy Turbo upgrade (costs 12 Materials)
+    const hub = w.buildings.find((b) => b.type === 'hub')!;
+    hub.stock.materials = 20;
+    expect(w.buyRoverUpgrade('turbo')).toBe(true);
+    expect(w.roverUpgrades.turbo).toBe(true);
+    expect(w.buyRoverUpgrade('turbo')).toBe(false); // already owned
+  });
+
+  it('delegates exploration to Nadia: orders return at once, results come in "when nadia returns:"', () => {
+    const { w } = makeWorld();
+    w.completeMinigame('hub');
+    w.completeMinigame('generator');
+    w.setClockTo(8);
+    const hub = w.buildings.find((b) => b.type === 'hub')!;
+    const nadia = w.addSettler('Nadia', 'settler', 'p3-scout-female', hub.accessX, hub.accessZ + 3, true, 'scout');
+    const tickFor = (sec: number, until: () => boolean) => {
+      for (let i = 0; i < sec / 0.05; i++) {
+        w.tick();
+        if (until()) return true;
+      }
+      return false;
+    };
+
+    // Carts can't search any more.
+    const m = w.machines[0];
+    m.state = 'idle';
+    const p = w.addProgram('Explore', 'explore next', [m.id]);
+    w.assignProgram(m.id, p.id);
+    w.runProgram(p.id);
+    for (let i = 0; i < 10; i++) w.tick();
+    expect(m.runtime?.error?.message).toContain('Only Nadia');
+
+    // Unknown orders are caught while typing.
+    expect(w.setOrders('nadia.explor("rail yard")').some((d) => d.message.includes('nadia.explore'))).toBe(true);
+
+    // 1. explore: she sets off, and "say nadia.found" right after says "nothing".
+    expect(w.setOrders('nadia.bring("scrap")\nnadia.explore("rail yard")\nsay nadia.found\n\nwhen nadia returns:\n    say nadia.found').filter((d) => d.severity === 'error')).toEqual([]);
+    expect(w.runOrders().ok).toBe(true);
+    for (let i = 0; i < 5; i++) w.tick();
+    expect(w.scoutTrip).not.toBeNull();
+    expect(w.ordersSaid[0]).toBe('nothing');
+
+    // 2. she comes back with scrap and the handler reports what she found.
+    const before = w.totalStock('materials');
+    expect(tickFor(400, () => w.flags.has('nadia_when_returns'))).toBe(true);
+    expect(w.flags.has('discovered_poi-scrap-nw')).toBe(true);
+    expect(w.totalStock('materials')).toBeGreaterThan(before);
+    expect(w.ordersSaid[w.ordersSaid.length - 1]).toBe('scrap');
+    expect(nadia.carrying).toBeNull();
+
+    // 3. the far valley is too far on foot...
+    w.setOrders('nadia.explore("far valley")\nwhen nadia returns:\n    say nadia.found');
+    w.runOrders();
+    expect(tickFor(600, () => w.flags.has('nadia_trip_done') && !w.scoutTrip && w.scoutFound !== 'nothing')).toBe(true);
+    expect(w.scoutFound).toBe('too far on foot');
+
+    // ...until the Garage builds the Scout Truck.
+    w.addBuilding('garage', 30, 20, 0, 'operational');
+    w.addSettler('Jules', 'settler', 'p3-mechanic-punk', 30, 24, true, 'mechanic');
+    hub.stock.materials = 40;
+    hub.stock.repairKits = 6;
+    expect(w.buildScoutVehicle().ok).toBe(true);
+    w.runOrders();
+    expect(tickFor(600, () => w.flags.has('discovered_poi-far-valley'))).toBe(true);
+  }, 60_000);
+
+  it('enforces solid collisions for both Scout Buggy and Hero against buildings, props, nodes, and trucks', () => {
+    const { w } = makeWorld();
+    const hub = w.buildings.find((b) => b.type === 'hub')!;
+    const { hw, hd } = w.footprint(hub.type, hub.rotDeg);
+
+    // 1. Scout Buggy WASD driving into Hub must NOT penetrate Hub footprint
+    w.rover.mounted = true;
+    w.rover.x = hub.x;
+    w.rover.z = hub.z + hd + 3.5;
+    w.rover.yaw = Math.PI; // facing -Z directly into Hub
+    w.roverInput.x = 0;
+    w.roverInput.z = -1;
+    for (let i = 0; i < 40; i++) w.tick();
+    expect(w.rover.z).toBeGreaterThanOrEqual(hub.z + hd + 1.3);
+
+    // 2. Scout Buggy WASD driving into a scrap pile must NOT pass through its core
+    const scrap = w.nodes.find((n) => n.kind === 'materials' && n.amount > 0)!;
+    w.rover.x = scrap.x;
+    w.rover.z = scrap.z + 5;
+    w.rover.yaw = Math.PI;
+    w.rover.speed = 0;
+    for (let i = 0; i < 40; i++) w.tick();
+    expect(Math.hypot(w.rover.x - scrap.x, w.rover.z - scrap.z)).toBeGreaterThanOrEqual(2.7);
+
+    // 3. Hero walking directly toward Hub center must be kept outside Hub footprint
+    w.rover.mounted = false;
+    w.roverInput.z = 0;
+    w.hero.x = hub.x;
+    w.hero.z = hub.z + hd + 2.0;
+    w.hero.path = [{ x: hub.x, z: hub.z }];
+    for (let i = 0; i < 40; i++) w.tick();
+    expect(Math.abs(w.hero.x - hub.x) >= hw + 0.4 || Math.abs(w.hero.z - hub.z) >= hd + 0.4).toBe(true);
+  });
 });

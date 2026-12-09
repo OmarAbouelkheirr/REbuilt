@@ -31,8 +31,20 @@ interface RingWave {
   color: THREE.Color;
 }
 
+interface FlipbookSlot {
+  active: boolean;
+  kind: 'sparks' | 'smoke';
+  x: number;
+  y: number;
+  z: number;
+  life: number;
+  max: number;
+  scale: number;
+}
+
 const MAX = 1100;
 const RING_POOL = 6;
+const FLIP_POOL = 10;
 
 const COLORS = {
   dust: new THREE.Color(getPaletteHex('ground-dirt')),
@@ -50,23 +62,61 @@ export function Vfx({ world, reducedMotion }: { world: GameWorld; reducedMotion:
   const ambientTimer = useRef(0);
   const radioTimer = useRef(0);
 
-  const { geom, points, particles } = useMemo(() => {
+  const { geom, points, particles, sparkTex, smokeTex } = useMemo(() => {
+    const loader = new THREE.TextureLoader();
+    const softTex = loader.load('/assets/vfx/particle_soft.png');
+    const spTex = loader.load('/assets/vfx/impact_sparks.png');
+    spTex.colorSpace = THREE.SRGBColorSpace;
+    const smTex = loader.load('/assets/vfx/smoke_puff.png');
+    smTex.colorSpace = THREE.SRGBColorSpace;
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(MAX * 3), 3));
     g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(MAX * 3), 3));
     const mat = new THREE.PointsMaterial({
-      size: 0.34,
+      size: 0.56,
+      map: softTex,
+      alphaTest: 0.04,
       vertexColors: true,
       transparent: true,
-      opacity: 0.9,
+      opacity: 0.92,
       depthWrite: false,
       sizeAttenuation: true,
     });
     const p = new THREE.Points(g, mat);
     p.frustumCulled = false;
     p.raycast = () => undefined;
-    return { geom: g, points: p, particles: [] as Particle[] };
+    return { geom: g, points: p, particles: [] as Particle[], sparkTex: spTex, smokeTex: smTex };
   }, []);
+
+  const flipSprites = useRef<Array<THREE.Sprite | null>>([]);
+  const flipSlots = useMemo<FlipbookSlot[]>(
+    () =>
+      Array.from({ length: FLIP_POOL }, () => ({
+        active: false,
+        kind: 'sparks' as const,
+        x: 0,
+        y: 0,
+        z: 0,
+        life: 0,
+        max: 0.5,
+        scale: 3,
+      })),
+    [],
+  );
+  const flipMats = useMemo(
+    () =>
+      Array.from({ length: FLIP_POOL }, () => {
+        const tex = sparkTex.clone();
+        tex.needsUpdate = true;
+        return new THREE.SpriteMaterial({
+          map: tex,
+          transparent: true,
+          depthWrite: false,
+          opacity: 0.95,
+        });
+      }),
+    [sparkTex],
+  );
 
   const ringMeshes = useRef<Array<THREE.Mesh | null>>([]);
   const ringMats = useRef<Array<THREE.MeshBasicMaterial | null>>([]);
@@ -121,6 +171,20 @@ export function Vfx({ world, reducedMotion }: { world: GameWorld; reducedMotion:
     while (queue.length > 0) {
       const b = queue.shift()!;
       const y = sampleWorldHeight(b.x, b.z);
+      if (!reducedMotion && (b.kind === 'sparks' || b.kind === 'build' || b.kind === 'boot')) {
+        const slot = flipSlots.find((f) => !f.active);
+        if (slot) {
+          const isSmoke = b.kind === 'build';
+          slot.active = true;
+          slot.kind = isSmoke ? 'smoke' : 'sparks';
+          slot.x = b.x;
+          slot.y = y + (isSmoke ? 1.8 : 1.15);
+          slot.z = b.z;
+          slot.life = 0;
+          slot.max = isSmoke ? 0.72 : 0.44;
+          slot.scale = b.kind === 'boot' ? 5.2 : isSmoke ? 4.4 : 2.9;
+        }
+      }
       const count = reducedMotion
         ? 4
         : b.kind === 'boot'
@@ -282,11 +346,60 @@ export function Vfx({ world, reducedMotion }: { world: GameWorld; reducedMotion:
       mat.color.copy(w.color);
       mat.opacity = (1 - t) * 0.72;
     }
+
+    // Step stylized outlined flipbook sprites
+    for (let i = 0; i < FLIP_POOL; i++) {
+      const slot = flipSlots[i];
+      const sp = flipSprites.current[i];
+      const mat = flipMats[i];
+      if (!sp || !mat) continue;
+      if (!slot.active) {
+        sp.visible = false;
+        continue;
+      }
+      slot.life += dt;
+      const t = slot.life / slot.max;
+      if (t >= 1) {
+        slot.active = false;
+        sp.visible = false;
+        continue;
+      }
+      const cols = slot.kind === 'smoke' ? 8 : 4;
+      const rows = 4;
+      const frames = slot.kind === 'smoke' ? 30 : 12;
+      const frame = Math.min(frames - 1, Math.floor(t * frames));
+      const col = frame % cols;
+      const row = Math.floor(frame / cols);
+      const srcTex = slot.kind === 'smoke' ? smokeTex : sparkTex;
+      if (mat.map && mat.map.image !== srcTex.image && srcTex.image) {
+        mat.map.image = srcTex.image;
+        mat.map.needsUpdate = true;
+      }
+      if (mat.map) {
+        mat.map.repeat.set(1 / cols, 1 / rows);
+        mat.map.offset.set(col / cols, 1 - (row + 1) / rows);
+      }
+      sp.visible = true;
+      sp.position.set(slot.x, slot.y + t * (slot.kind === 'smoke' ? 1.2 : 0.35), slot.z);
+      sp.scale.setScalar(slot.scale * (0.85 + t * 0.28));
+      mat.opacity = t > 0.8 ? (1 - t) * 5 : 0.96;
+    }
   });
 
   return (
     <group>
       <primitive object={points} />
+      {flipSlots.map((_, i) => (
+        <sprite
+          key={`flip-${i}`}
+          ref={(el) => {
+            flipSprites.current[i] = el;
+          }}
+          material={flipMats[i]}
+          visible={false}
+          renderOrder={6}
+        />
+      ))}
       {waves.map((_, i) => (
         <mesh
           key={i}

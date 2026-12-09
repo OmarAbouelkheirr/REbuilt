@@ -9,6 +9,7 @@ import { STYLE_TOKENS } from '../../style/tokens';
 import { RebootWorldMap, type GroundEvents } from '../../world/RebootWorldMap';
 import { play, updateAmbience } from '../audio/sfx';
 import { handleGameEvents } from '../events';
+import { PROFESSION_TOOL } from '../sim/defs';
 import type { EntityRef } from '../sim/types';
 import { TICK_SECONDS, type GameWorld } from '../sim/world';
 import { useGame } from '../store';
@@ -22,6 +23,8 @@ import { RoverView } from './Rover';
 import {
   DependencyLinks,
   EnableClipping,
+  ExplorationBeacons,
+  FogOfWar,
   LabelTap,
   MachinePath,
   ObjectiveMarker,
@@ -33,6 +36,25 @@ import {
 import { RtsCamera } from './RtsCamera';
 import { Vfx } from './Vfx';
 
+/** Game-time multiplier while the ⏭ button fast-forwards to night or morning. */
+const SKIP_SPEED = 60;
+
+/**
+ * Why fast-forward should stop now: '' when the target time is reached (no message),
+ * a short message when something important happened, or null to keep going.
+ */
+function skipStopReason(world: GameWorld, target: 'night' | 'morning'): string | null {
+  if (world.skipInterrupt !== null) {
+    const r = world.skipInterrupt;
+    world.skipInterrupt = null;
+    return r;
+  }
+  const h = world.clockHours;
+  if (target === 'night' && (h >= 20 || h < 5)) return '';
+  if (target === 'morning' && h >= 6 && h < 17) return '';
+  return null;
+}
+
 /** Advances the simulation at a fixed 20 Hz and pushes events and HUD refreshes to the UI. */
 function SimDriver({ world }: { world: GameWorld }) {
   const acc = useRef(0);
@@ -41,17 +63,32 @@ function SimDriver({ world }: { world: GameWorld }) {
     const st = useGame.getState();
     const delta = Math.min(rawDelta, 0.1);
     const blocking = st.panel === 'pause' || st.screen !== 'game';
+    let events: ReturnType<GameWorld['drainEvents']> = [];
     if (!blocking && !world.paused) {
-      world.roverSpeedScale = 1 / Math.max(1, st.speed);
-      acc.current += delta * st.speed;
+      // "Skip to night / morning" runs the camp fast (everything keeps eating, growing and hauling) instead of jumping.
+      const skipping = st.skipTo !== null;
+      const speed = skipping ? SKIP_SPEED : st.speed;
+      world.roverSpeedScale = 1 / Math.max(1, speed);
+      acc.current += delta * speed;
       let n = 0;
-      while (acc.current >= TICK_SECONDS && n < 12) {
+      const cap = skipping ? 26 : 12;
+      while (acc.current >= TICK_SECONDS && n < cap) {
         world.tick(TICK_SECONDS);
         acc.current -= TICK_SECONDS;
         n += 1;
+        if (skipping) {
+          const reason = skipStopReason(world, st.skipTo!);
+          if (reason !== null) {
+            acc.current = 0;
+            useGame.setState({ skipTo: null });
+            if (reason) st.toast(reason, 'warn');
+            break;
+          }
+        }
       }
+      if (n >= cap) acc.current = 0;
     }
-    const events = world.drainEvents();
+    events = events.concat(world.drainEvents());
     if (events.length > 0) handleGameEvents(world, events);
     hud.current += delta;
     if (hud.current > 0.2 || events.length > 0) {
@@ -109,7 +146,6 @@ function GameEntities({
         useGame.setState({
           lastOrder: { x: p.x, z: p.z, at: performance.now(), color: getPaletteHex('safety-amber') },
         });
-      play('order');
     },
     [world],
   );
@@ -169,6 +205,9 @@ function GameEntities({
           <CharacterAgent
             entity={s}
             modelId={s.model}
+            toolPart={s.canWork ? PROFESSION_TOOL[s.profession] : null}
+            torch={s.profession === 'scout'}
+            getHour={() => world.clockHours}
             outline={useGame.getState().settings.quality !== 'low'}
             onClick={select({ kind: 'settler', id: s.id })}
             onContextMenu={order({ kind: 'settler', id: s.id })}
@@ -237,7 +276,6 @@ export function GameCanvas({ world }: { world: GameWorld }) {
         useGame.setState({
           lastOrder: { x: e.point.x, z: e.point.z, at: performance.now(), color: getPaletteHex('tech-cyan') },
         });
-        play('order');
       },
     }),
     [world],
@@ -281,6 +319,8 @@ export function GameCanvas({ world }: { world: GameWorld }) {
         <OrderMarker />
         <MachinePath world={world} />
         <DependencyLinks world={world} />
+        <ExplorationBeacons world={world} />
+        <FogOfWar world={world} />
         <PlacementGhost world={world} />
         <RewindGhost world={world} />
         <LabelTap />

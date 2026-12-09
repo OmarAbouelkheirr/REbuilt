@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { play, setVolume } from '../audio/sfx';
-import { CAST } from '../content/cast';
-import { BUILDING_IF_STOPPED, campPageType } from '../content/campPages';
+import { BUILDING_IF_STOPPED, campPageId, campPageType } from '../content/campPages';
 import {
   allPages,
   libraryEntry,
@@ -20,15 +19,16 @@ import {
   type VaultScript,
 } from '../content/scriptVault';
 import { CHAPTER_PRESETS, jumpToChapter, loadGame, quitToTitle, saveGame, saveInfo } from '../session';
-import { BUILDING_DEFS, type BuildingType } from '../sim/defs';
+import { BUILDING_DEFS, BUILDING_PROFESSION, PROFESSION_META, RESOURCE_EMOJI, type BuildingType } from '../sim/defs';
+import type { Profession } from '../sim/types';
 import type { GameWorld } from '../sim/world';
 import { useGame } from '../store';
-import { focusOn, openCode } from './actions';
+import { focusOn, openCode, openLibrary } from './actions';
 import { describeBuilding } from './buildingInfo';
-import { BuildingThumbnail } from './BuildingThumbnail';
+import { BuildingThumbnail, ModelThumb } from './BuildingThumbnail';
 import { explainCodeLine, SECOND_EXAMPLES } from './codeExplainer';
 import { ConceptDiagram } from './ConceptDiagram';
-import { BUILDING_ICON } from './iconMaps';
+import { BUILDING_ICON, PROFESSION_ICON } from './iconMaps';
 import { RecipeStrip } from './RecipeStrip';
 import { Icon, type IconName } from './Icons';
 import { ProgramReplay } from './Replay';
@@ -62,58 +62,354 @@ function PanelFrame({
   );
 }
 
-// ───────────────────────────── Build menu ─────────────────────────────
+// ───────────────────────────── Camp Shop (Buildings & People) ─────────────────────────────
+
+type ShopMainTab = 'buildings' | 'people';
+type BuildCategory = 'all' | 'power' | 'survival' | 'industry';
+
+function buildCategory(t: BuildingType): Exclude<BuildCategory, 'all'> {
+  if (t === 'solar' || t === 'substation' || t === 'lamp') return 'power';
+  if (t === 'water' || t === 'farm' || t === 'shelter') return 'survival';
+  return 'industry';
+}
+
+const UNLOCK_HINT: Partial<Record<BuildingType, string>> = {
+  water: 'Unlocks in Chapter 5',
+  farm: 'Build a Water Pump first',
+  warehouse: 'Build a Hydro Farm first',
+  shelter: 'Build a Warehouse first',
+  solar: 'Build a Shelter first',
+  workshop: 'Build a Solar Array first',
+  comms: 'Unlocks in Chapter 10 (Radio Tower)',
+  garage: 'Find Mechanic Jules in Chapter 11',
+};
+
+const ROLE_ORDER = ['worker', 'engineer', 'farmer', 'scout', 'mechanic'] as const;
+
+const ROLE_DUTIES: Record<Profession, readonly string[]> = {
+  worker: ['Hauls cargo', 'Gathers scrap', 'Stocks sites'],
+  engineer: ['Builds sites', 'Workshop crafts', 'Repairs'],
+  farmer: ['Hydro Farm', 'Water Pump', 'Keeps camp fed'],
+  scout: ['Explores fog', 'Finds beacons', 'Daylight trips'],
+  mechanic: ['Vehicle Garage', 'Buggy upgrades', 'Scout Truck'],
+};
+
+const ROLE_THUMB: Record<Profession, `role_${Profession}`> = {
+  worker: 'role_worker',
+  engineer: 'role_engineer',
+  farmer: 'role_farmer',
+  scout: 'role_scout',
+  mechanic: 'role_mechanic',
+};
 
 export function BuildMenu({ world }: { world: GameWorld }) {
   useGame((s) => s.version);
+  const [tab, setTab] = useState<ShopMainTab>('buildings');
+  const [cat, setCat] = useState<BuildCategory>('all');
+  const [flipped, setFlipped] = useState<Record<string, boolean>>({});
   const freePlay = useGame((s) => s.director?.s.phase === 'free');
   const materials = world.totalStock('materials');
-  const types = (Object.keys(BUILDING_DEFS) as BuildingType[]).filter((t) => {
+  const allBuildable = (Object.keys(BUILDING_DEFS) as BuildingType[]).filter((t) => BUILDING_DEFS[t].buildable);
+  const isUnlocked = (t: BuildingType) => {
     const d = BUILDING_DEFS[t];
-    return (
-      d.buildable && (freePlay || !d.requires || world.flags.has(d.requires) || world.library.has(d.requires))
-    );
-  });
+    return freePlay || !d.requires || world.flags.has(d.requires) || world.library.has(d.requires);
+  };
+  // Sort unlocked buildings first, locked buildings clearly visible right after
+  const sortedAll = [...allBuildable].sort((a, b) => Number(isUnlocked(b)) - Number(isUnlocked(a)));
+  const types = cat === 'all' ? sortedAll : sortedAll.filter((t) => buildCategory(t) === cat);
   const highlight = useGame((s) => s.buildHighlight);
   const choose = (type: BuildingType) => {
+    if (!isUnlocked(type)) {
+      const hint = UNLOCK_HINT[type] ?? 'Keep progressing through the campaign to unlock.';
+      useGame.getState().toast(`${BUILDING_DEFS[type].label} is locked — ${hint}`, 'info');
+      play('error');
+      return;
+    }
     useGame.setState({ placing: { type, rot: 0 }, panel: null, selection: null, buildHighlight: null });
     play('click');
   };
+  const toggleFlip = (t: BuildingType) => {
+    setFlipped((prev) => ({ ...prev, [t]: !prev[t] }));
+    play('click');
+  };
+
   return (
-    <PanelFrame title="Build" icon="build">
-      <div className="build-grid">
-        {types.length === 0 && (
-          <p className="muted" style={{ gridColumn: '1 / -1', margin: '0.5rem 0' }}>
-            No blueprints unlocked yet — keep progressing through the current chapter to unlock your first
-            building!
-          </p>
-        )}
-        {types.map((t) => {
-          const d = BUILDING_DEFS[t];
-          const short = materials < d.cost;
-          return (
-            <button
-              key={t}
-              className={`build-card ${highlight === t ? 'is-coached' : ''} ${short ? 'is-short' : ''}`}
-              onClick={() => choose(t)}
-            >
-              <span className="build-thumb">
-                <Icon name={BUILDING_ICON[t] ?? 'build'} size={48} />
-              </span>
-              <b>{d.label}</b>
-              <span className="build-tags">
-                <span className={`cost ${short ? 'is-short' : ''}`}>
-                  <Icon name="materials" size={16} /> {d.cost}
-                </span>
-              </span>
-              <RecipeStrip type={t} size="sm" />
-            </button>
-          );
-        })}
+    <PanelFrame title="Camp Shop" icon="shop" wide>
+      {/* Primary 2-tab switcher: Buildings | People */}
+      <div className="bstore-main-tabs" role="tablist" aria-label="Camp Shop sections">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'buildings'}
+          className={`bstore-main-tab ${tab === 'buildings' ? 'is-active' : ''}`}
+          onClick={() => {
+            setTab('buildings');
+            play('click');
+          }}
+        >
+          <Icon name="build" size={20} />
+          <span>Buildings</span>
+          <small>{allBuildable.length}</small>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'people'}
+          className={`bstore-main-tab ${tab === 'people' ? 'is-active' : ''}`}
+          onClick={() => {
+            setTab('people');
+            play('click');
+          }}
+        >
+          <Icon name="people" size={20} />
+          <span>People</span>
+          <small>{ROLE_ORDER.length}</small>
+        </button>
+        <span className="bstore-stock">
+          <Icon name="materials" size={18} /> <b>{materials}</b> Materials available
+        </span>
       </div>
-      <p className="tip">
-        <Icon name="materials" size={16} /> You have <b>{materials}</b>. Pick a card, then click flat ground.
-      </p>
+
+      {tab === 'people' ? (
+        <div className="bstore-roles-grid">
+          {ROLE_ORDER.map((role) => {
+            const meta = PROFESSION_META[role];
+            const count = world.settlers.filter((s) => s.profession === role).length;
+            const roleUnlocked =
+              freePlay ||
+              (role !== 'scout' && role !== 'mechanic') ||
+              (role === 'scout' && world.flags.has('scout_unlocked')) ||
+              (role === 'mechanic' && world.flags.has('mechanic_unlocked'));
+            const how =
+              role === 'scout'
+                ? 'Unlock: Decode Night Radio in Chapter 10'
+                : role === 'mechanic'
+                  ? 'Unlock: Discover Jules at Old Roadside Garage (Ch 11)'
+                  : 'Arrives via Shelters & Radio signals';
+            return (
+              <div key={role} className={`bstore-role-card ${!roleUnlocked ? 'is-locked' : ''}`}>
+                <div className="bstore-role-stage">
+                  {roleUnlocked ? (
+                    <span className="bstore-count">×{count}</span>
+                  ) : (
+                    <span className="bstore-lock-badge">Locked</span>
+                  )}
+                  <ModelThumb kind={ROLE_THUMB[role]} label={meta.label} className="bstore-role-img" />
+                </div>
+                <div className="bstore-role-body">
+                  <div className="bstore-role-head">
+                    <span className="bstore-role-ico">
+                      <Icon name={PROFESSION_ICON[role]} size={20} />
+                    </span>
+                    <div>
+                      <b>{meta.label}</b>
+                      <small>{roleUnlocked ? `${count} in camp` : 'Locked role'}</small>
+                    </div>
+                  </div>
+                  <p className="bstore-role-desc">{meta.roleDesc}</p>
+                  <div className="bstore-chips">
+                    {ROLE_DUTIES[role].map((duty) => (
+                      <span key={duty} className="bstore-chip">
+                        {duty}
+                      </span>
+                    ))}
+                  </div>
+                  <div className="bstore-role-how">{how}</div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        <>
+          <div className="bstore-bar">
+            <div className="bstore-cats" role="tablist" aria-label="Building categories">
+              {(
+                [
+                  ['all', 'All Buildings'],
+                  ['survival', 'Food, Water & Shelter'],
+                  ['power', 'Power & Lights'],
+                  ['industry', 'Storage & Tech'],
+                ] as const
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  aria-selected={cat === id}
+                  className={`kit kit-sm ${cat === id ? 'kit-amber' : 'kit-cream'}`}
+                  onClick={() => {
+                    setCat(id);
+                    play('click');
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="bstore-grid">
+            {types.map((t) => {
+              const d = BUILDING_DEFS[t];
+              const locked = !isUnlocked(t);
+              const short = !locked && materials < d.cost;
+              const isFlipped = Boolean(flipped[t]);
+              const builtCount = world.buildings.filter((b) => b.type === t && b.state === 'operational').length;
+              const reqProf = BUILDING_PROFESSION[t];
+              const docPage = campPageId(t);
+              return (
+                <div
+                  key={t}
+                  className={`bstore-flip ${isFlipped ? 'is-flipped' : ''} ${highlight === t ? 'is-coached' : ''} ${short ? 'is-short' : ''} ${locked ? 'is-locked' : ''}`}
+                >
+                  <div className="bstore-flip-inner">
+                    {/* FRONT FACE: 3D rendered model + key stats + ! flip button */}
+                    <div
+                      className="bstore-face bstore-front"
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => choose(t)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          choose(t);
+                        }
+                      }}
+                    >
+                      <button
+                        type="button"
+                        className="bstore-info-btn"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          toggleFlip(t);
+                        }}
+                        title="Inspect building details"
+                        aria-label={`Details for ${d.label}`}
+                      >
+                        !
+                      </button>
+                      {locked ? (
+                        <span className="bstore-lock-badge">Locked</span>
+                      ) : (
+                        builtCount > 0 && <span className="bstore-count">×{builtCount}</span>
+                      )}
+                      <div className="bstore-thumb-wrap">
+                        <ModelThumb kind={t} label={d.label} className="bstore-img" />
+                      </div>
+                      <div className="bstore-front-info">
+                        <div className="bstore-title-row">
+                          <b>{d.label}</b>
+                          <span className={`cost ${short ? 'is-short' : ''}`}>
+                            <Icon name="materials" size={14} /> {d.cost}
+                          </span>
+                        </div>
+                        {locked ? (
+                          <div className="bstore-lock-hint">{UNLOCK_HINT[t] ?? 'Locked blueprint'}</div>
+                        ) : (
+                          <div className="bstore-io-box">
+                            <span className="bstore-io-in">
+                              <small>IN</small> {d.io.inputs || 'None'}
+                            </span>
+                            <span className="bstore-io-arrow">→</span>
+                            <span className="bstore-io-out">
+                              <small>OUT</small> {d.io.outputs}
+                            </span>
+                          </div>
+                        )}
+                        <div className="bstore-chips">
+                          {d.powerKw !== 0 && (
+                            <span className={`bstore-chip ${d.powerKw < 0 ? 'is-good' : ''}`}>
+                              ⚡ {d.powerKw < 0 ? `+${-d.powerKw} kW` : `${d.powerKw} kW`}
+                            </span>
+                          )}
+                          {d.storage > 0 && <span className="bstore-chip is-good">+{d.storage} Cap</span>}
+                          {d.housing > 0 && <span className="bstore-chip is-good">+{d.housing} Beds</span>}
+                          {reqProf && (
+                            <span className="bstore-chip">
+                              <Icon name={PROFESSION_ICON[reqProf]} size={13} /> {PROFESSION_META[reqProf].label}
+                            </span>
+                          )}
+                          {d.programmable && <span className="bstore-chip is-code">&lt;/&gt; Code</span>}
+                          <span className="bstore-chip is-dim">
+                            {d.padW}×{d.padD}m
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* BACK FACE: Full Docs-style specs, I/O, footprint, If it stops & Build/Docs actions */}
+                    <div className="bstore-face bstore-back">
+                      <div className="bstore-back-head">
+                        <b>{d.label}</b>
+                        <button
+                          type="button"
+                          className="bstore-info-btn is-back"
+                          onClick={() => toggleFlip(t)}
+                          title="Back to preview"
+                          aria-label={`Back to ${d.label} preview`}
+                        >
+                          ↩
+                        </button>
+                      </div>
+                      <p className="bstore-back-desc">{d.io.process}</p>
+                      <div className="bstore-back-specs">
+                        <div>
+                          <span>Inputs</span>
+                          <b>{d.io.inputs || 'None'}</b>
+                        </div>
+                        <div>
+                          <span>Output</span>
+                          <b>{d.io.outputs}</b>
+                        </div>
+                        <div>
+                          <span>Routes to</span>
+                          <b>{d.io.routeTo}</b>
+                        </div>
+                        <div>
+                          <span>Size / Power</span>
+                          <b>
+                            {d.padW}×{d.padD}m · {d.powerKw < 0 ? `+${-d.powerKw} kW` : `${d.powerKw} kW`}
+                          </b>
+                        </div>
+                      </div>
+                      {BUILDING_IF_STOPPED[t] && (
+                        <p className="bstore-back-warn">
+                          <b>If it stops:</b> {BUILDING_IF_STOPPED[t]}
+                        </p>
+                      )}
+                      <div className="bstore-back-actions">
+                        <button
+                          type="button"
+                          className={`kit kit-sm ${locked || short ? 'kit-cream' : 'kit-amber'}`}
+                          disabled={locked}
+                          onClick={() => choose(t)}
+                        >
+                          {locked ? 'Locked' : `Build (${d.cost} Mat)`}
+                        </button>
+                        {docPage && (
+                          <button
+                            type="button"
+                            className="kit kit-cream kit-sm"
+                            onClick={() => {
+                              openLibrary(docPage, true);
+                              play('click');
+                            }}
+                          >
+                            Docs
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          <p className="tip">
+            Click any unlocked building to place it · Click <b>!</b> on any card to flip it for full specs.
+          </p>
+        </>
+      )}
     </PanelFrame>
   );
 }
@@ -437,33 +733,56 @@ export function ProgramsPanel({ world }: { world: GameWorld }) {
 
 export function RosterPanel({ world }: { world: GameWorld }) {
   useGame((s) => s.version);
+  const jobs: Profession[] = ['worker', 'engineer', 'farmer', 'scout', 'mechanic'];
+  const locked = (p: Profession) =>
+    (p === 'scout' && !world.flags.has('scout_unlocked')) || (p === 'mechanic' && !world.flags.has('mechanic_unlocked'));
+  const residents = world.settlers.filter((s) => !s.canWork);
   return (
     <PanelFrame title="People" icon="people">
-      <ul className="list">
-        {world.settlers.map((s) => (
-          <li key={s.id} className="list-row">
-            <span className="badge badge-sm" style={{ background: `var(--ui-${CAST[s.role].color})` }}>
-              {s.name.slice(0, 1)}
-            </span>
-            <div className="grow">
-              <b>{s.name}</b>
-              <small>
-                {s.job} · {Math.round(s.morale)}% morale{s.hungry ? ' · hungry' : ''}
-                {!s.homeId ? ' · no home' : ''}
+      <div className="ppl-jobs">
+        {jobs.map((p) => {
+          const meta = PROFESSION_META[p];
+          const list = world.settlers.filter((s) => s.canWork && s.profession === p);
+          const isLocked = locked(p) && list.length === 0;
+          return (
+            <section key={p} className={`ppl-job ${isLocked ? 'is-locked' : list.length === 0 ? 'is-empty' : ''}`}>
+              <header className="ppl-job-head">
+                <span className="ppl-job-icon">{isLocked ? '🔒' : meta.emoji}</span>
+                <b>{meta.label}</b>
+                <span className="ppl-count">{isLocked ? 'Locked' : list.length}</span>
+              </header>
+              <small className="ppl-job-does">
+                {isLocked ? (p === 'scout' ? 'Decode the radio (Ch 10)' : 'Find in exploration (Ch 11)') : meta.roleDesc}
               </small>
-            </div>
-            <button
-              className="kit kit-cream kit-sm"
-              onClick={() => {
-                useGame.setState({ selection: { kind: 'settler', id: s.id }, panel: null });
-                focusOn(world, { kind: 'settler', id: s.id });
-              }}
-            >
-              Find
-            </button>
-          </li>
-        ))}
-      </ul>
+              {!isLocked && list.length === 0 && <small className="ppl-miss">Nobody does this job</small>}
+              <ul className="ppl-list">
+                {list.map((s) => (
+                  <li key={s.id} className={`ppl-row ${s.hungry ? 'is-hungry' : ''}`}>
+                    <span className="ppl-name">{s.name}</span>
+                    <small className="ppl-status">
+                      {s.carrying ? `${RESOURCE_EMOJI[s.carrying.kind]} ` : ''}
+                      {s.hungry ? '🍽️ ' : ''}
+                      {s.status}
+                    </small>
+                    <button
+                      className="kit kit-cream kit-sm"
+                      onClick={() => {
+                        useGame.setState({ selection: { kind: 'settler', id: s.id }, panel: null });
+                        focusOn(world, { kind: 'settler', id: s.id });
+                      }}
+                    >
+                      Find
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          );
+        })}
+      </div>
+      {residents.length > 0 && (
+        <small className="ppl-residents">Not working: {residents.map((s) => s.name).join(', ')}</small>
+      )}
     </PanelFrame>
   );
 }

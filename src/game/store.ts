@@ -72,13 +72,17 @@ export interface GameStore {
   terminalMachineId: string | null;
   /** Programmable building whose code is open in the building terminal. */
   terminalBuildingId: string | null;
+  /** Nadia's orders editor (Chapter 11). */
+  ordersOpen: boolean;
   panel: Panel;
   libraryEntry: string | null;
   placing: { type: BuildingType; rot: number; moveId?: string } | null;
   /** Build card a goal asked for (pulses in the Build menu). */
   buildHighlight: BuildingType | null;
-  /** Guided startup mini-game currently open for the Hub or Generator. */
-  minigame: 'hub' | 'generator' | null;
+  /** Guided startup or radio decoding mini-game currently open. */
+  minigame: 'hub' | 'generator' | 'radio' | null;
+  /** Fast-forwarding the camp until night or morning (the ⏭ button); null when running normally. */
+  skipTo: 'night' | 'morning' | null;
   /** Programs open as text instead of cards (once text editing is unlocked). */
   codeTextMode: boolean;
   /** The code Toolbox beside the code panel. */
@@ -122,11 +126,13 @@ export const useGame = create<GameStore>()((set, get) => ({
   selection: null,
   terminalMachineId: null,
   terminalBuildingId: null,
+  ordersOpen: false,
   panel: null,
   libraryEntry: null,
   placing: null,
   buildHighlight: null,
   minigame: null,
+  skipTo: null,
   codeTextMode: false,
   toolboxOpen: false,
   consoleOpen: false,

@@ -2,13 +2,13 @@ import { useEffect, useState } from 'react';
 import { play } from '../audio/sfx';
 import { CAST } from '../content/cast';
 import type { DirectorView, HighlightId, ObjectiveAction } from '../content/missions';
-import { BALANCE, BUILDING_DEFS, RESOURCE_LABEL, RESOURCES } from '../sim/defs';
-import type { DialogueLine, EntityRef, SettlerJob } from '../sim/types';
+import { BALANCE, BUILDING_DEFS, PROFESSION_META, RESOURCE_LABEL, RESOURCES } from '../sim/defs';
+import type { DialogueLine, EntityRef, Profession, SettlerJob } from '../sim/types';
 import { GameWorld } from '../sim/world';
 import { useGame, type Panel } from '../store';
 import { useCoachHighlight } from './coach';
 import { focusOn, openCode, openLibrary, openPanel, showObjectiveOnMap, togglePause } from './actions';
-import { BUILDING_ICON, RESOURCE_ICON } from './iconMaps';
+import { BUILDING_ICON, PROFESSION_ICON, RESOURCE_ICON } from './iconMaps';
 import { Icon, type IconName } from './Icons';
 
 const TIER_LABEL = { none: 'Ruins', camp: 'Camp', outpost: 'Outpost' } as const;
@@ -48,6 +48,90 @@ function foodDays(world: GameWorld): number | null {
   const perDay = world.settlers.length * BALANCE.supplyPerSettlerPerDay;
   if (perDay <= 0) return null;
   return world.totalStock('supplies') / perDay;
+}
+
+/**
+ * ⏭ Fast-forward to night (by day) or to morning (by night). The camp keeps running at high speed
+ * and stops early when something important happens. Glows when the current step waits for that time.
+ */
+function SkipTimeButton({ world }: { world: GameWorld }) {
+  const skipTo = useGame((s) => s.skipTo);
+  const director = useGame((s) => s.director);
+  const night = world.isNightNow();
+  const target: 'night' | 'morning' = night ? 'morning' : 'night';
+  const wanted = director
+    ?.view(world)
+    .objectives.some((o) => o.current && !o.done && o.waitFor === target);
+  if (skipTo) {
+    return (
+      <button
+        type="button"
+        className="kit kit-amber skip-btn is-running"
+        onClick={() => {
+          useGame.setState({ skipTo: null });
+          play('click');
+        }}
+        title="Stop fast-forward"
+      >
+        ⏩ {skipTo === 'night' ? '🌙' : '☀️'} <small>Stop</small>
+      </button>
+    );
+  }
+  return (
+    <button
+      type="button"
+      className={`kit ${wanted ? 'kit-amber bt-pulse' : 'kit-steel'} skip-btn`}
+      onClick={() => {
+        if (world.paused) world.resume();
+        useGame.setState({ skipTo: target });
+        play('click');
+      }}
+      title={night ? 'Skip to morning (the camp keeps working)' : 'Skip to night (the camp keeps working)'}
+      aria-label={night ? 'Skip to morning' : 'Skip to night'}
+    >
+      ⏭ {night ? '☀️' : '🌙'}
+    </button>
+  );
+}
+
+/** Crew by fixed job with custom REBOOT role icons; a needed job with 0 crew turns red. Opens People panel. */
+function CrewChips({ world }: { world: GameWorld }) {
+  const jobs: Profession[] = ['worker', 'engineer', 'farmer', 'scout', 'mechanic'];
+  const working = world.settlers.filter((s) => s.canWork);
+  if (working.length === 0) {
+    return (
+      <Stat icon="people" value={world.settlers.length} label="Crew" title={`${world.settlers.length} settlers`} />
+    );
+  }
+  const needed = (p: Profession) =>
+    world.logisticsEnabled() &&
+    (p === 'worker' ||
+      (p === 'engineer' && world.buildings.some((b) => b.state === 'construction' || b.type === 'workshop')) ||
+      (p === 'farmer' && world.buildings.some((b) => b.type === 'farm' || b.type === 'water')));
+  const visible = jobs
+    .map((p) => ({ p, n: working.filter((s) => s.profession === p).length }))
+    .filter(({ p, n }) => n > 0 || needed(p));
+  const anyMissing = visible.some(({ n }) => n === 0);
+  return (
+    <button
+      type="button"
+      className={`stat crew-pill ${anyMissing ? 'is-warn' : ''}`}
+      onClick={() => openPanel('roster')}
+      title="Camp crew by role — click to inspect People (O)"
+      aria-label="Camp crew by role"
+    >
+      {visible.map(({ p, n }) => (
+        <span
+          key={p}
+          className={`crew-item ${n === 0 ? 'is-miss' : ''}`}
+          title={`${PROFESSION_META[p].label}: ${n} in camp — ${PROFESSION_META[p].roleDesc}`}
+        >
+          <Icon name={PROFESSION_ICON[p]} size={20} />
+          <b>{n}</b>
+        </span>
+      ))}
+    </button>
+  );
 }
 
 export function TopBar({ world }: { world: GameWorld }) {
@@ -174,12 +258,7 @@ export function TopBar({ world }: { world: GameWorld }) {
             </span>
           </span>
         </div>
-        <Stat
-          icon="people"
-          value={world.settlers.length}
-          label="Crew"
-          title={`${world.settlers.length} settlers (${workerCount} workers, ${housing} beds)${morale !== null ? ` · Mood ${morale}%` : ''} · Tier: ${TIER_LABEL[world.tier]}`}
-        />
+        <CrewChips world={world} />
         <button
           type="button"
           className={`kit-sq ${infoOpen ? 'kit-amber' : 'kit-steel'} tb-more-btn`}
@@ -242,6 +321,7 @@ export function TopBar({ world }: { world: GameWorld }) {
             </button>
           ))}
         </div>
+        <SkipTimeButton world={world} />
         <button
           className="kit-sq kit-steel"
           onClick={() => openPanel('pause')}
@@ -716,6 +796,19 @@ function InspectorBody({ world, sel }: { world: GameWorld; sel: EntityRef }) {
         {s.hungry && (
           <p className="warn-line">Hungry: moving and working at 55% speed! The camp needs Food.</p>
         )}
+        {s.profession === 'scout' && (
+          <div className="actions">
+            <button
+              className={`kit kit-amber ${world.flags.has('nadia_trip_done') ? '' : 'bt-pulse'}`}
+              onClick={() => {
+                useGame.setState({ ordersOpen: true, terminalMachineId: null, terminalBuildingId: null });
+                play('click');
+              }}
+            >
+              🗣️ Give orders
+            </button>
+          </div>
+        )}
         {s.canWork ? (
           <label className="field">
             <span>Job</span>
@@ -857,6 +950,10 @@ export function CommandBar({ world }: { world: GameWorld }) {
       return d.buildable && (!d.requires || world.flags.has(d.requires) || world.library.has(d.requires));
     });
   const hasLibrary = world.library.size > 0 || world.flags.has('library_open');
+  const director = useGame((s) => s.director);
+  const missionIdx = director?.s.missionIndex ?? 0;
+  const hasReport = freePlay || missionIdx >= 4 || world.flags.has('bp-water');
+  const hasLogs = freePlay || missionIdx >= 6 || world.flags.has('logs_unlocked');
   const hasPrograms = world.programs.some((p) => !p.readOnly);
   const items: Array<{
     id: Panel;
@@ -867,10 +964,10 @@ export function CommandBar({ world }: { world: GameWorld }) {
     coach?: HighlightId;
     isNew?: boolean;
   }> = [
-    { id: 'build', label: 'Build', key: 'B', show: canBuild, icon: 'build', coach: 'build' },
+    { id: 'build', label: 'Shop', key: 'B', show: canBuild, icon: 'shop', coach: 'build' },
     { id: 'programs', label: 'Machines', key: 'P', show: hasPrograms, icon: 'programs', coach: 'code' },
     { id: 'library', label: 'Library', key: 'L', show: hasLibrary, icon: 'library', coach: 'library' },
-    { id: 'report', label: 'Report', key: 'I', show: true, icon: 'storage' },
+    { id: 'report', label: 'Report', key: 'I', show: hasReport, icon: 'storage' },
   ];
   return (
     <>
@@ -978,20 +1075,22 @@ export function CommandBar({ world }: { world: GameWorld }) {
             </button>
           );
         })}
-      <button
-        className={`cmd ${useGame.getState().consoleOpen ? 'on' : ''}`}
-        onClick={() => {
-          useGame.setState((s) => ({ consoleOpen: !s.consoleOpen }));
-          play('click');
-        }}
-        title="Toggle Log Console (K)"
-      >
-        <span className={`cmd-tile kit-sq ${useGame.getState().consoleOpen ? 'kit-amber' : 'kit-cream'}`}>
-          <Icon name="text" size={32} />
-        </span>
-        <span className="cmd-label">Logs{world.logs.length > 0 ? ` (${world.logs.length})` : ''}</span>
-        <kbd>K</kbd>
-      </button>
+      {hasLogs && (
+        <button
+          className={`cmd ${useGame.getState().consoleOpen ? 'on' : ''}`}
+          onClick={() => {
+            useGame.setState((s) => ({ consoleOpen: !s.consoleOpen }));
+            play('click');
+          }}
+          title="Toggle Log Console (K)"
+        >
+          <span className={`cmd-tile kit-sq ${useGame.getState().consoleOpen ? 'kit-amber' : 'kit-cream'}`}>
+            <Icon name="text" size={32} />
+          </span>
+          <span className="cmd-label">Logs{world.logs.length > 0 ? ` (${world.logs.length})` : ''}</span>
+          <kbd>K</kbd>
+        </button>
+      )}
     </nav>
     </>
   );

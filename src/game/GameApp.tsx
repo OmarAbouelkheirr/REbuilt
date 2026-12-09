@@ -32,6 +32,7 @@ import { RecipeStrip } from './ui/RecipeStrip';
 import { LogConsole } from './ui/LogConsole';
 import { ReportPanel } from './ui/ReportPanel';
 import { BuildingTerminal } from './ui/BuildingTerminal';
+import { OrdersTerminal } from './ui/OrdersTerminal';
 import { DiscoveryToast } from './ui/LearnedPopup';
 import { MiniGameModal } from './ui/MiniGame';
 import { Terminal } from './ui/Terminal';
@@ -79,7 +80,7 @@ function worldKey(w: GameWorld): number {
 
 function GameHud({ world }: { world: GameWorld }) {
   const panel = useGame((s) => s.panel);
-  const terminal = useGame((s) => s.terminalMachineId || s.terminalBuildingId);
+  const terminal = useGame((s) => s.terminalMachineId || s.terminalBuildingId || s.ordersOpen);
   const placing = useGame((s) => s.placing);
   const pointer = useGame((s) => s.pointer);
   const placingCheck =
@@ -114,6 +115,7 @@ function GameHud({ world }: { world: GameWorld }) {
       )}
       <Terminal world={world} />
       <BuildingTerminal world={world} />
+      <OrdersTerminal world={world} />
       <Toasts />
       <SpeechCard world={world} />
       {placing && (

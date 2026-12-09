@@ -23,8 +23,8 @@ interface CodingLesson {
   concept: string;
   goal: string;
   syntaxTip: string;
-  /** Starter skeleton with # TODO comments — teaches without giving away the full answer! */
-  skeleton?: string;
+  /** Progressive # Hint comments inserted one by one when the player clicks the lightbulb Hint button. */
+  hints?: string[];
 }
 
 const CODING_LESSONS: Record<string, CodingLesson> = {
@@ -51,11 +51,14 @@ const CODING_LESSONS: Record<string, CodingLesson> = {
     title: 'A variable is a named box that stores a value',
     problem: 'Numbers hardcoded inside code are hard to change later. We want to name our trip count.',
     concept:
-      'Writing "set trips to 2" stores the number 2 in a box named "trips". Then "repeat trips times:" reads that box!',
-    goal: 'Switch to "Edit as text", create a variable with "set trips to 2", use "repeat trips times:", and press Run.',
-    syntaxTip: 'Syntax: set <name> to <number>  (example: set trips to 2)',
-    skeleton:
-      '# TODO: make a variable named trips that starts at 0\n\nrepeat 3 times:\n    go to scrap pile\n    pick up materials\n    go to hub\n    drop all\n    # TODO: add 1 to trips, then say trips',
+      'Writing "set trips to 0" stores 0 in a named box. Inside the loop, "set trips to trips + 1" counts up, and "say trips" reads it out loud!',
+    goal: 'Start a variable at 0 before the loop, add 1 after each drop, and say it.',
+    syntaxTip: 'Syntax: set trips to 0  |  set trips to trips + 1  |  say trips',
+    hints: [
+      '# Hint 1: Before the loop, create a variable starting at 0:  set trips to 0',
+      '# Hint 2: Inside the loop after "drop all", add 1:  set trips to trips + 1',
+      '# Hint 3: Right below that, print the count out loud:  say trips',
+    ],
   },
   conditions: {
     badge: 'CONCEPT 4 · CONDITIONS (IF / ELSE)',
@@ -63,80 +66,88 @@ const CODING_LESSONS: Record<string, CodingLesson> = {
     problem: 'If the Hub fills up, "drop all" crashes Cart-1. It needs to check the world before acting!',
     concept:
       '"if hub is not full:" asks a true/false question. The indented lines underneath ONLY run when the answer is true.',
-    goal: 'Add an "if" check (like "if hub is not full:" or "if hub is full:") to Cart-1’s code and press Run.',
-    syntaxTip: 'Syntax: if <place> is not full:  (always name a place or "cargo" before "is"!)',
-    skeleton:
-      'repeat 3 times:\n    go to scrap pile\n    pick up materials\n    go to hub\n    # TODO: if hub is full, wait 2 seconds\n    # TODO: else, drop all\n    drop all',
+    goal: 'Add an "if" check before "drop all" so Cart-1 waits when the Hub is full instead of crashing.',
+    syntaxTip: 'Syntax: if hub is full: / wait 2 seconds / else: / drop all',
+    hints: [
+      '# Hint 1: Right before "drop all", check if the Hub is full:  if hub is full:',
+      '# Hint 2: Indent 4 spaces under "if hub is full:" and write:  wait 2 seconds',
+      '# Hint 3: Add "else:" at the same indent as "if", then indent "drop all" under it',
+    ],
   },
   'func-define': {
-    badge: 'CONCEPT 5 · FUNCTIONS (DEFINE vs CALL)',
-    title: 'Write a recipe once, call it by name as many times as you want',
+    badge: 'CONCEPT 5 · FUNCTIONS (REUSABLE JOBS)',
+    title: 'Give a job a name so you can call it anywhere and upgrade it later',
     problem:
-      'You need Cart-1 to make multiple deliveries, and copying the same 4 lines everywhere makes messy code.',
+      'A "repeat" loop can only repeat identical lines back-to-back. When Cart-1 needs to haul between different tasks (or when we want to upgrade hauling across the whole camp), we need a named Function.',
     concept:
-      '1) DEFINE ("function bring_scrap():") saves a recipe under a name — it does NOT run yet!  2) CALL ("bring_scrap()") actually runs those indented steps.',
-    goal: 'Define "function bring_scrap():", CALL it at least twice at the bottom, and watch Cart-1 complete 2 real deliveries!',
+      '1) DEFINE ("function bring_scrap():") saves a named job — it does NOT run yet!  2) CALL ("bring_scrap()") runs it whenever you need it.',
+    goal: 'Wrap your haul steps inside "function bring_scrap():", call it below (e.g. with a "say" in between), and complete a delivery!',
     syntaxTip: 'Define: function bring_scrap():  |  Call: bring_scrap()',
-    skeleton:
-      '# 1. DEFINE the function (put the 4 haul steps indented inside)\nfunction bring_scrap():\n    # TODO: go to scrap pile, pick up materials, go to warehouse, drop all\n    go to scrap pile\n\n# 2. CALL your function twice below:\n',
+    hints: [
+      '# Hint 1: At the top of your script, define:  function bring_scrap():',
+      '# Hint 2: Indent your 4 haul steps (go to scrap pile / pick up materials / go to warehouse / drop all) by 4 spaces',
+      '# Hint 3: Below the function (0 indent), call it:  bring_scrap()  then  say "Trip complete"  then  bring_scrap()',
+    ],
   },
   'func-params': {
     badge: 'CONCEPT 6 · PARAMETERS (FUNCTION INPUTS)',
-    title: 'One Function, different Inputs each time you call it',
+    title: 'One Function, any pile & any destination',
     problem:
-      'bring_scrap() only visits one pile! Now we need Materials from BOTH "scrap pile" AND "east scrap pile".',
+      'bring_scrap() is hardcoded to ONE pile ("scrap pile") and ONE store ("warehouse"). Now the camp needs Materials from BOTH "scrap pile" AND "east scrap pile" without duplicating functions!',
     concept:
-      'Parameters inside (source, dest) are Input slots — just like Inputs to a building! Calling haul("east scrap pile", "warehouse") plugs those names into source and dest.',
-    goal: 'Write "function haul(source, dest):", use "go to source" and "go to dest", and call it to haul from BOTH "scrap pile" AND "east scrap pile"!',
+      'Parameters (source, dest) are Input slots. Calling haul("east scrap pile", "warehouse") plugs those names into source and dest inside your ONE function.',
+    goal: 'Upgrade your function to "function haul(source, dest):", use "go to source" and "go to dest", and call it for both piles!',
     syntaxTip: 'Define: function haul(source, dest):  |  Call: haul("east scrap pile", "warehouse")',
-    skeleton:
-      '# Add parameters (source, dest) so this function works for ANY route\nfunction haul(source, dest):\n    # TODO: go to source, pick up materials, go to dest, drop all\n    go to source\n\n# TODO: call haul(...) once for "scrap pile" and once for "east scrap pile"\n',
+    hints: [
+      '# Hint 1: Rename your function to take 2 inputs:  function haul(source, dest):',
+      '# Hint 2: Inside it, replace hardcoded names with:  go to source  and  go to dest',
+      '# Hint 3: Below it, call it twice:  haul("scrap pile", "warehouse")  and  haul("east scrap pile", "warehouse")',
+    ],
   },
   'func-return': {
-    badge: 'CONCEPT 7 · RETURN (FUNCTION OUTPUT)',
-    title: 'A Function can calculate a value and send it back as Output',
+    badge: 'CONCEPT 7 · RETURN (SMART DESTINATION)',
+    title: 'Let a helper function choose the destination and return it',
     problem:
-      'How can Cart-1 automatically decide whether to deliver to "hub" or "warehouse" without repeating "if" everywhere?',
+      'Typing "hub" or "warehouse" by hand in every haul() call breaks when storage fills up or a new building site opens. We want a helper function that picks the right destination automatically!',
     concept:
-      '"return" sends an Output value back to the caller! Save it in a variable ("set target to pick_store()") and pass that variable into haul("scrap pile", target).',
-    goal: 'Write a function that returns "warehouse" or "hub" using "return", save its output, call haul(), and complete a real delivery!',
-    syntaxTip: 'Inside function: return "warehouse"  |  Outside: set target to pick_store()',
-    skeleton:
-      '# 1. Write a function that RETURNS "warehouse" if hub is full, else "hub"\nfunction pick_store():\n    if hub is full:\n        # TODO: return "warehouse"\n    else:\n        # TODO: return "hub"\n\nfunction haul(source, dest):\n    go to source\n    pick up materials\n    go to dest\n    drop all\n\n# 2. Save the returned Output in target, then call haul("scrap pile", target)\n',
+      '"return" sends an answer back to whoever called the function. Keep your haul(source, dest) function, add pick_dest(), save its answer ("set dest to pick_dest()"), and pass dest into haul()!',
+    goal: 'Keep haul(source, dest), add "function pick_dest():" returning "warehouse" if hub is full else "hub", then run haul("scrap pile", dest).',
+    syntaxTip: 'function pick_dest(): -> return "warehouse"  |  set dest to pick_dest()  |  haul("scrap pile", dest)',
+    hints: [
+      '# Hint 1: Keep your haul(source, dest) function! Above it, add:  function pick_dest():',
+      '# Hint 2: Inside pick_dest():  if hub is full: -> return "warehouse"  else: -> return "hub"  (or "building site"!)',
+      '# Hint 3: At the bottom:  set dest to pick_dest()  then  haul("scrap pile", dest)',
+    ],
   },
   'use-lists': {
     badge: 'CONCEPT 8 · LISTS & FOR EACH',
-    title: 'Store multiple places in a List and visit every one automatically',
+    title: 'Build on your functions: visit every pile in a List automatically',
     problem:
-      'You have 3 scrap piles across the valley. Calling haul() separately for each one doesn’t scale!',
+      'Your valley has 3+ scrap piles! Calling haul() on separate lines for each pile doesn’t scale — keep your functions and drive them with a List.',
     concept:
-      'A List ["a", "b", "c"] holds multiple items in one variable. "for each pile in piles:" runs the indented block once for EVERY item in the list.',
-    goal: 'Create a List with at least 2 scrap piles, loop with "for each", and watch Cart-1 actually pick up from 2 different piles and deliver!',
-    syntaxTip: 'set piles to ["scrap pile", "east scrap pile"]  |  for each pile in piles:',
-    skeleton:
-      '# 1. Create a List of at least 2 scrap piles\nset piles to ["scrap pile", "east scrap pile"]\n\n# 2. Loop through every pile in the list\nfor each pile in piles:\n    # TODO: go to pile, pick up materials, go to warehouse, drop all\n',
-  },
-  'see-error': {
-    badge: 'CONCEPT 9 · STEP 1: SEE THE FAILURE',
-    title: 'Why programs crash in the real world',
-    problem:
-      'Roadside scrap is almost empty! Cart-1 is running a route to "roadside scrap" — watch what happens when it runs dry.',
-    concept:
-      'In real systems, external things fail (empty piles, full warehouses). Press Run on Cart-1 and watch it stop with a red error when roadside scrap runs out!',
-    goal: 'Run Cart-1’s current route to "roadside scrap" until it hits the real runtime error.',
-    syntaxTip: 'Press ▶ Run below and watch the red error appear when "roadside scrap" empties.',
+      'A List ["a", "b", "c"] holds multiple piles in one variable. "for each pile in piles:" calls your haul(pile, pick_dest()) once for every pile automatically!',
+    goal: 'Keep your haul() & pick_dest() functions, create a List of 2+ piles, and loop with "for each pile in piles:" so Cart-1 visits both piles!',
+    syntaxTip: 'set piles to ["scrap pile", "east scrap pile"]  |  for each pile in piles:  haul(pile, pick_dest())',
+    hints: [
+      '# Hint 1: Keep your haul(source, dest) and pick_dest() functions at the top — no need to erase them!',
+      '# Hint 2: Below them, list your piles:  set piles to ["scrap pile", "east scrap pile"]',
+      '# Hint 3: Loop through them:  for each pile in piles:  ->  set dest to pick_dest()  ->  haul(pile, dest)',
+    ],
   },
   'catch-error': {
-    badge: 'CONCEPT 9 · STEP 2: TRY / ON ERROR',
-    title: 'Catch failures and switch to a backup plan automatically',
+    badge: 'CONCEPT 9 · AUTONOMOUS HAULER (TRY / ON ERROR)',
+    title: 'Never crash: skip empty piles and serve the whole camp forever',
     problem:
-      'Cart-1 crashed because "roadside scrap" is empty! We want it to recover automatically instead of stopping.',
+      '"roadside scrap" just ran empty! Without error handling, one empty pile or full store crashes your entire autonomous hauler loop.',
     concept:
-      'Put the risky steps under "try:". When any line fails, instead of crashing, the machine jumps straight to "on error:" and runs your backup route!',
-    goal: 'Wrap the "roadside scrap" route in "try:", put a backup route to "east scrap pile" under "on error:", and watch Cart-1 recover and deliver!',
-    syntaxTip: 'try: (indented main route)  |  on error: (indented backup route)',
-    skeleton:
-      'try:\n    go to roadside scrap\n    pick up materials\n    go to warehouse\n    drop all\non error:\n    # TODO: fallback route to "east scrap pile" -> pick up -> "warehouse" -> drop all\n',
+      'Wrap your haul(pile, dest) call in "try:". If a pile is empty or a store is full, Cart-1 jumps to "on error:" (e.g. say "Skipping empty pile") and moves right on to the next pile!',
+    goal: 'Add "roadside scrap" to your piles list, wrap haul() in "try: / on error:", and watch Cart-1 skip the empty pile and deliver from the next one!',
+    syntaxTip: 'for each pile in piles: -> try: -> haul(pile, pick_dest()) / on error: -> say "Next pile"',
+    hints: [
+      '# Hint 1: Keep your functions & list, and add empty "roadside scrap" first:  set piles to ["roadside scrap", "scrap pile", "east scrap pile"]',
+      '# Hint 2: Inside "for each pile in piles:", wrap your call in "try:" (indented) and add "on error:" -> say "Pile empty, skipping!"',
+      '# Hint 3: Bonus — wrap the whole "for each" inside "repeat forever:" and return "building site" in pick_dest() so Cart-1 serves the camp forever!',
+    ],
   },
 };
 
@@ -280,11 +291,12 @@ export function Terminal({ world }: { world: GameWorld }) {
           <LessonCoach
             world={world}
             program={program}
-            textMode={textMode}
             coach={coach}
-            onLoadExample={(code) => {
+            onInsertHint={(hintLine) => {
               world.flags.add('typed_program');
-              world.setProgramSource(program.id, code);
+              const cur = program.source.trimEnd();
+              const next = cur ? `${cur}\n${hintLine}\n` : `${hintLine}\n`;
+              world.setProgramSource(program.id, next);
               useGame.setState({ codeTextMode: true });
               useGame.getState().bump();
               play('click');
@@ -486,20 +498,19 @@ const LESSON_PAGE: Record<string, string> = {
   'use-lists': 'lists',
   'see-error': 'errors',
   'catch-error': 'errors',
+  'explore-while': 'loops',
 };
 
 function LessonCoach({
   world,
   program,
-  textMode,
   coach,
-  onLoadExample,
+  onInsertHint,
 }: {
   world: GameWorld;
   program: Program;
-  textMode: boolean;
   coach: CardCoach | null;
-  onLoadExample: (code: string) => void;
+  onInsertHint: (hintLine: string) => void;
 }) {
   const director = useGame((s) => s.director);
   const [whyOpen, setWhyOpen] = useState(false);
@@ -511,6 +522,10 @@ function LessonCoach({
   const objId = activeObj?.id;
   const lesson = objId ? CODING_LESSONS[objId] : undefined;
   const page = objId ? LESSON_PAGE[objId] : undefined;
+  const hints = lesson?.hints ?? [];
+  const nextHintIdx = hints.findIndex((h) => !program.source.includes(h));
+  const hintsUsed = nextHintIdx === -1 ? hints.length : nextHintIdx;
+
   const whyButton = (
     <button
       className={`coach-why ${whyOpen ? 'on' : ''}`}
@@ -528,18 +543,40 @@ function LessonCoach({
     page && pageOpen(world, page) ? (
       <button
         type="button"
-        className="kit kit-teal kit-sm coach-docs-btn"
+        className="coach-docs-btn"
         onClick={() => {
           openLibrary(page, true);
           play('click');
         }}
       >
-        <Icon name="library" size={14} /> Read Docs &amp; Examples
+        <Icon name="library" size={16} />
+        <span>Docs &amp; Examples</span>
+      </button>
+    ) : null;
+
+  const hintButton =
+    hints.length > 0 ? (
+      <button
+        type="button"
+        className="coach-hint-btn"
+        disabled={nextHintIdx === -1}
+        onClick={() => {
+          if (nextHintIdx !== -1) onInsertHint(hints[nextHintIdx]);
+        }}
+        title={nextHintIdx === -1 ? 'All hints added to your code' : 'Insert a helpful # comment hint into your code'}
+      >
+        <Icon name="hint" size={16} />
+        <span>
+          {nextHintIdx === -1
+            ? `All hints added (${hints.length}/${hints.length})`
+            : hintsUsed === 0
+              ? 'Hint'
+              : `Next Hint (${hintsUsed}/${hints.length})`}
+        </span>
       </button>
     ) : null;
 
   if (coach) {
-    const showStarter = Boolean(coach.starter && lesson?.skeleton);
     return (
       <div className={`term-coach coach-${coach.focus ?? 'watch'} ${collapsed ? 'is-collapsed' : ''}`} aria-live="polite">
         <div className="coach-head-row">
@@ -574,14 +611,10 @@ function LessonCoach({
                 <p>{coach.why}</p>
               </div>
             )}
-            {(docsButton || showStarter) && (
+            {(docsButton || hintButton) && (
               <div className="term-coach-ex coach-actions-row">
                 {docsButton}
-                {showStarter && (
-                  <button className="kit kit-cream kit-sm" onClick={() => onLoadExample(lesson!.skeleton!)}>
-                    {textMode ? 'Start from a skeleton' : 'Switch to code & skeleton'}
-                  </button>
-                )}
+                {hintButton}
               </div>
             )}
           </>
@@ -617,14 +650,10 @@ function LessonCoach({
               <p className="coach-syntax">{lesson.syntaxTip}</p>
             </div>
           )}
-          {(docsButton || lesson.skeleton) && (
+          {(docsButton || hintButton) && (
             <div className="term-coach-ex coach-actions-row">
               {docsButton}
-              {lesson.skeleton && (
-                <button className="kit kit-cream kit-sm" onClick={() => onLoadExample(lesson.skeleton!)}>
-                  {textMode ? 'Start from a skeleton' : 'Switch to code & skeleton'}
-                </button>
-              )}
+              {hintButton}
             </div>
           )}
         </>

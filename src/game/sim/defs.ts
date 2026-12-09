@@ -15,7 +15,8 @@ export type BuildingType =
   | 'solar'
   | 'substation'
   | 'comms'
-  | 'lamp';
+  | 'lamp'
+  | 'garage';
 
 export interface BuildingDef {
   type: BuildingType;
@@ -293,25 +294,80 @@ export const BUILDING_DEFS: Record<BuildingType, BuildingDef> = {
     padD: 3,
     cost: 6,
     buildSeconds: 10,
-    powerKw: 2,
+    powerKw: 6,
     storage: 0,
     housing: 0,
     jobs: 0,
     buildable: true,
-    blurb: 'Tall industrial floodlight tower that illuminates roads, yards, and work sites at night.',
+    programmable: true,
+    blurb: 'Tall industrial floodlight tower. Lights nearby buildings at night so workers keep full speed (program with turn on / turn off).',
     io: {
-      inputs: '2 kW Power',
+      inputs: '6 kW Power (when ON)',
       process: 'Night lighting',
-      outputs: 'Wide Warm Light',
-      routeTo: 'Nearby Roads & Buildings',
+      outputs: 'Full Night Work Speed',
+      routeTo: 'Nearby Buildings (22m)',
     },
   },
+  garage: {
+    type: 'garage',
+    label: 'Garage',
+    scriptName: 'garage',
+    model: 'workshop',
+    padW: 10,
+    padD: 8,
+    cost: 28,
+    buildSeconds: 36,
+    powerKw: 12,
+    storage: 0,
+    housing: 0,
+    jobs: 1,
+    buildable: true,
+    blurb: 'Staffed by a Mechanic to upgrade your Scout Buggy (Turbo Engine, Expanded Trunk, Long-Range Scanner).',
+    requires: 'bp-garage',
+    io: {
+      inputs: '12 kW Power · 1 Mechanic',
+      process: 'Vehicle Tuning',
+      outputs: 'Scout Buggy Upgrades',
+      routeTo: 'Scout Buggy',
+    },
+  },
+};
+
+export const PROFESSION_META = {
+  worker: { label: 'Worker', emoji: '👷', roleDesc: 'Carries goods between buildings & gathers scrap' },
+  engineer: { label: 'Engineer', emoji: '🔧', roleDesc: 'Builds sites, crafts in Workshop & repairs' },
+  farmer: { label: 'Farmer', emoji: '🌾', roleDesc: 'Operates Hydro Farm & Water Pump' },
+  scout: { label: 'Scout', emoji: '🧭', roleDesc: 'Explores the dark valley when you give orders' },
+  mechanic: { label: 'Mechanic', emoji: '🔩', roleDesc: 'Runs Garage & Rover upgrades (Ch 11+)' },
+} as const;
+
+/** Tool part (from the tools kit) each profession holds, so the job reads at a glance. */
+export const PROFESSION_TOOL: Record<keyof typeof PROFESSION_META, string | null> = {
+  worker: null,
+  engineer: 'tool_heavy_wrench',
+  farmer: 'tool_shovel',
+  scout: 'tool_floodlight',
+  mechanic: 'tool_welder_torch',
+};
+
+export const BUILDING_PROFESSION: Partial<Record<BuildingType, 'engineer' | 'farmer' | 'mechanic'>> = {
+  water: 'farmer',
+  farm: 'farmer',
+  workshop: 'engineer',
+  garage: 'mechanic',
 };
 
 export const RESOURCE_LABEL: Record<ResourceKind, string> = {
   materials: 'Materials',
   supplies: 'Food',
   repairKits: 'Repair Kits',
+};
+
+/** One emoji per resource, for labels over people and buildings. */
+export const RESOURCE_EMOJI: Record<ResourceKind, string> = {
+  materials: '🧱',
+  supplies: '🍲',
+  repairKits: '🧰',
 };
 
 export const RESOURCES: ResourceKind[] = ['materials', 'supplies', 'repairKits'];
@@ -333,6 +389,9 @@ export const BALANCE = {
   pickUpSeconds: 0.8,
   dropSeconds: 0.6,
   heroGatherSeconds: 1.6,
+  /** From Chapter 5 the hero salvages slower than a Worker (a full load of 3 takes this long), so the crew matters. */
+  heroGatherSecondsLate: 12,
+  scoutVehicleCost: { materials: 30, repairKits: 4 },
   /** Seconds the hero works to fix a damaged building. */
   fixSeconds: 3,
   /** Units a settler eats per day. */

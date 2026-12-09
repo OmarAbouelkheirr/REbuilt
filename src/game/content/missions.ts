@@ -1,8 +1,8 @@
 import { parseProgram } from '../../script';
 import { BUILDING_DEFS } from '../sim/defs';
-import type { DialogueLine, EntityRef, GameEvent } from '../sim/types';
+import type { DialogueLine, EntityRef, GameEvent, Profession } from '../sim/types';
 import type { Director, GameWorld } from '../sim/world';
-import { SETTLER_MODELS, SETTLER_NAMES } from './cast';
+import { newcomer } from './cast';
 import { CART1_SHUFFLED } from './scenario';
 import { saveToVault } from './scriptVault';
 
@@ -53,6 +53,8 @@ interface ObjectiveDef {
   highlight?: HighlightId;
   /** Runs once, when this objective completes. */
   onDone?(w: GameWorld): void;
+  /** This step only happens at night (or in the morning): the ⏭ button glows while it is the other time. */
+  waitFor?: 'night' | 'morning';
 }
 
 interface MissionDef {
@@ -69,7 +71,7 @@ interface MissionDef {
   objectives: ObjectiveDef[];
   parallel?: boolean;
   outro: DialogueLine[];
-  onStart?(w: GameWorld): void;
+  onStart?(w: GameWorld, d?: CampaignDirector): void;
   onComplete?(w: GameWorld): void;
   /** Starts without an offer card. */
   autoStart?: boolean;
@@ -539,7 +541,7 @@ export const MISSIONS: MissionDef[] = [
         done: (w) => operational(w, 'shelter') >= 1,
         progress: buildProgress('shelter'),
         hints: [
-          'Press Build (B) and place a Shelter (14 Materials, 8 kW). Newcomers arrive with a 60% chance of being workers.',
+          'Press Build (B) and place a Shelter (14 Materials, 8 kW). More beds bring more newcomers — each arrives with a fixed job (👷 Worker, 🌾 Farmer or 🔧 Engineer).',
         ],
         onDone: (w) => {
           w.unlock('guide-homes');
@@ -575,9 +577,23 @@ export const MISSIONS: MissionDef[] = [
           'Build (B) → Workshop.',
         ],
       },
+      {
+        id: 'night-lamp',
+        target: buildingRef('lamp'),
+        text: 'Problem: Night slows dark buildings by 50% → build a Floodlight and program it with if is_night:',
+        highlight: 'build',
+        action: { kind: 'build', building: 'lamp', label: 'Build Floodlight' },
+        done: (w) => w.buildings.some((b) => b.type === 'lamp' && b.state === 'operational' && w.lampHasNightRule(b)),
+        hints: [
+          'Build (B) → Floodlight (6 Materials, 6 kW) near your Farm or Workshop.',
+          'Click the Floodlight → Program. Use the + buttons: "if is_night", "turn on", "else", "turn off", then ▶ Run.',
+        ],
+      },
     ],
-    onStart(w) {
+    onStart(w, d) {
       w.flags.add('bp-water');
+      // Two Workers walk in: from now on goods only move when someone carries them.
+      d?.arriveAs(w, ['worker', 'worker']);
     },
     outro: [
       {
@@ -642,35 +658,33 @@ export const MISSIONS: MissionDef[] = [
           w.unlock('building-code');
           w.unlock('functions');
           w.flags.delete('func_delivery');
-          loadLesson(w, 'Copy-paste route', LESSON_PROGRAMS.functions);
-          w.toast('HUB: Loaded Cart-1’s copy-pasted route. Run it and watch the third trip.', 'info');
+          w.toast('HUB: Functions unlocked! Upgrade your Cart-1 script with a reusable function.', 'info');
         },
       },
       {
         id: 'func-define',
         target: cartRef,
-        text: 'Fix Cart-1’s copy-pasted route',
+        text: 'Step 2 (Functions): Wrap your haul steps in "function bring_scrap():" and call it in Cart-1',
         highlight: 'code',
         action: { kind: 'open-code', label: 'Edit Code' },
         done: (w) =>
           w.flags.has('func_delivery') &&
           w.programs.some((p) => !p.readOnly && parseProgram(p.source).program.functions.size > 0),
         hints: [
-          'Run the route and see which copy is broken.',
-          'Write the trip once under "function bring_scrap():", then call bring_scrap() below it.',
+          'Why a function instead of a loop? A function gives a name to a job so you can call it before & after other tasks (like say "Checking camp") and upgrade it in one place.',
+          'Define "function bring_scrap():" with your 4 haul steps indented inside, then call bring_scrap() below it.',
         ],
         onDone: (w) => {
           w.unlock('parameters');
           w.flags.delete('picked_scrap_pile');
           w.flags.delete('picked_east_scrap_pile');
-          loadLesson(w, 'Two pile functions', LESSON_PROGRAMS.parameters);
-          w.toast('HUB: Loaded two pile functions — combine them with parameters.', 'info');
+          w.toast('HUB: Parameters unlocked! Upgrade your function with (source, dest) inputs.', 'info');
         },
       },
       {
         id: 'func-params',
         target: cartRef,
-        text: 'Haul from both piles with one function',
+        text: 'Step 3 (Parameters): Upgrade your function to haul(source, dest) so it serves BOTH scrap piles',
         highlight: 'code',
         action: { kind: 'open-code', label: 'Edit Code' },
         done: (w) =>
@@ -684,30 +698,26 @@ export const MISSIONS: MissionDef[] = [
             return false;
           }),
         hints: [
-          'Define "function haul(source, dest):" with "go to source" and "go to dest", then call haul("scrap pile", "warehouse") AND haul("east scrap pile", "warehouse")!',
+          'Problem: bring_scrap() is hardcoded to one pile & one store. Adding (source, dest) lets ONE function haul from any pile to any destination!',
+          'Update your function to "function haul(source, dest):" with "go to source" and "go to dest", then call haul("scrap pile", "warehouse") AND haul("east scrap pile", "warehouse").',
         ],
         onDone: (w) => {
           w.unlock('return-values');
           w.flags.delete('func_delivery');
-          w.toast('HUB: Last step — write pick_store() using "return" and complete a delivery.', 'info');
+          w.flags.delete('return_delivery');
+          w.toast('HUB: Return Values unlocked! Add pick_dest() so Cart-1 chooses where to deliver automatically.', 'info');
         },
       },
       {
         id: 'func-return',
         target: cartRef,
-        text: 'Step 4 (Return / Output): Return a store name, call haul(), and complete a delivery',
+        text: 'Step 4 (Return): Add pick_dest() returning "warehouse" or "hub", then pass its result into haul()',
         highlight: 'code',
         action: { kind: 'open-code', label: 'Edit Code' },
-        done: (w) =>
-          w.flags.has('func_delivery') &&
-          w.programs.some(
-            (p) =>
-              !p.readOnly &&
-              /\breturn\b/i.test(p.source) &&
-              parseProgram(p.source).program.functions.size > 0,
-          ),
+        done: (w) => w.flags.has('return_delivery'),
         hints: [
-          'Write "function pick_store():" that returns "warehouse" if hub is full else "hub". Then "set target to pick_store()" and "haul(\\"scrap pile\\", target)".',
+          'Problem: Typing "warehouse" or "hub" by hand breaks when storage fills up. A helper function with "return" picks the right place automatically!',
+          'Keep your haul(source, dest) function! Add "function pick_dest():" (if hub is full -> return "warehouse", else -> return "hub"), then write "set dest to pick_dest()" and "haul(\\"scrap pile\\", dest)".',
         ],
       },
     ],
@@ -738,6 +748,7 @@ export const MISSIONS: MissionDef[] = [
       },
     ],
     onStart(w) {
+      w.flags.add('logs_unlocked');
       w.flags.delete('opened_report');
       w.flags.delete('logged_machine');
       w.flags.delete('logged_building');
@@ -746,7 +757,7 @@ export const MISSIONS: MissionDef[] = [
     objectives: [
       {
         id: 'open-report',
-        text: 'Step 1 (Monitoring): Open the Camp Report (I) to inspect buildings, power, water, and crew',
+        text: 'Problem 1: Food keeps disappearing → open the Report (I) and see where it goes (Goods Movement)',
         action: { kind: 'open-report', label: 'Open Report' },
         done: (w) => w.flags.has('opened_report'),
         hints: ['Click Report in the bottom bar (or press I) to see every building’s IN → OUT and economy status.'],
@@ -754,7 +765,7 @@ export const MISSIONS: MissionDef[] = [
       {
         id: 'log-machine',
         target: cartRef,
-        text: 'Step 2 (Truck Logs): Add `say "Haul done"` to Cart-1, press Run, and open the Log Console (K)',
+        text: 'Problem 2: Is Cart-1 really hauling? Make it log each trip with `say "Haul done"`, then open Logs (K)',
         highlight: 'code',
         action: { kind: 'open-code', label: 'Edit Cart-1' },
         done: (w) => w.flags.has('logged_machine') && w.flags.has('opened_console'),
@@ -765,7 +776,7 @@ export const MISSIONS: MissionDef[] = [
       {
         id: 'log-building',
         target: buildingRef('workshop'),
-        text: 'Step 3 (Building Logs): Add `say "Kit ready"` inside Workshop code and press Run Building Code',
+        text: 'Problem 3: Is the Workshop crafting? Log it with `say "Kit ready"` in the Workshop code',
         highlight: 'code',
         action: { kind: 'open-building-code', building: 'workshop', label: 'Edit Workshop' },
         done: (w) => w.flags.has('logged_building'),
@@ -790,14 +801,14 @@ export const MISSIONS: MissionDef[] = [
     giver: 'hub',
     pitch: 'Visit multiple scrap piles in one clean loop using Lists and "for each".',
     brief: {
-      problem: 'The valley has three scrap piles, and writing separate code for each one does not scale.',
-      goal: 'Make Cart-1 gather from at least 2 different scrap piles in one loop and deliver.',
+      problem: 'The main scrap pile is almost gone and it does not grow back. Cart-1 only knows one pile.',
+      goal: 'Make Cart-1 gather from 2 piles in one loop, then add a 3rd pile to the same list.',
       learn: 'Lists & "for each" Loops (handling multiple places with one clean loop).',
     },
     intro: [
       {
         speaker: 'hub',
-        text: 'We have three scrap piles across the valley. Put at least 2 of them in a List [...] and use "for each" so Cart-1 actually gathers from both and delivers!',
+        text: 'The main scrap pile is nearly empty, and scrap no longer grows back! Put 2 piles in a List [...] and use "for each" so Cart-1 visits both.',
       },
     ],
     onStart(w) {
@@ -806,12 +817,18 @@ export const MISSIONS: MissionDef[] = [
       w.flags.delete('picked_scrap_pile');
       w.flags.delete('picked_east_scrap_pile');
       w.flags.delete('picked_north_scrap_pile');
+      // Real scarcity: the main pile is nearly used up when this chapter starts.
+      const main = w.nodes.find((n) => n.name === 'scrap pile');
+      if (main) {
+        main.amount = Math.min(main.amount, 8);
+        main.regenPerDay = 0;
+      }
     },
     objectives: [
       {
         id: 'use-lists',
         target: cartRef,
-        text: 'Lists: Use [...] + "for each" so Cart-1 gathers from 2 different piles & delivers',
+        text: 'Problem 1: The main pile is running out → use a List + "for each" so Cart-1 gathers from 2 piles',
         highlight: 'code',
         action: { kind: 'open-code', label: 'Edit Code' },
         done: (w) => {
@@ -826,6 +843,19 @@ export const MISSIONS: MissionDef[] = [
           'Wait for Cart-1 to actually visit both piles and deliver.',
         ],
       },
+      {
+        id: 'grow-list',
+        target: cartRef,
+        text: 'Problem 2: One pile is not enough → add "north scrap pile" to the SAME list (no new loop)',
+        highlight: 'code',
+        action: { kind: 'open-code', label: 'Edit Code' },
+        done: (w) =>
+          w.flags.has('picked_north_scrap_pile') &&
+          w.programs.some((p) => !p.readOnly && /north scrap pile/.test(p.source) && /for each/.test(p.source)),
+        hints: [
+          'Only the list changes: set piles to ["scrap pile", "east scrap pile", "north scrap pile"]. The loop stays the same!',
+        ],
+      },
     ],
     outro: [
       {
@@ -838,19 +868,19 @@ export const MISSIONS: MissionDef[] = [
     id: '8',
     number: '8',
     act: 'Chapter 8',
-    title: 'Never Stop (Error Handling)',
+    title: 'Autonomous Hauler (Error Handling)',
     giver: 'teo',
     pitch:
-      'Watch a real empty-pile crash happen, then fix it with "try / on error" so Cart-1 recovers automatically.',
+      'Upgrade your evolving Cart-1 script with "try / on error" so it skips empty piles and serves every building automatically forever.',
     brief: {
-      problem: 'Roadside scrap just ran dry — when a pile empties, Cart-1 crashes and stops working.',
-      goal: 'See the empty-pile crash happen, then catch it so Cart-1 switches to east scrap pile.',
-      learn: 'Error Handling (try / on error so machines recover automatically).',
+      problem: 'Roadside scrap just ran dry! If any pile in your list runs empty or a store fills up, an unprotected hauler crashes and stops serving the camp.',
+      goal: 'Keep your haul() + pick_dest() + piles list, include "roadside scrap", and wrap haul() in "try / on error" so Cart-1 recovers and keeps delivering.',
+      learn: 'Error Handling (try / on error) — finishing your self-sufficient Autonomous Camp Hauler!',
     },
     intro: [
       {
         speaker: 'teo',
-        text: 'Uh oh — "roadside scrap" just ran completely empty! I loaded Cart-1’s old roadside route. Run it first to see how it crashes, then fix it with "try / on error"!',
+        text: 'Heads up — "roadside scrap" just ran empty! Keep your own Cart-1 script, add "roadside scrap" to your piles list, and wrap your haul call in "try: / on error:" so Cart-1 skips empty piles and serves the whole camp automatically!',
       },
     ],
     onStart(w) {
@@ -860,51 +890,172 @@ export const MISSIONS: MissionDef[] = [
       w.flags.delete('recovered_delivery');
       const road = w.nodes.find((n) => n.name === 'roadside scrap');
       if (road) road.amount = 0;
-      const m = cart1(w);
-      if (m) {
-        const p = w.addProgram(
-          'Broken roadside route',
-          'go to roadside scrap\npick up materials\ngo to warehouse\ndrop all',
-          [m.id],
-        );
-        w.assignProgram(m.id, p.id);
-      }
     },
     objectives: [
       {
-        id: 'see-error',
-        target: cartRef,
-        text: 'Step 1 (See the Problem): Run Cart-1’s roadside route and watch it hit the empty-pile error',
-        highlight: 'code',
-        action: { kind: 'open-code', label: 'Open Cart-1' },
-        done: (w) => w.flags.has('saw_machine_error') || w.flags.has('caught_runtime_error'),
-        hints: [
-          'Open Cart-1 and press ▶ Run. Watch it drive to "roadside scrap" and stop with a red error because the pile is empty!',
-        ],
-      },
-      {
         id: 'catch-error',
         target: cartRef,
-        text: 'Step 2 (Fix with try / on error): Catch the empty pile and deliver from east scrap pile',
+        text: 'Wrap your haul in "try / on error" (testing empty "roadside scrap") so Cart-1 recovers & delivers automatically',
         highlight: 'code',
-        action: { kind: 'open-code', label: 'Fix Code' },
+        action: { kind: 'open-code', label: 'Edit Cart-1' },
         done: (w) => w.flags.has('caught_runtime_error') && w.flags.has('recovered_delivery'),
         hints: [
-          'Wrap the "roadside scrap" lines inside "try:", and put a fallback route to "east scrap pile" -> "warehouse" under "on error:".',
-          'Press Run and watch Cart-1 catch the error at roadside scrap and automatically switch to east scrap pile!',
+          'Keep your existing functions & piles list! Put "roadside scrap" first in your list: set piles to ["roadside scrap", "scrap pile", "east scrap pile"].',
+          'Inside your "for each pile in piles:" loop, wrap haul(pile, pick_dest()) in "try:", and under "on error:" write say "Pile empty, trying next!" — or wrap a direct route in try/on error.',
+          'Pro tip: return "building site" from pick_dest() (and wrap in repeat forever:) so Cart-1 supplies every new building site & warehouse automatically!',
         ],
       },
     ],
     outro: [
       {
         speaker: 'teo',
-        text: 'It caught the failure and recovered all on its own! Sequence, Loops, Variables, Conditions, Building Code, Functions, Lists, and Error Handling — you mastered the full valley toolkit!',
+        text: 'It caught the failure and recovered all on its own! Now we are ready to reach survivors beyond the valley.',
       },
-      { speaker: 'mara', text: 'The entire valley is yours to expand and automate freely.' },
+    ],
+  },
+  {
+    id: 'radio',
+    number: '10',
+    act: 'Chapter 10',
+    title: 'Radio Tower (Encoding)',
+    giver: 'hub',
+    pitch: 'Build a Comm Tower and decode a night radio signal to summon a Scout from beyond the ridge.',
+    brief: {
+      problem: 'We need a Scout to map the outer valley, and incoming radio signals are only clear at night.',
+      goal: 'Build a powered Comm Tower and decode the night transmission (Numbers → Letters & Caesar Shift).',
+      learn: 'Data Encoding (how computers turn numbers into letters and decode shifted ciphers).',
+    },
+    intro: [
+      {
+        speaker: 'hub',
+        text: 'Weak transmissions are bouncing off the ridge after sunset! Build a Comm Tower, wait for night, and decode the signal to guide a Scout home.',
+      },
+    ],
+    onStart(w) {
+      w.flags.add('bp-comms');
+      w.unlock('messages');
+    },
+    objectives: [
+      {
+        id: 'build-comms',
+        target: buildingRef('comms'),
+        text: 'Step 1: Build and power a Comm Tower',
+        highlight: 'build',
+        action: { kind: 'build', building: 'comms', label: 'Build Comm Tower' },
+        done: (w) => operational(w, 'comms') >= 1 && w.buildings.some((b) => b.type === 'comms' && b.powered),
+        progress: buildProgress('comms'),
+        hints: [
+          'Press Build (B) → Comm Tower (26 Materials, 15 kW). Make sure your power grid can supply it.',
+        ],
+      },
+      {
+        id: 'decode-radio',
+        target: buildingRef('comms'),
+        text: 'Step 2: Signals only come at night. Fast-forward, then decode the signal at the Comm Tower',
+        waitFor: 'night',
+        done: (w) => w.flags.has('radio_decoded') && w.flags.has('scout_unlocked'),
+        hints: [
+          'Press ⏭ 🌙 at the top to fast-forward to night. When "A radio signal is coming in" shows, click the Comm Tower → "📻 Decode signal".',
+          'Stage 1: each number is one letter, counted from Z (1=Z, 2=Y, 3=X…). Stage 2: every letter moved by the same amount: turn the wheel until it reads as a job.',
+        ],
+      },
+      {
+        id: 'nadia-dawn',
+        text: 'Step 3: The survivor walks in at dawn. Fast-forward to morning',
+        waitFor: 'morning',
+        done: (w) => w.settlers.some((s) => s.profession === 'scout'),
+        hints: ['Press ⏭ ☀️ at the top. Every night after this, a new signal brings one more survivor.'],
+      },
+    ],
+    outro: [
+      {
+        speaker: 'hub',
+        text: 'Scout Nadia is here, and she knows the land beyond the ridge. Each night the radio may bring someone new.',
+      },
+    ],
+  },
+  {
+    id: 'explore',
+    number: '11',
+    act: 'Chapter 11',
+    title: 'Outer Valley (Delegation)',
+    giver: 'mara',
+    pitch: 'Give Nadia orders in code. She works on her own while your code goes on.',
+    brief: {
+      problem: 'Five places beyond camp are unknown. Nadia can search them, but she only does what her orders say.',
+      goal: 'Write orders for Nadia, get the results back when she returns, and reach the far valley.',
+      learn: 'Delegation: give an order, keep going, and handle the answer later ("when nadia returns:").',
+    },
+    intro: [
+      {
+        speaker: 'mara',
+        text: 'Nadia knows the land out there. Click her and press "Give orders". She goes where your code tells her.',
+      },
+    ],
+    onStart(w) {
+      w.flags.add('scout_unlocked');
+    },
+    objectives: [
+      {
+        id: 'order-explore',
+        text: 'Problem 1: Nobody knows what is out there. Order Nadia to the rail yard',
+        highlight: 'code',
+        done: (w) => w.flags.has('nadia_trip_done'),
+        hints: [
+          'Click Nadia (People, O → Find), press "Give orders", write:\nnadia.explore("rail yard")\nthen Run.',
+          'She walks slowly (slower at night with her torch). Fast-forward if you like.',
+        ],
+      },
+      {
+        id: 'order-bring',
+        text: 'Problem 2: She saw scrap but came back empty. Make her bring it',
+        highlight: 'code',
+        done: (w) => w.flags.has('nadia_brought'),
+        hints: ['Add one line before explore:\nnadia.bring("scrap")\nnadia.explore("rail yard")'],
+      },
+      {
+        id: 'order-when',
+        text: 'Problem 3: "say nadia.found" says "nothing". Hear her report when she is back',
+        highlight: 'code',
+        done: (w) => w.flags.has('nadia_when_returns'),
+        hints: [
+          'Your code does not wait for Nadia, so nadia.found is still "nothing" right after explore.',
+          'nadia.explore("depot")\n\nwhen nadia returns:\n    say nadia.found',
+        ],
+      },
+      {
+        id: 'find-mechanic',
+        text: 'Someone is stuck at the old garage. Send Nadia there',
+        highlight: 'code',
+        done: (w) => w.flags.has('mechanic_unlocked'),
+        hints: ['nadia.explore("garage")'],
+      },
+      {
+        id: 'build-truck',
+        text: 'The far valley is too far to walk. Build a Garage and the Scout Truck',
+        highlight: 'build',
+        action: { kind: 'build', building: 'garage', label: 'Build Garage' },
+        done: (w) => w.flags.has('scout_vehicle'),
+        hints: [
+          'Build a Garage (Mechanic Jules works there), then click it and press "Build Scout Truck" (30 Materials + 4 Repair Kits).',
+        ],
+      },
+      {
+        id: 'far-valley',
+        text: 'Same code, new place: send Nadia to the far valley',
+        highlight: 'code',
+        done: (w) => w.flags.has('discovered_poi-far-valley'),
+        hints: ['nadia.explore("far valley")\n\nwhen nadia returns:\n    say nadia.found'],
+      },
+    ],
+    outro: [
+      {
+        speaker: 'mara',
+        text: 'The whole valley is on the map, and you never walked a step of it. That is delegation. The valley is yours!',
+      },
     ],
   },
 ];
-
 interface RequestDef {
   id: string;
   giver: DialogueLine['speaker'];
@@ -977,6 +1128,7 @@ export interface DirectorView {
     progress?: [number, number];
     action?: ObjectiveAction;
     highlight?: HighlightId;
+    waitFor?: 'night' | 'morning';
   }>;
   offer: {
     missionId: string;
@@ -1053,12 +1205,18 @@ export class CampaignDirector implements Director {
     for (let i = 0; i < n; i++) {
       const k = this.s.arrivals;
       this.s.arrivals += 1;
-      list.push({
-        name: SETTLER_NAMES[k % SETTLER_NAMES.length],
-        role: 'settler' as const,
-        model: SETTLER_MODELS[k % SETTLER_MODELS.length],
-      });
+      list.push(newcomer(k));
     }
+    w.queueArrivals(list);
+  }
+
+  /** Newcomers with chosen professions (e.g. the two Workers who join at the start of Chapter 5). */
+  arriveAs(w: GameWorld, professions: Profession[]): void {
+    const list = professions.map((p) => {
+      const k = this.s.arrivals;
+      this.s.arrivals += 1;
+      return newcomer(k, p);
+    });
     w.queueArrivals(list);
   }
 
@@ -1073,7 +1231,7 @@ export class CampaignDirector implements Director {
     this.s.stuckSeconds = 0;
     this.s.nudged = false;
     w.dialogue = m.intro.slice(0, 1);
-    m.onStart?.(w);
+    m.onStart?.(w, this);
     for (const r of REQUESTS)
       if (r.opensAfterStartOf === m.id && !this.s.requests[r.id]) this.s.requests[r.id] = 'open';
     w.emit({ type: 'mission-started', missionId: m.id });
@@ -1267,6 +1425,7 @@ export class CampaignDirector implements Director {
                 progress: o.progress?.(w, this.s.counters),
                 action: o.action,
                 highlight: o.highlight,
+                waitFor: o.waitFor,
               };
             })
           : [],

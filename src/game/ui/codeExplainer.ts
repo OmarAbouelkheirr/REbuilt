@@ -11,7 +11,7 @@ export function explainCodeLine(rawLine: string): string {
   const repNum = line.match(/^repeat\s+(.+?)\s+times:$/i);
   if (repNum) return `Repeats the indented lines below ${repNum[1]} times`;
   if (/^repeat\s+forever:$/i.test(line)) return 'Loops the indented lines endlessly until stopped';
-  const repWhile = line.match(/^repeat\s+while\s+(.+):$/i);
+  const repWhile = line.match(/^(?:repeat\s+)?while\s+(.+):$/i);
   if (repWhile) return `Keeps looping as long as "${repWhile[1]}" is true`;
 
   // For-each lists
@@ -69,6 +69,9 @@ export function explainCodeLine(rawLine: string): string {
   if (craft) return `Orders this building to produce ${craft[1]}`;
   const route = line.match(/^route(?:\s+output)?\s+to\s+(.+)$/i);
   if (route) return `Routes building output automatically to ${route[1]}`;
+  if (/^turn\s+on$/i.test(line)) return 'Switches this Floodlight ON (6 kW, lights nearby buildings at night)';
+  if (/^turn\s+off$/i.test(line)) return 'Switches this Floodlight OFF (0 kW, saves power during the day)';
+  if (/^explore(?:\s+next)?$/i.test(line)) return 'Drives to the nearest undiscovered exploration site in the outer valley';
 
   // Function call
   const call = line.match(/^(\w+)\s*\((.*?)\)$/);

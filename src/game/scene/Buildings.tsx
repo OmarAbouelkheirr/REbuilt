@@ -9,6 +9,7 @@ import { BUILDING_DEFS } from '../sim/defs';
 import type { Building } from '../sim/types';
 import { useGame } from '../store';
 import { buildFloodlightScene } from './floodlightMesh';
+import { buildGarageScene } from './garageMesh';
 import { buildHydroFarmScene } from './hydroFarmMesh';
 import { ASSETS, boundsOf, buildingUrl, cloneScene, useModel } from './models';
 
@@ -117,7 +118,9 @@ export function BuildingView({
         ? buildHydroFarmScene()
         : b.type === 'lamp'
           ? buildFloodlightScene()
-          : cloneScene(gltf.scene);
+          : b.type === 'garage'
+            ? buildGarageScene()
+            : cloneScene(gltf.scene);
     const originals = new Map<THREE.Material, THREE.Color>();
     const lampLenses: THREE.MeshStandardMaterial[] = [];
     scene.traverse((o) => {
@@ -295,7 +298,7 @@ export function BuildingView({
     }
 
     // Live pulsing status beacon
-    const online = b.state === 'operational' && (b.powered || def.powerKw <= 0);
+    const online = b.state === 'operational' && !b.switchedOff && (b.powered || def.powerKw <= 0);
     const bm = beaconMesh.current;
     if (bm && hasBeacon) {
       bm.visible = b.state !== 'construction';

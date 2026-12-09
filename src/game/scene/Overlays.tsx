@@ -5,8 +5,10 @@ import { getPaletteHex } from '../../style/tokens';
 import { sampleWorldHeight } from '../../world/mapTerrain';
 import { BUILDING_DEFS } from '../sim/defs';
 import type { EntityRef } from '../sim/types';
-import type { GameWorld } from '../sim/world';
+import { GameWorld } from '../sim/world';
 import { useGame } from '../store';
+import { buildFloodlightScene } from './floodlightMesh';
+import { buildGarageScene } from './garageMesh';
 import { buildHydroFarmScene } from './hydroFarmMesh';
 import { labelView } from './labelProjection';
 import { ASSETS, buildingUrl, cloneScene, ghostify, useModel } from './models';
@@ -14,6 +16,8 @@ import { ASSETS, buildingUrl, cloneScene, ghostify, useModel } from './models';
 const GREEN = getPaletteHex('selection-green');
 const CYAN = getPaletteHex('tech-cyan');
 const AMBER = getPaletteHex('safety-amber');
+/** Unexplored land: a near-black shade of the ink colour. */
+const FOG_INK = new THREE.Color(getPaletteHex('ink-charcoal')).multiplyScalar(0.32);
 const RUST = getPaletteHex('accent-rust');
 
 function refPos(w: GameWorld, ref: EntityRef): { x: number; z: number; r: number } | null {
@@ -179,7 +183,14 @@ function PlacementGhostModel({ world, type }: { world: GameWorld; type: keyof ty
   const def = BUILDING_DEFS[type];
   const gltf = useModel(buildingUrl(def.model));
   const ghost = useMemo(() => {
-    const s = type === 'farm' ? buildHydroFarmScene() : cloneScene(gltf.scene);
+    const s =
+      type === 'farm'
+        ? buildHydroFarmScene()
+        : type === 'lamp'
+          ? buildFloodlightScene()
+          : type === 'garage'
+            ? buildGarageScene()
+            : cloneScene(gltf.scene);
     const mats = ghostify(s, GREEN, 0.45);
     return { scene: s, mat: mats[0] as THREE.MeshBasicMaterial };
   }, [type, gltf.scene]);
@@ -399,5 +410,140 @@ export function DependencyLinks({ world }: { world: GameWorld }) {
         />
       ))}
     </group>
+  );
+}
+
+/**
+ * Outer-valley exploration beacons & soft fog-of-war domes around undiscovered sites.
+ * Becomes visible once the Scout is unlocked (Chapter 10/11); each dome fades out on discovery.
+ */
+export function ExplorationBeacons({ world }: { world: GameWorld }) {
+  useGame((s) => s.version);
+  const refs = useRef<Array<THREE.Group | null>>([]);
+  const show = world.flags.has('scout_unlocked');
+
+  useFrame(({ clock }) => {
+    if (!show) return;
+    const t = clock.elapsedTime;
+    for (let i = 0; i < world.explorationSites.length; i++) {
+      const g = refs.current[i];
+      if (!g) continue;
+      const site = world.explorationSites[i];
+      g.visible = !site.discovered;
+      if (!site.discovered) {
+        g.rotation.y = t * 0.6;
+      }
+    }
+  });
+
+  if (!show) return null;
+  return (
+    <group>
+      {world.explorationSites.map((site, i) => {
+        const y = sampleWorldHeight(site.x, site.z);
+        return (
+          <group
+            key={site.id}
+            ref={(el) => {
+              refs.current[i] = el;
+            }}
+            position={[site.x, y, site.z]}
+            visible={!site.discovered}
+          >
+            {/* Pulsing beacon ground ring */}
+            <mesh position={[0, 0.25, 0]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={2}>
+              <ringGeometry args={[2.2, 2.9, 32]} />
+              <meshBasicMaterial
+                color={site.reward === 'mechanic' ? AMBER : CYAN}
+                transparent
+                opacity={0.82}
+                depthWrite={false}
+              />
+            </mesh>
+            {/* Tall glowing signal spire visible from isometric camera */}
+            <mesh position={[0, 4.5, 0]} renderOrder={3}>
+              <cylinderGeometry args={[0.18, 0.45, 9, 8]} />
+              <meshBasicMaterial
+                color={site.reward === 'mechanic' ? AMBER : CYAN}
+                transparent
+                opacity={0.45}
+                depthWrite={false}
+              />
+            </mesh>
+          </group>
+        );
+      })}
+    </group>
+  );
+}
+
+/**
+ * Dark fog over land nobody has seen yet. A dark sheet that follows the ground a little above it;
+ * its alpha comes from world.fog, so the camp, the hero's walks and Nadia's torch-lit trips clear it.
+ */
+export function FogOfWar({ world }: { world: GameWorld }) {
+  const N = GameWorld.FOG_N;
+  const HALF = GameWorld.FOG_HALF;
+  const lastVersion = useRef(-1);
+  const { geometry, texture } = useMemo(() => {
+    const segs = 128;
+    const geo = new THREE.PlaneGeometry(HALF * 2, HALF * 2, segs, segs);
+    geo.rotateX(-Math.PI / 2);
+    const pos = geo.attributes.position as THREE.BufferAttribute;
+    // Shift vertices along the orthographic camera ray (+1, +1, +1) by 22m so the fog sheet sits
+    // cleanly ABOVE every tree, rock, and cliff with zero screen-space parallax shift!
+    const lift = 22;
+    for (let i = 0; i < pos.count; i++) {
+      const wx = pos.getX(i);
+      const wz = pos.getZ(i);
+      pos.setXYZ(i, wx + lift, sampleWorldHeight(wx, wz) + lift, wz + lift);
+    }
+    pos.needsUpdate = true;
+    geo.computeVertexNormals();
+    // UV v runs from +z to -z after the rotation; the texture rows follow world z, so flip v.
+    const uv = geo.attributes.uv as THREE.BufferAttribute;
+    for (let i = 0; i < uv.count; i++) uv.setY(i, 1 - uv.getY(i));
+    uv.needsUpdate = true;
+    const data = new Uint8Array(N * N * 4);
+    const tex = new THREE.DataTexture(data, N, N, THREE.RGBAFormat);
+    tex.magFilter = THREE.LinearFilter;
+    tex.minFilter = THREE.LinearFilter;
+    tex.needsUpdate = true;
+    return { geometry: geo, texture: tex };
+  }, [N, HALF]);
+
+  useEffect(
+    () => () => {
+      geometry.dispose();
+      texture.dispose();
+    },
+    [geometry, texture],
+  );
+
+  useFrame(() => {
+    if (lastVersion.current === world.fogVersion) return;
+    lastVersion.current = world.fogVersion;
+    const data = texture.image.data as Uint8Array;
+    for (let k = 0; k < N * N; k++) {
+      const v = world.fog[k];
+      data[k * 4] = v;
+      data[k * 4 + 1] = v;
+      data[k * 4 + 2] = v;
+      data[k * 4 + 3] = 255;
+    }
+    texture.needsUpdate = true;
+  });
+
+  return (
+    <mesh geometry={geometry} renderOrder={10} raycast={() => null}>
+      <meshBasicMaterial
+        color={FOG_INK}
+        alphaMap={texture}
+        transparent
+        opacity={0.72}
+        depthWrite={false}
+        fog={false}
+      />
+    </mesh>
   );
 }

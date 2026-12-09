@@ -79,6 +79,11 @@ const RECIPES: Record<BuildingType, Recipe> = {
     inputs: [],
     outputs: [{ icon: 'solar', label: 'Warm Light' }],
   },
+  garage: {
+    tag: 'Buggy upgrades',
+    inputs: [{ icon: 'materials', label: 'Materials' }],
+    outputs: [{ icon: 'hauler', label: 'Upgrades' }],
+  },
 };
 
 /** The full recipe, with power and workers taken from the building's own numbers. */

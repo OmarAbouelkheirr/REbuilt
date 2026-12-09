@@ -5,12 +5,32 @@ import { configureMeshoptLoader } from '../../render/gltfLoader';
 import { STYLE_TOKENS } from '../../style/tokens';
 import { BUILDING_DEFS, type BuildingType } from '../sim/defs';
 import { buildFloodlightScene } from '../scene/floodlightMesh';
+import { buildGarageScene } from '../scene/garageMesh';
 import { buildHydroFarmScene } from '../scene/hydroFarmMesh';
-import { ASSETS, buildingUrl, clonePart } from '../scene/models';
-import { BUILDING_ICON } from './iconMaps';
+import { ASSETS, buildingUrl, characterUrl, clonePart, cloneScene } from '../scene/models';
+import { BUILDING_ICON, PROFESSION_ICON } from './iconMaps';
 import { Icon, type IconName } from './Icons';
 
-export type ThumbKind = BuildingType | 'cart' | 'scrap' | 'supply' | 'kit';
+export type RoleThumbKind =
+  | 'role_worker'
+  | 'role_engineer'
+  | 'role_farmer'
+  | 'role_scout'
+  | 'role_mechanic';
+
+export type ThumbKind = BuildingType | 'cart' | 'scrap' | 'supply' | 'kit' | RoleThumbKind;
+
+const ROLE_CHARACTER_MODEL: Record<RoleThumbKind, string> = {
+  role_worker: 'p3-survivor-male',
+  role_engineer: 'p3-worker-builder',
+  role_farmer: 'p3-survivor-female',
+  role_scout: 'p3-scout-female',
+  role_mechanic: 'p3-mechanic-punk',
+};
+
+function isRoleKind(kind: ThumbKind): kind is RoleThumbKind {
+  return kind in ROLE_CHARACTER_MODEL;
+}
 
 const THUMB_CACHE = new Map<ThumbKind, string>();
 let sharedRenderer: THREE.WebGLRenderer | null = null;
@@ -50,10 +70,16 @@ async function renderModelThumb(kind: ThumbKind): Promise<string | null> {
   if (!renderer) return null;
 
   let obj: THREE.Object3D;
-  if (kind === 'farm') {
+  const isCharacter = isRoleKind(kind);
+  if (isCharacter) {
+    const gltf = await getLoader().loadAsync(characterUrl(ROLE_CHARACTER_MODEL[kind]));
+    obj = cloneScene(gltf.scene);
+  } else if (kind === 'farm') {
     obj = buildHydroFarmScene();
   } else if (kind === 'lamp') {
     obj = buildFloodlightScene();
+  } else if (kind === 'garage') {
+    obj = buildGarageScene();
   } else if (kind === 'cart') {
     const gltf = await getLoader().loadAsync(ASSETS.props.cart);
     obj = gltf.scene.clone(true);
@@ -86,13 +112,13 @@ async function renderModelThumb(kind: ThumbKind): Promise<string | null> {
   const hemi = new THREE.HemisphereLight(
     STYLE_TOKENS.lighting.hemisphere.sky,
     STYLE_TOKENS.lighting.hemisphere.ground,
-    1.15,
+    isCharacter ? 1.3 : 1.15,
   );
   scene.add(hemi);
-  const sun = new THREE.DirectionalLight(STYLE_TOKENS.lighting.key.color, 2.2);
-  sun.position.set(16, 26, 18);
+  const sun = new THREE.DirectionalLight(STYLE_TOKENS.lighting.key.color, isCharacter ? 2.1 : 2.2);
+  sun.position.set(isCharacter ? 10 : 16, isCharacter ? 18 : 26, isCharacter ? 16 : 18);
   scene.add(sun);
-  const fill = new THREE.DirectionalLight(STYLE_TOKENS.lighting.ambient.color, 0.7);
+  const fill = new THREE.DirectionalLight(STYLE_TOKENS.lighting.ambient.color, 0.75);
   fill.position.set(-14, 10, -12);
   scene.add(fill);
   scene.add(obj);
@@ -104,15 +130,19 @@ async function renderModelThumb(kind: ThumbKind): Promise<string | null> {
   const maxSpan = Math.max(size.x, size.y, size.z, 0.25);
 
   const aspect = 320 / 220;
-  // Proportional framing: buildings fill frame, trucks slightly smaller, props clearly readable yet smaller than buildings
-  const scaleFactor =
-    kind === 'scrap'
+  const isTall = size.y > Math.max(size.x, size.z) * 0.9;
+  // Proportional framing: characters get a clean 3/4 full-body portrait; buildings get isometric framing
+  const scaleFactor = isCharacter
+    ? 0.56
+    : kind === 'scrap'
       ? 0.72
       : kind === 'supply' || kind === 'kit'
         ? 0.86
         : kind === 'cart'
           ? 0.74
-          : 0.62;
+          : isTall
+            ? 0.76
+            : 0.66;
   const frustum = maxSpan * scaleFactor;
   const cam = new THREE.OrthographicCamera(
     -frustum * aspect,
@@ -123,8 +153,14 @@ async function renderModelThumb(kind: ThumbKind): Promise<string | null> {
     300,
   );
   const dist = maxSpan * 3.2;
-  cam.position.set(center.x + dist * 0.72, center.y + dist * 0.62, center.z + dist * 0.72);
-  cam.lookAt(center.x, center.y - size.y * 0.06, center.z);
+  if (isCharacter) {
+    // Front 3/4 portrait angle so face, gear, and full silhouette read clearly
+    cam.position.set(center.x + dist * 0.42, center.y + dist * 0.24, center.z + dist * 0.88);
+    cam.lookAt(center.x, center.y + size.y * 0.02, center.z);
+  } else {
+    cam.position.set(center.x + dist * 0.72, center.y + dist * 0.62, center.z + dist * 0.72);
+    cam.lookAt(center.x, isTall ? center.y : center.y - size.y * 0.04, center.z);
+  }
   cam.updateProjectionMatrix();
 
   renderer.clear();
@@ -140,6 +176,11 @@ const FALLBACK_ICON: Record<string, IconName> = {
   scrap: 'materials',
   supply: 'food',
   kit: 'repairKits',
+  role_worker: PROFESSION_ICON.worker,
+  role_engineer: PROFESSION_ICON.engineer,
+  role_farmer: PROFESSION_ICON.farmer,
+  role_scout: PROFESSION_ICON.scout,
+  role_mechanic: PROFESSION_ICON.mechanic,
 };
 
 /** Frameless cached 3D isometric model image for diagrams & storyboards. */

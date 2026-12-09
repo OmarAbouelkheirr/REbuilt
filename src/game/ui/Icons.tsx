@@ -304,6 +304,58 @@ const ICONS = {
       />
     </>
   ),
+  shop: (
+    <>
+      <rect x="5" y="13.5" width="22" height="14" rx="2" fill={v('card-deep')} {...o} />
+      <rect x="12.5" y="18.5" width="7" height="9" rx="1" fill={v('wood')} {...o} />
+      <path d="M3.5 13.5 6 6.5h20l2.5 7a3.2 3.2 0 0 1-6.2 0 3.2 3.2 0 0 1-6.3 0 3.2 3.2 0 0 1-6.3 0 3.2 3.2 0 0 1-6.2 0z" fill={v('amber')} {...o} />
+      <path d="M10.5 6.5 9.8 13.5M16 6.5v7M21.5 6.5l.7 7" fill="none" {...o} strokeWidth={1.8} />
+    </>
+  ),
+  roleWorker: (
+    <>
+      <path d="M6 20.5a10 10 0 0 1 20 0z" fill={v('amber')} {...o} />
+      <rect x="3.5" y="19.5" width="25" height="4.5" rx="2.2" fill={v('amber-dark')} {...o} />
+      <path d="M13 10.5h6v9h-6z" fill={v('amber-light')} {...o} strokeWidth={1.8} />
+    </>
+  ),
+  roleEngineer: (
+    <>
+      <path
+        d="M21.5 5.5a6.5 6.5 0 0 0-7.8 8.3l-7.5 7.5a2.6 2.6 0 0 0 3.7 3.7l7.5-7.5a6.5 6.5 0 0 0 8.3-7.8l-3.6 3.6-3.2-1-1-3.2z"
+        fill={v('blue')}
+        {...o}
+      />
+      <circle cx="8.3" cy="23.2" r="1.2" fill={v('card')} />
+    </>
+  ),
+  roleFarmer: (
+    <>
+      <path d="M16 27V13" fill="none" {...o} strokeWidth={2.6} />
+      <path d="M16 17c-6.5 0-9.5-3.5-9.5-8.5 5.5 0 9.5 3 9.5 8.5z" fill={v('green')} {...o} />
+      <path d="M16 14c6.5 0 9.5-3.5 9.5-8.5-5.5 0-9.5 3-9.5 8.5z" fill={v('teal')} {...o} />
+      <path d="M10 27h12" fill="none" {...o} strokeWidth={2.4} />
+    </>
+  ),
+  roleScout: (
+    <>
+      <circle cx="16" cy="16" r="11" fill={v('card')} {...o} />
+      <path d="m20.5 11.5-2.5 7-6.5 2 2.5-7z" fill={v('teal')} {...o} strokeWidth={1.8} />
+      <path d="m20.5 11.5-2.5 7-4-4z" fill={v('rust')} {...o} strokeWidth={1.5} />
+      <circle cx="16" cy="16" r="1.6" fill={v('card')} {...o} strokeWidth={1.5} />
+    </>
+  ),
+  roleMechanic: (
+    <>
+      <path
+        d="M13.5 4.5h5l.8 3.2 2.2.9 2.8-1.7 3.3 3.3-1.7 2.8.9 2.2 3.2.8v5l-3.2.8-.9 2.2 1.7 2.8-3.3 3.3-2.8-1.7-2.2.9-.8 3.2h-5l-.8-3.2-2.2-.9-2.8 1.7-3.3-3.3 1.7-2.8-.9-2.2-3.2-.8v-5l3.2-.8.9-2.2-1.7-2.8 3.3-3.3 2.8 1.7 2.2-.9z"
+        fill={v('rust')}
+        {...o}
+        transform="scale(0.86) translate(2.6 2.6)"
+      />
+      <circle cx="16" cy="16" r="4.8" fill={v('amber')} {...o} />
+    </>
+  ),
 } satisfies Record<string, ReactNode>;
 
 export type IconName = keyof typeof ICONS;

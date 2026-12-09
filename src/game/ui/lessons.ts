@@ -265,31 +265,24 @@ export const TEXT_LESSONS: Record<string, TextLesson> = {
     why: 'An "if" asks a yes/no question about the world. Its indented lines only run when the answer is yes.',
   },
   'func-define': {
-    watch: 'Cart-1’s old route is one trip copied 3 times. Press ▶ Run and watch the third trip.',
-    fix: 'One copy lost a line. Instead of fixing copies, write the trip once as a function, then call it 3 times.',
-    why: 'A function saves steps under a name. Fix the steps in one place, and every call gets the fix.',
+    fix: 'A loop can only repeat identical lines back-to-back. Wrap your haul steps in "function bring_scrap():" so you can call it by name before & after other tasks (and upgrade it later!).',
+    why: 'A function gives a reusable name to a job. Unlike a loop, you can call it anywhere in your script (even with different steps in between) and upgrade it in one place.',
   },
   'func-params': {
-    watch: 'Someone copied the function to reach the east pile. Press ▶ Run and see.',
-    fix: 'Same trap, new copy! Make ONE function with inputs, haul(source, dest), and call it for both piles.',
-    why: 'Parameters are input slots. haul("east scrap pile", "warehouse") puts those names into source and dest.',
+    fix: 'Problem: bring_scrap() only knows ONE hardcoded pile. Upgrade YOUR function to take inputs — "function haul(source, dest):" — and call it for both "scrap pile" and "east scrap pile".',
+    why: 'Parameters are input slots! Instead of writing a separate function for every pile & building, haul(source, dest) works for ANY pile and ANY destination.',
   },
   'func-return': {
-    fix: 'Write a function that returns "warehouse" when the Hub is full, else "hub". Save its answer and haul there.',
-    why: '"return" sends a value back out of a function, so the caller can use the answer.',
+    fix: 'Problem: Typing "hub" or "warehouse" by hand breaks when storage fills up. Keep haul(source, dest), add "function pick_dest():" that returns "warehouse" if hub is full else "hub", then pass its result into haul().',
+    why: '"return" hands an answer back out of a function so your script decides where to deliver automatically (even "building site" when constructing!).',
   },
   'use-lists': {
-    fix: 'Put two piles in a list, then use "for each" so Cart-1 visits every pile in it.',
-    why: 'A list holds many values in one variable. "for each pile in piles:" runs once per item.',
-  },
-  'see-error': {
-    watch: '“roadside scrap” is empty. Press ▶ Run on Cart-1’s route and watch what happens.',
-    fix: 'Press ▶ Run and watch Cart-1 hit the empty pile.',
-    why: 'Real systems fail for outside reasons: an empty pile, a full store. A program can plan for that.',
+    fix: 'Keep your haul(source, dest) and pick_dest() functions! Put your piles in a list ["scrap pile", "east scrap pile"] and loop through them with "for each pile in piles:".',
+    why: 'Lists + "for each" build right on top of your functions — add a new pile to the list and Cart-1 visits it automatically with zero extra lines.',
   },
   'catch-error': {
-    fix: 'Put the route under "try:" and a backup route to "east scrap pile" under "on error:".',
-    why: 'If any line under "try:" fails, Cart-1 jumps to "on error:" instead of stopping.',
+    fix: '"roadside scrap" is empty! Add it to your piles list and wrap your haul() call in "try: / on error:" so Cart-1 skips empty piles and serves the whole camp automatically forever.',
+    why: 'With functions + return + lists + try/on error (+ repeat forever:), Cart-1 becomes a fully autonomous camp hauler that never crashes or needs manual edits.',
   },
 };
 

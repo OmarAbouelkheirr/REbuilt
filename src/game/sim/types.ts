@@ -63,6 +63,8 @@ export interface Building {
   codeStatus?: string;
   /** World time of the last batch crafted by building code (one batch per run, with a cooldown). */
   lastCraftAt?: number;
+  /** True when a programmable building (e.g. Floodlight) is switched off by code (`turn off`). */
+  switchedOff?: boolean;
 }
 
 export interface ResourceNode {
@@ -76,6 +78,8 @@ export interface ResourceNode {
   /** Regrowth per in-game day (salvage keeps turning up). */
   regenPerDay: number;
   regenAcc: number;
+  /** Visual & capacity tier for scrap heaps (small ~14, medium ~26, large ~42). */
+  size?: 'small' | 'medium' | 'large';
 }
 
 export type MachineState = 'malfunction' | 'broken' | 'idle' | 'running' | 'error';
@@ -112,12 +116,15 @@ export interface Machine extends Mover {
   odometer: number;
 }
 
+export type Profession = 'worker' | 'engineer' | 'farmer' | 'scout' | 'mechanic';
+
 export type SettlerJob = 'builder' | 'gatherer' | 'water' | 'farm' | 'workshop' | 'idle';
 
 export type SettlerTask =
   | { kind: 'none' }
   | { kind: 'wander'; timer: number }
   | { kind: 'fetch'; fromId: string; siteId: string; phase: 'to-store' | 'to-site' }
+  | { kind: 'haul'; fromId: string; toId: string; resource: ResourceKind; phase: 'to-from' | 'to-to' }
   | { kind: 'build'; siteId: string }
   | {
       kind: 'gather';
@@ -134,6 +141,8 @@ export interface Settler extends Mover {
   name: string;
   /** Story role or generic settler. */
   role: 'mara' | 'teo' | 'ruth' | 'settler';
+  /** Fixed lifetime profession (ECONOMY_PLAN): determines what work this settler can do. */
+  profession: Profession;
   /** True if this settler can work (build/gather/staff); false for non-working residents. */
   canWork: boolean;
   /** Catalog asset id of the character model. */
@@ -145,11 +154,37 @@ export interface Settler extends Mover {
   /** Seconds since last meal. */
   hunger: number;
   hungry: boolean;
+  /** Consecutive hungry days (used for grace period before departure in Ch 5+). */
+  hungryDays?: number;
   task: SettlerTask;
   clip: CharacterClip;
   carrying: { kind: ResourceKind; amount: number } | null;
   status: string;
   workTimer: number;
+}
+
+export interface DailyFlowStats {
+  day: number;
+  produced: Stock;
+  hauledByWorkers: Stock;
+  hauledByMachines: Stock;
+  consumed: Stock;
+  departed: Array<{ name: string; profession: Profession; reason: string }>;
+}
+
+export interface ExplorationSite {
+  id: string;
+  name: string;
+  /** Name used in Nadia's orders: nadia.explore("rail yard"). */
+  code: string;
+  /** What Nadia reports (nadia.found). */
+  finding: string;
+  /** Too far to walk: Nadia needs the Scout Truck. */
+  needsVehicle?: boolean;
+  x: number;
+  z: number;
+  discovered: boolean;
+  reward: 'mechanic' | 'scrap-large' | 'supplies';
 }
 
 export type HeroTask =
@@ -222,9 +257,10 @@ export type GameEvent =
   | { type: 'mission-done'; missionId: string }
   | { type: 'tier'; tier: SettlementTier }
   | { type: 'hub-boot' }
-  | { type: 'minigame-ready'; buildingId: string; kind: 'hub' | 'generator' }
+  | { type: 'minigame-ready'; buildingId: string; kind: 'hub' | 'generator' | 'radio' }
   | { type: 'toast'; text: string; tone: 'info' | 'good' | 'warn' }
-  | { type: 'say'; machineId: string; text: string };
+  | { type: 'say'; machineId: string; text: string }
+  | { type: 'impact'; x: number; z: number; strength: number };
 
 export type SettlementTier = 'none' | 'camp' | 'outpost';
 

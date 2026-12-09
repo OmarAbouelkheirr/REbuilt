@@ -36,6 +36,8 @@ export function CharacterAgent({
   modelId,
   outline,
   isHero = false,
+  toolPart = null,
+  torch = false,
   getHour,
   onPointerDown,
   onClick,
@@ -45,6 +47,10 @@ export function CharacterAgent({
   modelId: string;
   outline: boolean;
   isHero?: boolean;
+  /** Tool always held in the right hand (a settler's job tool); hidden while carrying goods. */
+  toolPart?: string | null;
+  /** Carries a hand torch that lights up at night (Scout). */
+  torch?: boolean;
   getHour?: () => number;
   onPointerDown?: (e: ThreeEvent<PointerEvent>) => void;
   onClick?: (e: ThreeEvent<MouseEvent>) => void;
@@ -75,14 +81,14 @@ export function CharacterAgent({
     let tool: THREE.Object3D | null = null;
     const hand = scene.getObjectByName('socket_hand_r');
     if (hand) {
-      tool = clonePart(tools.scene, 'tool_heavy_wrench');
+      tool = clonePart(tools.scene, toolPart ?? 'tool_heavy_wrench');
       tool.position.set(0, 0.02, 0.02);
       tool.rotation.set(Math.PI / 2, 0, 0);
       tool.visible = false;
       hand.add(tool);
     }
     return { scene, carry, tool };
-  }, [gltf.scene, resources.scene, tools.scene]);
+  }, [gltf.scene, resources.scene, tools.scene, toolPart]);
 
   useEffect(
     () =>
@@ -126,15 +132,15 @@ export function CharacterAgent({
         markerRef.current.position.y = 2.65 + Math.sin(clock.elapsedTime * 3.2) * 0.14;
         markerRef.current.rotation.y = clock.elapsedTime * 1.8;
       }
-      if (lanternRef.current) {
-        const night = getHour ? heroNightFactor(getHour()) : 0;
-        lanternRef.current.intensity = night * 26;
-      }
+    }
+    if (lanternRef.current) {
+      const night = getHour ? heroNightFactor(getHour()) : 0;
+      lanternRef.current.intensity = night * (isHero ? 26 : 34);
     }
     for (const kind of Object.keys(rig.carry) as ResourceKind[]) {
       rig.carry[kind]!.visible = entity.carrying?.kind === kind;
     }
-    if (rig.tool) rig.tool.visible = entity.clip === 'Fixing_Kneeling';
+    if (rig.tool) rig.tool.visible = toolPart ? !entity.carrying : entity.clip === 'Fixing_Kneeling';
     const want = actions.has(entity.clip) ? entity.clip : 'Idle_Loop';
     if (active.current !== want) {
       const next = actions.get(want);
@@ -190,6 +196,16 @@ export function CharacterAgent({
             decay={1.45}
           />
         </>
+      )}
+      {torch && !isHero && (
+        <pointLight
+          ref={lanternRef}
+          position={[0, 1.6, 0.9]}
+          color={HERO_LANTERN_COLOR}
+          intensity={0}
+          distance={18}
+          decay={1.3}
+        />
       )}
     </group>
   );

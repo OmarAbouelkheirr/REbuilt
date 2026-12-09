@@ -15,7 +15,8 @@ export const BUILDING_DOES: Record<BuildingType, string> = {
   substation: 'Stores 200 kWh of daytime solar surplus and discharges up to 30 kW automatically at night.',
   workshop: 'Turns 2 Materials into 1 Repair Kit. Kits fix broken machines.',
   comms: 'Carries radio messages between machines (“send” and “when message”).',
-  lamp: 'Lights up roads, yards, and work areas automatically from sunset until dawn.',
+  lamp: 'Lights up nearby buildings at night so workers keep full speed. Program with turn on / turn off.',
+  garage: 'Staffed by a Mechanic to upgrade your Scout Buggy (Turbo, Expanded Trunk, Floodlights).',
 };
 
 /** What breaks if this building stops: the reason it matters. */
@@ -30,7 +31,8 @@ export const BUILDING_IF_STOPPED: Record<BuildingType, string> = {
   substation: 'No stored night power — buildings relying on Solar switch off after sunset.',
   workshop: 'No new Repair Kits.',
   comms: 'Machines can’t send or hear messages.',
-  lamp: 'The surrounding road and yard go dark at night.',
+  lamp: 'Nearby buildings work at half speed in the dark at night.',
+  garage: 'Scout Buggy upgrades pause until a Mechanic and Power are available.',
 };
 
 /** When to build one: the decision, in one line. */
@@ -44,8 +46,9 @@ export const BUILDING_WHEN: Record<BuildingType, string> = {
   solar: 'When daytime power demand is close to 60 kW, or to charge Battery Banks faster.',
   substation: 'Whenever you rely on Solar Arrays and want full power to keep running all night.',
   workshop: 'When you need Repair Kits to fix machines.',
-  comms: 'When machines should react to each other instead of running alone.',
-  lamp: 'Along roads, scrap yards, or camp corners you want brightly lit at night.',
+  comms: 'When you want night radio messages (Ch 10) or machine-to-machine radio.',
+  lamp: 'Next to Farms & Workshops so workers stay at 100% speed at night.',
+  garage: 'After discovering the Mechanic in Exploration (Ch 11) to upgrade your Scout Buggy.',
 };
 
 export const CAMP_PAGE_PREFIX = 'camp-';

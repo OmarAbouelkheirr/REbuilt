@@ -24,6 +24,7 @@ export type Expr =
   | { kind: 'cargo' }
   | { kind: 'batteryPercent' }
   | { kind: 'isNight' }
+  | { kind: 'isDay' }
   /** Total stock of a resource, or the amount held by one place when `place` is set. */
   | { kind: 'stock'; resource: ResourceKind; place?: string }
   | { kind: 'placeState'; place: string; state: 'full' | 'empty' }
@@ -35,7 +36,18 @@ export type Expr =
 
 export type BinaryOp = '+' | '-' | '*' | '/' | '>' | '<' | '>=' | '<=' | '=' | '!=' | 'and' | 'or';
 
-export type CommandName = 'goTo' | 'pickUp' | 'drop' | 'wait' | 'say' | 'craft' | 'route' | 'send';
+export type CommandName =
+  | 'goTo'
+  | 'pickUp'
+  | 'drop'
+  | 'wait'
+  | 'say'
+  | 'craft'
+  | 'route'
+  | 'send'
+  | 'turnOn'
+  | 'turnOff'
+  | 'explore';
 
 export interface CommandStmt {
   kind: 'command';

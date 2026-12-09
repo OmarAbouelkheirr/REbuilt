@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { play } from '../audio/sfx';
 import { loadVault } from '../content/scriptVault';
-import { BALANCE, BUILDING_DEFS } from '../sim/defs';
-import type { Building } from '../sim/types';
+import { BALANCE, BUILDING_DEFS, PROFESSION_META } from '../sim/defs';
+import type { Building, Profession } from '../sim/types';
 import type { GameWorld } from '../sim/world';
 import { useGame } from '../store';
 import { focusOn, openCode, openPanel } from './actions';
@@ -12,7 +12,7 @@ import { RESOURCE_ICON } from './iconMaps';
 import { Icon } from './Icons';
 import { RecipeStrip } from './RecipeStrip';
 
-type ReportTab = 'buildings' | 'overview' | 'fleet';
+type ReportTab = 'buildings' | 'overview' | 'people' | 'fleet';
 
 interface CardDetail {
   headline: string;
@@ -246,16 +246,34 @@ function buildingDetails(world: GameWorld, b: Building): CardDetail {
       const isNight =
         world.clockHours < BALANCE.solarDayStartHour || world.clockHours >= BALANCE.solarDayEndHour;
       return {
-        headline: b.powered ? (isNight ? 'Lit (Night)' : 'Standby (Day)') : 'No Power',
-        inputs: `${def.powerKw} kW Power`,
-        outputs: '360° Yard Light',
+        headline: b.switchedOff ? 'OFF (Code)' : b.powered ? (isNight ? 'Lit (Night)' : 'ON (Day)') : 'No Power',
+        inputs: b.switchedOff ? '0 kW (OFF)' : `${def.powerKw} kW Power`,
+        outputs: '100% Night Speed',
         specs: [
-          ['Radius', '34m Warm Flood'],
-          ['Workers', 'Auto (0 needed)'],
+          ['Radius', '24m Work Light'],
+          ['Control', 'turn on / turn off'],
         ],
-        advice: b.powered
-          ? { text: 'Automatically switches on at sunset', tone: 'good' }
-          : { text: 'Needs 2 kW power to light up at night', tone: 'rust' },
+        advice: b.switchedOff
+          ? { text: 'Switched OFF by code (saving 6 kW)', tone: 'good' }
+          : b.powered
+            ? { text: 'Lights nearby Farms & Workshops at night', tone: 'good' }
+            : { text: 'Needs 6 kW power to light up at night', tone: 'rust' },
+      };
+    }
+    case 'garage': {
+      const wAssigned = world.settlers.filter((s) => s.task.kind === 'work' && s.task.buildingId === b.id).length;
+      const doneCount = Object.values(world.roverUpgrades).filter(Boolean).length;
+      return {
+        headline: `${doneCount}/3 Upgrades`,
+        inputs: `${def.powerKw} kW · 1 Mechanic`,
+        outputs: 'Buggy Upgrades',
+        specs: [
+          ['Mechanic', `${wAssigned}/1 assigned`],
+          ['Upgrades', `${doneCount} / 3 installed`],
+        ],
+        advice: wAssigned > 0
+          ? { text: 'Click Garage in map to install Buggy upgrades', tone: 'good' }
+          : { text: 'Needs 🔩 Mechanic (discover in Exploration)', tone: 'amber' },
       };
     }
   }
@@ -422,6 +440,17 @@ export function ReportPanel({ world }: { world: GameWorld }) {
           }}
         >
           Economy & Advisor
+        </button>
+        <button
+          role="tab"
+          aria-selected={tab === 'people'}
+          className={tab === 'people' ? 'on' : ''}
+          onClick={() => {
+            setTab('people');
+            play('click');
+          }}
+        >
+          People <small>{world.settlers.length}</small>
         </button>
         <button
           role="tab"
@@ -703,6 +732,70 @@ export function ReportPanel({ world }: { world: GameWorld }) {
               </div>
             </div>
 
+            {/* Goods Movement Table (ECONOMY_PLAN Phase 1) */}
+            {(() => {
+              const ds = world.dailyStats;
+              const waitingFood = world.buildings
+                .filter((b) => b.type === 'farm')
+                .reduce((sum, b) => sum + b.stock.supplies, 0);
+              const waitingKits = world.buildings
+                .filter((b) => b.type === 'workshop')
+                .reduce((sum, b) => sum + b.stock.repairKits, 0);
+              const workerTotal =
+                ds.hauledByWorkers.materials + ds.hauledByWorkers.supplies + ds.hauledByWorkers.repairKits;
+              const truckTotal =
+                ds.hauledByMachines.materials + ds.hauledByMachines.supplies + ds.hauledByMachines.repairKits;
+              return (
+                <div className="rep-flow-box">
+                  <div className="rep-flow-head">
+                    <h3>Goods Movement (Day {world.day})</h3>
+                    <span className="rep-pill is-amber">
+                      👷 Workers hauled: {workerTotal} · 🚚 Trucks hauled: {truckTotal}
+                    </span>
+                  </div>
+                  {waitingFood >= 6 && (
+                    <div className="rep-bottleneck">
+                      ⚠️ Bottleneck: {waitingFood} Food waiting in Hydro Farm — program a Truck to haul it to storage!
+                    </div>
+                  )}
+                  <table className="rep-flow-tbl">
+                    <thead>
+                      <tr>
+                        <th>Resource</th>
+                        <th>Produced</th>
+                        <th>Hauled</th>
+                        <th>Consumed</th>
+                        <th>Waiting</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td>🍲 Food</td>
+                        <td>{ds.produced.supplies}</td>
+                        <td>{ds.hauledByWorkers.supplies + ds.hauledByMachines.supplies}</td>
+                        <td>{ds.consumed.supplies}</td>
+                        <td className={waitingFood > 6 ? 'is-warn' : ''}>{waitingFood}</td>
+                      </tr>
+                      <tr>
+                        <td>🧱 Materials</td>
+                        <td>—</td>
+                        <td>{ds.hauledByWorkers.materials + ds.hauledByMachines.materials}</td>
+                        <td>{ds.consumed.materials}</td>
+                        <td>—</td>
+                      </tr>
+                      <tr>
+                        <td>🔧 Repair Kits</td>
+                        <td>{ds.produced.repairKits}</td>
+                        <td>{ds.hauledByWorkers.repairKits + ds.hauledByMachines.repairKits}</td>
+                        <td>{ds.consumed.repairKits}</td>
+                        <td className={waitingKits > 4 ? 'is-warn' : ''}>{waitingKits}</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              );
+            })()}
+
             <div className="rep-advisor">
               <h3>What to Build / Fix Next</h3>
               <div className="rep-adv-grid">
@@ -717,7 +810,59 @@ export function ReportPanel({ world }: { world: GameWorld }) {
           </>
         )}
 
-        {/* ── TAB 3: FLEET & SCRIPT VAULT ── */}
+        {/* ── TAB 3: PEOPLE & FIXED PROFESSIONS ── */}
+        {tab === 'people' && (
+          <div className="rep-people">
+            <div className="rep-prof-grid">
+              {(['worker', 'engineer', 'farmer', 'scout', 'mechanic'] as Profession[]).map((p) => {
+                const meta = PROFESSION_META[p];
+                const list = world.settlers.filter((s) => s.profession === p && s.canWork);
+                const busy = list.filter((s) => s.task.kind !== 'none' && s.task.kind !== 'wander').length;
+                const locked =
+                  (p === 'scout' && !world.flags.has('scout_unlocked') && list.length === 0) ||
+                  (p === 'mechanic' && !world.flags.has('mechanic_unlocked') && list.length === 0);
+                const missingAlert =
+                  !locked &&
+                  list.length === 0 &&
+                  ((p === 'engineer' && world.buildings.some((b) => b.type === 'workshop' || b.state === 'construction')) ||
+                    (p === 'farmer' && world.buildings.some((b) => b.type === 'farm' || b.type === 'water')));
+                return (
+                  <div
+                    key={p}
+                    className={`rep-prof-card ${locked ? 'is-locked' : missingAlert ? 'is-warn' : ''}`}
+                  >
+                    <div className="rep-prof-top">
+                      <span>{locked ? '🔒' : meta.emoji} <b>{meta.label}</b></span>
+                      <b>{locked ? 'Locked' : `${busy}/${list.length} active`}</b>
+                    </div>
+                    <small>{meta.roleDesc}</small>
+                    {missingAlert && <div className="rep-prof-miss">Missing {meta.label} — related buildings paused!</div>}
+                  </div>
+                );
+              })}
+            </div>
+            {world.dailyStats.departed.length > 0 && (
+              <div className="rep-bottleneck">
+                Departed today: {world.dailyStats.departed.map((d) => `${d.name} (${d.profession}: ${d.reason})`).join(', ')}
+              </div>
+            )}
+            <div className="rep-people-list">
+              {world.settlers.map((s) => {
+                const meta = PROFESSION_META[s.profession];
+                return (
+                  <div key={s.id} className={`rep-person-row ${s.hungry ? 'is-hungry' : ''}`}>
+                    <span className="rep-p-badge">{meta.emoji} {meta.label}</span>
+                    <b>{s.name}</b>
+                    <span className="rep-p-status">{s.status}</span>
+                    {s.hungry && <span className="rep-pill is-rust">Hungry</span>}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* ── TAB 4: FLEET & SCRIPT VAULT ── */}
         {tab === 'fleet' && (
           <div className="rep-split">
             <div className="rep-box">

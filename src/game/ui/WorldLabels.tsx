@@ -1,11 +1,12 @@
 import { useEffect, useRef } from 'react';
 import { sampleWorldHeight } from '../../world/mapTerrain';
 import { labelView, projectToScreen } from '../scene/labelProjection';
-import { BUILDING_DEFS } from '../sim/defs';
+import { BUILDING_DEFS, PROFESSION_META } from '../sim/defs';
 import type { EntityRef } from '../sim/types';
 import type { GameWorld } from '../sim/world';
 import { useGame } from '../store';
 import { describeBuilding } from './buildingInfo';
+import { PROFESSION_ICON } from './iconMaps';
 import { Icon } from './Icons';
 
 /** A DOM element kept over a moving world point; positions update in the canvas frame loop. */
@@ -78,6 +79,20 @@ export function WorldLabels({ world }: { world: GameWorld }) {
           </div>
         </Anchored>
       )}
+      {world.settlers
+        .filter((s) => s.hungry || (selection?.kind === 'settler' && selection.id === s.id))
+        .map((s) => {
+          const meta = PROFESSION_META[s.profession];
+          const sel = selection?.kind === 'settler' && selection.id === s.id;
+          return (
+            <Anchored key={s.id} get={() => s} height={2.45}>
+              <div className={`wl-pill ${s.hungry ? 'wl-error' : 'wl-idle'}`}>
+                <Icon name={s.hungry ? 'food' : s.canWork ? PROFESSION_ICON[s.profession] : 'home'} size={15} />
+                {sel ? `${s.name} · ${s.canWork ? meta.label : 'Resident'}` : 'Hungry'}
+              </div>
+            </Anchored>
+          );
+        })}
       {world.machines.map((m) => {
         const err = m.state === 'error' ? m.runtime?.error : null;
         return (
@@ -94,9 +109,14 @@ export function WorldLabels({ world }: { world: GameWorld }) {
         );
       })}
       {world.buildings
-        .map((b) => ({ b, why: b.state === 'operational' ? describeBuilding(world, b).why : undefined }))
-        .filter(({ b, why }) => b.state !== 'operational' || why || selection?.id === b.id)
-        .map(({ b, why }) => (
+        .map((b) => {
+          const why = b.state === 'operational' ? describeBuilding(world, b).why : undefined;
+          const waitingFood = world.logisticsEnabled() && b.type === 'farm' && b.stock.supplies >= 6 ? b.stock.supplies : 0;
+          const waitingKit = world.logisticsEnabled() && b.type === 'workshop' && b.stock.repairKits >= 2 ? b.stock.repairKits : 0;
+          return { b, why, waitingFood, waitingKit };
+        })
+        .filter(({ b, why, waitingFood, waitingKit }) => b.state !== 'operational' || why || waitingFood > 0 || waitingKit > 0 || selection?.id === b.id)
+        .map(({ b, why, waitingFood, waitingKit }) => (
           <Anchored key={b.id} get={() => b} height={b.state === 'construction' ? 3 : 7}>
             <div className="wl-build">
               <div className="wl-build-title">
@@ -104,6 +124,21 @@ export function WorldLabels({ world }: { world: GameWorld }) {
                   ? `${BUILDING_DEFS[b.type].label} site`
                   : BUILDING_DEFS[b.type].label}
               </div>
+              {selection?.kind === 'building' && selection.id === b.id && (
+                <div className="wl-build-sub">
+                  code: <b>{b.name}</b>
+                </div>
+              )}
+              {waitingFood > 0 && (
+                <div className="wl-build-sub wl-why">
+                  <Icon name="food" size={13} /> {waitingFood}/14 · needs haul
+                </div>
+              )}
+              {waitingKit > 0 && (
+                <div className="wl-build-sub wl-why">
+                  <Icon name="repairKits" size={13} /> {waitingKit}/14 · waiting haul
+                </div>
+              )}
               {b.state === 'damaged' && (
                 <div className="wl-build-sub wl-warn">{b.type === 'hub' ? 'Offline' : 'Broken'}</div>
               )}

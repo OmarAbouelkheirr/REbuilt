@@ -6,7 +6,7 @@ import type { GameWorld } from './sim/world';
 import { useGame, type GameStore } from './store';
 import { buildTerrainOracle } from './terrain';
 
-export type ChapterId = '1' | '2' | '3' | '4' | '5' | '6' | 'logs' | '7' | '8' | 'free';
+export type ChapterId = '1' | '2' | '3' | '4' | '5' | '6' | 'logs' | '7' | '8' | 'radio' | 'explore' | 'free';
 
 export const CHAPTER_PRESETS: Array<{ id: ChapterId; label: string; desc: string }> = [
   { id: '1', label: 'Ch 1 · Alone in the Dark', desc: 'Solo gather + Central Hub Binary puzzle' },
@@ -16,7 +16,7 @@ export const CHAPTER_PRESETS: Array<{ id: ChapterId; label: string; desc: string
   {
     id: '5',
     label: 'Ch 5 · Solve Camp Problems',
-    desc: 'Water → Hydro Farm → Warehouse → Shelter → Solar → Workshop',
+    desc: 'Water → Hydro Farm → Warehouse → Shelter → Solar → Workshop → Floodlight',
   },
   {
     id: '6',
@@ -30,6 +30,8 @@ export const CHAPTER_PRESETS: Array<{ id: ChapterId; label: string; desc: string
   },
   { id: '7', label: 'Ch 7 · Supply Network', desc: 'Lists & "for each" loops' },
   { id: '8', label: 'Ch 8 · Never Stop', desc: 'Error Handling (try / on error)' },
+  { id: 'radio', label: 'Ch 10 · Radio Tower', desc: 'Night Radio Encoding puzzle → unlocks Scout' },
+  { id: 'explore', label: 'Ch 11 · Outer Valley', desc: 'nadia.explore + when nadia returns → Mechanic, Scout Truck' },
   { id: 'free', label: 'Free Play · Full Valley', desc: 'All buildings, machines & concepts unlocked' },
 ];
 
@@ -59,6 +61,8 @@ const RESET = (): Partial<GameStore> => ({
   briefOpen: false,
   mapHint: null,
   objectiveTarget: null,
+  skipTo: null,
+  ordersOpen: false,
 });
 
 /** World shown behind the title screen (the simulation does not advance there). */
@@ -89,7 +93,7 @@ export function jumpToChapter(target: ChapterId): void {
     return;
   }
   const { world: w, director: d } = freshWorld();
-  const order: ChapterId[] = ['1', '2', '3', '4', '5', '6', 'logs', '7', '8', 'free'];
+  const order: ChapterId[] = ['1', '2', '3', '4', '5', '6', 'logs', '7', '8', 'radio', 'explore', 'free'];
   const idx = order.indexOf(target);
 
   // Ch 2+: Hub is operational
@@ -162,6 +166,8 @@ export function jumpToChapter(target: ChapterId): void {
       wh.stock.materials = 40;
       wh.stock.supplies = 24;
     }
+    // Two Workers joined at the start of Chapter 5 (they carry goods between buildings).
+    d.arriveAs(w, ['worker', 'worker']);
     w.updatePower();
     w.assignHomes();
   }
@@ -184,11 +190,27 @@ export function jumpToChapter(target: ChapterId): void {
     w.flags.add('used_lists');
     w.unlock('errors');
   }
-  // Free Play: all concepts & Cart-2 operational
-  if (target === 'free') {
+  // Ch 10 (Radio): Comm Tower blueprint unlocked + extra Solar for night power
+  if (idx >= 9) {
     w.flags.add('used_errors');
     w.flags.add('bp-comms');
     w.unlock('messages');
+    w.addBuilding('substation', 26, -4, 0, 'operational');
+    w.power.batteryStored = 80;
+    w.updatePower();
+  }
+  // Ch 11 (Explore): Comm Tower built + Radio decoded + Scout Nadia arrived
+  if (idx >= 10) {
+    w.addBuilding('comms', -14, -10, 0, 'operational');
+    w.flags.add('radio_decoded');
+    w.flags.add('scout_unlocked');
+    w.addSettler('Nadia', 'settler', 'p3-scout-female', 4, 10, true, 'scout');
+    w.updatePower();
+  }
+  // Free Play: all concepts, Garage & Cart-2 operational
+  if (target === 'free') {
+    w.flags.add('bp-garage');
+    w.flags.add('mechanic_unlocked');
     const c2 = w.machines.find((m) => m.name === 'Cart-2');
     if (c2) c2.state = 'idle';
     w.updatePower();
@@ -205,7 +227,7 @@ export function jumpToChapter(target: ChapterId): void {
     d.s.phase = 'active';
     d.s.objectiveIndex = 0;
     const m = MISSIONS[mIdx];
-    m.onStart?.(w);
+    m.onStart?.(w, d);
     if (m.id === '3' && hauler && !hauler.programId) {
       const p = w.addProgram('Cart-1 program', CART1_SHUFFLED, []);
       w.assignProgram(hauler.id, p.id);

@@ -44,9 +44,7 @@ export function DiscoveryToast({ world }: { world: GameWorld }) {
   const mode = hidden ? null : learnedKey ? 'learned' : unlockEntry ? 'unlock' : null;
 
   const dismiss = () => {
-    if (learnedKey) {
-      for (const k of pending) world.flags.add(seenFlag(k));
-    }
+    for (const k of pending) world.flags.add(seenFlag(k));
     if (banner) {
       useGame.setState({ unlockBanner: null });
     }

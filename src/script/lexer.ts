@@ -78,7 +78,9 @@ export function lexLine(raw: string, line: number): SourceLine {
     }
     if (/[A-Za-z_]/.test(ch)) {
       let j = i;
-      while (j < raw.length && /[A-Za-z0-9_']/.test(raw[j])) j += 1;
+      // "nadia.explore" is one word: a dot joins a person and an order.
+      while (j < raw.length && (/[A-Za-z0-9_']/.test(raw[j]) || (raw[j] === '.' && /[A-Za-z_]/.test(raw[j + 1] ?? ''))))
+        j += 1;
       const text = raw.slice(i, j);
       tokens.push({ type: 'word', text, value: text.toLowerCase(), from: i, to: j });
       i = j;

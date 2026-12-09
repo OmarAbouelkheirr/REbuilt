@@ -1,4 +1,4 @@
-import type { DialogueLine } from '../sim/types';
+import type { DialogueLine, Profession } from '../sim/types';
 
 export interface CastMember {
   speaker: DialogueLine['speaker'];
@@ -47,17 +47,31 @@ export const CAST: Record<DialogueLine['speaker'], CastMember> = {
   },
 };
 
-/** Generic settler models, cycled for new arrivals. */
-export const SETTLER_MODELS = [
-  'p3-survivor-male',
-  'p3-survivor-female',
-  'p3-survivor-punk-female',
-  'p3-worker-builder',
-  'p3-medic-female',
-  'p3-scout-female',
-  'p3-mechanic-punk',
-  'p3-operator-female',
-];
+/**
+ * Models per fixed profession, so a settler's job reads from their look.
+ * Scout and Mechanic are unique story finds (Nadia, Jules) and never arrive as random newcomers.
+ */
+export const PROFESSION_MODELS: Record<Profession, string[]> = {
+  worker: ['p3-survivor-male', 'p3-survivor-female', 'p3-survivor-punk-female', 'p3-survivor-elder'],
+  engineer: ['p3-worker-builder', 'p3-worker-builder-female'],
+  farmer: ['p3-operator-female', 'p3-medic-female', 'p3-worker-technician'],
+  scout: ['p3-scout-female'],
+  mechanic: ['p3-mechanic-punk'],
+};
+
+/** Professions of generic newcomers, in arrival order: Workers first, since nothing moves without them. */
+export const NEWCOMER_CYCLE: Profession[] = ['worker', 'worker', 'farmer', 'engineer', 'worker', 'farmer'];
+
+/** The k-th generic newcomer: a name and a model that matches the profession. */
+export function newcomer(k: number, profession: Profession = NEWCOMER_CYCLE[k % NEWCOMER_CYCLE.length]) {
+  const models = PROFESSION_MODELS[profession];
+  return {
+    name: SETTLER_NAMES[k % SETTLER_NAMES.length],
+    role: 'settler' as const,
+    model: models[k % models.length],
+    profession,
+  };
+}
 
 export const SETTLER_NAMES = [
   'Ilyas',
