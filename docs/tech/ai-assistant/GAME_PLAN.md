@@ -13,12 +13,12 @@
 |---|---|---|
 | المهام والـ objectives والتلميحات (`hints`) + `brief` و`howTo` | `src/game/content/missions.ts` | `get_current_objective` و`get_objective_hints` |
 | `director.view(world)` → `hints` و`hasMoreHints` و`mission.brief` و`objective.howTo` | `missions.ts` (`DirectorView`) | التلميحات المفتوحة لحد دلوقتي وملخص الشابتر |
-| `director.requestHint()` | `missions.ts:1089` | زرار "وضّح أكتر" (نفس اللي الـ HUD بيعمله في `Hud.tsx:527` و`GameApp.tsx:304`) |
+| `director.requestHint()` | `missions.ts` (`requestHint`) | زرار "وضّح أكتر" (نفس اللي الـ HUD بيعمله في `Hud.tsx` و`GameApp.tsx`) |
 | صفحات المكتبة + صفحات الـ Camp (`allPages()`) + `pageOpen(world, id)` | `src/game/content/library.ts` | فهرس المكتبة في `get_player_progress` و`get_library_entry` (المفتوحة بس) |
 | `analyzeProgram()` → `Diagnostic[]` (`severity`، و`line` من 1، و`from`/`to` من 0) | `src/script/index.ts` و`src/script/ast.ts` | `get_code_diagnostics` |
 | `RuntimeStatus` (`ready/running/waiting/done/error`) و`error {line, message}` و`HistoryEntry` (آخر 200 خطوة) | `src/script/interpreter.ts` | `get_runtime_trace` |
 | `terminalMachineId` و`terminalBuildingId` | `src/game/store.ts` | `get_player_code` (البرنامج المفتوح) |
-| `cameraFocus {x, z, ts}` و`panel` و`libraryEntry` و`HighlightId` (`build/library/code/goal`) | `store.ts` و`missions.ts` و`coach.ts` | أوامر الإشارة (مرحلة 3) |
+| `cameraFocus {x, z, ts}` و`panel` و`libraryEntry` و`HighlightId` (`build/library/code/goal`) | `store.ts` و`missions.ts` و`coach.ts` | أوامر الإشارة (مرحلة 3): `assistantHighlightLine` و`assistantCoachHighlight` |
 | `TEXT_LESSONS` (دروس الكود بالـ objective id: `watch` و`fix` و`why`) | `src/game/ui/lessons.ts` | `context.in_code_lesson` و`lesson` في `get_current_objective` |
 | `world.dialogue` + `say()` + `startMission()` (`w.dialogue = m.intro.slice(0, 1)` مباشرة، والسطر بيتمسح بعد ما يتعرض) | `src/game/sim/world.ts:104` و`:551` و`:2632` + `missions.ts:1075` | سجل حوار الميشن (جديد في GAME-1) |
 | الحلول المرجعية لدروس الكود | `tests/unit/game-campaign.test.ts` | الـ evals بس (مش وقت اللعب) |
@@ -145,8 +145,15 @@ Handlers جديدة، كلها بصرية ومش بتغير حالة اللعب�
 | `open_library_page` | `panel='library'` + `libraryEntry` (لو الصفحة مقفولة: error) |
 | `point_at_hud` | نفس الـ coach marks اللي بتستخدم `HighlightId`، يعني 4 عناصر بس: `build` و`library` و`code` و`goal` |
 
-- لو الـ editor مقفول، `highlight_code_line` يفتحه الأول أو يرجع error واضح للموديل.
+- لو الـ editor مقفول، `highlight_code_line` يرجع `editor_closed` من غير ما يفتحه.
 - Unit: كل handler جديد + إن مفيش handler بيغير حالة الـ world.
+
+### الحالة (اتنفذت)
+الـ handlers في `src/game/assistant/toolHandlers.ts` عن طريق `AssistantUiActions`، وبصرية بس:
+- `highlight_code_line` → `assistantHighlightLine` + decoration في `rebootEditor.ts` لمدة 4.5 ثانية (`Terminal.tsx` و`BuildingTerminal.tsx` و`OrdersTerminal.tsx`).
+- `focus_camera` → `cameraFocus` بنفس مكان `focusOn` في `actions.ts`.
+- `open_library_page` → `panel: 'library'` + `libraryEntry`. الصفحة المقفولة ترجع `page_locked`.
+- `point_at_hud` → `assistantCoachHighlight` ويظهر من `useCoachHighlight()` لمدة 5 ثواني.
 
 ---
 
@@ -158,6 +165,11 @@ Handlers جديدة، كلها بصرية ومش بتغير حالة اللعب�
 1. `player_id` ثابت (UUID) بيتعمل مرة واحدة وبيتحفظ، وبيتبعت في `hello`.
 2. زرار "امسح ذاكرة المساعد" في الإعدادات → رسالة `forget_me`.
 3. توضيح بسيط في الإعدادات إن المساعد بيفتكر ملخص عن طريقة لعبه.
+
+### الحالة (اتنفذت)
+- `getOrCreatePlayerId()` في `profile.ts` (`reboot-assistant-player-id-v1`) وبيتبعت في `hello` كـ `player_id`.
+- `forgetMe()` في `assistantBridge.ts` بيبعت `{ type: 'forget_me' }`، و`memory_cleared` بيمسح رسائل الشات المحلية وبيسجل وقت التأكيد.
+- زرار `Clear Assistant Memory` (`data-testid="settings-forget-memory"`) في قسم Player Profile جوه `SettingsPanel`. الزرار متعطل والمساعد أوفلاين.
 
 ---
 
