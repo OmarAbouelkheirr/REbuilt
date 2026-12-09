@@ -22,6 +22,9 @@ export const COMMAND_PHRASES: Record<CommandName, string[]> = {
   craft: ['craft', 'produce', 'grow', 'pump', 'make'],
   route: ['route output to', 'send output to', 'output to', 'route to'],
   send: ['send message', 'broadcast', 'send'],
+  turnOn: ['turn on', 'switch on'],
+  turnOff: ['turn off', 'switch off'],
+  explore: ['explore next', 'explore'],
 };
 
 /** Canonical form shown in docs, autocomplete and quick fixes. */
@@ -34,7 +37,40 @@ export const COMMAND_CANONICAL: Record<CommandName, string> = {
   craft: 'craft',
   route: 'route output to',
   send: 'send',
+  turnOn: 'turn on',
+  turnOff: 'turn off',
+  explore: 'explore next',
 };
+
+/** Orders people take (Chapter 11 delegation): "nadia.explore(...)", "nadia.bring(...)", "nadia.found". */
+export const PERSON_ORDERS = ['nadia.explore', 'nadia.bring', 'nadia.found'];
+
+/** Adds a diagnostic when a "person.order" name is not one the game knows. */
+function checkOrder(name: string, from: number, to: number, ctx: Ctx, line: number): void {
+  if (PERSON_ORDERS.includes(name)) return;
+  const [who, what] = name.split('.');
+  if (who !== 'nadia') {
+    ctx.diags.push({
+      severity: 'error',
+      line,
+      from,
+      to,
+      message: `Only Nadia takes orders. Write "nadia.${what ?? 'explore'}".`,
+    });
+    return;
+  }
+  const guess = closestMatch(what ?? '', PERSON_ORDERS.map((o) => o.split('.')[1]));
+  ctx.diags.push({
+    severity: 'error',
+    line,
+    from,
+    to,
+    message: guess
+      ? `Nadia doesn't know "${what}". Did you mean "nadia.${guess}"?`
+      : 'Nadia knows: nadia.explore("place"), nadia.bring("scrap") and nadia.found.',
+    fix: guess ? { label: `Change to "nadia.${guess}"`, replacement: `nadia.${guess}` } : undefined,
+  });
+}
 
 const BLOCK_KEYWORDS = ['repeat', 'while', 'if', 'else', 'set', 'stop', 'when', 'function', 'return', 'for', 'try'];
 const EXPR_KEYWORDS = new Set(['and', 'or', 'not', 'is', 'in', 'times', 'to', 'than', 'of']);
@@ -348,7 +384,8 @@ function parseExpr(cur: TokenCursor, ctx: Ctx, stopWords: Set<string> = new Set(
         if (close?.type !== 'rparen') {
           throw new ExprError(`Missing ")" after "${t.text}(..."`, t.from, cur.endCol());
         }
-        ctx.concepts.add('functions');
+        if (t.value.includes('.')) checkOrder(t.value, t.from, t.to, ctx, cur.line.line);
+        else ctx.concepts.add('functions');
         return { kind: 'call', name: t.value, args };
       }
       const words: Token[] = [];
@@ -365,8 +402,30 @@ function parseExpr(cur: TokenCursor, ctx: Ctx, stopWords: Set<string> = new Set(
       const phrase = words.map((w) => w.value).filter((w) => !ARTICLES.has(w));
       const from = words[0].from;
       const to = words[words.length - 1].to;
+      if (phrase.length === 1 && phrase[0].includes('.')) {
+        checkOrder(phrase[0], from, to, ctx, cur.line.line);
+        return { kind: 'call', name: phrase[0], args: [] };
+      }
       if (phrase.length === 1 && (phrase[0] === 'cargo' || phrase[0] === 'load')) return { kind: 'cargo' };
       if (phrase.length === 2 && phrase[0] === 'my' && phrase[1] === 'cargo') return { kind: 'cargo' };
+      if (
+        (phrase.length === 1 && phrase[0] === 'battery_percent') ||
+        (phrase.length === 2 && phrase[0] === 'battery' && phrase[1] === 'percent')
+      ) {
+        return { kind: 'batteryPercent' };
+      }
+      if (
+        (phrase.length === 1 && phrase[0] === 'is_night') ||
+        (phrase.length === 2 && phrase[0] === 'is' && phrase[1] === 'night')
+      ) {
+        return { kind: 'isNight' };
+      }
+      if (
+        (phrase.length === 1 && phrase[0] === 'is_day') ||
+        (phrase.length === 2 && phrase[0] === 'is' && phrase[1] === 'day')
+      ) {
+        return { kind: 'isDay' };
+      }
       const resource = parseResourceWords(phrase);
       if (resource && cur.isWord('in')) {
         cur.next();
@@ -643,6 +702,11 @@ function parseCommand(line: SourceLine, tokens: Token[], ctx: Ctx): CommandStmt 
       const value = exprFrom(rest);
       if (!value) return null;
       stmt.value = value;
+      return stmt;
+    }
+    case 'turnOn':
+    case 'turnOff':
+    case 'explore': {
       return stmt;
     }
   }
@@ -1176,6 +1240,22 @@ function parseStatement(node: BlockLine, ctx: Ctx): Stmt | null {
     case 'when': {
       ctx.concepts.add('events');
       ctx.concepts.add('messages');
+      // Delegation: "when nadia returns:" runs each time Nadia comes back from a trip.
+      if (tokens[1]?.type === 'word' && tokens[1].value === 'nadia') {
+        if (tokens[2]?.type === 'word' && tokens[2].value === 'returns' && tokens.length === 3) {
+          const body = parseBody(node, ctx, 'when');
+          return { kind: 'when', line: src.line, message: 'nadia returns', body };
+        }
+        ctx.diags.push({
+          severity: 'error',
+          line: src.line,
+          from: first.from,
+          to: tokens[tokens.length - 1].to,
+          message: 'Write: when nadia returns:',
+        });
+        parseBody(node, ctx, 'when');
+        return null;
+      }
       // Syntax: when message "need food":
       const msgTok = tokens[1]?.type === 'word' && tokens[1].value === 'message' ? tokens[2] : tokens[1];
       if (!msgTok || msgTok.type !== 'str') {

@@ -1,9 +1,10 @@
 import { UI_THEME } from '../style/uiTheme';
 import { play } from './audio/sfx';
 import { libraryEntry } from './content/library';
+import { MISSIONS } from './content/missions';
 import { burst, pulseRing, shakeCamera } from './scene/vfxQueue';
 import { saveGame } from './session';
-import { BUILDING_DEFS, RESOURCE_LABEL } from './sim/defs';
+import { BUILDING_DEFS, PROFESSION_META, RESOURCE_LABEL } from './sim/defs';
 import type { GameEvent } from './sim/types';
 import type { GameWorld } from './sim/world';
 import { useGame } from './store';
@@ -61,13 +62,20 @@ export function handleGameEvents(world: GameWorld, events: GameEvent[]): void {
         break;
       }
       case 'machine-done': {
-        const m = world.machine(e.machineId);
-        if (m && m.state === 'idle') st.toast(`${m.name} finished its program.`, 'info');
+        // Keep HUD quiet when a routine program finishes; status dot & inspector already show Idle.
         break;
       }
       case 'settler-arrived': {
         const s = world.settler(e.settlerId);
-        if (s) st.toast(`${s.name} has arrived in the valley.`, 'good');
+        if (s) {
+          const meta = PROFESSION_META[s.profession];
+          st.toast(
+            s.canWork
+              ? `${meta.emoji} ${s.name} the ${meta.label} arrived · ${meta.roleDesc}`
+              : `${s.name} has arrived in the valley.`,
+            'good',
+          );
+        }
         break;
       }
       case 'hero-blocked':
@@ -75,10 +83,14 @@ export function handleGameEvents(world: GameWorld, events: GameEvent[]): void {
         play('error');
         break;
       case 'unlock': {
-        const entry = libraryEntry(e.entryId);
-        if (entry) {
-          useGame.setState({ unlockBanner: { entryId: e.entryId, at: performance.now() } });
-          play('unlock');
+        // Core concepts already show the single "New Concept Learned" modal upon completion —
+        // skip the duplicate "New in your Library" banner so no concept pops up twice!
+        if (e.entryId === 'messages') {
+          const entry = libraryEntry(e.entryId);
+          if (entry) {
+            useGame.setState({ unlockBanner: { entryId: e.entryId, at: performance.now() } });
+            play('unlock');
+          }
         }
         break;
       }
@@ -86,10 +98,37 @@ export function handleGameEvents(world: GameWorld, events: GameEvent[]): void {
         play('objective');
         saveGame(true);
         break;
-      case 'mission-done':
+      case 'mission-done': {
         play('complete');
         saveGame(true);
+        const hub = world.buildings.find((b) => b.type === 'hub');
+        if (hub) {
+          pulseRing(hub.x, hub.z, 'amber', 18);
+          burst('sparkle', hub.x, hub.z);
+        }
+        const idx = MISSIONS.findIndex((x) => x.id === e.missionId);
+        const m = idx >= 0 ? MISSIONS[idx] : undefined;
+        const next = idx >= 0 ? MISSIONS[idx + 1] : undefined;
+        if (m) {
+          useGame.setState({
+            chapterComplete: {
+              missionId: m.id,
+              number: m.number,
+              act: m.act,
+              title: m.title,
+              giver: m.giver,
+              learn: m.brief.learn,
+              objectives: m.objectives.map((o) => o.text),
+              outro: m.outro,
+              next: next ? { number: next.number, act: next.act, title: next.title } : undefined,
+              completedAt: performance.now(),
+            },
+            briefOpen: false,
+            offerDeferred: false,
+          });
+        }
         break;
+      }
       case 'mission-started':
         break;
       case 'tier':
@@ -115,6 +154,12 @@ export function handleGameEvents(world: GameWorld, events: GameEvent[]): void {
         break;
       case 'say':
         play('dialogue');
+        break;
+      case 'impact':
+        burst('sparks', e.x, e.z);
+        burst('dust', e.x, e.z);
+        shakeCamera(Math.min(0.45, 0.14 + e.strength * 0.25));
+        play('error');
         break;
       case 'hero-reached': {
         useGame.setState({ selection: e.target });

@@ -29,8 +29,12 @@ export interface ScriptHost {
   startAction(req: ActionRequest): { ok: true } | { ok: false; message: string };
   actionStatus(): ActionStatus;
   /** Evaluates world sensors; throws ScriptRuntimeError for unknown names. */
-  sense(expr: Extract<Expr, { kind: 'cargo' | 'stock' | 'placeState' }>): Value;
+  sense(
+    expr: Extract<Expr, { kind: 'cargo' | 'batteryPercent' | 'isNight' | 'isDay' | 'stock' | 'placeState' }>,
+  ): Value;
   snapshot(): ObjectSnapshot;
+  /** Orders to a person ("nadia.explore", "nadia.found"). Only Nadia's orders program has this. */
+  order?(name: string, args: Value[]): { ok: true; value: Value } | { ok: false; message: string };
 }
 
 export class ScriptRuntimeError extends Error {}
@@ -80,6 +84,8 @@ export class ScriptRuntime {
   spinning = false;
   /** Number of runtime errors caught by `try / on error` since last restart. */
   errorsCaught = 0;
+  /** Number of `return` statements actually executed inside a function call since last restart. */
+  returnsExecuted = 0;
   /** True when currently running a `when message` handler triggered by another machine. */
   handlingMessage = false;
   private frames: Frame[] = [];
@@ -100,6 +106,7 @@ export class ScriptRuntime {
     this.heldAtBoundary = false;
     this.spinning = false;
     this.errorsCaught = 0;
+    this.returnsExecuted = 0;
     this.handlingMessage = false;
   }
 
@@ -290,6 +297,12 @@ export class ScriptRuntime {
         this.record(s.line, host, `defined ${s.name}(${s.params.join(', ')})`);
         return false;
       case 'call': {
+        if (s.name.includes('.')) {
+          const argVals = s.args.map((a) => this.eval(a, host));
+          const res = this.order(s.name, argVals, host);
+          this.record(s.line, host, `${s.name}(${argVals.map(formatValue).join(', ')}) → ${formatValue(res)}`);
+          return false;
+        }
         const fn = this.program.functions.get(s.name);
         if (!fn) throw new ScriptRuntimeError(`Unknown function "${s.name}()". Define it with "function ${s.name}():" first.`);
         if (s.args.length !== fn.params.length) {
@@ -317,6 +330,7 @@ export class ScriptRuntime {
         while (this.frames.length > 1) {
           const popped = this.frames.pop()!;
           if (popped.callFrame) {
+            this.returnsExecuted += 1;
             for (const [k, prev] of popped.callFrame.savedVars) {
               if (prev === undefined) this.vars.delete(k);
               else this.vars.set(k, prev);
@@ -353,6 +367,18 @@ export class ScriptRuntime {
         return false;
       }
     }
+  }
+
+  /** Sends an order to a person through the host; fails with a clear message where nobody listens. */
+  private order(name: string, args: Value[], host: ScriptHost): Value {
+    if (!host.order) {
+      throw new ScriptRuntimeError(
+        `Only Nadia's orders can use "${name}". Click Nadia and press "Give orders".`,
+      );
+    }
+    const res = host.order(name, args);
+    if (!res.ok) throw new ScriptRuntimeError(res.message);
+    return res.value;
   }
 
   /** Triggers a matching `when message "..."` block if present in this program. */
@@ -423,6 +449,9 @@ export class ScriptRuntime {
         return v;
       }
       case 'cargo':
+      case 'batteryPercent':
+      case 'isNight':
+      case 'isDay':
       case 'stock':
       case 'placeState':
         return host.sense(e);
@@ -476,6 +505,7 @@ export class ScriptRuntime {
 
   /** Evaluates a pure-logic function call expression (used for `return` values like `pick_store()`). */
   private evalCall(name: string, args: Expr[], host: ScriptHost, depth: number): Value {
+    if (name.includes('.')) return this.order(name, args.map((a) => this.eval(a, host)), host);
     if (depth >= 12) throw new ScriptRuntimeError(`"${name}()" called itself too many times.`);
     const fn = this.program.functions.get(name);
     if (!fn) throw new ScriptRuntimeError(`Unknown function "${name}()". Define it with "function ${name}():" first.`);
@@ -495,6 +525,7 @@ export class ScriptRuntime {
       const runBlock = (stmts: Stmt[]): { returned: boolean; value: Value } => {
         for (const s of stmts) {
           if (s.kind === 'return') {
+            this.returnsExecuted += 1;
             return { returned: true, value: s.value ? this.eval(s.value, host) : false };
           }
           if (s.kind === 'set') {

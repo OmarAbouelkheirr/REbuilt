@@ -9,6 +9,8 @@ import { preloadGameModels } from './scene/models';
 import { useGame } from './store';
 import { focusOn, openCode, openPanel, togglePause } from './ui/actions';
 import {
+  ChapterBriefCard,
+  ChapterCompleteCard,
   CommandBar,
   Inspector,
   Letterbox,
@@ -16,7 +18,6 @@ import {
   SpeechCard,
   Toasts,
   TopBar,
-  UnlockBanner,
 } from './ui/Hud';
 import {
   BuildMenu,
@@ -29,8 +30,11 @@ import {
 } from './ui/Panels';
 import { BuildingCard } from './ui/BuildingCard';
 import { RecipeStrip } from './ui/RecipeStrip';
+import { LogConsole } from './ui/LogConsole';
+import { ReportPanel } from './ui/ReportPanel';
 import { BuildingTerminal } from './ui/BuildingTerminal';
-import { LearnedPopup } from './ui/LearnedPopup';
+import { OrdersTerminal } from './ui/OrdersTerminal';
+import { DiscoveryToast } from './ui/LearnedPopup';
 import { MiniGameModal } from './ui/MiniGame';
 import { Terminal } from './ui/Terminal';
 import { WorldLabels } from './ui/WorldLabels';
@@ -77,7 +81,7 @@ function worldKey(w: GameWorld): number {
 
 function GameHud({ world }: { world: GameWorld }) {
   const panel = useGame((s) => s.panel);
-  const terminal = useGame((s) => s.terminalMachineId || s.terminalBuildingId);
+  const terminal = useGame((s) => s.terminalMachineId || s.terminalBuildingId || s.ordersOpen);
   const placing = useGame((s) => s.placing);
   const pointer = useGame((s) => s.pointer);
   const placingCheck =
@@ -92,6 +96,11 @@ function GameHud({ world }: { world: GameWorld }) {
       : null;
   const cinematic = useGame((s) => s.cinematic);
   const selection = useGame((s) => s.selection);
+  const briefOpen = useGame((s) => s.briefOpen);
+  const chapterComplete = useGame((s) => s.chapterComplete);
+  const offerDeferred = useGame((s) => s.offerDeferred);
+  const inOffer = useGame((s) => s.director?.s.phase === 'offer');
+  const briefActive = briefOpen || Boolean(chapterComplete) || (inOffer && !offerDeferred);
   useGame((s) => s.version);
   return (
     <div className={`hud ${cinematic ? 'is-cinematic' : ''} ${terminal ? 'has-terminal' : ''}`}>
@@ -100,22 +109,17 @@ function GameHud({ world }: { world: GameWorld }) {
       <TopBar world={world} />
       <div className="hud-left">
         <MissionTracker world={world} />
+        {!terminal && !briefActive && !panel && <Inspector world={world} />}
       </div>
-      {/* The code panel already shows the open machine, so the inspector steps aside. */}
-      {!terminal && (
-        <div className="hud-bottom-left">
-          <Inspector world={world} />
-        </div>
-      )}
-      {!terminal && !panel && selection?.kind === 'building' && (
+      {!terminal && !panel && !briefActive && selection?.kind === 'building' && (
         <div className="hud-right">
           <BuildingCard world={world} id={selection.id} />
         </div>
       )}
       <Terminal world={world} />
       <BuildingTerminal world={world} />
+      <OrdersTerminal world={world} />
       <Toasts />
-      <UnlockBanner />
       <SpeechCard world={world} />
       {placing && (
         <div className={`placing-hint ${placingCheck && !placingCheck.ok ? 'is-bad' : ''}`}>
@@ -141,10 +145,14 @@ function GameHud({ world }: { world: GameWorld }) {
       {panel === 'programs' && <ProgramsPanel world={world} />}
       {panel === 'roster' && <RosterPanel world={world} />}
       {panel === 'library' && <LibraryPanel world={world} />}
+      {panel === 'report' && <ReportPanel world={world} />}
+      <LogConsole world={world} />
       {panel === 'settings' && <SettingsPanel />}
       {panel === 'pause' && <PauseMenu />}
       <MiniGameModal world={world} />
-      <LearnedPopup world={world} />
+      <ChapterCompleteCard world={world} />
+      <ChapterBriefCard world={world} />
+      <DiscoveryToast world={world} />
     </div>
   );
 }
@@ -216,6 +224,7 @@ function useGameKeys(world: GameWorld | null) {
         }
         e.preventDefault();
         if (st.minigame) useGame.setState({ minigame: null });
+        else if (st.chapterComplete) useGame.setState({ chapterComplete: null, offerDeferred: true });
         else if (st.placing) useGame.setState({ placing: null });
         else if (st.panel) useGame.setState({ panel: null });
         else if (st.terminalMachineId || st.terminalBuildingId)
@@ -237,6 +246,35 @@ function useGameKeys(world: GameWorld | null) {
         world.skipLine();
         st.bump();
         play('click');
+        return;
+      }
+      if (e.code === 'KeyV') {
+        const res = world.toggleRover();
+        if (res === 'mounted') {
+          play('select');
+          focusOn(world, { kind: 'rover', id: 'rover' });
+        } else if (res === 'dismounted') {
+          play('click');
+        } else {
+          play('order');
+        }
+        st.bump();
+        return;
+      }
+      if (e.code === 'KeyG' && world.rover.mounted) {
+        world.roverScan();
+        play('scan');
+        st.bump();
+        return;
+      }
+      if (e.code === 'KeyN' && world.rover.mounted) {
+        world.cycleRoverHeadlights();
+        play('click');
+        st.bump();
+        return;
+      }
+      if (e.code === 'KeyX' && world.rover.mounted) {
+        play('horn');
         return;
       }
       switch (key) {
@@ -261,6 +299,13 @@ function useGameKeys(world: GameWorld | null) {
           break;
         case 'o':
           if (world.settlers.length > 0) openPanel('roster');
+          break;
+        case 'i':
+          openPanel('report');
+          break;
+        case 'k':
+          useGame.setState((s) => ({ consoleOpen: !s.consoleOpen }));
+          play('click');
           break;
         case 'h':
           st.director?.requestHint();

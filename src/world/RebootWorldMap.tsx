@@ -35,6 +35,7 @@ interface ExtractedMesh {
 
 export interface GroundEvents {
   onPointerDown?: (e: ThreeEvent<PointerEvent>) => void;
+  onClick?: (e: ThreeEvent<MouseEvent>) => void;
   onPointerMove?: (e: ThreeEvent<PointerEvent>) => void;
   onContextMenu?: (e: ThreeEvent<MouseEvent>) => void;
 }
@@ -468,6 +469,7 @@ function WorldTerrainMesh({
       material={EMPTY_PLACEHOLDER_MAT}
       receiveShadow
       onPointerMove={groundEvents?.onPointerMove}
+      onClick={(e) => groundEvents?.onClick?.(e)}
       onPointerDown={(e) => {
         groundEvents?.onPointerDown?.(e);
         if (e.button === 0) onGroundLeftClick?.();
@@ -592,6 +594,7 @@ function PreCollapseHighwayRibbon({
       receiveShadow
       name="pre_collapse_highway"
       onPointerMove={groundEvents?.onPointerMove}
+      onClick={(e) => groundEvents?.onClick?.(e)}
       onPointerDown={(e) => {
         groundEvents?.onPointerDown?.(e);
         if (e.button === 0) onGroundLeftClick?.();

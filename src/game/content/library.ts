@@ -124,7 +124,7 @@ export const LIBRARY: LibraryEntry[] = [
     source: "Cart-1's control panel",
     summary: 'What a hauler can do: go to, pick up, drop, wait and say.',
     body: [
-      '"go to <place>" drives to a building or pile. Click something in the world while editing to insert its name.',
+      '"go to <place>" drives to a building or pile. Use "scraps" to pick the nearest scrap pile automatically, or "building site" to supply any active construction site.',
       '"pick up materials" (or food) loads as much as the hauler can carry: 4 units. "pick up 1 food" loads one.',
       '"drop all" unloads at a store (the hub or a warehouse) or a construction site.',
       '"wait 3 seconds" pauses the program. "say "Hello"" shows a speech bubble.',

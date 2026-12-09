@@ -11,6 +11,7 @@ export function openPanel(panel: Panel): void {
   const next = cur === panel ? null : panel;
   useGame.setState({
     panel: next,
+    briefOpen: false,
     ...(next ? { terminalMachineId: null, terminalBuildingId: null, rewindIndex: null } : {}),
   });
   play('click');
@@ -22,6 +23,34 @@ export function focusOn(world: GameWorld, ref: EntityRef | null): void {
   if (p) useGame.setState({ cameraFocus: { x: p.x, z: p.z, ts: performance.now() } });
 }
 
+/** Moves the camera to the objective target, highlights it in 3D, and shows a one-line hint. */
+export function showObjectiveOnMap(world: GameWorld, target: EntityRef | null, hint: string): void {
+  if (target) {
+    focusOn(world, target);
+    useGame.setState({
+      objectiveTarget: target,
+      mapHint: hint ? { text: hint, at: performance.now() } : null,
+    });
+  } else if (hint) {
+    useGame.setState({ mapHint: { text: hint, at: performance.now() } });
+  }
+  play('click');
+}
+
+export function closeTerminal(nextSelection?: EntityRef | null): void {
+  const st = useGame.getState();
+  const patch: Partial<ReturnType<typeof useGame.getState>> = {
+    terminalMachineId: null,
+    terminalBuildingId: null,
+    rewindIndex: null,
+    editorInsert: null,
+  };
+  if (nextSelection !== undefined) patch.selection = nextSelection;
+  if (st.terminalMachineId || st.terminalBuildingId || nextSelection !== undefined) {
+    useGame.setState(patch);
+  }
+}
+
 export function openCode(world: GameWorld, machineId: string): void {
   const m = world.machine(machineId);
   if (!m) return;
@@ -30,6 +59,7 @@ export function openCode(world: GameWorld, machineId: string): void {
   if (m.name === 'Cart-1' && prog && !prog.readOnly) world.flags.add('opened_cart1_code');
   useGame.setState({
     panel: null,
+    briefOpen: false,
     terminalBuildingId: null,
     terminalMachineId: m.id,
     rewindIndex: null,
@@ -42,6 +72,7 @@ export function openCode(world: GameWorld, machineId: string): void {
 export function openLibrary(entryId?: string, keepCode = false): void {
   useGame.setState({
     panel: 'library',
+    briefOpen: false,
     ...(keepCode ? {} : { terminalMachineId: null, terminalBuildingId: null }),
     libraryEntry: entryId ?? useGame.getState().libraryEntry,
   });
@@ -60,8 +91,9 @@ function firstHauler(world: GameWorld) {
   return world.machines.find((m) => m.name === 'Cart-1' || m.name === 'Hauler');
 }
 
-/** Runs a goal card's one-click action: the same thing the player could do by hand, one step faster. */
+/** Debug-only auto-action shortcut (kept behind __REBOOT_DEBUG_AUTO_ACTION__ for tests). */
 export function runObjectiveAction(world: GameWorld, action: ObjectiveAction): void {
+  if (!(window as { __REBOOT_DEBUG_AUTO_ACTION__?: boolean }).__REBOOT_DEBUG_AUTO_ACTION__) return;
   const st = useGame.getState();
   switch (action.kind) {
     case 'gather-deliver': {
@@ -154,6 +186,9 @@ export function runObjectiveAction(world: GameWorld, action: ObjectiveAction): v
       if (c2) openCode(world, c2.id);
       break;
     }
+    case 'open-report':
+      openPanel('report');
+      break;
     case 'library':
       openLibrary(action.entry);
       break;

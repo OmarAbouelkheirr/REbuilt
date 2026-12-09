@@ -7,21 +7,27 @@ import { GRAPHICS_PRESETS } from '../../style/graphicsPresets';
 import { getPaletteHex } from '../../style/tokens';
 import { STYLE_TOKENS } from '../../style/tokens';
 import { RebootWorldMap, type GroundEvents } from '../../world/RebootWorldMap';
-import { play } from '../audio/sfx';
+import { play, updateAmbience } from '../audio/sfx';
 import { handleGameEvents } from '../events';
+import { PROFESSION_TOOL } from '../sim/defs';
 import type { EntityRef } from '../sim/types';
 import { TICK_SECONDS, type GameWorld } from '../sim/world';
 import { useGame } from '../store';
+import { closeTerminal } from '../ui/actions';
 import { BuildingView } from './Buildings';
 import { CharacterAgent } from './Characters';
 import { MachineView } from './Machines';
 import { ASSETS } from './models';
 import { NodeView } from './Nodes';
+import { RoverView } from './Rover';
 import {
   DependencyLinks,
   EnableClipping,
+  ExplorationBeacons,
+  FogOfWar,
   LabelTap,
   MachinePath,
+  ObjectiveMarker,
   OrderMarker,
   PlacementGhost,
   RewindGhost,
@@ -29,6 +35,25 @@ import {
 } from './Overlays';
 import { RtsCamera } from './RtsCamera';
 import { Vfx } from './Vfx';
+
+/** Game-time multiplier while the ⏭ button fast-forwards to night or morning. */
+const SKIP_SPEED = 60;
+
+/**
+ * Why fast-forward should stop now: '' when the target time is reached (no message),
+ * a short message when something important happened, or null to keep going.
+ */
+function skipStopReason(world: GameWorld, target: 'night' | 'morning'): string | null {
+  if (world.skipInterrupt !== null) {
+    const r = world.skipInterrupt;
+    world.skipInterrupt = null;
+    return r;
+  }
+  const h = world.clockHours;
+  if (target === 'night' && (h >= 20 || h < 5)) return '';
+  if (target === 'morning' && h >= 6 && h < 17) return '';
+  return null;
+}
 
 /** Advances the simulation at a fixed 20 Hz and pushes events and HUD refreshes to the UI. */
 function SimDriver({ world }: { world: GameWorld }) {
@@ -38,22 +63,40 @@ function SimDriver({ world }: { world: GameWorld }) {
     const st = useGame.getState();
     const delta = Math.min(rawDelta, 0.1);
     const blocking = st.panel === 'pause' || st.screen !== 'game';
+    let events: ReturnType<GameWorld['drainEvents']> = [];
     if (!blocking && !world.paused) {
-      acc.current += delta * st.speed;
+      // "Skip to night / morning" runs the camp fast (everything keeps eating, growing and hauling) instead of jumping.
+      const skipping = st.skipTo !== null;
+      const speed = skipping ? SKIP_SPEED : st.speed;
+      world.roverSpeedScale = 1 / Math.max(1, speed);
+      acc.current += delta * speed;
       let n = 0;
-      while (acc.current >= TICK_SECONDS && n < 12) {
+      const cap = skipping ? 26 : 12;
+      while (acc.current >= TICK_SECONDS && n < cap) {
         world.tick(TICK_SECONDS);
         acc.current -= TICK_SECONDS;
         n += 1;
+        if (skipping) {
+          const reason = skipStopReason(world, st.skipTo!);
+          if (reason !== null) {
+            acc.current = 0;
+            useGame.setState({ skipTo: null });
+            if (reason) st.toast(reason, 'warn');
+            break;
+          }
+        }
       }
+      if (n >= cap) acc.current = 0;
     }
-    const events = world.drainEvents();
+    events = events.concat(world.drainEvents());
     if (events.length > 0) handleGameEvents(world, events);
     hud.current += delta;
     if (hud.current > 0.2 || events.length > 0) {
       hud.current = 0;
       const view = st.director?.view(world);
       useGame.setState({ version: st.version + 1, objectiveTarget: view?.target ?? null });
+      const genOn = world.buildings.some((b) => b.type === 'generator' && b.state === 'operational');
+      updateAmbience(world.clockHours, genOn);
     }
     if (st.cinematic && (performance.now() - st.cinematic.started) / 1000 > st.cinematic.duration) {
       useGame.setState({ cinematic: null });
@@ -62,7 +105,13 @@ function SimDriver({ world }: { world: GameWorld }) {
   return null;
 }
 
-function GameEntities({ world }: { world: GameWorld }) {
+function GameEntities({
+  world,
+  focusRef,
+}: {
+  world: GameWorld;
+  focusRef: React.MutableRefObject<THREE.Vector3>;
+}) {
   const version = useGame((s) => s.version);
   const set = useGame((s) => s.set);
   // Re-render lists when entity counts change (cheap: counts only).
@@ -70,30 +119,21 @@ function GameEntities({ world }: { world: GameWorld }) {
   void key;
 
   const select = useCallback(
-    (ref: EntityRef) => (e: ThreeEvent<PointerEvent>) => {
-      if (e.button !== 0) return;
+    (ref: EntityRef) => (e: ThreeEvent<MouseEvent>) => {
+      if (e.button !== 0 || e.delta > 6) return;
       e.stopPropagation();
       const st = useGame.getState();
       if (st.placing) return;
-      if (
-        st.terminalMachineId &&
-        st.editorInsert &&
-        ref.kind !== 'machine' &&
-        ref.kind !== 'settler' &&
-        ref.kind !== 'hero'
-      ) {
-        // Click-to-insert names into the code editor.
-        const name = ref.kind === 'building' ? world.building(ref.id)?.name : world.node(ref.id)?.name;
-        if (name) {
-          st.editorInsert(name);
-          play('click');
-          return;
-        }
+      const openSameMachine = ref.kind === 'machine' && st.terminalMachineId === ref.id;
+      const openSameBuilding = ref.kind === 'building' && st.terminalBuildingId === ref.id;
+      if ((st.terminalMachineId || st.terminalBuildingId) && !openSameMachine && !openSameBuilding) {
+        closeTerminal(ref);
+      } else {
+        set({ selection: ref });
       }
-      set({ selection: ref });
       play('select');
     },
-    [set, world],
+    [set],
   );
   const order = useCallback(
     (ref: EntityRef) => (e: ThreeEvent<MouseEvent>) => {
@@ -106,7 +146,6 @@ function GameEntities({ world }: { world: GameWorld }) {
         useGame.setState({
           lastOrder: { x: p.x, z: p.z, at: performance.now(), color: getPaletteHex('safety-amber') },
         });
-      play('order');
     },
     [world],
   );
@@ -119,7 +158,9 @@ function GameEntities({ world }: { world: GameWorld }) {
           <BuildingView
             b={b}
             outline={useGame.getState().settings.quality !== 'low'}
-            onPointerDown={select({ kind: 'building', id: b.id })}
+            getHour={() => world.clockHours}
+            focusRef={focusRef}
+            onClick={select({ kind: 'building', id: b.id })}
             onContextMenu={order({ kind: 'building', id: b.id })}
           />
         </Suspense>
@@ -128,7 +169,7 @@ function GameEntities({ world }: { world: GameWorld }) {
         <NodeView
           key={n.id}
           n={n}
-          onPointerDown={select({ kind: 'node', id: n.id })}
+          onClick={select({ kind: 'node', id: n.id })}
           onContextMenu={order({ kind: 'node', id: n.id })}
         />
       ))}
@@ -136,23 +177,39 @@ function GameEntities({ world }: { world: GameWorld }) {
         <MachineView
           key={m.id}
           m={m}
-          onPointerDown={select({ kind: 'machine', id: m.id })}
+          getHour={() => world.clockHours}
+          onClick={select({ kind: 'machine', id: m.id })}
           onContextMenu={order({ kind: 'machine', id: m.id })}
         />
       ))}
-      <CharacterAgent
-        entity={world.hero}
-        modelId="p3-programmer-hero"
-        outline
-        onPointerDown={select({ kind: 'hero', id: 'hero' })}
-      />
+      <Suspense fallback={null}>
+        <RoverView
+          world={world}
+          outline={useGame.getState().settings.quality !== 'low'}
+          onClick={select({ kind: 'rover', id: 'rover' })}
+          onContextMenu={order({ kind: 'rover', id: 'rover' })}
+        />
+      </Suspense>
+      {!world.rover.mounted && (
+        <CharacterAgent
+          entity={world.hero}
+          modelId="p3-programmer-hero"
+          outline
+          isHero
+          getHour={() => world.clockHours}
+          onClick={select({ kind: 'hero', id: 'hero' })}
+        />
+      )}
       {world.settlers.map((s) => (
         <Suspense key={s.id} fallback={null}>
           <CharacterAgent
             entity={s}
             modelId={s.model}
+            toolPart={s.canWork ? PROFESSION_TOOL[s.profession] : null}
+            torch={s.profession === 'scout'}
+            getHour={() => world.clockHours}
             outline={useGame.getState().settings.quality !== 'low'}
-            onPointerDown={select({ kind: 'settler', id: s.id })}
+            onClick={select({ kind: 'settler', id: s.id })}
             onContextMenu={order({ kind: 'settler', id: s.id })}
           />
         </Suspense>
@@ -200,8 +257,13 @@ export function GameCanvas({ world }: { world: GameWorld }) {
             }
             return;
           }
-          useGame.setState({ selection: null });
         }
+      },
+      onClick: (e) => {
+        if (e.button !== 0 || e.delta > 6) return;
+        const st = useGame.getState();
+        if (st.placing) return;
+        closeTerminal(null);
       },
       onContextMenu: (e) => {
         e.nativeEvent.preventDefault();
@@ -214,7 +276,6 @@ export function GameCanvas({ world }: { world: GameWorld }) {
         useGame.setState({
           lastOrder: { x: e.point.x, z: e.point.z, at: performance.now(), color: getPaletteHex('tech-cyan') },
         });
-        play('order');
       },
     }),
     [world],
@@ -240,6 +301,7 @@ export function GameCanvas({ world }: { world: GameWorld }) {
         shadowMapSize={q.shadowMapSize}
         enableHorizonFog
         shadowFocusRef={focusRef}
+        getHour={() => world.clockHours}
       />
       <SimDriver world={world} />
       <Suspense fallback={null}>
@@ -251,11 +313,14 @@ export function GameCanvas({ world }: { world: GameWorld }) {
           natureRocksUrl={ASSETS.environment.natureRocks}
           groundEvents={groundEvents}
         />
-        <GameEntities world={world} />
+        <GameEntities world={world} focusRef={focusRef} />
         <SelectionRing world={world} />
+        <ObjectiveMarker world={world} />
         <OrderMarker />
         <MachinePath world={world} />
         <DependencyLinks world={world} />
+        <ExplorationBeacons world={world} />
+        <FogOfWar world={world} />
         <PlacementGhost world={world} />
         <RewindGhost world={world} />
         <LabelTap />

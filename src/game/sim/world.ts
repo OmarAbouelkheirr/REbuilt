@@ -16,12 +16,17 @@ import { GridPathfinder, type WalkableGridData } from '../../sim/pathfinding';
 import { BALANCE, BUILDING_DEFS, RESOURCES, type BuildingType } from './defs';
 import type {
   Building,
+  DailyFlowStats,
   DialogueLine,
   EntityRef,
+  ExplorationSite,
   GameEvent,
   Hero,
+  LogEntry,
   Machine,
   Mover,
+  Profession,
+  Rover,
   Program,
   ResourceNode,
   SettlementTier,
@@ -33,15 +38,79 @@ import type {
 
 export const TICK_SECONDS = 1 / 20;
 
+/** A settler walking in from the valley road, with the fixed profession they arrive with. */
+export type ArrivalSpec = Pick<Settler, 'name' | 'role' | 'model'> & { profession?: Profession };
+
+/** A night radio message: word 1 in reversed numbers, word 2 shifted letters naming who is coming. */
+export interface RadioSignal {
+  first: string;
+  second: string;
+  shift: number;
+  profession: Profession;
+}
+
+/** Saves the fog as "seen" runs: one char per cell would be 9 KB, runs are tiny. */
+function fogToString(fog: Uint8Array): string {
+  const out: string[] = [];
+  let i = 0;
+  while (i < fog.length) {
+    const dark = fog[i] > 127;
+    let j = i;
+    while (j < fog.length && fog[j] > 127 === dark) j += 1;
+    out.push(`${dark ? 'd' : 's'}${j - i}`);
+    i = j;
+  }
+  return out.join('');
+}
+
+function fogFromString(s: string, fog: Uint8Array): void {
+  let i = 0;
+  for (const m of s.matchAll(/([ds])(\d+)/g)) {
+    const n = Number(m[2]);
+    fog.fill(m[1] === 'd' ? 255 : 0, i, Math.min(fog.length, i + n));
+    i += n;
+  }
+}
+
+const RADIO_FIRST_WORDS = ['HELP', 'SAFE', 'COME', 'FOOD', 'CAMP', 'SOON'];
+
+/** Radio newcomers per profession (models match the job). */
+const RADIO_NEWCOMERS: Record<'worker' | 'farmer' | 'engineer', Array<{ name: string; model: string }>> = {
+  worker: [
+    { name: 'Rami', model: 'p3-survivor-male' },
+    { name: 'Lina', model: 'p3-survivor-female' },
+    { name: 'Dara', model: 'p3-survivor-punk-female' },
+  ],
+  engineer: [
+    { name: 'Kareem', model: 'p3-worker-builder' },
+    { name: 'Mona', model: 'p3-worker-builder-female' },
+  ],
+  farmer: [
+    { name: 'Sami', model: 'p3-worker-technician' },
+    { name: 'Hana', model: 'p3-operator-female' },
+  ],
+};
+
+export interface PropCollider {
+  x: number;
+  z: number;
+  r: number;
+}
+
 /** Terrain queries supplied by the render layer so the simulation stays free of Three.js. */
 export interface TerrainOracle {
   grid: WalkableGridData;
+  /** Optional terrain slope query for 4x4 off-road hill climbing. */
+  slopeAt?: (x: number, z: number) => number;
+  /** Optional exact circular colliders for trees, rocks, and cliff landmarks near (x, z). */
+  nearbyProps?: (x: number, z: number, radius: number) => ReadonlyArray<PropCollider>;
   /** True when the rectangle centred on (x, z) with half extents is flat, clear land. */
   isBuildable(x: number, z: number, halfW: number, halfD: number): boolean;
 }
 
 /** Story and mission logic plugged into the world (src/game/content). */
 export interface Director {
+  readonly s?: { missionIndex: number; phase: string };
   tick(world: GameWorld, dt: number): void;
   onEvent(world: GameWorld, e: GameEvent): void;
   serialize(): unknown;
@@ -84,6 +153,12 @@ export class GameWorld {
   machines: Machine[] = [];
   settlers: Settler[] = [];
   hero: Hero;
+  /** Personal drivable Scout SUV for fast valley exploration, night scouting, and field scanning. */
+  rover: Rover;
+  /** Live screen-aligned world-space drive direction (dx, dz) + Shift boost while mounted in the Scout Buggy. */
+  roverInput = { x: 0, z: 0, boost: false };
+  /** Inverse of simulation speed (1 / speed) so WASD driving stays controllable even at 3x speed. */
+  roverSpeedScale = 1;
   programs: Program[] = [];
   /** Library entries unlocked. */
   library = new Set<string>();
@@ -91,13 +166,42 @@ export class GameWorld {
   flags = new Set<string>();
   events: GameEvent[] = [];
   dialogue: DialogueLine[] = [];
+  logs: LogEntry[] = [];
+  private logSeq = 1;
   /** Seconds the first dialogue line has been on screen. Lines advance by themselves. */
   dialogueAge = 0;
   tier: SettlementTier = 'none';
-  power = { produced: 0, demand: 0 };
+  power = { produced: 0, demand: 0, batteryStored: 0, batteryCap: 0, batteryFlowKw: 0 };
+  water = { produced: 0, demand: 0, pressure: 1 };
+  dailyStats: DailyFlowStats = {
+    day: 1,
+    produced: emptyStock(),
+    hauledByWorkers: emptyStock(),
+    hauledByMachines: emptyStock(),
+    consumed: emptyStock(),
+    departed: [],
+  };
+  lastDayReport: DailyFlowStats | null = null;
+  private lastDayNum = 1;
+  explorationSites: ExplorationSite[] = [
+    { id: 'poi-scrap-nw', name: 'Derelict Rail Yard', code: 'rail yard', finding: 'scrap', x: -64, z: 54, discovered: false, reward: 'scrap-large' },
+    { id: 'poi-scrap-se', name: 'Collapsed Depot', code: 'depot', finding: 'scrap', x: 74, z: 46, discovered: false, reward: 'scrap-large' },
+    { id: 'poi-mechanic', name: 'Old Roadside Garage', code: 'garage', finding: 'a mechanic', x: -72, z: -48, discovered: false, reward: 'mechanic' },
+    { id: 'poi-supplies-ne', name: 'Sealed Relief Convoy', code: 'convoy', finding: 'food', x: 68, z: -56, discovered: false, reward: 'supplies' },
+    { id: 'poi-far-valley', name: 'Far Valley Orchard', code: 'far valley', finding: 'an orchard full of food', x: 150, z: 138, discovered: false, reward: 'supplies', needsVehicle: true },
+  ];
+  roverUpgrades = { turbo: false, trunk: false, lights: false };
+  /** Parsed Floodlight rules, re-parsed only when the code changes. */
+  private lampPrograms = new Map<string, { source: string; program: ReturnType<typeof parseProgram>['program'] | null }>();
+  private lastImpactAt = -999;
+  private lowBatteryWarned = false;
+  /** Set when something important happens, so a running fast-forward stops and the player sees it. */
+  skipInterrupt: string | null = null;
   director: Director | null = null;
   /** Settler arrivals waiting at the valley road. */
-  arrivalQueue: Array<Pick<Settler, 'name' | 'role' | 'model'>> = [];
+  arrivalQueue: ArrivalSpec[] = [];
+  /** Radio newcomers who walk in at the next dawn. */
+  dawnArrivals: ArrivalSpec[] = [];
   private nextId = 1;
   private seed = 1337;
   private economyTimer = 0;
@@ -116,6 +220,16 @@ export class GameWorld {
       task: { kind: 'none' },
       clip: 'Idle_Loop',
       status: 'Ready',
+    };
+    this.rover = {
+      x: -2,
+      z: 14.5,
+      yaw: Math.PI * 0.72,
+      speed: 0,
+      odometer: 0,
+      mounted: false,
+      headlights: 'auto',
+      scanAt: -999,
     };
   }
 
@@ -137,12 +251,12 @@ export class GameWorld {
   // ───────────────────────────── Queries ─────────────────────────────
 
   get day(): number {
-    return Math.floor(this.time / BALANCE.daySeconds) + 1;
+    return Math.floor(this.time / BALANCE.dayNightSeconds) + 1;
   }
 
   /** In-game clock in hours (the day starts at 06:00). */
   get clockHours(): number {
-    return (6 + ((this.time % BALANCE.daySeconds) / BALANCE.daySeconds) * 24) % 24;
+    return (6 + ((this.time % BALANCE.dayNightSeconds) / BALANCE.dayNightSeconds) * 24) % 24;
   }
 
   building(id: string): Building | undefined {
@@ -164,7 +278,9 @@ export class GameWorld {
   /** Total stock of a resource across all operational stores. */
   totalStock(kind: ResourceKind): number {
     let n = 0;
-    for (const b of this.buildings) if (BUILDING_DEFS[b.type].storage > 0) n += b.stock[kind];
+    for (const b of this.buildings) {
+      if (BUILDING_DEFS[b.type].storage > 0 || b.type === 'farm' || b.type === 'workshop') n += b.stock[kind];
+    }
     return n;
   }
 
@@ -193,6 +309,13 @@ export class GameWorld {
   }
 
   /** Free space in a store, or 0 when it isn't an operational store. */
+  /** True from Chapter 5 onward (and in Free Play / standalone worlds). */
+  logisticsEnabled(): boolean {
+    if (!this.director?.s) return true;
+    if (this.director.s.phase === 'free') return true;
+    return this.director.s.missionIndex >= BALANCE.logisticsFromChapter - 1;
+  }
+
   freeSpace(b: Building): number {
     const cap = BUILDING_DEFS[b.type].storage;
     if (cap <= 0 || b.state !== 'operational') return 0;
@@ -202,6 +325,8 @@ export class GameWorld {
   /** All names a program can use as places (lower-case). */
   placeNames(): string[] {
     const names = new Set<string>();
+    if (this.nodes.some((n) => n.kind === 'materials')) names.add('scraps');
+    names.add('building site');
     for (const b of this.buildings) {
       names.add(b.name);
       if (b.type === 'hub') names.add('central hub');
@@ -212,16 +337,101 @@ export class GameWorld {
     return [...names].sort();
   }
 
-  /** Resolves a script place name to an entity. */
-  resolvePlace(name: string): { kind: 'building'; b: Building } | { kind: 'node'; n: ResourceNode } | null {
-    const key = name.toLowerCase().trim();
+  /** All valid place names accepted by static analysis, including smart-target and short aliases. */
+  scriptPlaces(legacy = false): string[] {
+    const names = new Set(this.placeNames());
+    for (const alias of [
+      'scraps',
+      'scrap',
+      'nearest scrap',
+      'east scrap',
+      'north scrap',
+      'south scrap',
+      'west scrap',
+      'ridge scrap',
+      'road scrap',
+      'food cache',
+      'building site',
+      'construction site',
+    ]) {
+      names.add(alias);
+    }
+    if (legacy) {
+      for (const mk of this.markers) names.add(mk.name);
+    }
+    return [...names];
+  }
+
+  /** Renames a player-built building (used in REBOOT Script `go to <name>`). */
+  renameBuilding(id: string, rawName: string): { ok: boolean; name?: string; reason?: string } {
+    const b = this.building(id);
+    if (!b) return { ok: false, reason: 'Building not found.' };
+    if (b.type === 'hub' || b.type === 'generator') {
+      return { ok: false, reason: 'Core valley landmarks cannot be renamed.' };
+    }
+    const clean = rawName
+      .toLowerCase()
+      .replace(/[^a-z0-9 ]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (!clean || clean.length < 2) return { ok: false, reason: 'Name must be at least 2 letters/numbers.' };
+    if (clean.length > 24) return { ok: false, reason: 'Keep building names under 24 characters.' };
+    if (this.buildings.some((x) => x.id !== b.id && x.name === clean)) {
+      return { ok: false, reason: `Another building is already named "${clean}".` };
+    }
+    b.name = clean;
+    return { ok: true, name: clean };
+  }
+
+  /** Resolves a script place name to an entity, picking the nearest match for smart targets. */
+  resolvePlace(
+    name: string,
+    from: Vec2 = this.hero,
+  ): { kind: 'building'; b: Building } | { kind: 'node'; n: ResourceNode } | null {
+    const rawKey = name.toLowerCase().trim();
+    const SHORT_ALIASES: Record<string, string> = {
+      'east scrap': 'east scrap pile',
+      'north scrap': 'north scrap pile',
+      'south scrap': 'south scrap pile',
+      'west scrap': 'west scrap pile',
+      'ridge scrap': 'northeast scrap pile',
+      'road scrap': 'roadside scrap',
+      'food cache': 'supply cache',
+    };
+    const key = SHORT_ALIASES[rawKey] ?? rawKey;
     if (key === 'central hub') {
       const hub = this.buildings.find((b) => b.type === 'hub');
       return hub ? { kind: 'building', b: hub } : null;
     }
-    if (key === 'construction site') {
-      const site = this.buildings.find((b) => b.state === 'construction');
-      return site ? { kind: 'building', b: site } : null;
+    if (key === 'scraps' || key === 'scrap' || key === 'nearest scrap') {
+      const mats = this.nodes.filter((n) => n.kind === 'materials');
+      if (mats.length === 0) return null;
+      const available = mats.filter((n) => n.amount > 0);
+      const pool = available.length > 0 ? available : mats;
+      let best = pool[0];
+      let bestD = dist(from, best);
+      for (let i = 1; i < pool.length; i++) {
+        const d = dist(from, pool[i]);
+        if (d < bestD) {
+          bestD = d;
+          best = pool[i];
+        }
+      }
+      return { kind: 'node', n: best };
+    }
+    if (key === 'building site' || key === 'construction site') {
+      const pool = this.buildings.filter((b) => b.state === 'construction' && b.delivered < b.required);
+      if (pool.length === 0) return null;
+      let best = pool[0];
+      let bestD = dist(from, { x: best.accessX, z: best.accessZ });
+      for (let i = 1; i < pool.length; i++) {
+        const d = dist(from, { x: pool[i].accessX, z: pool[i].accessZ });
+        if (d < bestD) {
+          bestD = d;
+          best = pool[i];
+        }
+      }
+      return { kind: 'building', b: best };
     }
     const b = this.buildings.find(
       (x) => x.name === key || (x.state === 'construction' && `${x.name} site` === key),
@@ -260,6 +470,8 @@ export class GameWorld {
         return this.machine(ref.id) ?? null;
       case 'settler':
         return this.settler(ref.id) ?? null;
+      case 'rover':
+        return this.rover;
       case 'hero':
         return this.hero;
     }
@@ -321,10 +533,11 @@ export class GameWorld {
   private blockFootprint(b: Building, blocked: boolean): void {
     const g = this.terrain.grid;
     const { hw, hd } = this.footprint(b.type, b.rotDeg);
-    const minX = Math.floor((b.x - hw + 0.6 - g.originX) / g.cellSize);
-    const maxX = Math.floor((b.x + hw - 0.6 - g.originX) / g.cellSize);
-    const minZ = Math.floor((b.z - hd + 0.6 - g.originZ) / g.cellSize);
-    const maxZ = Math.floor((b.z + hd - 0.6 - g.originZ) / g.cellSize);
+    const inset = Math.min(0.45, Math.min(hw, hd) * 0.3);
+    const minX = Math.floor((b.x - hw + inset - g.originX) / g.cellSize);
+    const maxX = Math.floor((b.x + hw - inset - g.originX) / g.cellSize);
+    const minZ = Math.floor((b.z - hd + inset - g.originZ) / g.cellSize);
+    const maxZ = Math.floor((b.z + hd - inset - g.originZ) / g.cellSize);
     for (let cz = Math.max(0, minZ); cz <= Math.min(g.rows - 1, maxZ); cz++) {
       for (let cx = Math.max(0, minX); cx <= Math.min(g.cols - 1, maxX); cx++) {
         g.cells[cz * g.cols + cx] = blocked ? 0 : 1;
@@ -391,6 +604,14 @@ export class GameWorld {
     return m;
   }
 
+  static inferProfession(role: Settler['role'], model: string): Profession {
+    if (model === 'p3-scout-female') return 'scout';
+    if (model === 'p3-mechanic-punk') return 'mechanic';
+    if (role === 'mara' || model === 'p3-worker-builder' || model === 'p3-worker-builder-female') return 'engineer';
+    if (role === 'teo' || model === 'p3-worker-technician') return 'farmer';
+    return 'worker';
+  }
+
   addSettler(
     name: string,
     role: Settler['role'],
@@ -398,12 +619,15 @@ export class GameWorld {
     x: number,
     z: number,
     canWork?: boolean,
+    profession?: Profession,
   ): Settler {
-    const worker = canWork ?? (role === 'ruth' ? false : role === 'settler' ? this.rand() < 0.6 : true);
+    const prof = profession ?? GameWorld.inferProfession(role, model);
+    const worker = canWork ?? (role === 'ruth' ? false : true);
     const s: Settler = {
       id: this.uid('s'),
       name,
       role,
+      profession: prof,
       canWork: worker,
       model,
       x,
@@ -416,6 +640,7 @@ export class GameWorld {
       morale: 60,
       hunger: 0,
       hungry: false,
+      hungryDays: 0,
       task: { kind: 'none' },
       clip: 'Idle_Loop',
       carrying: null,
@@ -427,13 +652,92 @@ export class GameWorld {
     return s;
   }
 
+  /** True when a Floodlight's own code switches it by day/night (the Chapter 5 night rule). */
+  lampHasNightRule(b: Building): boolean {
+    const lines = (b.codeSource ?? '')
+      .split('\n')
+      .filter((l) => l.trim() && !l.trim().startsWith('#'))
+      .join('\n');
+    return /\bis[_ ](night|day)\b/.test(lines) && /\bturn on\b/.test(lines) && /\bturn off\b/.test(lines);
+  }
+
+  /** True when the building is lit (daytime, Hub/Lamp/Solar/Gen, or within 24m of an active Floodlight/Hub). */
+  isBuildingLit(b: Building): boolean {
+    const isNight =
+      this.clockHours < BALANCE.solarDayStartHour || this.clockHours >= BALANCE.solarDayEndHour;
+    if (!isNight) return true;
+    if (b.type === 'hub' || b.type === 'lamp' || b.type === 'generator' || b.type === 'solar') return true;
+    return this.buildings.some(
+      (l) =>
+        l.state === 'operational' &&
+        l.powered &&
+        !l.switchedOff &&
+        (l.type === 'lamp' || l.type === 'hub') &&
+        dist(b, l) <= 24,
+    );
+  }
+
+  /** True between 18:00 and 06:00 (Solar sleeps, dark buildings slow down, radio signals come in). */
+  isNightNow(): boolean {
+    return this.clockHours < BALANCE.solarDayStartHour || this.clockHours >= BALANCE.solarDayEndHour;
+  }
+
+  /**
+   * Moves the clock straight to the next morning, for chapter jumps only (no camp simulation).
+   * In play, the ⏭ button fast-forwards instead, so food, crops and haulers keep running.
+   */
+  setClockToMorning(): void {
+    this.setClockTo(6);
+  }
+
+  /** Moves the clock forward to the next time it reads `hour` (used by tests and debug jumps). */
+  setClockTo(hour: number): void {
+    const cur = this.clockHours;
+    let deltaHours = hour - cur;
+    if (deltaHours <= 0.25) deltaHours += 24;
+    this.time += (deltaHours / 24) * BALANCE.dayNightSeconds;
+    this.updatePower(0);
+  }
+
+  /** Applies a Garage upgrade to the Scout Buggy (requires operational Garage + Mechanic). */
+  buyRoverUpgrade(kind: 'turbo' | 'trunk' | 'lights'): boolean {
+    if (this.roverUpgrades[kind]) return false;
+    const cost = 12;
+    if (this.totalStock('materials') < cost) {
+      this.toast(`Need ${cost} Materials for this upgrade.`, 'warn');
+      return false;
+    }
+    this.withdraw('materials', cost);
+    this.roverUpgrades[kind] = true;
+    this.toast(`Scout Buggy upgraded: ${kind.toUpperCase()}!`, 'good');
+    this.addLog('Garage', 'building', `Installed Scout Buggy ${kind} upgrade.`, 'info');
+    return true;
+  }
+
   /** Queues settlers to walk in from the valley road. */
-  queueArrivals(list: Array<Pick<Settler, 'name' | 'role' | 'model'>>): void {
+  queueArrivals(list: ArrivalSpec[]): void {
     this.arrivalQueue.push(...list);
   }
 
-  addProgram(name: string, source: string, machineIds: string[] = [], readOnly = false): Program {
-    const p: Program = { id: this.uid('p'), name, source, machineIds: [], readOnly };
+  addProgram(
+    name: string,
+    source: string,
+    machineIds: string[] = [],
+    readOnly = false,
+    meta?: Partial<Pick<Program, 'scope' | 'description' | 'pinned' | 'isTemplate'>>,
+  ): Program {
+    const p: Program = {
+      id: this.uid('p'),
+      name,
+      source,
+      machineIds: [],
+      readOnly,
+      scope: meta?.scope ?? 'machine',
+      updatedAt: Date.now(),
+      description: meta?.description,
+      pinned: meta?.pinned,
+      isTemplate: meta?.isTemplate,
+    };
     this.programs.push(p);
     for (const id of machineIds) this.assignProgram(id, p.id);
     return p;
@@ -441,6 +745,9 @@ export class GameWorld {
 
   emit(e: GameEvent): void {
     this.events.push(e);
+    // A finished goal or a new arrival stops fast-forward so the player sees it happen.
+    if (e.type === 'objective-done' || e.type === 'mission-done') this.skipInterrupt ??= '';
+    if (e.type === 'settler-arrived') this.skipInterrupt ??= '';
     this.director?.onEvent(this, e);
   }
 
@@ -462,6 +769,23 @@ export class GameWorld {
 
   toast(text: string, tone: 'info' | 'good' | 'warn' = 'info'): void {
     this.emit({ type: 'toast', text, tone });
+  }
+
+  addLog(
+    source: string,
+    sourceKind: LogEntry['sourceKind'],
+    message: string,
+    level: LogEntry['level'] = 'info',
+  ): void {
+    const h = Math.floor(this.clockHours);
+    const m = Math.floor((this.clockHours - h) * 60);
+    const clock = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+    this.logs.push({ id: this.logSeq++, day: this.day, clock, source, sourceKind, level, message });
+    if (this.logs.length > 120) this.logs.shift();
+  }
+
+  clearLogs(): void {
+    this.logs = [];
   }
 
   snapWalkable(x: number, z: number): Vec2 {
@@ -587,6 +911,9 @@ export class GameWorld {
     if (b.state === 'construction')
       return kind === 'materials' && b.delivered < b.required ? 'construct' : 'none';
     if (b.state === 'damaged') return kind === 'materials' && b.delivered < b.required ? 'repair' : 'none';
+    if (b.type === 'workshop' && kind === 'materials' && this.logisticsEnabled()) {
+      return b.stock.materials < BALANCE.bufferCapacity ? 'store' : 'none';
+    }
     if (this.freeSpace(b) > 0) return 'store';
     return 'none';
   }
@@ -608,7 +935,11 @@ export class GameWorld {
         }
       }
     } else if (mode === 'store') {
-      put = Math.min(amount, this.freeSpace(b));
+      const cap =
+        b.type === 'workshop' && kind === 'materials'
+          ? Math.max(0, BALANCE.bufferCapacity - b.stock.materials)
+          : this.freeSpace(b);
+      put = Math.min(amount, cap);
       b.stock[kind] += put;
     }
     if (put > 0) this.emit({ type: 'delivered', x: b.accessX, z: b.accessZ, kind, amount: put, by });
@@ -639,8 +970,122 @@ export class GameWorld {
     return path.length > 0 || dist(m, goal) < 0.5;
   }
 
+  /**
+   * Pushes `pos` cleanly out of solid buildings, trees/rocks/landmarks, active scrap pile cores,
+   * and vehicles so neither the Hero nor the Scout Buggy / haulers clip through world objects.
+   * Returns true if any collision was resolved.
+   */
+  private resolveCollisions(
+    pos: Vec2,
+    radius: number,
+    opts?: { skipMachineId?: string; isRover?: boolean; skipNodes?: boolean },
+  ): boolean {
+    let hit = false;
+    // 1. Buildings (exact rotated AABB push-out along minimum penetration axis)
+    for (const b of this.buildings) {
+      const { hw: bhw, hd: bhd } = this.footprint(b.type, b.rotDeg);
+      const hw = bhw + radius;
+      const hd = bhd + radius;
+      const dx = pos.x - b.x;
+      const dz = pos.z - b.z;
+      if (Math.abs(dx) < hw && Math.abs(dz) < hd) {
+        const penX = hw - Math.abs(dx);
+        const penZ = hd - Math.abs(dz);
+        if (penX < penZ) {
+          pos.x = b.x + (dx >= 0 ? hw : -hw);
+        } else {
+          pos.z = b.z + (dz >= 0 ? hd : -hd);
+        }
+        hit = true;
+      }
+    }
+    // 2. Natural props (trees, rocks, cliff landmarks)
+    if (this.terrain.nearbyProps) {
+      const props = this.terrain.nearbyProps(pos.x, pos.z, radius);
+      for (const p of props) {
+        const minD = p.r + radius;
+        const dx = pos.x - p.x;
+        const dz = pos.z - p.z;
+        const d2 = dx * dx + dz * dz;
+        if (d2 < minD * minD) {
+          const d = Math.sqrt(d2);
+          if (d > 1e-4) {
+            pos.x = p.x + (dx / d) * minD;
+            pos.z = p.z + (dz / d) * minD;
+          } else {
+            pos.x = p.x + minD;
+          }
+          hit = true;
+        }
+      }
+    }
+    // 3. Active scrap piles / supply caches (match visual pile core so rover/hero never clip inside!)
+    if (!opts?.skipNodes) {
+      const nodeR = opts?.isRover ? 2.6 : 2.0;
+      for (const n of this.nodes) {
+        if (n.amount <= 0) continue;
+        const minD = nodeR + radius;
+        const dx = pos.x - n.x;
+        const dz = pos.z - n.z;
+        const d2 = dx * dx + dz * dz;
+        if (d2 < minD * minD) {
+          const d = Math.sqrt(d2);
+          if (d > 1e-4) {
+            pos.x = n.x + (dx / d) * minD;
+            pos.z = n.z + (dz / d) * minD;
+          } else {
+            pos.z = n.z + minD;
+          }
+          hit = true;
+        }
+      }
+    }
+    // 4. Hauler trucks (avoid hero/rover clipping straight through trucks; skip machine-vs-machine road deadlock)
+    if (!opts?.skipMachineId) {
+      for (const m of this.machines) {
+        const minD = 1.35 + radius;
+        const dx = pos.x - m.x;
+        const dz = pos.z - m.z;
+        const d2 = dx * dx + dz * dz;
+        if (d2 < minD * minD) {
+          const d = Math.sqrt(d2);
+          if (d > 1e-4) {
+            pos.x = m.x + (dx / d) * minD;
+            pos.z = m.z + (dz / d) * minD;
+          } else {
+            pos.x = m.x + minD;
+          }
+          hit = true;
+        }
+      }
+    }
+    // 5. Parked Scout Buggy (when unmounted and not checking the buggy itself)
+    if (!opts?.isRover && !this.rover.mounted) {
+      const minD = 1.4 + radius;
+      const dx = pos.x - this.rover.x;
+      const dz = pos.z - this.rover.z;
+      const d2 = dx * dx + dz * dz;
+      if (d2 < minD * minD) {
+        const d = Math.sqrt(d2);
+        if (d > 1e-4) {
+          pos.x = this.rover.x + (dx / d) * minD;
+          pos.z = this.rover.z + (dz / d) * minD;
+        } else {
+          pos.x = this.rover.x + minD;
+        }
+        hit = true;
+      }
+    }
+    return hit;
+  }
+
   /** Follows the path; returns true on arrival. */
-  private moveAlong(m: Mover, dt: number, maxSpeed: number): boolean {
+  private moveAlong(
+    m: Mover,
+    dt: number,
+    maxSpeed: number,
+    collider?: { radius: number; skipMachineId?: string; isRover?: boolean; skipNodes?: boolean },
+  ): boolean {
     if (m.path.length === 0) {
       m.speed = Math.max(0, m.speed - maxSpeed * 4 * dt);
       return true;
@@ -651,14 +1096,24 @@ export class GameWorld {
     const d = Math.hypot(dx, dz);
     m.speed = Math.min(maxSpeed, m.speed + maxSpeed * 3 * dt);
     const step = m.speed * dt;
-    if (d <= Math.max(step, 0.15)) {
+    if (d <= Math.max(step, 0.25)) {
       m.x = target.x;
       m.z = target.z;
+      if (collider) this.resolveCollisions(m, collider.radius, collider);
       m.path.shift();
       return m.path.length === 0;
     }
+    const prevX = m.x;
+    const prevZ = m.z;
     m.x += (dx / d) * step;
     m.z += (dz / d) * step;
+    if (collider) {
+      const hit = this.resolveCollisions(m, collider.radius, collider);
+      if (hit && m.path.length === 1 && Math.hypot(m.x - prevX, m.z - prevZ) < step * 0.2 && d < collider.radius + 3.0) {
+        m.path.shift();
+        return true;
+      }
+    }
     m.yaw = lerpAngle(m.yaw, Math.atan2(dx, dz), Math.min(1, dt * 10));
     return false;
   }
@@ -675,13 +1130,93 @@ export class GameWorld {
     const goal = this.snapWalkable(x, z);
     if (this.setPath(this.hero, goal)) {
       this.hero.task = { kind: 'move' };
-      this.hero.status = 'Walking';
+      this.hero.status = this.rover.mounted ? 'Driving Scout SUV' : 'Walking';
     } else {
       this.emit({ type: 'hero-blocked', message: "Can't find a way there." });
     }
   }
 
+  /** Mounts or dismounts the personal Scout SUV. Walks to it first if out of reach. */
+  toggleRover(): 'mounted' | 'dismounted' | 'walking' {
+    const h = this.hero;
+    const r = this.rover;
+    if (r.mounted) {
+      r.mounted = false;
+      r.speed = 0;
+      this.roverInput.x = 0;
+      this.roverInput.z = 0;
+      this.roverInput.boost = false;
+      const sideX = r.x + Math.cos(r.yaw) * 2.4;
+      const sideZ = r.z - Math.sin(r.yaw) * 2.4;
+      const spot = this.snapWalkable(sideX, sideZ);
+      h.x = spot.x;
+      h.z = spot.z;
+      h.path = [];
+      h.task = { kind: 'none' };
+      h.status = 'Ready';
+      return 'dismounted';
+    }
+    if (dist(h, r) <= 6.5) {
+      r.mounted = true;
+      h.x = r.x;
+      h.z = r.z;
+      h.yaw = r.yaw;
+      h.path = [];
+      h.task = { kind: 'none' };
+      h.status = 'Driving Scout SUV';
+      this.flags.add('drove_rover');
+      return 'mounted';
+    }
+    const goal = this.snapWalkable(r.x, r.z);
+    if (this.setPath(h, goal)) {
+      h.task = { kind: 'mountRover' };
+      h.status = 'Heading to Scout SUV';
+    }
+    return 'walking';
+  }
+
+  /** Cycles Scout SUV headlights between auto (night), always on, and off. */
+  cycleRoverHeadlights(): Rover['headlights'] {
+    const order: Rover['headlights'][] = ['auto', 'on', 'off'];
+    const next = order[(order.indexOf(this.rover.headlights) + 1) % order.length];
+    this.rover.headlights = next;
+    this.emit({
+      type: 'toast',
+      text: `Scout SUV headlights: ${next.toUpperCase()}`,
+      tone: 'info',
+    });
+    return next;
+  }
+
+  /** Fires a mobile field-scanner radar pulse from the Scout SUV, reporting nearby scrap & issues. */
+  roverScan(): void {
+    this.rover.scanAt = this.time;
+    const scraps = this.nodes.filter((n) => n.kind === 'materials' && n.amount > 0);
+    const totalMat = scraps.reduce((sum, n) => sum + n.amount, 0);
+    scraps.sort((a, b) => dist(this.rover, a) - dist(this.rover, b));
+    const nearest = scraps[0];
+    const brokenMachines = this.machines.filter((m) => m.state === 'broken' || m.state === 'error').length;
+    const damagedBlds = this.buildings.filter((b) => b.state === 'damaged').length;
+    const parts: string[] = [];
+    if (nearest) {
+      parts.push(
+        `${scraps.length} scrap piles (${totalMat} Mat) · Nearest: ${nearest.name} (${Math.round(dist(this.rover, nearest))}m)`,
+      );
+    } else {
+      parts.push('No scrap piles remaining');
+    }
+    if (brokenMachines > 0) parts.push(`${brokenMachines} broken machine${brokenMachines > 1 ? 's' : ''}`);
+    if (damagedBlds > 0) parts.push(`${damagedBlds} damaged building${damagedBlds > 1 ? 's' : ''}`);
+    const summary = `Field Scan: ${parts.join(' · ')}`;
+    this.addLog('Scout SUV', 'system', summary, 'info');
+    this.emit({ type: 'toast', text: summary, tone: 'good' });
+  }
+
   heroInteract(target: EntityRef): void {
+    if (target.kind === 'rover') {
+      this.toggleRover();
+      return;
+    }
     const h = this.hero;
     const pos = this.entityPosition(target);
     if (!pos) return;
@@ -816,10 +1351,120 @@ export class GameWorld {
 
   private tickHero(dt: number): void {
     const h = this.hero;
+    const r = this.rover;
     const t = h.task;
     const carrying = Boolean(h.carrying);
     const walkClip = carrying ? 'Walk_Carry_Loop' : 'Jog_Fwd_Loop';
-    const arrived = this.moveAlong(h, dt, carrying ? BALANCE.heroSpeed * 0.75 : BALANCE.heroSpeed);
+
+    // Direct screen-aligned WASD driving when mounted in the Scout 4x4 (real-time speed, unaffected by 3x sim speed!)
+    const hasInput = Math.hypot(this.roverInput.x, this.roverInput.z) > 0.05;
+    if (r.mounted && (hasInput || (h.path.length === 0 && r.speed > 0.05))) {
+      if (hasInput) {
+        h.path = [];
+        h.task = { kind: 'none' };
+      }
+      const rdt = dt * this.roverSpeedScale;
+      const boostMult = this.roverUpgrades.turbo ? 32.0 : 25.0;
+      const topSpeed = this.roverInput.boost ? boostMult : 15.0;
+      const targetSpeed = hasInput ? topSpeed : 0;
+      const accel = hasInput ? (this.roverInput.boost ? 65 : 42) : 45;
+      if (r.speed < targetSpeed) r.speed = Math.min(targetSpeed, r.speed + accel * rdt);
+      else if (r.speed > targetSpeed) r.speed = Math.max(targetSpeed, r.speed - accel * rdt);
+
+      if (hasInput) {
+        const wantYaw = Math.atan2(this.roverInput.x, this.roverInput.z);
+        r.yaw = lerpAngle(r.yaw, wantYaw, Math.min(1, rdt * 10));
+      }
+
+      const step = r.speed * rdt;
+      const nx = r.x + Math.sin(r.yaw) * step;
+      const nz = r.z + Math.cos(r.yaw) * step;
+      const half = 268;
+      // 4x4 off-road capability: climbs hills & rocky ridges (slope < 0.82) that the Hero cannot walk on,
+      // while colliding solidly with buildings, trees, rocks, cliff landmarks, scrap piles, and hauler trucks.
+      const roverRadius = 1.35;
+      const canDrive = (x: number, z: number) => {
+        if (Math.abs(x) >= half || Math.abs(z) >= half) return false;
+        for (const b of this.buildings) {
+          const { hw: bhw, hd: bhd } = this.footprint(b.type, b.rotDeg);
+          if (Math.abs(x - b.x) < bhw + roverRadius && Math.abs(z - b.z) < bhd + roverRadius) return false;
+        }
+        if (this.terrain.nearbyProps) {
+          for (const p of this.terrain.nearbyProps(x, z, roverRadius)) {
+            const minD = p.r + roverRadius;
+            if ((x - p.x) * (x - p.x) + (z - p.z) * (z - p.z) < minD * minD) return false;
+          }
+        }
+        for (const n of this.nodes) {
+          if (n.amount <= 0) continue;
+          const minD = 2.6 + roverRadius;
+          if ((x - n.x) * (x - n.x) + (z - n.z) * (z - n.z) < minD * minD) return false;
+        }
+        for (const m of this.machines) {
+          const minD = 1.45 + roverRadius;
+          if ((x - m.x) * (x - m.x) + (z - m.z) * (z - m.z) < minD * minD) return false;
+        }
+        if (this.terrain.slopeAt) {
+          return this.terrain.slopeAt(x, z) < 0.82;
+        }
+        const c = this.pathfinder.worldToCell(x, z);
+        return this.pathfinder.isCellWalkable(c.gx, c.gz);
+      };
+      if (canDrive(nx, nz)) {
+        r.x = nx;
+        r.z = nz;
+        r.odometer += Math.abs(step);
+      } else {
+        // Solid impact stop + gentle bounce-back + spark/dust/shake VFX at the exact bumper contact point
+        const impactDir = r.speed >= 0 ? 1 : -1;
+        const impactStrength = Math.min(1, Math.abs(r.speed) / 18);
+        if (impactStrength > 0.15 && this.time - this.lastImpactAt > 0.35) {
+          this.lastImpactAt = this.time;
+          const bumperOffset = 1.95 * impactDir;
+          this.emit({
+            type: 'impact',
+            x: r.x + Math.sin(r.yaw) * bumperOffset,
+            z: r.z + Math.cos(r.yaw) * bumperOffset,
+            strength: impactStrength,
+          });
+        }
+        const backX = r.x - Math.sin(r.yaw) * 0.12 * impactDir;
+        const backZ = r.z - Math.cos(r.yaw) * 0.12 * impactDir;
+        if (canDrive(backX, backZ)) {
+          r.x = backX;
+          r.z = backZ;
+        }
+        r.speed = 0;
+      }
+      this.resolveCollisions(r, roverRadius, { isRover: true });
+      h.x = r.x;
+      h.z = r.z;
+      h.yaw = r.yaw;
+      h.speed = Math.abs(r.speed);
+      h.status = 'Driving Scout 4×4';
+      h.clip = 'Idle_Loop';
+      return;
+    }
+
+    const moveSpeed = r.mounted
+      ? BALANCE.roverSpeed * this.roverSpeedScale
+      : carrying
+        ? BALANCE.heroSpeed * 0.75
+        : BALANCE.heroSpeed;
+    const arrived = this.moveAlong(h, dt, moveSpeed, {
+      radius: r.mounted ? 1.25 : 0.45,
+      isRover: r.mounted,
+    });
+    if (r.mounted) {
+      const dx = h.x - r.x;
+      const dz = h.z - r.z;
+      const moved = Math.hypot(dx, dz);
+      r.x = h.x;
+      r.z = h.z;
+      r.yaw = h.yaw;
+      r.odometer += moved;
+      r.speed = dt > 0 ? moved / dt : 0;
+    }
     if (!arrived) {
       h.clip = walkClip;
       return;
@@ -828,9 +1473,19 @@ export class GameWorld {
       case 'none':
         h.clip = 'Idle_Loop';
         return;
+      case 'mountRover':
+        r.mounted = true;
+        h.x = r.x;
+        h.z = r.z;
+        h.yaw = r.yaw;
+        h.task = { kind: 'none' };
+        h.status = 'Driving Scout SUV';
+        h.clip = 'Idle_Loop';
+        this.flags.add('drove_rover');
+        return;
       case 'move':
         h.task = { kind: 'none' };
-        h.status = 'Ready';
+        h.status = r.mounted ? 'Driving Scout SUV' : 'Ready';
         h.clip = 'Idle_Loop';
         return;
       case 'gather': {
@@ -842,12 +1497,14 @@ export class GameWorld {
         this.face(h, n, dt);
         if (t.phase === 'to-node') {
           t.phase = 'work';
-          t.timer = BALANCE.heroGatherSeconds;
+          t.timer = this.logisticsEnabled() && !this.rover.mounted ? BALANCE.heroGatherSecondsLate : BALANCE.heroGatherSeconds;
         }
         h.clip = 'PickUp_Table';
         t.timer -= dt;
         if (t.timer <= 0) {
-          const room = BALANCE.heroCapacity - (h.carrying?.amount ?? 0);
+          const roverCap = this.roverUpgrades.trunk ? 10 : BALANCE.roverCapacity;
+          const cap = r.mounted ? roverCap : BALANCE.heroCapacity;
+          const room = cap - (h.carrying?.amount ?? 0);
           const take = Math.min(room, n.amount);
           n.amount -= take;
           if (take > 0) {
@@ -1057,8 +1714,7 @@ export class GameWorld {
 
   /** Checks source. Legacy MERIDIAN code may also name the old route markers. */
   analyze(source: string, legacy = false): Diagnostic[] {
-    const places = legacy ? [...this.placeNames(), ...this.markers.map((m) => m.name)] : this.placeNames();
-    return analyzeProgram(source, { places }).diagnostics;
+    return analyzeProgram(source, { places: this.scriptPlaces(legacy) }).diagnostics;
   }
 
   /** Saves new source. Returns diagnostics; the program only changes when there are no errors. */
@@ -1067,6 +1723,7 @@ export class GameWorld {
     if (!p || p.readOnly) return [];
     const diags = this.analyze(source);
     p.source = source;
+    p.updatedAt = Date.now();
     return diags;
   }
 
@@ -1074,7 +1731,7 @@ export class GameWorld {
   runProgram(programId: string): { ok: boolean; diagnostics: Diagnostic[] } {
     const p = this.program(programId);
     if (!p) return { ok: false, diagnostics: [] };
-    const res = analyzeProgram(p.source, { places: this.placeNames() });
+    const res = analyzeProgram(p.source, { places: this.scriptPlaces() });
     if (hasErrors(res.diagnostics)) return { ok: false, diagnostics: res.diagnostics };
     for (const id of p.machineIds) {
       const m = this.machine(id);
@@ -1156,16 +1813,31 @@ export class GameWorld {
         m.actionResult = 'running';
         switch (req.command) {
           case 'goTo': {
-            const place = world.resolvePlace(req.place ?? '');
+            const rawPlace = req.place ?? '';
+            const placeKey = rawPlace.toLowerCase().trim();
+            let place = world.resolvePlace(rawPlace, m);
+            let targetLabel = rawPlace;
+            if (!place && (placeKey === 'building site' || placeKey === 'construction site')) {
+              const store = world.nearestAccepting(m, 'materials', 'store');
+              if (store) {
+                place = { kind: 'building', b: store };
+                targetLabel = store.name;
+              } else {
+                return {
+                  ok: false,
+                  message: 'No building site needs Materials right now, and storage is full.',
+                };
+              }
+            }
             if (!place) return { ok: false, message: `There's no place called "${req.place}".` };
             const goal =
               place.kind === 'node'
                 ? world.snapWalkable(place.n.x, place.n.z)
-                : { x: place.b.accessX, z: place.b.accessZ };
+                : world.snapWalkable(place.b.accessX, place.b.accessZ);
             if (!world.setPath(m, goal, true))
-              return { ok: false, message: `${m.name} can't find a way to ${req.place}.` };
-            m.target = req.place ?? null;
-            m.action = { kind: 'move', place: req.place ?? '' };
+              return { ok: false, message: `${m.name} can't find a way to ${targetLabel}.` };
+            m.target = place.kind === 'node' ? place.n.name : place.b.name;
+            m.action = { kind: 'move', place: m.target };
             return { ok: true };
           }
           case 'pickUp': {
@@ -1195,7 +1867,12 @@ export class GameWorld {
               m.actionResult = 'done';
               return { ok: true };
             }
-            if (src.kind === 'building' && BUILDING_DEFS[src.b.type].storage <= 0) {
+            if (
+              src.kind === 'building' &&
+              BUILDING_DEFS[src.b.type].storage <= 0 &&
+              src.b.type !== 'farm' &&
+              src.b.type !== 'workshop'
+            ) {
               return { ok: false, message: `You can't pick up from the ${src.b.name}.` };
             }
             m.action = {
@@ -1209,13 +1886,30 @@ export class GameWorld {
           }
           case 'drop': {
             if (m.cargo <= 0) return { ok: false, message: `${m.name} has nothing to drop.` };
+            const buildingDist = (b: Building) => {
+              const { hw, hd } = world.footprint(b.type, b.rotDeg);
+              const edgeD = Math.hypot(
+                Math.max(0, Math.abs(m.x - b.x) - hw),
+                Math.max(0, Math.abs(m.z - b.z) - hd),
+              );
+              return Math.min(dist(m, { x: b.accessX, z: b.accessZ }), edgeD);
+            };
+            const dropReach = BALANCE.reach + 3.5;
             let target: Building | null = null;
-            let bestD: number = BALANCE.reach;
-            for (const b of world.buildings) {
-              const d = dist(m, { x: b.accessX, z: b.accessZ });
-              if (d < bestD) {
-                bestD = d;
-                target = b;
+            if (m.target) {
+              const resolved = world.resolvePlace(m.target, m);
+              if (resolved?.kind === 'building' && buildingDist(resolved.b) <= dropReach) {
+                target = resolved.b;
+              }
+            }
+            if (!target) {
+              let bestD = dropReach;
+              for (const b of world.buildings) {
+                const d = buildingDist(b);
+                if (d < bestD) {
+                  bestD = d;
+                  target = b;
+                }
               }
             }
             if (!target) {
@@ -1242,6 +1936,8 @@ export class GameWorld {
           case 'say':
             // A machine saying a number means a variable is being read out loud (Variables lesson).
             if (/^-?\d+(\.\d+)?$/.test((req.text ?? '').trim())) world.flags.add('machine_said_number');
+            world.addLog(m.name, 'machine', req.text ?? '', 'info');
+            world.flags.add('logged_machine');
             m.bubble = { text: req.text ?? '', until: world.time + 3.5 };
             world.emit({ type: 'say', machineId: m.id, text: req.text ?? '' });
             m.action = { kind: 'say', remaining: 0.6 };
@@ -1268,6 +1964,11 @@ export class GameWorld {
             m.action = { kind: 'say', remaining: 0.4 };
             return { ok: true };
           }
+          case 'explore':
+            return {
+              ok: false,
+              message: 'Carts can\'t search. Only Nadia explores: click her and press "Give orders".',
+            };
           default:
             return { ok: false, message: `"${req.command}" is a building command, not a hauler command.` };
         }
@@ -1275,17 +1976,44 @@ export class GameWorld {
       actionStatus(): ActionStatus {
         return m.actionResult;
       },
-      sense(e: Extract<Expr, { kind: 'cargo' | 'stock' | 'placeState' }>): Value {
+      sense(
+        e: Extract<Expr, { kind: 'cargo' | 'batteryPercent' | 'isNight' | 'isDay' | 'stock' | 'placeState' }>,
+      ): Value {
         if (e.kind === 'cargo') return m.cargo;
+        if (e.kind === 'batteryPercent') {
+          return world.power.batteryCap > 0
+            ? Math.round((world.power.batteryStored / world.power.batteryCap) * 100)
+            : 0;
+        }
+        if (e.kind === 'isNight') {
+          return (
+            world.clockHours < BALANCE.solarDayStartHour || world.clockHours >= BALANCE.solarDayEndHour
+          );
+        }
+        if (e.kind === 'isDay') {
+          return (
+            world.clockHours >= BALANCE.solarDayStartHour && world.clockHours < BALANCE.solarDayEndHour
+          );
+        }
         if (e.kind === 'stock') {
           if (!e.place) return world.totalStock(e.resource);
-          const p = world.resolvePlace(e.place);
-          if (!p) throw new Error(`There's no place called "${e.place}".`);
+          const placeKey = e.place.toLowerCase().trim();
+          const p = world.resolvePlace(e.place, m);
+          if (!p) {
+            if (placeKey === 'building site' || placeKey === 'construction site') return 0;
+            throw new Error(`There's no place called "${e.place}".`);
+          }
           return p.kind === 'node' ? (p.n.kind === e.resource ? p.n.amount : 0) : p.b.stock[e.resource];
         }
         if (e.place === '__cargo__') return e.state === 'full' ? m.cargo >= m.capacity : m.cargo === 0;
-        const p = world.resolvePlace(e.place);
-        if (!p) throw new Error(`There's no place called "${e.place}".`);
+        const placeKey = e.place.toLowerCase().trim();
+        const p = world.resolvePlace(e.place, m);
+        if (!p) {
+          if (placeKey === 'building site' || placeKey === 'construction site') {
+            return e.state === 'empty';
+          }
+          throw new Error(`There's no place called "${e.place}".`);
+        }
         if (p.kind === 'node') return e.state === 'full' ? p.n.amount >= p.n.max : p.n.amount <= 0;
         const b = p.b;
         if (b.state !== 'operational')
@@ -1309,6 +2037,7 @@ export class GameWorld {
     switch (a.kind) {
       case 'move': {
         const before = { x: m.x, z: m.z };
+        // Autonomous haulers follow clean A* paths around obstacles without sideways push-out jitter.
         const arrived = this.moveAlong(m, dt, BALANCE.haulerSpeed);
         m.odometer += dist(before, m);
         if (arrived && m.speed < 0.05) {
@@ -1388,6 +2117,7 @@ export class GameWorld {
           return;
         }
         const put = this.deliverTo(b, m.cargoKind, amount, m.id);
+        if (put > 0) this.dailyStats.hauledByMachines[m.cargoKind] += put;
         m.cargo -= put;
         if (m.cargo <= 0) m.cargoKind = null;
         m.stats.trips += 1;
@@ -1395,9 +2125,10 @@ export class GameWorld {
         this.flags.add(`machine_delivered_${b.type}`);
         if (m.runtime?.handlingMessage) this.flags.add('message_triggered_delivery');
         if (m.runtime && m.runtime.errorsCaught > 0) this.flags.add('recovered_delivery');
+        if (m.runtime && m.runtime.returnsExecuted > 0) this.flags.add('return_delivery');
         if (m.runtime?.program.concepts.has('functions')) this.flags.add('func_delivery');
         if (m.runtime?.program.concepts.has('lists')) this.flags.add('list_delivery');
-        if (put < amount) {
+        if (put < amount && mode !== 'construct' && mode !== 'repair') {
           m.actionResult = { failed: `The ${b.name} is full. ${m.name} still carries ${m.cargo}.` };
           return;
         }
@@ -1435,6 +2166,7 @@ export class GameWorld {
         m.state = 'error';
         m.action = null;
         m.path = [];
+        this.addLog(m.name, 'machine', `Line ${rt.error?.line ?? 0}: ${rt.error?.message ?? 'Error'}`, 'error');
         this.emit({
           type: 'machine-error',
           machineId: m.id,
@@ -1548,6 +2280,10 @@ export class GameWorld {
         '',
       ].join('\n');
     }
+    if (b.type === 'lamp') {
+      // No rule yet: the light just stays ON (and burns 6 kW all day). The player writes the rule.
+      return '# Floodlight rules (none yet, so it stays ON day and night)\n';
+    }
     return ['# Water Pump control', 'pump water'].join('\n');
   }
 
@@ -1574,6 +2310,23 @@ export class GameWorld {
     let routedTo: string | null = null;
     const host: ScriptHost = {
       startAction: (req) => {
+        if (req.command === 'say') {
+          this.addLog(BUILDING_DEFS[b.type].label, 'building', req.text ?? '', 'info');
+          this.flags.add('logged_building');
+          return { ok: true };
+        }
+        if (req.command === 'turnOn') {
+          b.switchedOff = false;
+          this.updatePower(0);
+          this.flags.add('toggled_lamp');
+          return { ok: true };
+        }
+        if (req.command === 'turnOff') {
+          b.switchedOff = true;
+          this.updatePower(0);
+          this.flags.add('toggled_lamp');
+          return { ok: true };
+        }
         if (req.command === 'route') {
           const dest = req.place ?? 'hub';
           const store = this.buildings.find(
@@ -1658,15 +2411,26 @@ export class GameWorld {
   /** What building code reads with "materials", "hub is full" and the like. */
   private buildingSense(e: Parameters<ScriptHost['sense']>[0]): number | boolean {
     if (e.kind === 'cargo') return 0;
+    if (e.kind === 'batteryPercent') {
+      return this.power.batteryCap > 0
+        ? Math.round((this.power.batteryStored / this.power.batteryCap) * 100)
+        : 0;
+    }
+    if (e.kind === 'isNight') {
+      return this.clockHours < BALANCE.solarDayStartHour || this.clockHours >= BALANCE.solarDayEndHour;
+    }
+    if (e.kind === 'isDay') {
+      return this.clockHours >= BALANCE.solarDayStartHour && this.clockHours < BALANCE.solarDayEndHour;
+    }
     if (e.kind === 'stock') {
       if (!e.place) return this.totalStock(e.resource);
-      const p = this.resolvePlace(e.place);
+      const p = this.resolvePlace(e.place, { x: 0, z: 0 });
       if (!p) return 0;
       if (p.kind === 'building') return p.b.stock[e.resource];
       if (p.kind === 'node') return p.n.kind === e.resource ? p.n.amount : 0;
       return 0;
     }
-    const p = this.resolvePlace(e.place);
+    const p = this.resolvePlace(e.place, { x: 0, z: 0 });
     if (p?.kind === 'building') {
       const cap = BUILDING_DEFS[p.b.type].storage;
       const used = RESOURCES.reduce((sum, k) => sum + p.b.stock[k], 0);
@@ -1727,6 +2491,8 @@ export class GameWorld {
           a.model,
           this.spawnPoint.x - 4,
           this.spawnPoint.z + (this.rand() - 0.5) * 4,
+          undefined,
+          a.profession,
         );
         const hub = this.buildings.find((b) => b.type === 'hub');
         if (hub)
@@ -1744,8 +2510,12 @@ export class GameWorld {
   }
 
   private tickSettler(s: Settler, dt: number): void {
+    if (this.scoutTrip && this.scoutTrip.settlerId === s.id) {
+      this.tickScoutTrip(s, dt);
+      return;
+    }
     const speed = this.settlerSpeed(s);
-    const arrived = this.moveAlong(s, dt, speed);
+    const arrived = this.moveAlong(s, dt, speed, { radius: 0.4 });
     if (!arrived) {
       s.clip = s.carrying ? 'Walk_Carry_Loop' : 'Walk_Loop';
       return;
@@ -1793,11 +2563,16 @@ export class GameWorld {
         }
         if (s.carrying) {
           const put = this.deliverTo(site, 'materials', s.carrying.amount, s.id);
+          if (put > 0) this.dailyStats.hauledByWorkers.materials += put;
           s.carrying.amount -= put;
           if (s.carrying.amount > 0) this.depositAnywhere('materials', s.carrying.amount);
           s.carrying = null;
         }
-        s.task = { kind: 'build', siteId: site.id };
+        // In Ch 5+, workers haul materials while engineers perform the actual build work.
+        s.task =
+          this.logisticsEnabled() && s.profession === 'worker'
+            ? { kind: 'none' }
+            : { kind: 'build', siteId: site.id };
         return;
       }
       case 'build': {
@@ -1817,6 +2592,35 @@ export class GameWorld {
           ? `Building ${BUILDING_DEFS[site.type].label} (hungry · slow)`
           : `Building the ${BUILDING_DEFS[site.type].label}`;
         this.addBuildWork(site, dt * (0.6 + s.morale / 200) * (s.hungry ? 0.55 : 1));
+        return;
+      }
+      case 'haul': {
+        const from = this.building(t.fromId);
+        const to = this.building(t.toId);
+        if (!from || !to) {
+          s.carrying = null;
+          s.task = { kind: 'none' };
+          return;
+        }
+        if (t.phase === 'to-from') {
+          if (from.stock[t.resource] <= 0) {
+            s.task = { kind: 'none' };
+            return;
+          }
+          from.stock[t.resource] -= 1;
+          s.carrying = { kind: t.resource, amount: 1 };
+          t.phase = 'to-to';
+          this.setPath(s, { x: to.accessX, z: to.accessZ });
+          s.status = `Hauling ${t.resource} to ${to.name}`;
+          return;
+        }
+        if (s.carrying) {
+          const put = this.deliverTo(to, s.carrying.kind, s.carrying.amount, s.id);
+          if (put > 0) this.dailyStats.hauledByWorkers[s.carrying.kind] += put;
+          else from.stock[s.carrying.kind] += s.carrying.amount;
+        }
+        s.carrying = null;
+        s.task = { kind: 'none' };
         return;
       }
       case 'gather': {
@@ -1871,6 +2675,18 @@ export class GameWorld {
           this.syncWorkers();
           return;
         }
+        // In Ch 5+, a Farmer at a Water Pump switches to an unstaffed Hydro Farm (Water Pump works at base rate without a worker).
+        // Jobs are fixed: a Farmer never hauls, even when no Worker is around (the camp shows "No Worker" instead).
+        if (
+          this.logisticsEnabled() &&
+          s.profession === 'farmer' &&
+          b.type === 'water' &&
+          this.buildings.some((x) => x.type === 'farm' && x.state === 'operational' && x.workers.length === 0)
+        ) {
+          s.task = { kind: 'none' };
+          this.syncWorkers();
+          return;
+        }
         this.face(s, b, dt);
         s.clip = 'Interact';
         s.status = b.powered
@@ -1901,6 +2717,144 @@ export class GameWorld {
       s.status = s.hungry ? 'Resident (hungry)' : 'Resident';
       return;
     }
+    const buffered = this.logisticsEnabled();
+    if (buffered) {
+      if (s.profession === 'farmer') {
+        const b =
+          this.buildings
+            .filter((x) => x.type === 'farm' && x.state === 'operational')
+            .find((x) => x.workers.length < BUILDING_DEFS[x.type].jobs || x.workers.includes(s.id)) ??
+          this.buildings
+            .filter((x) => x.type === 'water' && x.state === 'operational')
+            .find((x) => x.workers.length < BUILDING_DEFS[x.type].jobs || x.workers.includes(s.id));
+        if (b) {
+          this.setPath(s, this.snapWalkable(b.accessX + (this.rand() - 0.5) * 3, b.accessZ));
+          s.task = { kind: 'work', buildingId: b.id };
+          this.syncWorkers();
+          if (!b.workers.includes(s.id)) b.workers.push(s.id);
+          return;
+        }
+      } else if (s.profession === 'engineer') {
+        const site = this.buildings
+          .filter((b) => b.state === 'construction')
+          .sort((a, b) => dist(s, a) - dist(s, b))[0];
+        if (site && site.progress < site.delivered / Math.max(1, site.required) - 1e-6) {
+          this.setPath(s, this.snapWalkable(site.accessX + (this.rand() - 0.5) * 3, site.accessZ));
+          s.task = { kind: 'build', siteId: site.id };
+          s.status = `Building ${BUILDING_DEFS[site.type].label}`;
+          return;
+        }
+        const ws = this.buildings
+          .filter((x) => x.type === 'workshop' && x.state === 'operational')
+          .find((x) => x.workers.length < BUILDING_DEFS[x.type].jobs || x.workers.includes(s.id));
+        if (ws) {
+          this.setPath(s, this.snapWalkable(ws.accessX + (this.rand() - 0.5) * 3, ws.accessZ));
+          s.task = { kind: 'work', buildingId: ws.id };
+          this.syncWorkers();
+          if (!ws.workers.includes(s.id)) ws.workers.push(s.id);
+          return;
+        }
+      } else if (s.profession === 'mechanic') {
+        const gar = this.buildings
+          .filter((x) => x.type === 'garage' && x.state === 'operational')
+          .find((x) => x.workers.length < BUILDING_DEFS[x.type].jobs || x.workers.includes(s.id));
+        if (gar) {
+          this.setPath(s, this.snapWalkable(gar.accessX + (this.rand() - 0.5) * 3, gar.accessZ));
+          s.task = { kind: 'work', buildingId: gar.id };
+          this.syncWorkers();
+          if (!gar.workers.includes(s.id)) gar.workers.push(s.id);
+          return;
+        }
+      } else if (s.profession === 'worker') {
+        const farmWithFood = this.buildings.find(
+          (b) => b.type === 'farm' && b.state === 'operational' && b.stock.supplies > 0,
+        );
+        if (farmWithFood) {
+          const store = this.nearestAccepting(farmWithFood, 'supplies', 'store');
+          if (store) {
+            this.setPath(s, { x: farmWithFood.accessX, z: farmWithFood.accessZ });
+            s.task = {
+              kind: 'haul',
+              fromId: farmWithFood.id,
+              toId: store.id,
+              resource: 'supplies',
+              phase: 'to-from',
+            };
+            s.status = 'Hauling Food from Farm';
+            return;
+          }
+        }
+        const wsWithKit = this.buildings.find(
+          (b) => b.type === 'workshop' && b.state === 'operational' && b.stock.repairKits > 0,
+        );
+        if (wsWithKit) {
+          const store = this.nearestAccepting(wsWithKit, 'repairKits', 'store');
+          if (store) {
+            this.setPath(s, { x: wsWithKit.accessX, z: wsWithKit.accessZ });
+            s.task = {
+              kind: 'haul',
+              fromId: wsWithKit.id,
+              toId: store.id,
+              resource: 'repairKits',
+              phase: 'to-from',
+            };
+            s.status = 'Hauling Repair Kit';
+            return;
+          }
+        }
+        const site = this.buildings.find((b) => b.state === 'construction' && b.delivered < b.required);
+        if (site) {
+          const store = this.buildings.find(
+            (b) => BUILDING_DEFS[b.type].storage > 0 && b.stock.materials > 0,
+          );
+          if (store) {
+            this.setPath(s, { x: store.accessX, z: store.accessZ });
+            s.task = { kind: 'fetch', fromId: store.id, siteId: site.id, phase: 'to-store' };
+            s.status = 'Carrying Materials to site';
+            return;
+          }
+        }
+        const wsNeedMat = this.buildings.find(
+          (b) => b.type === 'workshop' && b.state === 'operational' && b.stock.materials < 4,
+        );
+        if (wsNeedMat) {
+          const store = this.buildings.find(
+            (b) => BUILDING_DEFS[b.type].storage > 0 && b.stock.materials > 0,
+          );
+          if (store) {
+            this.setPath(s, { x: store.accessX, z: store.accessZ });
+            s.task = {
+              kind: 'haul',
+              fromId: store.id,
+              toId: wsNeedMat.id,
+              resource: 'materials',
+              phase: 'to-from',
+            };
+            s.status = 'Carrying Materials to Workshop';
+            return;
+          }
+        }
+        const n = this.nodes
+          .filter((x) => x.kind === 'materials' && x.amount > 0)
+          .sort((a, b) => dist(s, a) - dist(s, b))[0];
+        if (n) {
+          this.setPath(s, this.snapWalkable(n.x + (this.rand() - 0.5) * 2, n.z + (this.rand() - 0.5) * 2));
+          s.task = { kind: 'gather', nodeId: n.id, phase: 'to-node', timer: 0 };
+          s.status = `Gathering ${n.name}`;
+          return;
+        }
+      }
+      const home = s.homeId ? this.building(s.homeId) : hub;
+      const anchor = home ? { x: home.accessX, z: home.accessZ } : this.spawnPoint;
+      this.setPath(
+        s,
+        this.snapWalkable(anchor.x + (this.rand() - 0.5) * 10, anchor.z + (this.rand() - 0.5) * 6),
+      );
+      s.task = { kind: 'wander', timer: 5 + this.rand() * 5 };
+      s.status = `Waiting (${s.profession})`;
+      return;
+    }
+
     const job = s.job === 'idle' ? this.autoJob() : s.job;
     if (job === 'builder') {
       const site = this.buildings
@@ -1997,28 +2951,108 @@ export class GameWorld {
 
   // ───────────────────────────── Economy ─────────────────────────────
 
-  updatePower(): void {
-    let produced = 0;
+  updatePower(dt = 0): void {
+    const h = this.clockHours;
+    const isDay = h >= BALANCE.solarDayStartHour && h < BALANCE.solarDayEndHour;
+    let rawProduced = 0;
     let demand = 0;
+    let banks = 0;
     for (const b of this.buildings) {
-      const kw = BUILDING_DEFS[b.type].powerKw;
       if (b.state !== 'operational') continue;
-      if (kw < 0) produced += -kw;
-      else demand += kw;
+      if (b.type === 'substation') {
+        banks += 1;
+        b.powered = true;
+        continue;
+      }
+      const kw = b.type === 'lamp' && b.switchedOff ? 0 : BUILDING_DEFS[b.type].powerKw;
+      if (kw < 0) {
+        const factor = b.type === 'solar' && !isDay ? BALANCE.solarNightFactor : 1;
+        rawProduced += -kw * factor;
+        b.powered = true;
+      } else {
+        demand += kw;
+      }
     }
-    // Power buildings in priority order until supply runs out.
-    let left = produced;
+
+    // Battery Bank storage: charge daytime surplus, discharge automatically at night/deficit.
+    const batteryCap = banks * BALANCE.batteryCapacityPerBank;
+    const maxRate = banks * BALANCE.batteryRateKwPerBank;
+    let batteryStored = Math.min(batteryCap, this.power.batteryStored);
+    let batteryFlowKw = 0;
+    let effectiveProduced = rawProduced;
+    const hoursDt = dt > 0 ? (dt / BALANCE.daySeconds) * 24 : 0;
+
+    if (batteryCap > 0 && rawProduced >= demand) {
+      const surplus = rawProduced - demand;
+      const chargeKw = Math.min(surplus, maxRate);
+      if (chargeKw > 0 && batteryStored < batteryCap) {
+        batteryStored = Math.min(batteryCap, batteryStored + chargeKw * hoursDt);
+        batteryFlowKw = chargeKw;
+      }
+      if (batteryStored / batteryCap > 0.3) this.lowBatteryWarned = false;
+    } else if (batteryCap > 0 && rawProduced < demand && batteryStored > 0) {
+      const needKw = demand - rawProduced;
+      const wantKw = Math.min(needKw, maxRate);
+      const maxDeliverable = hoursDt > 0 ? batteryStored / hoursDt : wantKw;
+      const dischargeKw = Math.min(wantKw, maxDeliverable);
+      batteryStored = Math.max(0, batteryStored - dischargeKw * hoursDt);
+      effectiveProduced = rawProduced + dischargeKw;
+      batteryFlowKw = -dischargeKw;
+      if (batteryStored / batteryCap < 0.2 && !this.lowBatteryWarned) {
+        this.lowBatteryWarned = true;
+        this.addLog(
+          'Power Grid',
+          'system',
+          `Battery low (${Math.round((batteryStored / batteryCap) * 100)}%) — add Solar or Battery Bank!`,
+          'warn',
+        );
+      }
+    }
+
+    // Smart Load Shedding: power critical survival buildings first (Hub -> Water -> Farm -> Shelter -> Warehouse -> Workshop -> Comms).
+    const priority: Record<BuildingType, number> = {
+      hub: 0,
+      water: 1,
+      farm: 2,
+      shelter: 3,
+      warehouse: 4,
+      workshop: 5,
+      comms: 6,
+      garage: 6,
+      lamp: 7,
+      generator: 99,
+      solar: 99,
+      substation: 99,
+    };
+    let left = effectiveProduced;
     const order = this.buildings
       .filter((b) => b.state === 'operational' && BUILDING_DEFS[b.type].powerKw > 0)
-      .sort((a, b) => (a.type === 'hub' ? -1 : b.type === 'hub' ? 1 : 0));
-    for (const b of this.buildings)
-      if (BUILDING_DEFS[b.type].powerKw < 0) b.powered = b.state === 'operational';
+      .sort((a, b) => priority[a.type] - priority[b.type]);
     for (const b of order) {
-      const kw = BUILDING_DEFS[b.type].powerKw;
+      const kw = b.type === 'lamp' && b.switchedOff ? 0 : BUILDING_DEFS[b.type].powerKw;
       b.powered = left >= kw;
       if (b.powered) left -= kw;
     }
-    this.power = { produced, demand };
+    this.power = { produced: effectiveProduced, demand, batteryStored, batteryCap, batteryFlowKw };
+    this.updateWater();
+  }
+
+  updateWater(): void {
+    let produced = 0;
+    let demand = this.settlers.length * BALANCE.waterDemandPerSettler;
+    for (const b of this.buildings) {
+      if (b.state !== 'operational') continue;
+      if (b.type === 'water' && b.powered) {
+        const workers = this.settlers.filter(
+          (s) => s.task.kind === 'work' && s.task.buildingId === b.id && this.dist2(s, b) < 120,
+        ).length;
+        produced += BALANCE.waterPumpBaseCapacity + (workers > 0 ? BALANCE.waterPumpWorkerBonus : 0);
+      } else if (b.type === 'farm') {
+        demand += BALANCE.waterDemandPerFarm;
+      }
+    }
+    const pressure = demand <= 0 ? 1 : Math.min(1, produced / demand);
+    this.water = { produced, demand, pressure };
   }
 
   private tickEconomy(dt: number): void {
@@ -2026,8 +3060,9 @@ export class GameWorld {
     if (this.economyTimer < 1) return;
     const step = this.economyTimer;
     this.economyTimer = 0;
-    this.updatePower();
+    this.updatePower(step);
     const dayFrac = step / BALANCE.daySeconds;
+    const buffered = this.logisticsEnabled();
     // Production
     for (const b of this.buildings) {
       if (b.state !== 'operational' || !b.powered) continue;
@@ -2036,14 +3071,27 @@ export class GameWorld {
       ).length;
       if (workers === 0) continue;
       if (b.type === 'farm' && this.hasWaterSupply()) {
-        // Hydro Farm produces Food, scaled by worker morale and hunger, ONLY when a Water Pump is running.
+        if (buffered && b.stock.supplies >= BALANCE.bufferCapacity) continue;
+        // Hydro Farm produces Food, scaled by water pressure, morale, hunger, and night lighting (50% in dark).
+        const lightMult = buffered && !this.isBuildingLit(b) ? 0.5 : 1;
         const workerEff = this.settlers
           .filter((s) => s.task.kind === 'work' && s.task.buildingId === b.id && this.dist2(s, b) < 120)
           .reduce((sum, s) => sum + (0.65 + s.morale / 200) * (s.hungry ? 0.55 : 1), 0);
-        b.produce += workerEff * BALANCE.waterSuppliesPerWorkerPerDay * dayFrac;
+        b.produce += workerEff * lightMult * this.water.pressure * BALANCE.waterSuppliesPerWorkerPerDay * dayFrac;
         while (b.produce >= 1) {
+          if (buffered && b.stock.supplies >= BALANCE.bufferCapacity) {
+            b.produce = Math.min(b.produce, 1);
+            break;
+          }
           b.produce -= 1;
-          if (this.depositToPreferred('supplies', 1, b.outputTarget) > 0)
+          const put = buffered
+            ? (() => {
+                b.stock.supplies += 1;
+                return 1;
+              })()
+            : this.depositToPreferred('supplies', 1, b.outputTarget);
+          if (put > 0) {
+            this.dailyStats.produced.supplies += put;
             this.emit({
               type: 'delivered',
               x: b.accessX,
@@ -2052,13 +3100,30 @@ export class GameWorld {
               amount: 1,
               by: b.id,
             });
+          }
         }
-      } else if (b.type === 'workshop' && this.totalStock('materials') >= 2) {
-        b.produce = Math.min(1, b.produce + workers * BALANCE.workshopKitsPerWorkerPerDay * dayFrac);
-        while (b.produce >= 1 && this.totalStock('materials') >= 2 && this.workshopHasOrder(b)) {
+      } else if (b.type === 'workshop') {
+        const hasMat = buffered ? b.stock.materials >= 2 : this.totalStock('materials') >= 2;
+        if (!hasMat) continue;
+        if (buffered && b.stock.repairKits >= BALANCE.bufferCapacity) continue;
+        const lightMult = buffered && !this.isBuildingLit(b) ? 0.5 : 1;
+        b.produce = Math.min(1, b.produce + workers * lightMult * BALANCE.workshopKitsPerWorkerPerDay * dayFrac);
+        while (
+          b.produce >= 1 &&
+          (buffered ? b.stock.materials >= 2 : this.totalStock('materials') >= 2) &&
+          this.workshopHasOrder(b)
+        ) {
+          if (buffered && b.stock.repairKits >= BALANCE.bufferCapacity) break;
           b.produce -= 1;
-          this.withdraw('materials', 2);
-          this.depositToPreferred('repairKits', 1, b.outputTarget);
+          if (buffered) {
+            b.stock.materials -= 2;
+            b.stock.repairKits += 1;
+          } else {
+            this.withdraw('materials', 2);
+            this.depositToPreferred('repairKits', 1, b.outputTarget);
+          }
+          this.dailyStats.produced.repairKits += 1;
+          this.dailyStats.consumed.materials += 2;
           this.emit({
             type: 'delivered',
             x: b.accessX,
@@ -2070,9 +3135,11 @@ export class GameWorld {
         }
       }
     }
-    // Salvage regrowth
+    // Salvage regrowth. From Chapter 5 the near piles stop growing back: scrap is finite,
+    // so the camp has to reach new (far) piles that turn up each morning.
     for (const n of this.nodes) {
       if (n.regenPerDay <= 0 || n.amount >= n.max) continue;
+      if (buffered && n.kind === 'materials') continue;
       n.regenAcc += n.regenPerDay * dayFrac;
       while (n.regenAcc >= 1 && n.amount < n.max) {
         n.regenAcc -= 1;
@@ -2088,9 +3155,16 @@ export class GameWorld {
       s.hunger += step;
       if (s.hunger >= eatEvery) {
         if (this.withdraw('supplies', 1) > 0) {
+          this.dailyStats.consumed.supplies += 1;
           s.hunger = 0;
           s.hungry = false;
+          s.hungryDays = 0;
         } else {
+          if (!s.hungry && buffered) {
+            this.skipInterrupt = 'Stopped: Food ran out!';
+            this.toast('Hungry! Haul Food from Hydro Farm or build another Farm.', 'warn');
+            this.addLog('Camp', 'system', 'Food empty in storage — settlers are hungry!', 'warn');
+          }
           s.hungry = true;
           s.hunger = eatEvery;
         }
@@ -2109,6 +3183,522 @@ export class GameWorld {
       s.morale += (target - s.morale) * Math.min(1, step / (s.hungry ? 20 : 40));
     }
     this.updateTier();
+
+    // A radio signal is waiting tonight: say so once (and stop fast-forward so the player can decode it).
+    if (this.radioSignalReady() && this.radioAnnounced !== this.nightId()) {
+      this.radioAnnounced = this.nightId();
+      this.toast('📻 A radio signal is coming in! Open the Comm Tower to decode it.', 'good');
+      this.skipInterrupt ??= 'Stopped: a radio signal is coming in.';
+    }
+
+    // Morning Day Rollover (06:00 each new day): Daily Summary + Hunger Departure + Distant Scrap Spawn
+    if (this.day > this.lastDayNum) {
+      this.lastDayNum = this.day;
+      if (this.dawnArrivals.length > 0) {
+        this.queueArrivals(this.dawnArrivals);
+        this.dawnArrivals = [];
+      }
+      if (buffered) {
+        const hungryList = this.settlers.filter((s) => s.hungry);
+        for (const s of hungryList) s.hungryDays = (s.hungryDays ?? 0) + 1;
+        if (this.settlers.length > 3) {
+          const farmers = this.settlers.filter((s) => s.profession === 'farmer').length;
+          const engineers = this.settlers.filter((s) => s.profession === 'engineer').length;
+          const workers = this.settlers.filter((s) => s.profession === 'worker' && s.canWork).length;
+          // Never the last Worker, Farmer or Engineer: the camp can always recover.
+          const leaver =
+            hungryList.find((s) => (s.hungryDays ?? 0) >= 2 && s.profession === 'worker' && s.canWork && workers > 1) ??
+            hungryList.find(
+              (s) =>
+                (s.hungryDays ?? 0) >= 2 &&
+                ((s.profession === 'farmer' && farmers > 1) || (s.profession === 'engineer' && engineers > 1)),
+            );
+          if (leaver) {
+            this.settlers = this.settlers.filter((x) => x.id !== leaver.id);
+            this.dailyStats.departed.push({
+              name: leaver.name,
+              profession: leaver.profession,
+              reason: 'Left due to food shortage',
+            });
+            this.addLog('Camp', 'system', `${leaver.name} (${leaver.profession}) left — no Food!`, 'warn');
+            this.toast(`${leaver.name} left because Food ran out!`, 'warn');
+            this.skipInterrupt = `Stopped: ${leaver.name} left the camp.`;
+          }
+        }
+        const scrapNodes = this.nodes.filter((n) => n.kind === 'materials' && n.amount > 0);
+        if (scrapNodes.length < 9) {
+          const tiers: Array<{ size: 'small' | 'medium' | 'large'; amt: number }> = [
+            { size: 'small', amt: 14 },
+            { size: 'medium', amt: 26 },
+            { size: 'large', amt: 42 },
+          ];
+          const pick = tiers[Math.floor(this.rand() * tiers.length)];
+          const angle = this.rand() * Math.PI * 2;
+          const radius = 36 + this.rand() * 26;
+          const pos = this.snapWalkable(Math.cos(angle) * radius, Math.sin(angle) * radius);
+          const node = this.addNode(`distant scrap ${this.day}`, 'materials', pos.x, pos.z, pick.amt, 0);
+          node.size = pick.size;
+        }
+      }
+      this.lastDayReport = {
+        ...this.dailyStats,
+        produced: { ...this.dailyStats.produced },
+        hauledByWorkers: { ...this.dailyStats.hauledByWorkers },
+        hauledByMachines: { ...this.dailyStats.hauledByMachines },
+        consumed: { ...this.dailyStats.consumed },
+        departed: [...this.dailyStats.departed],
+      };
+      this.addLog(
+        'Morning Report',
+        'system',
+        `Day ${this.day} dawn · Yesterday: +${this.lastDayReport.produced.supplies} Food, ${this.lastDayReport.consumed.supplies} eaten`,
+        'info',
+      );
+      this.dailyStats = {
+        day: this.day,
+        produced: emptyStock(),
+        hauledByWorkers: emptyStock(),
+        hauledByMachines: emptyStock(),
+        consumed: emptyStock(),
+        departed: [],
+      };
+    }
+
+    // Auto-evaluate programmed Floodlight controllers so day/night conditions apply live
+    for (const b of this.buildings) {
+      if (b.type === 'lamp' && b.state === 'operational' && b.codeSource) {
+        let cached = this.lampPrograms.get(b.id);
+        if (!cached || cached.source !== b.codeSource) {
+          const parsed = parseProgram(b.codeSource);
+          cached = { source: b.codeSource, program: hasErrors(parsed.diagnostics) ? null : parsed.program };
+          this.lampPrograms.set(b.id, cached);
+        }
+        if (cached.program) {
+          const rt = new ScriptRuntime(cached.program);
+          const host: ScriptHost = {
+            startAction: (req) => {
+              if (req.command === 'turnOn') b.switchedOff = false;
+              if (req.command === 'turnOff') b.switchedOff = true;
+              return { ok: true };
+            },
+            actionStatus: () => 'done',
+            sense: (e) => this.buildingSense(e),
+            snapshot: () => ({ x: b.x, z: b.z, cargo: 0, cargoKind: null, target: null }),
+          };
+          for (let i = 0; i < 20 && !rt.finished; i++) rt.tick(host);
+        }
+      }
+    }
+
+    // Only Nadia searches the outer valley. The hero walking past just gets a hint.
+    const me = this.rover.mounted ? this.rover : this.hero;
+    for (const poi of this.explorationSites) {
+      if (poi.discovered || this.searchHinted.has(poi.id) || dist(me, poi) > 14) continue;
+      this.searchHinted.add(poi.id);
+      this.toast(
+        this.scout()
+          ? `Only Nadia can search here. Order her: nadia.explore("${poi.code}")`
+          : 'Something is out here… a scout could search it.',
+        'info',
+      );
+    }
+  }
+
+
+  // ───────────────────────────── Dark fog over unexplored land ─────────────────────────────
+
+  /** Fog grid size (cells per side) over the full world square [-FOG_HALF, FOG_HALF]. */
+  static readonly FOG_N = 128;
+  static readonly FOG_HALF = 310;
+  /** 255 = dark (unexplored), 0 = seen. */
+  fog = new Uint8Array(GameWorld.FOG_N * GameWorld.FOG_N).fill(255);
+  /** Bumps whenever the fog changes, so the scene re-uploads it. */
+  fogVersion = 0;
+  private fogTimer = 0;
+  private fogStarted = false;
+
+  /** Clears the fog in a soft circle around (x, z). */
+  revealAt(x: number, z: number, r: number): void {
+    const N = GameWorld.FOG_N;
+    const cell = (GameWorld.FOG_HALF * 2) / N;
+    const cx = (x + GameWorld.FOG_HALF) / cell;
+    const cz = (z + GameWorld.FOG_HALF) / cell;
+    const rc = r / cell;
+    let changed = false;
+    for (let j = Math.max(0, Math.floor(cz - rc - 1)); j <= Math.min(N - 1, Math.ceil(cz + rc + 1)); j++) {
+      for (let i = Math.max(0, Math.floor(cx - rc - 1)); i <= Math.min(N - 1, Math.ceil(cx + rc + 1)); i++) {
+        const d = Math.hypot(i + 0.5 - cx, j + 0.5 - cz);
+        if (d > rc + 1) continue;
+        // Soft edge: fully clear inside, fading over the last cell.
+        const v = Math.round(255 * Math.min(1, Math.max(0, d - rc + 1)));
+        const k = j * N + i;
+        if (v < this.fog[k]) {
+          this.fog[k] = v;
+          changed = true;
+        }
+      }
+    }
+    if (changed) this.fogVersion += 1;
+  }
+
+  /** 0..1 darkness at a point (1 = unexplored). */
+  fogAt(x: number, z: number): number {
+    const N = GameWorld.FOG_N;
+    const cell = (GameWorld.FOG_HALF * 2) / N;
+    const i = Math.floor((x + GameWorld.FOG_HALF) / cell);
+    const j = Math.floor((z + GameWorld.FOG_HALF) / cell);
+    if (i < 0 || j < 0 || i >= N || j >= N) return 1;
+    return this.fog[j * N + i] / 255;
+  }
+
+  private tickFog(dt: number): void {
+    if (!this.fogStarted) {
+      this.fogStarted = true;
+      // Generous known area around Home Valley camp & approach road; outer valley stays misty until explored.
+      this.revealAt(-4, 4, 96);
+      this.revealAt(this.spawnPoint.x, this.spawnPoint.z, 42);
+    }
+    this.fogTimer -= dt;
+    if (this.fogTimer > 0) return;
+    this.fogTimer = 0.4;
+    for (const b of this.buildings) this.revealAt(b.x, b.z, 28);
+    for (const n of this.nodes) this.revealAt(n.x, n.z, 22);
+    const me = this.rover.mounted ? this.rover : this.hero;
+    this.revealAt(me.x, me.z, this.rover.mounted ? 36 : 26);
+    for (const m of this.machines) this.revealAt(m.x, m.z, 18);
+    const nadia = this.scout();
+    // Nadia carries a torch: her path lights up the map.
+    if (nadia) this.revealAt(nadia.x, nadia.z, this.scoutVehicle ? 38 : 30);
+    for (const p of this.explorationSites) if (p.discovered) this.revealAt(p.x, p.z, 36);
+  }
+
+  // ───────────────────────────── Nadia's orders (Chapter 11: Delegation) ─────────────────────────────
+
+  /** The code Nadia follows. She only acts on it after "Run orders". */
+  ordersSource = '# Orders for Nadia\n';
+  ordersRuntime: ScriptRuntime | null = null;
+  /** Lines Nadia's orders said aloud (newest last). */
+  ordersSaid: string[] = [];
+  private ordersWait = 0;
+  private ordersHostCache: ScriptHost | null = null;
+  /** Nadia's current trip, if she is out. */
+  scoutTrip: {
+    settlerId: string;
+    siteId: string;
+    phase: 'out' | 'search' | 'back';
+    timer: number;
+    bring: ResourceKind | null;
+    carry: number;
+    tooFar: boolean;
+  } | null = null;
+  /** What Nadia brings back from her next trip (set by nadia.bring). */
+  scoutBring: ResourceKind | null = null;
+  /** What Nadia found on her last finished trip ("nothing" while she is out). */
+  scoutFound = 'nothing';
+  /** True once the Garage built the Scout Truck: Nadia drives (3x faster, reaches the far valley). */
+  scoutVehicle = false;
+  private searchHinted = new Set<string>();
+
+  scout(): Settler | undefined {
+    return this.settlers.find((s) => s.profession === 'scout');
+  }
+
+  /** Saves new orders. Returns diagnostics; Nadia only follows them after runOrders(). */
+  setOrders(source: string): Diagnostic[] {
+    this.ordersSource = source;
+    return analyzeProgram(source).diagnostics;
+  }
+
+  runOrders(): { ok: boolean; diagnostics: Diagnostic[] } {
+    const res = analyzeProgram(this.ordersSource);
+    if (hasErrors(res.diagnostics)) return { ok: false, diagnostics: res.diagnostics };
+    if (!this.scout()) {
+      return {
+        ok: false,
+        diagnostics: [
+          { severity: 'error', line: 1, from: 0, to: 1, message: 'Nadia has not joined the camp yet. Decode the radio first.' },
+        ],
+      };
+    }
+    this.ordersRuntime = new ScriptRuntime(res.program);
+    this.ordersWait = 0;
+    this.ordersSaid = [];
+    this.flags.add('ran_orders');
+    if (/^\s*when\s+nadia\s+returns\s*:/m.test(this.ordersSource)) this.flags.add('orders_listen_returns');
+    return { ok: true, diagnostics: res.diagnostics };
+  }
+
+  private ordersHost(): ScriptHost {
+    if (this.ordersHostCache) return this.ordersHostCache;
+    // eslint-disable-next-line @typescript-eslint/no-this-alias -- the host object literal reads world state from its own methods
+    const world = this;
+    this.ordersHostCache = {
+      startAction(req: ActionRequest) {
+        if (req.command === 'say') {
+          const text = req.text ?? '';
+          world.ordersSaid.push(text);
+          if (world.ordersSaid.length > 8) world.ordersSaid.shift();
+          world.toast(`🗣️ ${text}`, 'info');
+          world.addLog('Nadia orders', 'system', text, 'info');
+          return { ok: true };
+        }
+        if (req.command === 'wait') {
+          world.ordersWait = req.seconds ?? 1;
+          return { ok: true };
+        }
+        return {
+          ok: false,
+          message: 'Nadia\'s orders use nadia.explore("place"), nadia.bring("scrap"), say and wait.',
+        };
+      },
+      actionStatus(): ActionStatus {
+        return world.ordersWait > 0 ? 'running' : 'done';
+      },
+      sense(e) {
+        if (e.kind === 'isNight') return world.isNightNow();
+        if (e.kind === 'isDay') return !world.isNightNow();
+        if (e.kind === 'stock') return world.totalStock(e.resource);
+        return 0;
+      },
+      snapshot(): ObjectSnapshot {
+        const s = world.scout();
+        return { x: s?.x ?? 0, z: s?.z ?? 0, cargo: world.scoutTrip?.carry ?? 0, cargoKind: null, target: null };
+      },
+      order(name: string, args: Value[]) {
+        return world.giveOrder(name, args);
+      },
+    };
+    return this.ordersHostCache;
+  }
+
+  /** One order to Nadia. explore/bring return at once: she works while the code goes on (delegation). */
+  giveOrder(name: string, args: Value[]): { ok: true; value: Value } | { ok: false; message: string } {
+    const s = this.scout();
+    if (!s) return { ok: false, message: 'Nadia has not joined the camp yet.' };
+    if (name === 'nadia.found') return { ok: true, value: this.scoutFound };
+    const arg = typeof args[0] === 'string' ? args[0].trim().toLowerCase() : '';
+    if (args.length !== 1 || !arg) {
+      return { ok: false, message: `"${name}" needs one text in quotes, like ${name}("${name === 'nadia.bring' ? 'scrap' : 'rail yard'}").` };
+    }
+    if (name === 'nadia.bring') {
+      const kind: ResourceKind | null =
+        arg === 'scrap' || arg === 'materials' ? 'materials' : arg === 'food' || arg === 'supplies' ? 'supplies' : null;
+      if (!kind) return { ok: false, message: `Nadia can bring "scrap" or "food", not "${arg}".` };
+      this.scoutBring = kind;
+      this.flags.add('used_nadia_bring');
+      return { ok: true, value: '' };
+    }
+    // nadia.explore
+    const site = this.explorationSites.find((p) => p.code === arg || p.name.toLowerCase() === arg);
+    if (!site) {
+      const names = this.explorationSites.map((p) => `"${p.code}"`).join(', ');
+      return { ok: false, message: `There's no place called "${arg}" on Nadia's map. Try: ${names}.` };
+    }
+    if (this.scoutTrip) {
+      return { ok: false, message: 'Nadia is already out. Give her the next trip inside "when nadia returns:".' };
+    }
+    this.flags.add('used_nadia_explore');
+    this.scoutFound = 'nothing';
+    const tooFar = !!site.needsVehicle && !this.scoutVehicle;
+    // On foot she can only get part of the way to a far site, then she turns back.
+    const goal = tooFar
+      ? this.snapWalkable(s.x + (site.x - s.x) * 0.45, s.z + (site.z - s.z) * 0.45)
+      : this.snapWalkable(site.x, site.z);
+    if (s.carrying) {
+      this.depositAnywhere(s.carrying.kind, s.carrying.amount);
+      s.carrying = null;
+    }
+    this.scoutTrip = { settlerId: s.id, siteId: site.id, phase: 'out', timer: 0, bring: this.scoutBring, carry: 0, tooFar };
+    this.scoutBring = null;
+    s.task = { kind: 'none' };
+    this.setPath(s, goal, true);
+    s.status = `Exploring: ${site.name}${this.scoutVehicle ? ' (driving)' : ''}`;
+    this.toast(`🔦 Nadia set off to the ${site.name}.`, 'info');
+    return { ok: true, value: '' };
+  }
+
+  /** Nadia's walking speed: slow on foot (slower at night), fast in the Scout Truck. */
+  scoutSpeed(): number {
+    if (this.scoutVehicle) return 4.4;
+    return this.isNightNow() ? 0.95 : 1.45;
+  }
+
+  private tickScoutTrip(s: Settler, dt: number): void {
+    const trip = this.scoutTrip!;
+    const site = this.explorationSites.find((p) => p.id === trip.siteId)!;
+    const arrived = this.moveAlong(s, dt, this.scoutSpeed(), { radius: 0.4 });
+    if (!arrived) {
+      s.clip = s.carrying ? 'Walk_Carry_Loop' : 'Walk_Loop';
+      return;
+    }
+    if (trip.phase === 'out') {
+      if (trip.tooFar) {
+        this.scoutFound = 'too far on foot';
+        this.toast('🔦 Nadia: "The far valley is too far to walk. I need a vehicle."', 'warn');
+        this.scoutGoHome(s, trip);
+        return;
+      }
+      trip.phase = 'search';
+      trip.timer = 4;
+      s.clip = 'Interact';
+      s.status = `Searching the ${site.name}`;
+      return;
+    }
+    if (trip.phase === 'search') {
+      s.clip = 'Interact';
+      trip.timer -= dt;
+      if (trip.timer > 0) return;
+      const fresh = !site.discovered;
+      if (fresh) this.discoverSite(site);
+      this.scoutFound = fresh ? site.finding : `${site.finding} (seen before)`;
+      if (trip.bring) {
+        const node = this.nodes.find((n) => n.name === site.name.toLowerCase() && n.kind === trip.bring);
+        const want = this.scoutVehicle ? 20 : 8;
+        const take = node ? Math.min(want, Math.floor(node.amount)) : 0;
+        if (node) node.amount -= take;
+        trip.carry = take;
+        if (take > 0) s.carrying = { kind: trip.bring, amount: take };
+      }
+      this.scoutGoHome(s, trip);
+      return;
+    }
+    // back home
+    if (trip.bring && trip.carry > 0) {
+      this.depositAnywhere(trip.bring, trip.carry);
+      this.flags.add('nadia_brought');
+      this.toast(`🔦 Nadia is back with ${trip.carry} ${trip.bring === 'materials' ? 'Materials' : 'Food'}.`, 'good');
+    } else {
+      this.toast(`🔦 Nadia is back. Found: ${this.scoutFound}.`, 'info');
+    }
+    s.carrying = null;
+    this.scoutTrip = null;
+    this.flags.add('nadia_trip_done');
+    s.task = { kind: 'none' };
+    s.status = 'Back at camp';
+    if (this.ordersRuntime?.triggerMessage('nadia returns')) this.flags.add('nadia_when_returns');
+  }
+
+  private scoutGoHome(s: Settler, trip: NonNullable<GameWorld['scoutTrip']>): void {
+    trip.phase = 'back';
+    const hub = this.buildings.find((b) => b.type === 'hub');
+    this.setPath(s, this.snapWalkable((hub?.accessX ?? 0) + 2, (hub?.accessZ ?? 0) + 3), true);
+    s.status = 'Heading home';
+  }
+
+  private tickOrders(dt: number): void {
+    if (this.ordersWait > 0) this.ordersWait = Math.max(0, this.ordersWait - dt);
+    const rt = this.ordersRuntime;
+    if (rt && !rt.finished) rt.tick(this.ordersHost());
+  }
+
+  /** Builds the Scout Truck at an operational Garage with its Mechanic. */
+  buildScoutVehicle(): { ok: boolean; reason?: string } {
+    if (this.scoutVehicle) return { ok: false, reason: 'The Scout Truck is already built.' };
+    const gar = this.buildings.find((b) => b.type === 'garage' && b.state === 'operational');
+    if (!gar) return { ok: false, reason: 'Build a Garage first.' };
+    if (!this.settlers.some((s) => s.profession === 'mechanic')) return { ok: false, reason: 'The Garage needs Mechanic Jules.' };
+    const { materials, repairKits } = BALANCE.scoutVehicleCost;
+    if (this.totalStock('materials') < materials || this.totalStock('repairKits') < repairKits) {
+      return { ok: false, reason: `Needs ${materials} Materials and ${repairKits} Repair Kits in storage.` };
+    }
+    this.withdraw('materials', materials);
+    this.withdraw('repairKits', repairKits);
+    this.scoutVehicle = true;
+    this.flags.add('scout_vehicle');
+    this.toast('🚙 Scout Truck built! Nadia drives now: 3x faster, and she can reach the far valley.', 'good');
+    return { ok: true };
+  }
+
+  /** Marks a site explored and gives its reward. */
+  discoverSite(poi: ExplorationSite): void {
+    poi.discovered = true;
+    this.flags.add(`discovered_${poi.id}`);
+    this.flags.add('discovered_any_poi');
+    if (poi.reward === 'mechanic') {
+      this.flags.add('bp-garage');
+      this.flags.add('mechanic_unlocked');
+      this.addSettler('Jules', 'settler', 'p3-mechanic-punk', poi.x, poi.z, true, 'mechanic');
+      this.addLog('Exploration', 'system', `Discovered ${poi.name}! Mechanic Jules joined & Garage unlocked!`, 'info');
+      this.toast(`Discovered ${poi.name}! Mechanic Jules joined & Garage unlocked!`, 'good');
+    } else if (poi.reward === 'scrap-large') {
+      const n = this.addNode(poi.name.toLowerCase(), 'materials', poi.x, poi.z, 48, 0);
+      n.size = 'large';
+      this.addLog('Exploration', 'system', `Discovered ${poi.name}: 48 Materials to haul.`, 'info');
+      this.toast(`Discovered ${poi.name} (48 Materials)!`, 'good');
+    } else {
+      const amount = poi.needsVehicle ? 80 : 36;
+      this.addNode(poi.name.toLowerCase(), 'supplies', poi.x, poi.z, amount, 0);
+      this.addLog('Exploration', 'system', `Discovered ${poi.name}: ${amount} Food to haul.`, 'info');
+      this.toast(`Discovered ${poi.name} (${amount} Food)!`, 'good');
+    }
+  }
+
+  /** Radio signals decoded so far (the first one brings Scout Nadia). */
+  radioMessages = 0;
+  /** The night (see nightId) whose signal was already decoded: one message per night. */
+  private radioNight = -1;
+  /** The night whose incoming signal was already announced. */
+  private radioAnnounced = -1;
+  /** Tonight's signal, made once and kept until it is decoded. */
+  private pendingRadio: RadioSignal | null = null;
+
+  /** Identifies a night: the evening of day N and the early hours of day N+1 share id N. */
+  nightId(): number {
+    return this.clockHours >= BALANCE.solarDayEndHour ? this.day : this.day - 1;
+  }
+
+  /** True at night when a powered Comm Tower has a signal that has not been decoded yet. */
+  radioSignalReady(): boolean {
+    return (
+      this.isNightNow() &&
+      this.radioNight !== this.nightId() &&
+      this.buildings.some((b) => b.type === 'comms' && b.state === 'operational' && b.powered)
+    );
+  }
+
+  /** True when tonight's signal is already decoded (the next one comes tomorrow night). */
+  radioDoneTonight(): boolean {
+    return this.isNightNow() && this.radioNight === this.nightId();
+  }
+
+  /**
+   * Tonight's message. Word 1 is sent as reversed numbers (Z=1 … A=26); word 2 is shifted letters and
+   * names who is coming. The first message brings the Scout; later ones a random Worker, Farmer or Engineer.
+   */
+  radioSignal(): RadioSignal {
+    if (this.pendingRadio) return this.pendingRadio;
+    const profession: Profession =
+      this.radioMessages === 0 ? 'scout' : (['worker', 'farmer', 'engineer'] as const)[Math.floor(this.rand() * 3)];
+    const first = RADIO_FIRST_WORDS[Math.floor(this.rand() * RADIO_FIRST_WORDS.length)];
+    const shift = 1 + Math.floor(this.rand() * 5);
+    this.pendingRadio = { first, second: profession.toUpperCase(), shift, profession };
+    return this.pendingRadio;
+  }
+
+  /**
+   * Called when the player decodes tonight's signal at the Comm Tower.
+   * The survivor walks in at dawn (the first one is Scout Nadia, who unlocks exploration).
+   */
+  completeRadioDecode(): { newcomerName: string; profession: Profession; firstTime: boolean } {
+    const sig = this.radioSignal();
+    this.pendingRadio = null;
+    this.radioNight = this.nightId();
+    this.radioMessages += 1;
+    this.flags.add('radio_decoded');
+    const firstTime = sig.profession === 'scout';
+    let spec: ArrivalSpec;
+    if (firstTime) {
+      this.flags.add('scout_unlocked');
+      spec = { name: 'Nadia', role: 'settler', model: 'p3-scout-female', profession: 'scout' };
+    } else {
+      const pool = RADIO_NEWCOMERS[sig.profession as 'worker' | 'farmer' | 'engineer'];
+      const pick = pool[this.radioMessages % pool.length];
+      spec = { name: pick.name, role: 'settler', model: pick.model, profession: sig.profession };
+    }
+    this.dawnArrivals.push(spec);
+    this.addLog('Radio Tower', 'system', `Signal decoded: ${spec.name} (${sig.profession}) walks in at dawn.`, 'info');
+    this.toast(`📻 ${spec.name} the ${sig.profession} heard you. Arrives at dawn!`, 'good');
+    return { newcomerName: spec.name, profession: sig.profession, firstTime };
   }
 
   private dist2(a: Vec2, b: Vec2): number {
@@ -2141,6 +3731,8 @@ export class GameWorld {
     this.tickHero(dt);
     this.tickMachines(dt);
     this.tickSettlers(dt);
+    this.tickOrders(dt);
+    this.tickFog(dt);
     this.tickEconomy(dt);
     this.tickDialogue(dt);
     this.director?.tick(this, dt);
@@ -2159,7 +3751,7 @@ export class GameWorld {
     return Math.min(5, Math.max(2.4, 1.2 + line.text.length * 0.045));
   }
 
-  /** Skips the current speech line (click or Enter). */
+  /** Skips the current speech line (explicit close button or Enter). */
   skipLine(): void {
     if (this.dialogue.length === 0) return;
     this.dialogue.shift();
@@ -2173,7 +3765,6 @@ export class GameWorld {
       return;
     }
     this.dialogueAge += dt;
-    if (this.dialogueAge >= GameWorld.lineSeconds(line)) this.skipLine();
   }
 
   // ───────────────────────────── Save / load ─────────────────────────────
@@ -2206,6 +3797,7 @@ export class GameWorld {
         id: s.id,
         name: s.name,
         role: s.role,
+        profession: s.profession,
         canWork: s.canWork,
         model: s.model,
         x: s.x,
@@ -2219,6 +3811,21 @@ export class GameWorld {
       library: [...this.library],
       flags: [...this.flags],
       arrivalQueue: [...this.arrivalQueue],
+      dawnArrivals: [...this.dawnArrivals],
+      batteryStored: this.power.batteryStored,
+      roverUpgrades: { ...this.roverUpgrades },
+      radioMessages: this.radioMessages,
+      ordersSource: this.ordersSource,
+      scoutVehicle: this.scoutVehicle,
+      fog: fogToString(this.fog),
+      discoveredSites: this.explorationSites.filter((s) => s.discovered).map((s) => s.id),
+      rover: {
+        x: this.rover.x,
+        z: this.rover.z,
+        yaw: this.rover.yaw,
+        mounted: this.rover.mounted,
+        headlights: this.rover.headlights,
+      },
       director: this.director?.serialize() ?? null,
     };
   }
@@ -2254,7 +3861,7 @@ export class GameWorld {
     }
     this.settlers = [];
     for (const ss of data.settlers) {
-      const s = this.addSettler(ss.name, ss.role, ss.model, ss.x, ss.z, ss.canWork ?? true);
+      const s = this.addSettler(ss.name, ss.role, ss.model, ss.x, ss.z, ss.canWork ?? true, ss.profession);
       s.id = ss.id;
       s.job = ss.job;
       s.homeId = ss.homeId;
@@ -2264,11 +3871,36 @@ export class GameWorld {
     this.library = new Set(data.library);
     this.flags = new Set(data.flags);
     this.arrivalQueue = [...data.arrivalQueue];
+    this.dawnArrivals = [...(data.dawnArrivals ?? [])];
     this.nextId = data.nextId;
     this.dialogue = [];
     this.events = [];
     this.paused = false;
     this.steppingMachineId = null;
+    this.power.batteryStored = data.batteryStored ?? 0;
+    this.radioMessages = data.radioMessages ?? 0;
+    if (data.ordersSource) this.ordersSource = data.ordersSource;
+    this.scoutVehicle = data.scoutVehicle ?? false;
+    if (data.fog) {
+      fogFromString(data.fog, this.fog);
+      this.fogStarted = true;
+      this.fogVersion += 1;
+    }
+    if (data.roverUpgrades) {
+      this.roverUpgrades = { ...data.roverUpgrades };
+    }
+    if (data.discoveredSites) {
+      const disc = new Set(data.discoveredSites);
+      for (const poi of this.explorationSites) poi.discovered = disc.has(poi.id);
+    }
+    if (data.rover) {
+      this.rover.x = data.rover.x;
+      this.rover.z = data.rover.z;
+      this.rover.yaw = data.rover.yaw;
+      this.rover.mounted = data.rover.mounted;
+      this.rover.headlights = data.rover.headlights ?? 'auto';
+      this.rover.speed = 0;
+    }
     if (data.director) this.director?.restore(data.director);
     this.updatePower();
     // Machines that were running restart their programs from line 1 (design §6.4: saves are not per-statement).
@@ -2305,6 +3937,7 @@ export interface SaveData {
     id: string;
     name: string;
     role: Settler['role'];
+    profession?: Profession;
     canWork?: boolean;
     model: string;
     x: number;
@@ -2317,7 +3950,17 @@ export interface SaveData {
   programs: Program[];
   library: string[];
   flags: string[];
-  arrivalQueue: Array<Pick<Settler, 'name' | 'role' | 'model'>>;
+  arrivalQueue: ArrivalSpec[];
+  dawnArrivals?: ArrivalSpec[];
+  batteryStored?: number;
+  roverUpgrades?: { turbo: boolean; trunk: boolean; lights: boolean };
+  radioMessages?: number;
+  ordersSource?: string;
+  scoutVehicle?: boolean;
+  /** Explored cells, run-length encoded. */
+  fog?: string;
+  discoveredSites?: string[];
+  rover?: { x: number; z: number; yaw: number; mounted: boolean; headlights?: Rover['headlights'] };
   director: unknown;
 }
 

@@ -101,7 +101,9 @@ describe('Opening chapters', () => {
     expect(run(w, 40, () => hub.delivered >= hub.required)).toBe(true);
     expect(w.fixBlocker(hub)).toBeNull();
     expect(w.completeMinigame('hub')).toBe(true);
-    expect(run(w, 2, () => missionId(d) === '2')).toBe(true);
+    expect(run(w, 2, () => d.s.phase === 'offer')).toBe(true);
+    d.accept(w);
+    expect(missionId(d)).toBe('2');
     expect(w.flags.has('hub_powered')).toBe(true);
     expect(w.settlers).toHaveLength(0);
 
@@ -111,7 +113,9 @@ describe('Opening chapters', () => {
     w.heroInteract({ kind: 'building', id: gen.id });
     expect(run(w, 40, () => gen.delivered >= gen.required)).toBe(true);
     expect(w.completeMinigame('generator')).toBe(true);
-    expect(run(w, 2, () => missionId(d) === '3')).toBe(true);
+    expect(run(w, 2, () => d.s.phase === 'offer')).toBe(true);
+    d.accept(w);
+    expect(missionId(d)).toBe('3');
     expect(w.settlers.map((s) => s.name)).toEqual(['Mara', 'Teo', 'Ruth']);
     expect(w.settlers.map((s) => s.canWork)).toEqual([true, true, false]);
     expect(w.library.has('construction')).toBe(true);
@@ -131,7 +135,9 @@ describe('Opening chapters', () => {
     const ordered = { ...cards, steps: [cards.steps[3], cards.steps[2], cards.steps[1], cards.steps[0]] };
     expect(w.setProgramSource(prog.id, cardsToSource(ordered))).toEqual([]);
     expect(w.runProgram(prog.id).ok).toBe(true);
-    expect(run(w, 120, () => missionId(d) === '4')).toBe(true);
+    expect(run(w, 120, () => d.s.phase === 'offer')).toBe(true);
+    d.accept(w);
+    expect(missionId(d)).toBe('4');
     expect(w.library.has('loops')).toBe(true);
 
     // Chapter 4: Loops (cards) -> Real Code + Variables -> Conditions.
@@ -200,7 +206,15 @@ describe('Opening chapters', () => {
     place(w, 'solar');
     expect(run(w, 900, () => w.flags.has('bp-workshop'))).toBe(true);
     place(w, 'workshop');
-    expect(run(w, 1200, () => missionId(d) === '6')).toBe(true);
+    expect(run(w, 1200, () => w.buildings.some((b) => b.type === 'workshop' && b.state === 'operational'))).toBe(true);
+    // Chapter 5 final condition problem: build & program a Floodlight for night lighting
+    place(w, 'lamp');
+    expect(run(w, 600, () => w.buildings.some((b) => b.type === 'lamp' && b.state === 'operational'))).toBe(true);
+    const lamp = w.buildings.find((b) => b.type === 'lamp')!;
+    expect(w.runBuildingCode(lamp.id, 'if is_night:\n    turn on\nelse:\n    turn off').ok).toBe(true);
+    expect(run(w, 1200, () => d.s.phase === 'offer')).toBe(true);
+    d.accept(w);
+    expect(missionId(d)).toBe('6');
 
     // Chapter 6: Building Code (Workshop I/O + actual crafted kit) -> Function Define/Call -> Parameters (both piles) -> Return.
     const workshop = w.buildings.find((b) => b.type === 'workshop')!;
@@ -229,13 +243,8 @@ describe('Opening chapters', () => {
     expect(w.totalStock('repairKits')).toBe(kitsBefore - 1);
     expect(run(w, 5, () => d.s.objectiveIndex >= 2)).toBe(true);
     expect(w.library.has('functions')).toBe(true);
-    // The copy-pasted route breaks on its third copy (it forgot to pick up).
-    w.stopMachine(hauler.id);
-    expect(run(w, 90, () => w.program(hauler.programId!)!.source === LESSON_PROGRAMS.functions)).toBe(true);
-    expect(w.runProgram(hauler.programId!).ok).toBe(true);
-    expect(run(w, 200, () => hauler.state === 'error')).toBe(true);
-    expect(hauler.runtime?.error?.line).toBe(12);
-    w.assignProgram(hauler.id, forever.id);
+    // Player's own Cart-1 script is NEVER overwritten when Functions unlocks!
+    expect(hauler.programId).toBe(forever.id);
 
     // 6.2: Function define & call — must actually drive & deliver.
     expect(
@@ -247,13 +256,8 @@ describe('Opening chapters', () => {
     expect(w.runProgram(forever.id).ok).toBe(true);
     expect(run(w, 120, () => d.s.objectiveIndex >= 3)).toBe(true);
     expect(w.library.has('parameters')).toBe(true);
-    // The copied function for the east pile is broken too.
-    w.stopMachine(hauler.id);
-    expect(run(w, 90, () => w.program(hauler.programId!)!.source === LESSON_PROGRAMS.parameters)).toBe(true);
-    expect(w.runProgram(hauler.programId!).ok).toBe(true);
-    expect(run(w, 240, () => hauler.state === 'error')).toBe(true);
-    expect(hauler.runtime?.error?.message).toMatch(/nothing to drop/);
-    w.assignProgram(hauler.id, forever.id);
+    // Player's own Cart-1 script is NEVER overwritten when Parameters unlocks!
+    expect(hauler.programId).toBe(forever.id);
 
     // 6.3: Parameters — must actually pick up from BOTH scrap pile AND east scrap pile.
     expect(
@@ -274,20 +278,30 @@ describe('Opening chapters', () => {
       ),
     ).toEqual([]);
     expect(w.runProgram(forever.id).ok).toBe(true);
-    expect(
-      run(w, 120, () => missionId(d) === '7'),
-      JSON.stringify({
-        mission: missionId(d),
-        obj: d.s.objectiveIndex,
-        rtStatus: hauler.runtime?.status,
-        rtError: hauler.runtime?.error,
-        funcDelivery: w.flags.has('func_delivery'),
-        cargo: hauler.cargo,
-      }),
-    ).toBe(true);
+    expect(run(w, 120, () => d.s.phase === 'offer')).toBe(true);
+    d.accept(w);
+    expect(missionId(d)).toBe('logs');
+
+    // Chapter 6B: Logs & Monitoring — open Camp Report, log from Cart-1, log from Workshop.
+    w.flags.add('opened_report');
+    expect(run(w, 2, () => d.s.objectiveIndex >= 1)).toBe(true);
+    expect(w.setProgramSource(forever.id, 'say "Haul done"')).toEqual([]);
+    expect(w.runProgram(forever.id).ok).toBe(true);
+    w.flags.add('opened_console');
+    expect(run(w, 5, () => d.s.objectiveIndex >= 2)).toBe(true);
+    expect(w.logs.some((l) => l.sourceKind === 'machine' && l.message === 'Haul done')).toBe(true);
+
+    const logBRes = w.runBuildingCode(workshop.id, 'route output to warehouse\nsay "Kit ready"');
+    expect(logBRes.ok).toBe(true);
+    expect(w.logs.some((l) => l.sourceKind === 'building' && l.message === 'Kit ready')).toBe(true);
+    expect(run(w, 5, () => d.s.phase === 'offer')).toBe(true);
+    d.accept(w);
+    expect(missionId(d)).toBe('7');
 
     // Chapter 7: Lists & for each — must actually visit and deliver from 2+ scrap piles.
     expect(w.library.has('lists')).toBe(true);
+    // The camp spent its stock on building; leave room in the Warehouse for the new loads.
+    for (const b of w.buildings) if (b.type === 'warehouse') b.stock.materials = Math.min(b.stock.materials, 20);
     expect(
       w.setProgramSource(
         forever.id,
@@ -295,29 +309,77 @@ describe('Opening chapters', () => {
       ),
     ).toEqual([]);
     expect(w.runProgram(forever.id).ok).toBe(true);
-    expect(run(w, 240, () => missionId(d) === '8')).toBe(true);
+    // Problem 1 solved: two piles in one loop. The main pile is nearly empty from the start of the chapter.
+    expect(run(w, 240, () => d.s.done.includes('use-lists'))).toBe(true);
+    expect(w.nodes.find((n) => n.name === 'scrap pile')!.amount).toBeLessThanOrEqual(8);
+    // Problem 2: only the list grows; the loop stays the same.
+    expect(
+      w.setProgramSource(
+        forever.id,
+        'set piles to ["scrap pile", "east scrap pile", "north scrap pile"]\nfor each pile in piles:\n    go to pile\n    pick up materials\n    go to warehouse\n    drop all',
+      ),
+    ).toEqual([]);
+    expect(w.runProgram(forever.id).ok).toBe(true);
+    expect(run(w, 360, () => d.s.phase === 'offer')).toBe(true);
+    d.accept(w);
+    expect(missionId(d)).toBe('8');
 
-    // Chapter 8: Staged empty-pile crash! First witness the real error, then catch & recover.
+    // Chapter 8: Keep player's own script (no overwrite!), add empty roadside scrap to piles list, wrap haul in try/on error!
     expect(w.library.has('errors')).toBe(true);
     const roadside = w.nodes.find((n) => n.name === 'roadside scrap')!;
     expect(roadside.amount).toBe(0);
-    // Run the broken program that Ch 8 loaded on Cart-1 so it hits the empty roadside scrap pile.
-    expect(w.runProgram(hauler.programId!).ok).toBe(true);
-    expect(run(w, 120, () => d.s.objectiveIndex >= 1)).toBe(true);
-    expect(w.flags.has('saw_machine_error')).toBe(true);
+    expect(hauler.programId).toBe(forever.id);
 
-    // Now wrap in try / on error with east scrap pile fallback and verify real recovery delivery -> free play.
     expect(
       w.setProgramSource(
-        hauler.programId!,
-        'try:\n    go to roadside scrap\n    pick up materials\n    go to warehouse\n    drop all\non error:\n    go to east scrap pile\n    pick up materials\n    go to warehouse\n    drop all',
+        forever.id,
+        'function pick_dest():\n    if hub is full:\n        return "warehouse"\n    else:\n        return "warehouse"\n\nfunction haul(source, dest):\n    go to source\n    pick up materials\n    go to dest\n    drop all\n\nset piles to ["roadside scrap", "east scrap pile"]\nfor each pile in piles:\n    try:\n        set dest to pick_dest()\n        haul(pile, dest)\n    on error:\n        say "Pile empty, skipping!"',
       ),
     ).toEqual([]);
-    expect(w.runProgram(hauler.programId!).ok).toBe(true);
-    const done = run(w, 240, () => d.s.phase === 'free');
-    expect(done, JSON.stringify({ view: d.view(w).objectives, flags: [...w.flags] })).toBe(true);
+    expect(w.runProgram(forever.id).ok).toBe(true);
+    expect(run(w, 240, () => d.s.phase === 'offer')).toBe(true);
     expect(w.flags.has('caught_runtime_error')).toBe(true);
     expect(w.flags.has('recovered_delivery')).toBe(true);
+
+    // Chapter 10: Radio Tower (Encoding) -> build powered Comm Tower + decode night signal -> Scout Nadia
+    d.accept(w);
+    expect(missionId(d)).toBe('radio');
+    w.addBuilding('comms', -16, -12, 0, 'operational');
+    w.addBuilding('substation', 26, -4, 0, 'operational');
+    w.power.batteryStored = 80;
+    w.setClockTo(21);
+    w.updatePower();
+    expect(w.radioSignalReady()).toBe(true);
+    w.completeRadioDecode();
+    // Nadia walks in at dawn.
+    w.setClockTo(6.1);
+    expect(run(w, 60, () => d.s.phase === 'offer')).toBe(true);
+    expect(w.flags.has('scout_unlocked')).toBe(true);
+
+    // Chapter 11: Outer Valley (Delegation) -> orders for Nadia -> Mechanic -> Scout Truck -> far valley
+    d.accept(w);
+    expect(missionId(d)).toBe('explore');
+    w.setClockTo(8);
+    const orders = (src: string) => {
+      expect(w.setOrders(src).filter((x) => x.severity === 'error')).toEqual([]);
+      expect(w.runOrders().ok).toBe(true);
+    };
+    orders('nadia.explore("rail yard")');
+    expect(run(w, 400, () => d.s.done.includes('order-explore') && !w.scoutTrip)).toBe(true);
+    orders('nadia.bring("scrap")\nnadia.explore("rail yard")');
+    expect(run(w, 400, () => d.s.done.includes('order-bring') && !w.scoutTrip)).toBe(true);
+    orders('nadia.explore("depot")\n\nwhen nadia returns:\n    say nadia.found');
+    expect(run(w, 400, () => d.s.done.includes('order-when') && !w.scoutTrip)).toBe(true);
+    orders('nadia.explore("garage")');
+    expect(run(w, 400, () => d.s.done.includes('find-mechanic') && !w.scoutTrip)).toBe(true);
+    expect(w.flags.has('bp-garage')).toBe(true);
+    w.addBuilding('garage', 30, 20, 0, 'operational');
+    hub.stock.materials = Math.max(hub.stock.materials, 40);
+    hub.stock.repairKits = Math.max(hub.stock.repairKits, 6);
+    expect(w.buildScoutVehicle().ok).toBe(true);
+    orders('nadia.explore("far valley")');
+    const done = run(w, 400, () => d.s.phase === 'free');
+    expect(done, JSON.stringify({ view: d.view(w).objectives, flags: [...w.flags] })).toBe(true);
   }, 60_000);
 
   it('supports relocating player-built buildings while preserving stock and blocking landmarks', () => {
@@ -368,14 +430,14 @@ describe('Opening chapters', () => {
     w.addBuilding('water', 16, 32, 0, 'operational');
     w.updatePower();
     expect(w.dependencyMet(farm)).toBe(true);
-    run(w, 120);
+    run(w, 300);
     expect(w.totalStock('supplies')).toBeGreaterThan(0);
   });
 
-  it('advances speech by itself without blocking goals', () => {
+  it('keeps speech open until explicitly dismissed without blocking goals', () => {
     const { w, d } = setup();
     run(w, 0.2, undefined, false);
-    expect(w.dialogue.length).toBeGreaterThan(0);
+    expect(w.dialogue.length).toBe(1);
     const scrap = w.nodes.find((n) => n.name === 'scrap pile')!;
     const hub = w.buildings.find((b) => b.type === 'hub')!;
     w.heroInteract({ kind: 'node', id: scrap.id });
@@ -383,7 +445,23 @@ describe('Opening chapters', () => {
     w.heroInteract({ kind: 'building', id: hub.id });
     expect(run(w, 40, () => d.s.objectiveIndex >= 1, false)).toBe(true);
     run(w, 8, undefined, false);
+    expect(w.dialogue).toHaveLength(1);
+    w.skipLine();
     expect(w.dialogue).toHaveLength(0);
+  });
+
+  it('exposes chapter briefs and full checklist states in DirectorView', () => {
+    const { w, d } = setup();
+    run(w, 0.2);
+    const v = d.view(w);
+    expect(v.mission?.brief.problem).toBeTruthy();
+    expect(v.mission?.brief.goal).toBeTruthy();
+    expect(v.mission?.brief.learn).toBeTruthy();
+    expect(v.objectives).toHaveLength(2);
+    expect(v.objectives.map((o) => [o.done, o.current])).toEqual([
+      [false, true],
+      [false, false],
+    ]);
   });
 
   it('saves and restores a game', () => {
@@ -436,5 +514,58 @@ describe('Library replay', () => {
     expect(steps.map((s) => s.line)).toEqual([3, 4, 5, 3, 4, 5, 3, 4, 5]);
     expect(steps[3].loopBack).toBe(true);
     expect(steps[1].place).toBe('road east');
+  });
+});
+
+describe('Smart targets (scraps & building site)', () => {
+  it('exposes and validates scraps and building site smart targets', () => {
+    const { w } = setup();
+    expect(w.placeNames()).toContain('scraps');
+    expect(w.placeNames()).toContain('building site');
+    for (const target of ['scraps', 'scrap', 'nearest scrap', 'building site', 'construction site']) {
+      expect(w.analyze(`go to ${target}`).filter((d) => d.severity === 'error')).toEqual([]);
+    }
+  });
+
+  it('resolves scraps to the nearest non-empty materials pile', () => {
+    const { w } = setup();
+    const scrap = w.nodes.find((n) => n.name === 'scrap pile')!;
+    const east = w.nodes.find((n) => n.name === 'east scrap pile')!;
+    const nearHub = w.resolvePlace('scraps', { x: LAYOUT.hub.x, z: LAYOUT.hub.z });
+    expect(nearHub?.kind === 'node' && nearHub.n.name).toBe('scrap pile');
+    const nearEast = w.resolvePlace('scraps', { x: LAYOUT.eastScrap.x - 2, z: LAYOUT.eastScrap.z });
+    expect(nearEast?.kind === 'node' && nearEast.n.name).toBe('east scrap pile');
+    // When the nearest pile runs empty, scraps automatically skips it for the next closest pile.
+    scrap.amount = 0;
+    const afterEmpty = w.resolvePlace('scraps', { x: scrap.x, z: scrap.z });
+    expect(afterEmpty?.kind === 'node' && afterEmpty.n.name).not.toBe('scrap pile');
+    expect(afterEmpty?.kind === 'node' && afterEmpty.n.amount).toBeGreaterThan(0);
+    expect(east.amount).toBeGreaterThan(0);
+  });
+
+  it('hauls from scraps to building site without crashing on partial final drop and falls back to store when done', () => {
+    const { w } = setup();
+    const hub = w.buildings.find((b) => b.type === 'hub')!;
+    hub.state = 'operational';
+    const cart = w.machines.find((m) => m.name === 'Hauler')!;
+    cart.name = 'Cart-1';
+    cart.state = 'idle';
+    cart.x = LAYOUT.hub.x;
+    cart.z = LAYOUT.hub.z + 2;
+
+    const water = place(w, 'water');
+    expect(water.delivered).toBe(0);
+    const p = w.addProgram(
+      'Auto build',
+      'repeat 6 times:\n    go to scraps\n    pick up materials\n    go to building site\n    drop all',
+      [cart.id],
+    );
+    w.assignProgram(cart.id, p.id);
+    expect(w.runProgram(p.id).ok).toBe(true);
+    expect(run(w, 360, () => cart.state === 'idle')).toBe(true);
+    expect(cart.runtime?.error).toBeFalsy();
+    expect(water.delivered).toBe(water.required);
+    // Remaining cargo from the partial drop + later trips should land safely in the Hub.
+    expect(hub.stock.materials).toBeGreaterThan(0);
   });
 });

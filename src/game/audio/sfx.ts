@@ -17,12 +17,17 @@ export type Sfx =
   | 'run'
   | 'step'
   | 'dialogue'
-  | 'repair';
+  | 'repair'
+  | 'horn'
+  | 'scan';
 
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
 let volume = 0.7;
-let ambience: { stop: () => void } | null = null;
+let ambience: {
+  stop: () => void;
+  update: (hour: number, generatorOnline: boolean) => void;
+} | null = null;
 
 function audio(): { ctx: AudioContext; out: GainNode } | null {
   if (typeof window === 'undefined' || !('AudioContext' in window)) return null;
@@ -85,11 +90,71 @@ function noise(start: number, dur: number, gain: number, freq: number): void {
 
 const last = new Map<Sfx, number>();
 
+const SFX_FILES: Partial<Record<Sfx, { url: string; gain: number; jitter?: number }>> = {
+  click: { url: '/assets/audio/click.ogg', gain: 0.45 },
+  select: { url: '/assets/audio/select.ogg', gain: 0.42 },
+  order: { url: '/assets/audio/order.ogg', gain: 0.45 },
+  place: { url: '/assets/audio/place.wav', gain: 0.55, jitter: 0.08 },
+  deliver: { url: '/assets/audio/deliver.ogg', gain: 0.42, jitter: 0.06 },
+  pickup: { url: '/assets/audio/pickup.wav', gain: 0.4, jitter: 0.1 },
+  error: { url: '/assets/audio/error.ogg', gain: 0.5 },
+  objective: { url: '/assets/audio/objective.ogg', gain: 0.5 },
+  unlock: { url: '/assets/audio/unlock.ogg', gain: 0.5 },
+  boot: { url: '/assets/audio/boot.ogg', gain: 0.55 },
+  complete: { url: '/assets/audio/complete.ogg', gain: 0.52 },
+  run: { url: '/assets/audio/run.ogg', gain: 0.32 },
+  step: { url: '/assets/audio/step.ogg', gain: 0.35 },
+  dialogue: { url: '/assets/audio/dialogue.ogg', gain: 0.28, jitter: 0.1 },
+  repair: { url: '/assets/audio/repair.ogg', gain: 0.5, jitter: 0.08 },
+  scan: { url: '/assets/audio/scan.mp3', gain: 0.48 },
+};
+
+const bufferCache = new Map<string, AudioBuffer>();
+const bufferLoading = new Set<string>();
+
+function loadBuffer(url: string): AudioBuffer | null {
+  const hit = bufferCache.get(url);
+  if (hit) return hit;
+  const a = audio();
+  if (!a || bufferLoading.has(url) || typeof fetch === 'undefined') return null;
+  bufferLoading.add(url);
+  void fetch(url)
+    .then((r) => (r.ok ? r.arrayBuffer() : null))
+    .then((ab) => (ab ? a.ctx.decodeAudioData(ab) : null))
+    .then((decoded) => {
+      if (decoded) bufferCache.set(url, decoded);
+    })
+    .catch(() => {
+      // Fall back silently to synthesized tone in headless/offline environments
+    });
+  return null;
+}
+
+function playSample(s: Sfx): boolean {
+  const spec = SFX_FILES[s];
+  if (!spec) return false;
+  const a = audio();
+  if (!a) return false;
+  const buf = loadBuffer(spec.url);
+  if (!buf) return false;
+  const src = a.ctx.createBufferSource();
+  src.buffer = buf;
+  if (spec.jitter) {
+    src.playbackRate.value = 1 + (Math.random() * 2 - 1) * spec.jitter;
+  }
+  const g = a.ctx.createGain();
+  g.gain.value = spec.gain;
+  src.connect(g).connect(a.out);
+  src.start();
+  return true;
+}
+
 export function play(s: Sfx): void {
   const now = performance.now();
   // Avoid machine-gun repeats of the same sound.
   if (now - (last.get(s) ?? 0) < 60) return;
   last.set(s, now);
+  if (playSample(s)) return;
   switch (s) {
     case 'click':
       tone(900, 0, 0.05, 'triangle', 0.12);
@@ -144,32 +209,94 @@ export function play(s: Sfx): void {
       noise(0, 0.25, 0.4, 2600);
       tone(880, 0.1, 0.25, 'triangle', 0.08);
       break;
+    case 'horn':
+      // Punchy dual-tone 4x4 air horn (F#4 + A#4 chord, double honk)
+      tone(370, 0, 0.14, 'sawtooth', 0.22);
+      tone(466, 0, 0.14, 'sawtooth', 0.2);
+      tone(370, 0, 0.14, 'triangle', 0.16);
+      tone(370, 0.18, 0.22, 'sawtooth', 0.24);
+      tone(466, 0.18, 0.22, 'sawtooth', 0.22);
+      tone(370, 0.18, 0.22, 'triangle', 0.18);
+      break;
+    case 'scan':
+      tone(520, 0, 0.35, 'sine', 0.1, 1240);
+      tone(880, 0.12, 0.35, 'triangle', 0.06, 1560);
+      break;
   }
 }
 
-/** Soft valley wind bed (placeholder ambience). */
+/** Real valley birds/wind day ambience, night crickets, and subtle generator hum with smooth crossfading. */
 export function startAmbience(): void {
   const a = audio();
   if (!a || ambience) return;
-  const len = a.ctx.sampleRate * 4;
-  const buf = a.ctx.createBuffer(1, len, a.ctx.sampleRate);
-  const d = buf.getChannelData(0);
-  let v = 0;
-  for (let i = 0; i < len; i++) {
-    v = v * 0.995 + (Math.random() * 2 - 1) * 0.02;
-    d[i] = v;
+
+  // Pre-warm common UI & world SFX buffers on game start
+  for (const spec of Object.values(SFX_FILES)) {
+    if (spec) loadBuffer(spec.url);
   }
-  const src = a.ctx.createBufferSource();
-  src.buffer = buf;
-  src.loop = true;
-  const f = a.ctx.createBiquadFilter();
-  f.type = 'lowpass';
-  f.frequency.value = 600;
-  const g = a.ctx.createGain();
-  g.gain.value = 0.5;
-  src.connect(f).connect(g).connect(a.out);
-  src.start();
-  ambience = { stop: () => src.stop() };
+
+  let stopped = false;
+  const dayGain = a.ctx.createGain();
+  dayGain.gain.value = 0.0001;
+  dayGain.connect(a.out);
+
+  const nightGain = a.ctx.createGain();
+  nightGain.gain.value = 0.0001;
+  nightGain.connect(a.out);
+
+  const genGain = a.ctx.createGain();
+  genGain.gain.value = 0.0001;
+  genGain.connect(a.out);
+
+  const sources: AudioBufferSourceNode[] = [];
+  const startLoop = (url: string, targetGain: GainNode) => {
+    if (typeof fetch === 'undefined') return;
+    void fetch(url)
+      .then((r) => (r.ok ? r.arrayBuffer() : null))
+      .then((ab) => (ab ? a.ctx.decodeAudioData(ab) : null))
+      .then((decoded) => {
+        if (!decoded || stopped) return;
+        const src = a.ctx.createBufferSource();
+        src.buffer = decoded;
+        src.loop = true;
+        src.connect(targetGain);
+        src.start();
+        sources.push(src);
+      })
+      .catch(() => {
+        // Ignore in headless/offline environments
+      });
+  };
+
+  startLoop('/assets/audio/ambience_day.ogg', dayGain);
+  startLoop('/assets/audio/ambience_night.mp3', nightGain);
+  startLoop('/assets/audio/generator_loop.wav', genGain);
+
+  ambience = {
+    stop: () => {
+      stopped = true;
+      for (const s of sources) {
+        try {
+          s.stop();
+        } catch {
+          // already stopped
+        }
+      }
+      sources.length = 0;
+    },
+    update: (hour: number, generatorOnline: boolean) => {
+      const h = ((hour % 24) + 24) % 24;
+      const isNight = h < 6 || h >= 18;
+      const now = a.ctx.currentTime;
+      dayGain.gain.setTargetAtTime(isNight ? 0.0001 : 0.14, now, 1.2);
+      nightGain.gain.setTargetAtTime(isNight ? 0.11 : 0.0001, now, 1.2);
+      genGain.gain.setTargetAtTime(generatorOnline ? (isNight ? 0.075 : 0.055) : 0.0001, now, 0.8);
+    },
+  };
+}
+
+export function updateAmbience(hour: number, generatorOnline: boolean): void {
+  ambience?.update(hour, generatorOnline);
 }
 
 export function stopAmbience(): void {

@@ -3,10 +3,10 @@ import type { GraphicsQualityPreset } from '../style/graphicsPresets';
 import { resolveInitialGraphicsPreset } from '../style/graphicsPresets';
 import type { CampaignDirector } from './content/missions';
 import type { BuildingType } from './sim/defs';
-import type { EntityRef } from './sim/types';
+import type { DialogueLine, EntityRef } from './sim/types';
 import type { GameWorld } from './sim/world';
 
-export type Panel = 'library' | 'programs' | 'roster' | 'build' | 'settings' | 'pause' | 'requests' | null;
+export type Panel = 'library' | 'programs' | 'roster' | 'build' | 'report' | 'settings' | 'pause' | 'requests' | null;
 
 export interface Toast {
   id: number;
@@ -29,6 +29,7 @@ export interface Settings {
   reducedMotion: boolean;
   volume: number;
   quality: GraphicsQualityPreset;
+  leftDragPan: boolean;
   edgeScroll: boolean;
   dyslexicFont: boolean;
 }
@@ -41,6 +42,7 @@ function loadSettings(): Settings {
     reducedMotion: false,
     volume: 0.7,
     quality: resolveInitialGraphicsPreset(),
+    leftDragPan: true,
     edgeScroll: false,
     dyslexicFont: false,
   };
@@ -58,6 +60,19 @@ export interface Cinematic {
   duration: number;
 }
 
+export interface ChapterCompleteNotice {
+  missionId: string;
+  number: string;
+  act: string;
+  title: string;
+  giver: DialogueLine['speaker'];
+  learn: string;
+  objectives: string[];
+  outro: DialogueLine[];
+  next?: { number: string; act: string; title: string };
+  completedAt: number;
+}
+
 export interface GameStore {
   screen: 'title' | 'game';
   world: GameWorld | null;
@@ -70,17 +85,23 @@ export interface GameStore {
   terminalMachineId: string | null;
   /** Programmable building whose code is open in the building terminal. */
   terminalBuildingId: string | null;
+  /** Nadia's orders editor (Chapter 11). */
+  ordersOpen: boolean;
   panel: Panel;
   libraryEntry: string | null;
   placing: { type: BuildingType; rot: number; moveId?: string } | null;
   /** Build card a goal asked for (pulses in the Build menu). */
   buildHighlight: BuildingType | null;
-  /** Guided startup mini-game currently open for the Hub or Generator. */
-  minigame: 'hub' | 'generator' | null;
+  /** Guided startup or radio decoding mini-game currently open. */
+  minigame: 'hub' | 'generator' | 'radio' | null;
+  /** Fast-forwarding the camp until night or morning (the ⏭ button); null when running normally. */
+  skipTo: 'night' | 'morning' | null;
   /** Programs open as text instead of cards (once text editing is unlocked). */
   codeTextMode: boolean;
   /** The code Toolbox beside the code panel. */
   toolboxOpen: boolean;
+  /** Global live log console open. */
+  consoleOpen: boolean;
   toasts: Toast[];
   floaters: Floater[];
   unlockBanner: { entryId: string; at: number } | null;
@@ -93,6 +114,14 @@ export interface GameStore {
   /** Ground point under the cursor (for placement). */
   pointer: { x: number; z: number } | null;
   lastOrder: { x: number; z: number; at: number; color: string } | null;
+  /** Whether the Chapter Brief card is explicitly open. */
+  briefOpen: boolean;
+  /** Celebration/transition card shown when a chapter is completed. */
+  chapterComplete: ChapterCompleteNotice | null;
+  /** True when the player chose "Stay in Valley" to defer the next chapter's brief. */
+  offerDeferred: boolean;
+  /** One-line hint shown after clicking "Show on Map". */
+  mapHint: { text: string; at: number } | null;
   /** World marker for the current objective. */
   objectiveTarget: EntityRef | null;
   settings: Settings;
@@ -114,13 +143,16 @@ export const useGame = create<GameStore>()((set, get) => ({
   selection: null,
   terminalMachineId: null,
   terminalBuildingId: null,
+  ordersOpen: false,
   panel: null,
   libraryEntry: null,
   placing: null,
   buildHighlight: null,
   minigame: null,
+  skipTo: null,
   codeTextMode: false,
   toolboxOpen: false,
+  consoleOpen: false,
   toasts: [],
   floaters: [],
   unlockBanner: null,
@@ -130,6 +162,10 @@ export const useGame = create<GameStore>()((set, get) => ({
   editorInsert: null,
   pointer: null,
   lastOrder: null,
+  briefOpen: false,
+  chapterComplete: null,
+  offerDeferred: false,
+  mapHint: null,
   objectiveTarget: null,
   settings: loadSettings(),
   set: (patch) => set(patch),

@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { play, setVolume } from '../audio/sfx';
-import { CAST } from '../content/cast';
-import { campPageType } from '../content/campPages';
+import { BUILDING_IF_STOPPED, campPageId, campPageType } from '../content/campPages';
 import {
   allPages,
   libraryEntry,
@@ -9,13 +8,27 @@ import {
   type LibraryCategory,
   type LibraryEntry,
 } from '../content/library';
+import {
+  deleteVaultScript,
+  duplicateVaultScript,
+  loadVault,
+  renameVaultScript,
+  saveToVault,
+  togglePinVaultScript,
+  type ScriptScope,
+  type VaultScript,
+} from '../content/scriptVault';
 import { CHAPTER_PRESETS, jumpToChapter, loadGame, quitToTitle, saveGame, saveInfo } from '../session';
-import { BUILDING_DEFS, type BuildingType } from '../sim/defs';
+import { BUILDING_DEFS, BUILDING_PROFESSION, PROFESSION_META, RESOURCE_EMOJI, type BuildingType } from '../sim/defs';
+import type { Profession } from '../sim/types';
 import type { GameWorld } from '../sim/world';
 import { useGame } from '../store';
-import { focusOn, openCode } from './actions';
+import { focusOn, openCode, openLibrary } from './actions';
 import { describeBuilding } from './buildingInfo';
-import { BUILDING_ICON } from './iconMaps';
+import { BuildingThumbnail, ModelThumb } from './BuildingThumbnail';
+import { explainCodeLine, SECOND_EXAMPLES } from './codeExplainer';
+import { ConceptDiagram } from './ConceptDiagram';
+import { BUILDING_ICON, PROFESSION_ICON } from './iconMaps';
 import { RecipeStrip } from './RecipeStrip';
 import { Icon, type IconName } from './Icons';
 import { ProgramReplay } from './Replay';
@@ -49,102 +62,669 @@ function PanelFrame({
   );
 }
 
-// ───────────────────────────── Build menu ─────────────────────────────
+// ───────────────────────────── Camp Shop (Buildings & People) ─────────────────────────────
+
+type ShopMainTab = 'buildings' | 'people';
+type BuildCategory = 'all' | 'power' | 'survival' | 'industry';
+
+function buildCategory(t: BuildingType): Exclude<BuildCategory, 'all'> {
+  if (t === 'solar' || t === 'substation' || t === 'lamp') return 'power';
+  if (t === 'water' || t === 'farm' || t === 'shelter') return 'survival';
+  return 'industry';
+}
+
+const UNLOCK_HINT: Partial<Record<BuildingType, string>> = {
+  water: 'Unlocks in Chapter 5',
+  farm: 'Build a Water Pump first',
+  warehouse: 'Build a Hydro Farm first',
+  shelter: 'Build a Warehouse first',
+  solar: 'Build a Shelter first',
+  workshop: 'Build a Solar Array first',
+  comms: 'Unlocks in Chapter 10 (Radio Tower)',
+  garage: 'Find Mechanic Jules in Chapter 11',
+};
+
+const ROLE_ORDER = ['worker', 'engineer', 'farmer', 'scout', 'mechanic'] as const;
+
+const ROLE_DUTIES: Record<Profession, readonly string[]> = {
+  worker: ['Hauls cargo', 'Gathers scrap', 'Stocks sites'],
+  engineer: ['Builds sites', 'Workshop crafts', 'Repairs'],
+  farmer: ['Hydro Farm', 'Water Pump', 'Keeps camp fed'],
+  scout: ['Explores fog', 'Finds beacons', 'Daylight trips'],
+  mechanic: ['Vehicle Garage', 'Buggy upgrades', 'Scout Truck'],
+};
+
+const ROLE_THUMB: Record<Profession, `role_${Profession}`> = {
+  worker: 'role_worker',
+  engineer: 'role_engineer',
+  farmer: 'role_farmer',
+  scout: 'role_scout',
+  mechanic: 'role_mechanic',
+};
 
 export function BuildMenu({ world }: { world: GameWorld }) {
   useGame((s) => s.version);
+  const [tab, setTab] = useState<ShopMainTab>('buildings');
+  const [cat, setCat] = useState<BuildCategory>('all');
+  const [flipped, setFlipped] = useState<Record<string, boolean>>({});
   const freePlay = useGame((s) => s.director?.s.phase === 'free');
   const materials = world.totalStock('materials');
-  const types = (Object.keys(BUILDING_DEFS) as BuildingType[]).filter((t) => {
+  const allBuildable = (Object.keys(BUILDING_DEFS) as BuildingType[]).filter((t) => BUILDING_DEFS[t].buildable);
+  const isUnlocked = (t: BuildingType) => {
     const d = BUILDING_DEFS[t];
-    return (
-      d.buildable && (freePlay || !d.requires || world.flags.has(d.requires) || world.library.has(d.requires))
-    );
-  });
+    return freePlay || !d.requires || world.flags.has(d.requires) || world.library.has(d.requires);
+  };
+  // Sort unlocked buildings first, locked buildings clearly visible right after
+  const sortedAll = [...allBuildable].sort((a, b) => Number(isUnlocked(b)) - Number(isUnlocked(a)));
+  const types = cat === 'all' ? sortedAll : sortedAll.filter((t) => buildCategory(t) === cat);
   const highlight = useGame((s) => s.buildHighlight);
   const choose = (type: BuildingType) => {
+    if (!isUnlocked(type)) {
+      const hint = UNLOCK_HINT[type] ?? 'Keep progressing through the campaign to unlock.';
+      useGame.getState().toast(`${BUILDING_DEFS[type].label} is locked — ${hint}`, 'info');
+      play('error');
+      return;
+    }
     useGame.setState({ placing: { type, rot: 0 }, panel: null, selection: null, buildHighlight: null });
     play('click');
   };
+  const toggleFlip = (t: BuildingType) => {
+    setFlipped((prev) => ({ ...prev, [t]: !prev[t] }));
+    play('click');
+  };
+
   return (
-    <PanelFrame title="Build" icon="build">
-      <div className="build-grid">
-        {types.length === 0 && (
-          <p className="muted" style={{ gridColumn: '1 / -1', margin: '0.5rem 0' }}>
-            No blueprints unlocked yet — keep progressing through the current chapter to unlock your first
-            building!
-          </p>
-        )}
-        {types.map((t) => {
-          const d = BUILDING_DEFS[t];
-          const short = materials < d.cost;
-          return (
-            <button
-              key={t}
-              className={`build-card ${highlight === t ? 'is-coached' : ''} ${short ? 'is-short' : ''}`}
-              onClick={() => choose(t)}
-            >
-              <span className="build-thumb">
-                <Icon name={BUILDING_ICON[t] ?? 'build'} size={48} />
-              </span>
-              <b>{d.label}</b>
-              <span className="build-tags">
-                <span className={`cost ${short ? 'is-short' : ''}`}>
-                  <Icon name="materials" size={16} /> {d.cost}
-                </span>
-              </span>
-              <RecipeStrip type={t} size="sm" />
-            </button>
-          );
-        })}
+    <PanelFrame title="Camp Shop" icon="shop" wide>
+      {/* Primary 2-tab switcher: Buildings | People */}
+      <div className="bstore-main-tabs" role="tablist" aria-label="Camp Shop sections">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'buildings'}
+          className={`bstore-main-tab ${tab === 'buildings' ? 'is-active' : ''}`}
+          onClick={() => {
+            setTab('buildings');
+            play('click');
+          }}
+        >
+          <Icon name="build" size={20} />
+          <span>Buildings</span>
+          <small>{allBuildable.length}</small>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'people'}
+          className={`bstore-main-tab ${tab === 'people' ? 'is-active' : ''}`}
+          onClick={() => {
+            setTab('people');
+            play('click');
+          }}
+        >
+          <Icon name="people" size={20} />
+          <span>People</span>
+          <small>{ROLE_ORDER.length}</small>
+        </button>
+        <span className="bstore-stock">
+          <Icon name="materials" size={18} /> <b>{materials}</b> Materials available
+        </span>
       </div>
-      <p className="tip">
-        <Icon name="materials" size={16} /> You have <b>{materials}</b>. Pick a card, then click flat ground.
-      </p>
+
+      {tab === 'people' ? (
+        <div className="bstore-roles-grid">
+          {ROLE_ORDER.map((role) => {
+            const meta = PROFESSION_META[role];
+            const count = world.settlers.filter((s) => s.profession === role).length;
+            const roleUnlocked =
+              freePlay ||
+              (role !== 'scout' && role !== 'mechanic') ||
+              (role === 'scout' && world.flags.has('scout_unlocked')) ||
+              (role === 'mechanic' && world.flags.has('mechanic_unlocked'));
+            const how =
+              role === 'scout'
+                ? 'Unlock: Decode Night Radio in Chapter 10'
+                : role === 'mechanic'
+                  ? 'Unlock: Discover Jules at Old Roadside Garage (Ch 11)'
+                  : 'Arrives via Shelters & Radio signals';
+            return (
+              <div key={role} className={`bstore-role-card ${!roleUnlocked ? 'is-locked' : ''}`}>
+                <div className="bstore-role-stage">
+                  {roleUnlocked ? (
+                    <span className="bstore-count">×{count}</span>
+                  ) : (
+                    <span className="bstore-lock-badge">Locked</span>
+                  )}
+                  <ModelThumb kind={ROLE_THUMB[role]} label={meta.label} className="bstore-role-img" />
+                </div>
+                <div className="bstore-role-body">
+                  <div className="bstore-role-head">
+                    <span className="bstore-role-ico">
+                      <Icon name={PROFESSION_ICON[role]} size={20} />
+                    </span>
+                    <div>
+                      <b>{meta.label}</b>
+                      <small>{roleUnlocked ? `${count} in camp` : 'Locked role'}</small>
+                    </div>
+                  </div>
+                  <p className="bstore-role-desc">{meta.roleDesc}</p>
+                  <div className="bstore-chips">
+                    {ROLE_DUTIES[role].map((duty) => (
+                      <span key={duty} className="bstore-chip">
+                        {duty}
+                      </span>
+                    ))}
+                  </div>
+                  <div className="bstore-role-how">{how}</div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        <>
+          <div className="bstore-bar">
+            <div className="bstore-cats" role="tablist" aria-label="Building categories">
+              {(
+                [
+                  ['all', 'All Buildings'],
+                  ['survival', 'Food, Water & Shelter'],
+                  ['power', 'Power & Lights'],
+                  ['industry', 'Storage & Tech'],
+                ] as const
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  aria-selected={cat === id}
+                  className={`kit kit-sm ${cat === id ? 'kit-amber' : 'kit-cream'}`}
+                  onClick={() => {
+                    setCat(id);
+                    play('click');
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="bstore-grid">
+            {types.map((t) => {
+              const d = BUILDING_DEFS[t];
+              const locked = !isUnlocked(t);
+              const short = !locked && materials < d.cost;
+              const isFlipped = Boolean(flipped[t]);
+              const builtCount = world.buildings.filter((b) => b.type === t && b.state === 'operational').length;
+              const reqProf = BUILDING_PROFESSION[t];
+              const docPage = campPageId(t);
+              return (
+                <div
+                  key={t}
+                  className={`bstore-flip ${isFlipped ? 'is-flipped' : ''} ${highlight === t ? 'is-coached' : ''} ${short ? 'is-short' : ''} ${locked ? 'is-locked' : ''}`}
+                >
+                  <div className="bstore-flip-inner">
+                    {/* FRONT FACE: 3D rendered model + key stats + ! flip button */}
+                    <div
+                      className="bstore-face bstore-front"
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => choose(t)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          choose(t);
+                        }
+                      }}
+                    >
+                      <button
+                        type="button"
+                        className="bstore-info-btn"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          toggleFlip(t);
+                        }}
+                        title="Inspect building details"
+                        aria-label={`Details for ${d.label}`}
+                      >
+                        !
+                      </button>
+                      {locked ? (
+                        <span className="bstore-lock-badge">Locked</span>
+                      ) : (
+                        builtCount > 0 && <span className="bstore-count">×{builtCount}</span>
+                      )}
+                      <div className="bstore-thumb-wrap">
+                        <ModelThumb kind={t} label={d.label} className="bstore-img" />
+                      </div>
+                      <div className="bstore-front-info">
+                        <div className="bstore-title-row">
+                          <b>{d.label}</b>
+                          <span className={`cost ${short ? 'is-short' : ''}`}>
+                            <Icon name="materials" size={14} /> {d.cost}
+                          </span>
+                        </div>
+                        {locked ? (
+                          <div className="bstore-lock-hint">{UNLOCK_HINT[t] ?? 'Locked blueprint'}</div>
+                        ) : (
+                          <div className="bstore-io-box">
+                            <span className="bstore-io-in">
+                              <small>IN</small> {d.io.inputs || 'None'}
+                            </span>
+                            <span className="bstore-io-arrow">→</span>
+                            <span className="bstore-io-out">
+                              <small>OUT</small> {d.io.outputs}
+                            </span>
+                          </div>
+                        )}
+                        <div className="bstore-chips">
+                          {d.powerKw !== 0 && (
+                            <span className={`bstore-chip ${d.powerKw < 0 ? 'is-good' : ''}`}>
+                              ⚡ {d.powerKw < 0 ? `+${-d.powerKw} kW` : `${d.powerKw} kW`}
+                            </span>
+                          )}
+                          {d.storage > 0 && <span className="bstore-chip is-good">+{d.storage} Cap</span>}
+                          {d.housing > 0 && <span className="bstore-chip is-good">+{d.housing} Beds</span>}
+                          {reqProf && (
+                            <span className="bstore-chip">
+                              <Icon name={PROFESSION_ICON[reqProf]} size={13} /> {PROFESSION_META[reqProf].label}
+                            </span>
+                          )}
+                          {d.programmable && <span className="bstore-chip is-code">&lt;/&gt; Code</span>}
+                          <span className="bstore-chip is-dim">
+                            {d.padW}×{d.padD}m
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* BACK FACE: Full Docs-style specs, I/O, footprint, If it stops & Build/Docs actions */}
+                    <div className="bstore-face bstore-back">
+                      <div className="bstore-back-head">
+                        <b>{d.label}</b>
+                        <button
+                          type="button"
+                          className="bstore-info-btn is-back"
+                          onClick={() => toggleFlip(t)}
+                          title="Back to preview"
+                          aria-label={`Back to ${d.label} preview`}
+                        >
+                          ↩
+                        </button>
+                      </div>
+                      <p className="bstore-back-desc">{d.io.process}</p>
+                      <div className="bstore-back-specs">
+                        <div>
+                          <span>Inputs</span>
+                          <b>{d.io.inputs || 'None'}</b>
+                        </div>
+                        <div>
+                          <span>Output</span>
+                          <b>{d.io.outputs}</b>
+                        </div>
+                        <div>
+                          <span>Routes to</span>
+                          <b>{d.io.routeTo}</b>
+                        </div>
+                        <div>
+                          <span>Size / Power</span>
+                          <b>
+                            {d.padW}×{d.padD}m · {d.powerKw < 0 ? `+${-d.powerKw} kW` : `${d.powerKw} kW`}
+                          </b>
+                        </div>
+                      </div>
+                      {BUILDING_IF_STOPPED[t] && (
+                        <p className="bstore-back-warn">
+                          <b>If it stops:</b> {BUILDING_IF_STOPPED[t]}
+                        </p>
+                      )}
+                      <div className="bstore-back-actions">
+                        <button
+                          type="button"
+                          className={`kit kit-sm ${locked || short ? 'kit-cream' : 'kit-amber'}`}
+                          disabled={locked}
+                          onClick={() => choose(t)}
+                        >
+                          {locked ? 'Locked' : `Build (${d.cost} Mat)`}
+                        </button>
+                        {docPage && (
+                          <button
+                            type="button"
+                            className="kit kit-cream kit-sm"
+                            onClick={() => {
+                              openLibrary(docPage, true);
+                              play('click');
+                            }}
+                          >
+                            Docs
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          <p className="tip">
+            Click any unlocked building to place it · Click <b>!</b> on any card to flip it for full specs.
+          </p>
+        </>
+      )}
     </PanelFrame>
   );
 }
 
-// ───────────────────────────── Programs ─────────────────────────────
+// ───────────────────────────── Code Repository (P panel) ─────────────────────────────
+
+const PROGRAMMABLE_BUILDINGS: BuildingType[] = ['workshop', 'farm', 'water'];
 
 export function ProgramsPanel({ world }: { world: GameWorld }) {
   useGame((s) => s.version);
+  const [tab, setTab] = useState<'scripts' | 'devices'>('scripts');
+  const [filter, setFilter] = useState<'all' | ScriptScope>('all');
+  const [query, setQuery] = useState('');
+  const [renamingId, setRenamingId] = useState<string | null>(null);
+  const [renameText, setRenameText] = useState('');
+  const [vaultVersion, setVaultVersion] = useState(0);
+
+  void vaultVersion;
+  const scripts = loadVault().filter((s) => {
+    if (filter !== 'all' && s.scope !== filter) return false;
+    if (query.trim()) {
+      const q = query.trim().toLowerCase();
+      return s.name.toLowerCase().includes(q) || s.source.toLowerCase().includes(q);
+    }
+    return true;
+  });
+
+  const programmableBuildings = world.buildings.filter(
+    (b) => b.state === 'operational' && PROGRAMMABLE_BUILDINGS.includes(b.type),
+  );
+
+  const assignScriptTo = (script: VaultScript, targetKey: string) => {
+    if (!targetKey) return;
+    const [kind, id] = targetKey.split(':');
+    if (kind === 'machine') {
+      const p = world.addProgram(script.name, script.source, [id], false, {
+        scope: 'machine',
+        isTemplate: false,
+      });
+      world.assignProgram(id, p.id);
+      useGame.getState().toast(`Assigned "${script.name}" to ${world.machine(id)?.name ?? id}`, 'good');
+      useGame.getState().bump();
+      play('click');
+    } else if (kind === 'building') {
+      const b = world.building(id);
+      if (b) {
+        b.codeDraft = script.source;
+        const res = world.runBuildingCode(b.id, script.source);
+        useGame.getState().toast(
+          res.ok ? `Assigned "${script.name}" to ${b.name}` : res.status,
+          res.ok ? 'good' : 'warn',
+        );
+        useGame.getState().bump();
+        play(res.ok ? 'click' : 'error');
+      }
+    }
+  };
+
+  const createNewScript = () => {
+    const scope: ScriptScope = filter === 'building' ? 'building' : 'machine';
+    const created = saveToVault({
+      name: `New ${scope} script`,
+      source: scope === 'building' ? 'craft repair kit\n' : 'go to scrap pile\npick up materials\ngo to hub\ndrop all\n',
+      scope,
+    });
+    setVaultVersion((v) => v + 1);
+    setRenamingId(created.id);
+    setRenameText(created.name);
+    play('click');
+  };
+
   return (
-    <PanelFrame title="Machines" icon="programs">
-      <ul className="list">
-        {world.machines.map((m) => {
-          const p = m.programId ? world.program(m.programId) : undefined;
-          return (
-            <li key={m.id} className="list-row">
-              <span className={`state-dot sd-${m.state}`} />
+    <PanelFrame title="Code Repository" icon="programs" wide>
+      <div className="manual-tabs" role="tablist">
+        <button
+          role="tab"
+          aria-selected={tab === 'scripts'}
+          className={tab === 'scripts' ? 'on' : ''}
+          onClick={() => {
+            setTab('scripts');
+            play('click');
+          }}
+        >
+          Saved Scripts <small>{loadVault().length}</small>
+        </button>
+        <button
+          role="tab"
+          aria-selected={tab === 'devices'}
+          className={tab === 'devices' ? 'on' : ''}
+          onClick={() => {
+            setTab('devices');
+            play('click');
+          }}
+        >
+          Active Devices <small>{world.machines.length + programmableBuildings.length}</small>
+        </button>
+      </div>
+
+      {tab === 'scripts' ? (
+        <div className="repo-body">
+          <div className="repo-toolbar">
+            <div className="repo-filters" role="group" aria-label="Filter scripts">
+              {(['all', 'machine', 'building'] as const).map((f) => (
+                <button
+                  key={f}
+                  type="button"
+                  className={`kit kit-sm ${filter === f ? 'kit-amber' : 'kit-cream'}`}
+                  onClick={() => setFilter(f)}
+                >
+                  {f === 'all' ? 'All' : f === 'machine' ? 'Machines' : 'Buildings'}
+                </button>
+              ))}
+            </div>
+            <input
+              type="search"
+              className="repo-search"
+              placeholder="Search scripts..."
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              aria-label="Search saved scripts"
+            />
+            <button type="button" className="kit kit-teal kit-sm" onClick={createNewScript}>
+              + New
+            </button>
+          </div>
+
+          {scripts.length === 0 ? (
+            <p className="repo-empty">
+              No saved scripts yet. Click <b>Save</b> in any terminal or <b>+ New</b> above to store scripts across
+              chapters.
+            </p>
+          ) : (
+            <ul className="list repo-list">
+              {scripts.map((s) => (
+                <li key={s.id} className="repo-item">
+                  <div className="repo-item-head">
+                    {renamingId === s.id ? (
+                      <form
+                        className="repo-rename"
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          renameVaultScript(s.id, renameText);
+                          setRenamingId(null);
+                          setVaultVersion((v) => v + 1);
+                        }}
+                      >
+                        <input
+                          type="text"
+                          value={renameText}
+                          onChange={(e) => setRenameText(e.target.value)}
+                          autoFocus
+                        />
+                        <button type="submit" className="kit kit-teal kit-sm">
+                          OK
+                        </button>
+                      </form>
+                    ) : (
+                      <div className="grow">
+                        <b>
+                          {s.pinned ? '★ ' : ''}
+                          {s.name}
+                        </b>
+                        <small>
+                          {s.scope === 'building' ? 'Building' : 'Machine'} ·{' '}
+                          {new Date(s.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                        </small>
+                      </div>
+                    )}
+                    <button
+                      type="button"
+                      className="kit kit-cream kit-sm"
+                      onClick={() => {
+                        togglePinVaultScript(s.id);
+                        setVaultVersion((v) => v + 1);
+                      }}
+                      title={s.pinned ? 'Unpin' : 'Pin'}
+                    >
+                      {s.pinned ? 'Unpin' : 'Pin'}
+                    </button>
+                    <button
+                      type="button"
+                      className="kit kit-cream kit-sm"
+                      onClick={() => {
+                        setRenamingId(s.id);
+                        setRenameText(s.name);
+                      }}
+                    >
+                      Rename
+                    </button>
+                    <button
+                      type="button"
+                      className="kit kit-cream kit-sm"
+                      onClick={() => {
+                        duplicateVaultScript(s.id);
+                        setVaultVersion((v) => v + 1);
+                        play('click');
+                      }}
+                    >
+                      Duplicate
+                    </button>
+                    <button
+                      type="button"
+                      className="kit kit-rust kit-sm"
+                      onClick={() => {
+                        deleteVaultScript(s.id);
+                        setVaultVersion((v) => v + 1);
+                        play('click');
+                      }}
+                    >
+                      Delete
+                    </button>
+                  </div>
+                  <pre className="repo-preview">{s.source.split('\n').slice(0, 4).join('\n')}</pre>
+                  <div className="repo-assign">
+                    <label>
+                      <span>Assign to:</span>
+                      <select
+                        defaultValue=""
+                        onChange={(e) => {
+                          assignScriptTo(s, e.target.value);
+                          e.target.value = '';
+                        }}
+                      >
+                        <option value="" disabled>
+                          Choose device…
+                        </option>
+                        {s.scope === 'machine' &&
+                          world.machines
+                            .filter((m) => m.state !== 'broken' && m.state !== 'malfunction')
+                            .map((m) => (
+                              <option key={m.id} value={`machine:${m.id}`}>
+                                {m.name}
+                              </option>
+                            ))}
+                        {s.scope === 'building' &&
+                          programmableBuildings.map((b) => (
+                            <option key={b.id} value={`building:${b.id}`}>
+                              {b.name}
+                            </option>
+                          ))}
+                      </select>
+                    </label>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      ) : (
+        <ul className="list">
+          {world.machines.map((m) => {
+            const p = m.programId ? world.program(m.programId) : undefined;
+            return (
+              <li key={m.id} className="list-row">
+                <span className={`state-dot sd-${m.state}`} />
+                <div className="grow">
+                  <b>{m.name}</b>
+                  <small>
+                    Machine · {p ? p.name : 'No program'} · {m.state}
+                    {m.stats.trips > 0 ? ` · ${m.stats.delivered} delivered` : ''}
+                  </small>
+                </div>
+                <button
+                  className="kit kit-cream kit-sm"
+                  onClick={() => focusOn(world, { kind: 'machine', id: m.id })}
+                >
+                  Find
+                </button>
+                {m.state !== 'broken' && m.state !== 'malfunction' && (
+                  <button
+                    className="kit kit-cream kit-sm"
+                    onClick={() => {
+                      useGame.setState({ panel: null });
+                      openCode(world, m.id);
+                    }}
+                  >
+                    Code
+                  </button>
+                )}
+              </li>
+            );
+          })}
+          {programmableBuildings.map((b) => (
+            <li key={b.id} className="list-row">
+              <span className={`state-dot sd-${b.powered ? 'running' : 'idle'}`} />
               <div className="grow">
-                <b>{m.name}</b>
+                <b>{b.name}</b>
                 <small>
-                  {p ? p.name : 'No program'} · {m.state}
-                  {m.stats.trips > 0 ? ` · ${m.stats.delivered} delivered` : ''}
+                  Building · {b.codeSource ? 'Custom script' : 'Default'} · {b.codeStatus ?? (b.powered ? 'Online' : 'No power')}
                 </small>
               </div>
               <button
                 className="kit kit-cream kit-sm"
-                onClick={() => focusOn(world, { kind: 'machine', id: m.id })}
+                onClick={() => focusOn(world, { kind: 'building', id: b.id })}
               >
                 Find
               </button>
-              {m.state !== 'broken' && m.state !== 'malfunction' && (
-                <button
-                  className="kit kit-cream kit-sm"
-                  onClick={() => {
-                    useGame.setState({ panel: null });
-                    openCode(world, m.id);
-                  }}
-                >
-                  Code
-                </button>
-              )}
+              <button
+                className="kit kit-cream kit-sm"
+                onClick={() => {
+                  useGame.setState({
+                    panel: null,
+                    selection: { kind: 'building', id: b.id },
+                    terminalBuildingId: b.id,
+                    terminalMachineId: null,
+                  });
+                  play('click');
+                }}
+              >
+                Code
+              </button>
             </li>
-          );
-        })}
-      </ul>
+          ))}
+        </ul>
+      )}
     </PanelFrame>
   );
 }
@@ -153,33 +733,56 @@ export function ProgramsPanel({ world }: { world: GameWorld }) {
 
 export function RosterPanel({ world }: { world: GameWorld }) {
   useGame((s) => s.version);
+  const jobs: Profession[] = ['worker', 'engineer', 'farmer', 'scout', 'mechanic'];
+  const locked = (p: Profession) =>
+    (p === 'scout' && !world.flags.has('scout_unlocked')) || (p === 'mechanic' && !world.flags.has('mechanic_unlocked'));
+  const residents = world.settlers.filter((s) => !s.canWork);
   return (
     <PanelFrame title="People" icon="people">
-      <ul className="list">
-        {world.settlers.map((s) => (
-          <li key={s.id} className="list-row">
-            <span className="badge badge-sm" style={{ background: `var(--ui-${CAST[s.role].color})` }}>
-              {s.name.slice(0, 1)}
-            </span>
-            <div className="grow">
-              <b>{s.name}</b>
-              <small>
-                {s.job} · {Math.round(s.morale)}% morale{s.hungry ? ' · hungry' : ''}
-                {!s.homeId ? ' · no home' : ''}
+      <div className="ppl-jobs">
+        {jobs.map((p) => {
+          const meta = PROFESSION_META[p];
+          const list = world.settlers.filter((s) => s.canWork && s.profession === p);
+          const isLocked = locked(p) && list.length === 0;
+          return (
+            <section key={p} className={`ppl-job ${isLocked ? 'is-locked' : list.length === 0 ? 'is-empty' : ''}`}>
+              <header className="ppl-job-head">
+                <span className="ppl-job-icon">{isLocked ? '🔒' : meta.emoji}</span>
+                <b>{meta.label}</b>
+                <span className="ppl-count">{isLocked ? 'Locked' : list.length}</span>
+              </header>
+              <small className="ppl-job-does">
+                {isLocked ? (p === 'scout' ? 'Decode the radio (Ch 10)' : 'Find in exploration (Ch 11)') : meta.roleDesc}
               </small>
-            </div>
-            <button
-              className="kit kit-cream kit-sm"
-              onClick={() => {
-                useGame.setState({ selection: { kind: 'settler', id: s.id }, panel: null });
-                focusOn(world, { kind: 'settler', id: s.id });
-              }}
-            >
-              Find
-            </button>
-          </li>
-        ))}
-      </ul>
+              {!isLocked && list.length === 0 && <small className="ppl-miss">Nobody does this job</small>}
+              <ul className="ppl-list">
+                {list.map((s) => (
+                  <li key={s.id} className={`ppl-row ${s.hungry ? 'is-hungry' : ''}`}>
+                    <span className="ppl-name">{s.name}</span>
+                    <small className="ppl-status">
+                      {s.carrying ? `${RESOURCE_EMOJI[s.carrying.kind]} ` : ''}
+                      {s.hungry ? '🍽️ ' : ''}
+                      {s.status}
+                    </small>
+                    <button
+                      className="kit kit-cream kit-sm"
+                      onClick={() => {
+                        useGame.setState({ selection: { kind: 'settler', id: s.id }, panel: null });
+                        focusOn(world, { kind: 'settler', id: s.id });
+                      }}
+                    >
+                      Find
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          );
+        })}
+      </div>
+      {residents.length > 0 && (
+        <small className="ppl-residents">Not working: {residents.map((s) => s.name).join(', ')}</small>
+      )}
     </PanelFrame>
   );
 }
@@ -271,9 +874,107 @@ function ManualPage({
   insert: ((t: string) => void) | null;
 }) {
   const bt = campPageType(entry.id);
+  const def = bt ? BUILDING_DEFS[bt] : null;
   const built = bt ? world.buildings.filter((b) => b.type === bt && b.state === 'operational') : [];
   const stopped = bt ? built.filter((b) => describeBuilding(world, b).why).length : 0;
   const hasMore = entry.more && world.flags.has(entry.more.unlockFlag);
+
+  if (bt && def) {
+    return (
+      <article className="lib-entry lib-bld-page">
+        <div className="lib-bld-hero">
+          <BuildingThumbnail type={bt} label={def.label} />
+          <div className="lib-bld-meta">
+            <div className="lib-bld-title-row">
+              <h3>{entry.title}</h3>
+              <span className="lib-camp-badge">
+                In camp: <b>{built.length}</b>
+                {stopped > 0 && <em> · {stopped} stopped</em>}
+              </span>
+            </div>
+            <p className="lib-summary">{entry.summary}</p>
+            <div className="lib-stats">
+              {def.cost > 0 && (
+                <span className="lib-stat">
+                  <Icon name="materials" size={14} /> {def.cost} Materials
+                </span>
+              )}
+              {def.powerKw !== 0 && (
+                <span className={`lib-stat ${def.powerKw < 0 ? 'is-good' : ''}`}>
+                  <Icon name="power" size={14} /> {def.powerKw < 0 ? `+${-def.powerKw} kW` : `${def.powerKw} kW`}
+                </span>
+              )}
+              {def.storage > 0 && (
+                <span className="lib-stat is-good">
+                  <Icon name="storage" size={14} /> +{def.storage} Storage
+                </span>
+              )}
+              {def.housing > 0 && (
+                <span className="lib-stat is-good">
+                  <Icon name={BUILDING_ICON.shelter ?? 'build'} size={14} /> +{def.housing} Beds
+                </span>
+              )}
+              {def.jobs > 0 && (
+                <span className="lib-stat">
+                  <Icon name="people" size={14} /> {def.jobs} {def.jobs === 1 ? 'Worker' : 'Workers'}
+                </span>
+              )}
+              <span className="lib-stat">
+                {def.padW}×{def.padD}m
+              </span>
+            </div>
+            {built[0] && (
+              <button
+                className="kit kit-cream kit-sm lib-show-btn"
+                onClick={() => {
+                  useGame.setState({ panel: null, selection: { kind: 'building', id: built[0].id } });
+                  focusOn(world, { kind: 'building', id: built[0].id });
+                  play('click');
+                }}
+              >
+                Show on Map
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div className="lib-flow-box">
+          <div className="lib-flow-head">
+            <span>How it works</span>
+            <small>Routes to: {def.io.routeTo}</small>
+          </div>
+          <RecipeStrip type={bt} size="md" showTag={false} />
+        </div>
+
+        <div className="lib-callouts">
+          {entry.when && (
+            <div className="lib-callout is-when">
+              <b>When to build</b>
+              <p>{entry.when}</p>
+            </div>
+          )}
+          <div className="lib-callout is-warn">
+            <b>If it stops</b>
+            <p>{BUILDING_IF_STOPPED[bt]}</p>
+          </div>
+        </div>
+
+        {entry.examples.map((ex) => (
+          <Example key={ex.label} label={ex.label} code={ex.code} insert={insert} />
+        ))}
+      </article>
+    );
+  }
+
+  const primaryExample = entry.examples[0] ?? null;
+  const secondaryExamples =
+    entry.examples.length > 1
+      ? entry.examples.slice(1)
+      : SECOND_EXAMPLES[entry.id]
+        ? [SECOND_EXAMPLES[entry.id]]
+        : [];
+  const isCodeDoc = entry.category === 'concept' || entry.category === 'commands';
+
   return (
     <article className="lib-entry">
       <h3>{entry.title}</h3>
@@ -283,32 +984,44 @@ function ManualPage({
           <b>Build one:</b> {entry.when}
         </p>
       )}
-      {bt && (
-        <div className="lib-live">
-          <span>
-            In your camp: <b>{built.length}</b>
-            {stopped > 0 && <em> · {stopped} stopped</em>}
-          </span>
-          {built[0] && (
-            <button
-              className="kit kit-cream kit-sm"
-              onClick={() => {
-                useGame.setState({ panel: null, selection: { kind: 'building', id: built[0].id } });
-                focusOn(world, { kind: 'building', id: built[0].id });
-                play('click');
-              }}
-            >
-              Show me
-            </button>
-          )}
-        </div>
-      )}
       {entry.replay && (
         <ProgramReplay world={world} code={entry.replay.code} machine={entry.replay.machine} />
       )}
-      {entry.examples.map((ex) => (
-        <Example key={ex.label} label={ex.label} code={ex.code} insert={insert} />
-      ))}
+
+      {/* 1. Full Code First */}
+      {primaryExample && (
+        <section className="doc-sec">
+          {isCodeDoc && <div className="doc-sec-head"><span>1</span> Full Code</div>}
+          <Example label={primaryExample.label} code={primaryExample.code} insert={insert} />
+        </section>
+      )}
+
+      {/* 2. Sequential Game Visual Walkthrough */}
+      {isCodeDoc && (
+        <section className="doc-sec">
+          <div className="doc-sec-head"><span>2</span> Step-by-Step in the Valley</div>
+          <ConceptDiagram id={entry.id} />
+        </section>
+      )}
+
+      {/* 3. Piece-by-Piece Code Breakdown */}
+      {primaryExample && isCodeDoc && (
+        <section className="doc-sec">
+          <div className="doc-sec-head"><span>3</span> Code Breakdown (Line by Line)</div>
+          <CodeBreakdown code={primaryExample.code} label={primaryExample.label} />
+        </section>
+      )}
+
+      {/* 4. Second Practical Example */}
+      {secondaryExamples.length > 0 && (
+        <section className="doc-sec">
+          {isCodeDoc && <div className="doc-sec-head"><span>4</span> Another Example</div>}
+          {secondaryExamples.map((ex) => (
+            <Example key={ex.label} label={ex.label} code={ex.code} insert={insert} />
+          ))}
+        </section>
+      )}
+
       {entry.mistakes && (
         <div className="lib-mistakes">
           <b>Watch out</b>
@@ -320,8 +1033,8 @@ function ManualPage({
         </div>
       )}
       {(entry.body.length > 0 || hasMore) && (
-        <details className="lib-details" open={Boolean(bt)}>
-          <summary>{bt ? 'Details' : 'Read more'}</summary>
+        <details className="lib-details">
+          <summary>Read more</summary>
           {entry.body.map((p, i) => (
             <p key={i}>{p}</p>
           ))}
@@ -338,8 +1051,33 @@ function ManualPage({
           )}
         </details>
       )}
-      {!bt && <small className="lib-source">Found: {entry.source}</small>}
+      <small className="lib-source">Found: {entry.source}</small>
     </article>
+  );
+}
+
+function CodeBreakdown({ code, label }: { code: string; label: string }) {
+  return (
+    <ol className="ex-lines" aria-label={`Line-by-line breakdown of ${label}`}>
+      {code.split('\n').map((raw, idx) => {
+        const leadingSpaces = raw.match(/^\s*/)?.[0].length ?? 0;
+        const depth = Math.min(2, Math.floor(leadingSpaces / 4));
+        const trimmed = raw.trim();
+        if (!trimmed) return null;
+        return (
+          <li key={idx} className={`ex-row is-d${depth}`}>
+            <span className="ex-ln">{idx + 1}</span>
+            <div className="ex-content">
+              <code className="ex-code">{trimmed}</code>
+              <span className="ex-arrow" aria-hidden>
+                →
+              </span>
+              <span className="ex-note">{explainCodeLine(raw)}</span>
+            </div>
+          </li>
+        );
+      })}
+    </ol>
   );
 }
 
@@ -441,6 +1179,14 @@ export function SettingsPanel({ onClose }: { onClose?: () => void }) {
         <label className="toggle">
           <input
             type="checkbox"
+            checked={settings.leftDragPan}
+            onChange={(e) => update({ leftDragPan: e.target.checked })}
+          />
+          <span>Left-drag to pan camera</span>
+        </label>
+        <label className="toggle">
+          <input
+            type="checkbox"
             checked={settings.edgeScroll}
             onChange={(e) => update({ edgeScroll: e.target.checked })}
           />
@@ -462,10 +1208,10 @@ export function SettingsPanel({ onClose }: { onClose?: () => void }) {
           <dd>Walk / work with something</dd>
           <dt>Left-click</dt>
           <dd>Select</dd>
-          <dt>WASD, arrows, middle-drag</dt>
+          <dt>Left-drag / Middle-drag / WASD</dt>
           <dd>Move camera</dd>
-          <dt>Wheel · Q / E</dt>
-          <dd>Zoom · rotate</dd>
+          <dt>Wheel · Shift+drag / Q / E</dt>
+          <dd>Zoom to cursor · rotate</dd>
           <dt>Space · 1 2 3</dt>
           <dd>Pause · speed</dd>
           <dt>B P L O</dt>

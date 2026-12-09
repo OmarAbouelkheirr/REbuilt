@@ -4,7 +4,7 @@
  * Pure: reads the world, never changes it.
  */
 import { BUILDING_DOES, BUILDING_IF_STOPPED } from '../content/campPages';
-import { BALANCE, BUILDING_DEFS, type BuildingType } from '../sim/defs';
+import { BALANCE, BUILDING_DEFS, BUILDING_PROFESSION, PROFESSION_META, type BuildingType } from '../sim/defs';
 import type { Building, SettlerJob } from '../sim/types';
 import type { GameWorld } from '../sim/world';
 import type { IconName } from './Icons';
@@ -90,16 +90,28 @@ export function describeBuilding(world: GameWorld, b: Building): BuildingInfo {
     });
   }
   const job = BUILDING_JOB[b.type];
-  if (def.jobs > 0 && job)
+  if (def.jobs > 0 && job) {
+    const reqProf = BUILDING_PROFESSION[b.type];
+    const profInfo = reqProf ? PROFESSION_META[reqProf] : null;
     needs.push({
       icon: 'people',
-      label: `Workers ${b.workers.length}/${def.jobs}`,
+      label: profInfo ? `${profInfo.emoji} ${profInfo.label} ${b.workers.length}/${def.jobs}` : `Workers ${b.workers.length}/${def.jobs}`,
       ok: b.workers.length > 0,
-      short: 'No worker',
+      short: profInfo ? `${profInfo.emoji} No ${profInfo.label}` : 'No worker',
       recipe: 'Workers',
-      fix: 'Nobody works here yet. Give a settler this job.',
+      fix: profInfo ? `Needs a ${profInfo.label} (${profInfo.emoji}) to operate.` : 'Nobody works here yet. Give a settler this job.',
       action: 'assign-worker',
     });
+  }
+  if (world.logisticsEnabled() && (b.type === 'farm' || b.type === 'workshop') && !world.isBuildingLit(b)) {
+    needs.push({
+      icon: 'solar',
+      label: 'Night lighting (50% speed in dark)',
+      ok: false,
+      short: '🌙 Dark (50%)',
+      fix: 'Build a Floodlight nearby so workers keep 100% speed at night.',
+    });
+  }
   if (b.type === 'workshop')
     needs.push({
       icon: 'materials',
@@ -135,6 +147,14 @@ export function describeBuilding(world: GameWorld, b: Building): BuildingInfo {
     case 'solar':
       makes.push(`${-def.powerKw} kW of power`);
       break;
+    case 'substation': {
+      const pct =
+        world.power.batteryCap > 0 ? Math.round((world.power.batteryStored / world.power.batteryCap) * 100) : 0;
+      makes.push(
+        `Stores ${BALANCE.batteryCapacityPerBank} kWh · Grid battery ${pct}% (${BALANCE.batteryRateKwPerBank} kW max)`,
+      );
+      break;
+    }
     case 'farm': {
       const perDay = Math.round(b.workers.length * BALANCE.waterSuppliesPerWorkerPerDay);
       makes.push(working ? `Food, about ${perDay} a day` : 'Food (stopped)');
@@ -165,6 +185,12 @@ export function describeBuilding(world: GameWorld, b: Building): BuildingInfo {
     }
     case 'comms':
       makes.push('Radio messages between machines');
+      break;
+    case 'lamp':
+      makes.push(b.switchedOff ? 'Switched OFF by code (0 kW)' : 'Wide warm floodlight (100% night speed nearby)');
+      break;
+    case 'garage':
+      makes.push('Scout Buggy upgrades (Turbo, Trunk, Lights)');
       break;
   }
 
