@@ -59,6 +59,8 @@ const RESET = (): Partial<GameStore> => ({
   editorInsert: null,
   lastOrder: null,
   briefOpen: false,
+  chapterComplete: null,
+  offerDeferred: false,
   mapHint: null,
   objectiveTarget: null,
   skipTo: null,

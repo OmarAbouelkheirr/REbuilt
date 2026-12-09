@@ -3,7 +3,7 @@ import type { GraphicsQualityPreset } from '../style/graphicsPresets';
 import { resolveInitialGraphicsPreset } from '../style/graphicsPresets';
 import type { CampaignDirector } from './content/missions';
 import type { BuildingType } from './sim/defs';
-import type { EntityRef } from './sim/types';
+import type { DialogueLine, EntityRef } from './sim/types';
 import type { GameWorld } from './sim/world';
 
 export type Panel = 'library' | 'programs' | 'roster' | 'build' | 'report' | 'settings' | 'pause' | 'requests' | null;
@@ -60,6 +60,19 @@ export interface Cinematic {
   duration: number;
 }
 
+export interface ChapterCompleteNotice {
+  missionId: string;
+  number: string;
+  act: string;
+  title: string;
+  giver: DialogueLine['speaker'];
+  learn: string;
+  objectives: string[];
+  outro: DialogueLine[];
+  next?: { number: string; act: string; title: string };
+  completedAt: number;
+}
+
 export interface GameStore {
   screen: 'title' | 'game';
   world: GameWorld | null;
@@ -103,6 +116,10 @@ export interface GameStore {
   lastOrder: { x: number; z: number; at: number; color: string } | null;
   /** Whether the Chapter Brief card is explicitly open. */
   briefOpen: boolean;
+  /** Celebration/transition card shown when a chapter is completed. */
+  chapterComplete: ChapterCompleteNotice | null;
+  /** True when the player chose "Stay in Valley" to defer the next chapter's brief. */
+  offerDeferred: boolean;
   /** One-line hint shown after clicking "Show on Map". */
   mapHint: { text: string; at: number } | null;
   /** World marker for the current objective. */
@@ -146,6 +163,8 @@ export const useGame = create<GameStore>()((set, get) => ({
   pointer: null,
   lastOrder: null,
   briefOpen: false,
+  chapterComplete: null,
+  offerDeferred: false,
   mapHint: null,
   objectiveTarget: null,
   settings: loadSettings(),

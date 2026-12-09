@@ -1,6 +1,7 @@
 import { UI_THEME } from '../style/uiTheme';
 import { play } from './audio/sfx';
 import { libraryEntry } from './content/library';
+import { MISSIONS } from './content/missions';
 import { burst, pulseRing, shakeCamera } from './scene/vfxQueue';
 import { saveGame } from './session';
 import { BUILDING_DEFS, PROFESSION_META, RESOURCE_LABEL } from './sim/defs';
@@ -97,10 +98,37 @@ export function handleGameEvents(world: GameWorld, events: GameEvent[]): void {
         play('objective');
         saveGame(true);
         break;
-      case 'mission-done':
+      case 'mission-done': {
         play('complete');
         saveGame(true);
+        const hub = world.buildings.find((b) => b.type === 'hub');
+        if (hub) {
+          pulseRing(hub.x, hub.z, 'amber', 18);
+          burst('sparkle', hub.x, hub.z);
+        }
+        const idx = MISSIONS.findIndex((x) => x.id === e.missionId);
+        const m = idx >= 0 ? MISSIONS[idx] : undefined;
+        const next = idx >= 0 ? MISSIONS[idx + 1] : undefined;
+        if (m) {
+          useGame.setState({
+            chapterComplete: {
+              missionId: m.id,
+              number: m.number,
+              act: m.act,
+              title: m.title,
+              giver: m.giver,
+              learn: m.brief.learn,
+              objectives: m.objectives.map((o) => o.text),
+              outro: m.outro,
+              next: next ? { number: next.number, act: next.act, title: next.title } : undefined,
+              completedAt: performance.now(),
+            },
+            briefOpen: false,
+            offerDeferred: false,
+          });
+        }
         break;
+      }
       case 'mission-started':
         break;
       case 'tier':
