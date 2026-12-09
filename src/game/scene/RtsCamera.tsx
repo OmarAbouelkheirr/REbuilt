@@ -211,7 +211,44 @@ export function RtsCamera({ focusRef }: { focusRef: React.MutableRefObject<THREE
     let right = 0;
     let down = 0;
     const k = keys.current;
-    if (!cine) {
+    const driving = Boolean(!cine && st.world?.rover.mounted && st.screen === 'game' && st.panel !== 'pause');
+    if (st.world) {
+      if (driving) {
+        // Screen-aligned WASD: W = up on screen, S = down, A = left, D = right (matches isometric camera azimuth!)
+        const inRight =
+          (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0);
+        const inDown =
+          (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0) - (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0);
+        if (inRight !== 0 || inDown !== 0) {
+          const a = azimuth.current;
+          const rx = Math.sin(a);
+          const rz = -Math.cos(a);
+          const fx = -Math.cos(a);
+          const fz = -Math.sin(a);
+          const wx = rx * inRight - fx * inDown;
+          const wz = rz * inRight - fz * inDown;
+          const len = Math.hypot(wx, wz) || 1;
+          st.world.roverInput.x = wx / len;
+          st.world.roverInput.z = wz / len;
+        } else {
+          st.world.roverInput.x = 0;
+          st.world.roverInput.z = 0;
+        }
+        st.world.roverInput.boost = k.has('ShiftLeft') || k.has('ShiftRight');
+        // Smoothly follow the Scout Buggy when driving unless user is actively dragging camera
+        if (!drag.current) {
+          const followRate = st.world.roverInput.boost ? 11 : 7;
+          const follow = st.settings.reducedMotion ? 1 : Math.min(1, dt * followRate);
+          targetGoal.current.x += (st.world.rover.x - targetGoal.current.x) * follow;
+          targetGoal.current.z += (st.world.rover.z - targetGoal.current.z) * follow;
+        }
+      } else {
+        st.world.roverInput.x = 0;
+        st.world.roverInput.z = 0;
+        st.world.roverInput.boost = false;
+      }
+    }
+    if (!cine && !driving) {
       if (k.has('KeyD') || k.has('ArrowRight')) right += speed;
       if (k.has('KeyA') || k.has('ArrowLeft')) right -= speed;
       if (k.has('KeyS') || k.has('ArrowDown')) down += speed;

@@ -52,7 +52,7 @@ describe('Phase 4 systems depth & balance', () => {
     w.addBuilding('substation', 14, 32, 0, 'operational');
 
     // Daytime (12:00): 60 kW generator + 25 kW solar = 85 kW, surplus charges Battery Bank
-    w.time = BALANCE.daySeconds * 0.25; // 06:00 + 6h = 12:00
+    w.time = BALANCE.dayNightSeconds * 0.25; // 06:00 + 6h = 12:00
     w.updatePower(10);
     expect(w.power.produced).toBe(85);
     expect(w.power.batteryCap).toBe(BALANCE.batteryCapacityPerBank);
@@ -64,7 +64,7 @@ describe('Phase 4 systems depth & balance', () => {
     w.addBuilding('workshop', 34, 32, 0, 'operational');
     w.addBuilding('workshop', 44, 32, 0, 'operational');
     w.addBuilding('workshop', 54, 32, 0, 'operational'); // Hub 10 + 4*15 = 70 kW > 60 kW
-    w.time = BALANCE.daySeconds * 0.75; // 00:00 (night: solar = 0 kW)
+    w.time = BALANCE.dayNightSeconds * 0.75; // 00:00 (night: solar = 0 kW)
     const beforeNight = w.power.batteryStored;
     w.updatePower(2);
     expect(w.power.demand).toBe(70);
@@ -95,7 +95,7 @@ describe('Phase 4 systems depth & balance', () => {
     w.completeMinigame('generator');
     w.addBuilding('solar', 4, 32, 0, 'operational');
     w.addBuilding('substation', 14, 32, 0, 'operational');
-    w.time = BALANCE.daySeconds * 0.25; // 12:00 daytime
+    w.time = BALANCE.dayNightSeconds * 0.25; // 12:00 daytime
     w.updatePower(20);
     const savedStored = w.power.batteryStored;
     expect(savedStored).toBeGreaterThan(0);
@@ -108,7 +108,7 @@ describe('Phase 4 systems depth & balance', () => {
 
     // Verify REBOOT Script parses and evaluates battery_percent & is_night
     const workshop = w2.addBuilding('workshop', 24, 32, 0, 'operational');
-    w2.time = BALANCE.daySeconds * 0.75; // 00:00 nighttime
+    w2.time = BALANCE.dayNightSeconds * 0.75; // 00:00 nighttime
     w2.updatePower(0);
     const res = w2.runBuildingCode(
       workshop.id,
@@ -116,6 +116,34 @@ describe('Phase 4 systems depth & balance', () => {
     );
     expect(res.ok).toBe(true);
     expect(w2.logs.some((l) => l.message.includes('night battery ok'))).toBe(true);
+  });
+
+  it('supports mounting, WASD driving, field scanning, and saving the personal Scout SUV', () => {
+    const { w } = makeWorld();
+    // Place hero right next to parked Scout SUV and mount
+    w.hero.x = w.rover.x + 1;
+    w.hero.z = w.rover.z;
+    expect(w.toggleRover()).toBe('mounted');
+    expect(w.rover.mounted).toBe(true);
+
+    // Drive forward with WASD input
+    const startX = w.rover.x;
+    const startZ = w.rover.z;
+    w.roverInput.x = 1;
+    for (let i = 0; i < 20; i++) w.tick();
+    expect(Math.hypot(w.rover.x - startX, w.rover.z - startZ)).toBeGreaterThan(2);
+    expect(w.hero.x).toBeCloseTo(w.rover.x, 4);
+
+    // Fire Field Scanner and confirm log entry
+    w.roverScan();
+    expect(w.logs.some((l) => l.source === 'Scout SUV' && l.message.includes('Field Scan'))).toBe(true);
+
+    // Persist across Save/Load
+    const snap = w.serialize();
+    const { w: w2 } = makeWorld();
+    w2.restore(snap);
+    expect(w2.rover.mounted).toBe(true);
+    expect(w2.rover.x).toBeCloseTo(w.rover.x, 2);
   });
 
   it('enables farm/workshop buffers from Chapter 5+ and pauses production when buffer is full', () => {

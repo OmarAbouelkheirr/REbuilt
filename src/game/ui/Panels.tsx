@@ -26,6 +26,8 @@ import { useGame } from '../store';
 import { focusOn, openCode } from './actions';
 import { describeBuilding } from './buildingInfo';
 import { BuildingThumbnail } from './BuildingThumbnail';
+import { explainCodeLine, SECOND_EXAMPLES } from './codeExplainer';
+import { ConceptDiagram } from './ConceptDiagram';
 import { BUILDING_ICON } from './iconMaps';
 import { RecipeStrip } from './RecipeStrip';
 import { Icon, type IconName } from './Icons';
@@ -645,6 +647,15 @@ function ManualPage({
     );
   }
 
+  const primaryExample = entry.examples[0] ?? null;
+  const secondaryExamples =
+    entry.examples.length > 1
+      ? entry.examples.slice(1)
+      : SECOND_EXAMPLES[entry.id]
+        ? [SECOND_EXAMPLES[entry.id]]
+        : [];
+  const isCodeDoc = entry.category === 'concept' || entry.category === 'commands';
+
   return (
     <article className="lib-entry">
       <h3>{entry.title}</h3>
@@ -657,9 +668,41 @@ function ManualPage({
       {entry.replay && (
         <ProgramReplay world={world} code={entry.replay.code} machine={entry.replay.machine} />
       )}
-      {entry.examples.map((ex) => (
-        <Example key={ex.label} label={ex.label} code={ex.code} insert={insert} />
-      ))}
+
+      {/* 1. Full Code First */}
+      {primaryExample && (
+        <section className="doc-sec">
+          {isCodeDoc && <div className="doc-sec-head"><span>1</span> Full Code</div>}
+          <Example label={primaryExample.label} code={primaryExample.code} insert={insert} />
+        </section>
+      )}
+
+      {/* 2. Sequential Game Visual Walkthrough */}
+      {isCodeDoc && (
+        <section className="doc-sec">
+          <div className="doc-sec-head"><span>2</span> Step-by-Step in the Valley</div>
+          <ConceptDiagram id={entry.id} />
+        </section>
+      )}
+
+      {/* 3. Piece-by-Piece Code Breakdown */}
+      {primaryExample && isCodeDoc && (
+        <section className="doc-sec">
+          <div className="doc-sec-head"><span>3</span> Code Breakdown (Line by Line)</div>
+          <CodeBreakdown code={primaryExample.code} label={primaryExample.label} />
+        </section>
+      )}
+
+      {/* 4. Second Practical Example */}
+      {secondaryExamples.length > 0 && (
+        <section className="doc-sec">
+          {isCodeDoc && <div className="doc-sec-head"><span>4</span> Another Example</div>}
+          {secondaryExamples.map((ex) => (
+            <Example key={ex.label} label={ex.label} code={ex.code} insert={insert} />
+          ))}
+        </section>
+      )}
+
       {entry.mistakes && (
         <div className="lib-mistakes">
           <b>Watch out</b>
@@ -691,6 +734,31 @@ function ManualPage({
       )}
       <small className="lib-source">Found: {entry.source}</small>
     </article>
+  );
+}
+
+function CodeBreakdown({ code, label }: { code: string; label: string }) {
+  return (
+    <ol className="ex-lines" aria-label={`Line-by-line breakdown of ${label}`}>
+      {code.split('\n').map((raw, idx) => {
+        const leadingSpaces = raw.match(/^\s*/)?.[0].length ?? 0;
+        const depth = Math.min(2, Math.floor(leadingSpaces / 4));
+        const trimmed = raw.trim();
+        if (!trimmed) return null;
+        return (
+          <li key={idx} className={`ex-row is-d${depth}`}>
+            <span className="ex-ln">{idx + 1}</span>
+            <div className="ex-content">
+              <code className="ex-code">{trimmed}</code>
+              <span className="ex-arrow" aria-hidden>
+                →
+              </span>
+              <span className="ex-note">{explainCodeLine(raw)}</span>
+            </div>
+          </li>
+        );
+      })}
+    </ol>
   );
 }
 

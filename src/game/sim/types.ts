@@ -155,12 +155,25 @@ export interface Settler extends Mover {
 export type HeroTask =
   | { kind: 'none' }
   | { kind: 'move' }
+  | { kind: 'mountRover' }
   | { kind: 'gather'; nodeId: string; phase: 'to-node' | 'work'; timer: number }
   | { kind: 'deliver'; buildingId: string }
   | { kind: 'build'; buildingId: string; phase: 'to' | 'work' }
   | { kind: 'repairMachine'; machineId: string; phase: 'to' | 'work'; timer: number }
   | { kind: 'fix'; buildingId: string; phase: 'to' | 'work'; timer: number }
   | { kind: 'interact'; target: EntityRef; phase: 'to' | 'act'; timer: number; then?: 'shutdown' };
+
+export interface Rover {
+  x: number;
+  z: number;
+  yaw: number;
+  speed: number;
+  odometer: number;
+  mounted: boolean;
+  headlights: 'auto' | 'on' | 'off';
+  /** World time when the last field scanner radar pulse fired. */
+  scanAt: number;
+}
 
 export interface Hero extends Mover {
   carrying: { kind: ResourceKind; amount: number } | null;
@@ -174,6 +187,7 @@ export type EntityRef =
   | { kind: 'node'; id: string }
   | { kind: 'machine'; id: string }
   | { kind: 'settler'; id: string }
+  | { kind: 'rover'; id: 'rover' }
   | { kind: 'hero'; id: 'hero' };
 
 export interface Program {

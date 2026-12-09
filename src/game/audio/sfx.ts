@@ -17,7 +17,9 @@ export type Sfx =
   | 'run'
   | 'step'
   | 'dialogue'
-  | 'repair';
+  | 'repair'
+  | 'horn'
+  | 'scan';
 
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
@@ -146,6 +148,19 @@ export function play(s: Sfx): void {
     case 'repair':
       noise(0, 0.25, 0.4, 2600);
       tone(880, 0.1, 0.25, 'triangle', 0.08);
+      break;
+    case 'horn':
+      // Punchy dual-tone 4x4 air horn (F#4 + A#4 chord, double honk)
+      tone(370, 0, 0.14, 'sawtooth', 0.22);
+      tone(466, 0, 0.14, 'sawtooth', 0.2);
+      tone(370, 0, 0.14, 'triangle', 0.16);
+      tone(370, 0.18, 0.22, 'sawtooth', 0.24);
+      tone(466, 0.18, 0.22, 'sawtooth', 0.22);
+      tone(370, 0.18, 0.22, 'triangle', 0.18);
+      break;
+    case 'scan':
+      tone(520, 0, 0.35, 'sine', 0.1, 1240);
+      tone(880, 0.12, 0.35, 'triangle', 0.06, 1560);
       break;
   }
 }

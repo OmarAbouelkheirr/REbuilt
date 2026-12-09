@@ -18,6 +18,7 @@ import { CharacterAgent } from './Characters';
 import { MachineView } from './Machines';
 import { ASSETS } from './models';
 import { NodeView } from './Nodes';
+import { RoverView } from './Rover';
 import {
   DependencyLinks,
   EnableClipping,
@@ -41,6 +42,7 @@ function SimDriver({ world }: { world: GameWorld }) {
     const delta = Math.min(rawDelta, 0.1);
     const blocking = st.panel === 'pause' || st.screen !== 'game';
     if (!blocking && !world.paused) {
+      world.roverSpeedScale = 1 / Math.max(1, st.speed);
       acc.current += delta * st.speed;
       let n = 0;
       while (acc.current >= TICK_SECONDS && n < 12) {
@@ -144,14 +146,24 @@ function GameEntities({
           onContextMenu={order({ kind: 'machine', id: m.id })}
         />
       ))}
-      <CharacterAgent
-        entity={world.hero}
-        modelId="p3-programmer-hero"
-        outline
-        isHero
-        getHour={() => world.clockHours}
-        onClick={select({ kind: 'hero', id: 'hero' })}
-      />
+      <Suspense fallback={null}>
+        <RoverView
+          world={world}
+          outline={useGame.getState().settings.quality !== 'low'}
+          onClick={select({ kind: 'rover', id: 'rover' })}
+          onContextMenu={order({ kind: 'rover', id: 'rover' })}
+        />
+      </Suspense>
+      {!world.rover.mounted && (
+        <CharacterAgent
+          entity={world.hero}
+          modelId="p3-programmer-hero"
+          outline
+          isHero
+          getHour={() => world.clockHours}
+          onClick={select({ kind: 'hero', id: 'hero' })}
+        />
+      )}
       {world.settlers.map((s) => (
         <Suspense key={s.id} fallback={null}>
           <CharacterAgent

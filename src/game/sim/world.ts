@@ -23,6 +23,7 @@ import type {
   LogEntry,
   Machine,
   Mover,
+  Rover,
   Program,
   ResourceNode,
   SettlementTier,
@@ -37,6 +38,8 @@ export const TICK_SECONDS = 1 / 20;
 /** Terrain queries supplied by the render layer so the simulation stays free of Three.js. */
 export interface TerrainOracle {
   grid: WalkableGridData;
+  /** Optional terrain slope query for 4x4 off-road hill climbing. */
+  slopeAt?: (x: number, z: number) => number;
   /** True when the rectangle centred on (x, z) with half extents is flat, clear land. */
   isBuildable(x: number, z: number, halfW: number, halfD: number): boolean;
 }
@@ -86,6 +89,12 @@ export class GameWorld {
   machines: Machine[] = [];
   settlers: Settler[] = [];
   hero: Hero;
+  /** Personal drivable Scout SUV for fast valley exploration, night scouting, and field scanning. */
+  rover: Rover;
+  /** Live screen-aligned world-space drive direction (dx, dz) + Shift boost while mounted in the Scout Buggy. */
+  roverInput = { x: 0, z: 0, boost: false };
+  /** Inverse of simulation speed (1 / speed) so WASD driving stays controllable even at 3x speed. */
+  roverSpeedScale = 1;
   programs: Program[] = [];
   /** Library entries unlocked. */
   library = new Set<string>();
@@ -123,6 +132,16 @@ export class GameWorld {
       clip: 'Idle_Loop',
       status: 'Ready',
     };
+    this.rover = {
+      x: -2,
+      z: 14.5,
+      yaw: Math.PI * 0.72,
+      speed: 0,
+      odometer: 0,
+      mounted: false,
+      headlights: 'auto',
+      scanAt: -999,
+    };
   }
 
   /** Deterministic pseudo-random number in [0, 1) (mulberry32). */
@@ -143,12 +162,12 @@ export class GameWorld {
   // ───────────────────────────── Queries ─────────────────────────────
 
   get day(): number {
-    return Math.floor(this.time / BALANCE.daySeconds) + 1;
+    return Math.floor(this.time / BALANCE.dayNightSeconds) + 1;
   }
 
   /** In-game clock in hours (the day starts at 06:00). */
   get clockHours(): number {
-    return (6 + ((this.time % BALANCE.daySeconds) / BALANCE.daySeconds) * 24) % 24;
+    return (6 + ((this.time % BALANCE.dayNightSeconds) / BALANCE.dayNightSeconds) * 24) % 24;
   }
 
   building(id: string): Building | undefined {
@@ -320,6 +339,8 @@ export class GameWorld {
         return this.machine(ref.id) ?? null;
       case 'settler':
         return this.settler(ref.id) ?? null;
+      case 'rover':
+        return this.rover;
       case 'hero':
         return this.hero;
     }
@@ -776,13 +797,93 @@ export class GameWorld {
     const goal = this.snapWalkable(x, z);
     if (this.setPath(this.hero, goal)) {
       this.hero.task = { kind: 'move' };
-      this.hero.status = 'Walking';
+      this.hero.status = this.rover.mounted ? 'Driving Scout SUV' : 'Walking';
     } else {
       this.emit({ type: 'hero-blocked', message: "Can't find a way there." });
     }
   }
 
+  /** Mounts or dismounts the personal Scout SUV. Walks to it first if out of reach. */
+  toggleRover(): 'mounted' | 'dismounted' | 'walking' {
+    const h = this.hero;
+    const r = this.rover;
+    if (r.mounted) {
+      r.mounted = false;
+      r.speed = 0;
+      this.roverInput.x = 0;
+      this.roverInput.z = 0;
+      this.roverInput.boost = false;
+      const sideX = r.x + Math.cos(r.yaw) * 2.4;
+      const sideZ = r.z - Math.sin(r.yaw) * 2.4;
+      const spot = this.snapWalkable(sideX, sideZ);
+      h.x = spot.x;
+      h.z = spot.z;
+      h.path = [];
+      h.task = { kind: 'none' };
+      h.status = 'Ready';
+      return 'dismounted';
+    }
+    if (dist(h, r) <= 6.5) {
+      r.mounted = true;
+      h.x = r.x;
+      h.z = r.z;
+      h.yaw = r.yaw;
+      h.path = [];
+      h.task = { kind: 'none' };
+      h.status = 'Driving Scout SUV';
+      this.flags.add('drove_rover');
+      return 'mounted';
+    }
+    const goal = this.snapWalkable(r.x, r.z);
+    if (this.setPath(h, goal)) {
+      h.task = { kind: 'mountRover' };
+      h.status = 'Heading to Scout SUV';
+    }
+    return 'walking';
+  }
+
+  /** Cycles Scout SUV headlights between auto (night), always on, and off. */
+  cycleRoverHeadlights(): Rover['headlights'] {
+    const order: Rover['headlights'][] = ['auto', 'on', 'off'];
+    const next = order[(order.indexOf(this.rover.headlights) + 1) % order.length];
+    this.rover.headlights = next;
+    this.emit({
+      type: 'toast',
+      text: `Scout SUV headlights: ${next.toUpperCase()}`,
+      tone: 'info',
+    });
+    return next;
+  }
+
+  /** Fires a mobile field-scanner radar pulse from the Scout SUV, reporting nearby scrap & issues. */
+  roverScan(): void {
+    this.rover.scanAt = this.time;
+    const scraps = this.nodes.filter((n) => n.kind === 'materials' && n.amount > 0);
+    const totalMat = scraps.reduce((sum, n) => sum + n.amount, 0);
+    scraps.sort((a, b) => dist(this.rover, a) - dist(this.rover, b));
+    const nearest = scraps[0];
+    const brokenMachines = this.machines.filter((m) => m.state === 'broken' || m.state === 'error').length;
+    const damagedBlds = this.buildings.filter((b) => b.state === 'damaged').length;
+    const parts: string[] = [];
+    if (nearest) {
+      parts.push(
+        `${scraps.length} scrap piles (${totalMat} Mat) · Nearest: ${nearest.name} (${Math.round(dist(this.rover, nearest))}m)`,
+      );
+    } else {
+      parts.push('No scrap piles remaining');
+    }
+    if (brokenMachines > 0) parts.push(`${brokenMachines} broken machine${brokenMachines > 1 ? 's' : ''}`);
+    if (damagedBlds > 0) parts.push(`${damagedBlds} damaged building${damagedBlds > 1 ? 's' : ''}`);
+    const summary = `Field Scan: ${parts.join(' · ')}`;
+    this.addLog('Scout SUV', 'system', summary, 'info');
+    this.emit({ type: 'toast', text: summary, tone: 'good' });
+  }
+
   heroInteract(target: EntityRef): void {
+    if (target.kind === 'rover') {
+      this.toggleRover();
+      return;
+    }
     const h = this.hero;
     const pos = this.entityPosition(target);
     if (!pos) return;
@@ -917,10 +1018,89 @@ export class GameWorld {
 
   private tickHero(dt: number): void {
     const h = this.hero;
+    const r = this.rover;
     const t = h.task;
     const carrying = Boolean(h.carrying);
     const walkClip = carrying ? 'Walk_Carry_Loop' : 'Jog_Fwd_Loop';
-    const arrived = this.moveAlong(h, dt, carrying ? BALANCE.heroSpeed * 0.75 : BALANCE.heroSpeed);
+
+    // Direct screen-aligned WASD driving when mounted in the Scout 4x4 (real-time speed, unaffected by 3x sim speed!)
+    const hasInput = Math.hypot(this.roverInput.x, this.roverInput.z) > 0.05;
+    if (r.mounted && (hasInput || (h.path.length === 0 && r.speed > 0.05))) {
+      if (hasInput) {
+        h.path = [];
+        h.task = { kind: 'none' };
+      }
+      const rdt = dt * this.roverSpeedScale;
+      const topSpeed = BALANCE.roverSpeed * (this.roverInput.boost ? 2.45 : 0.85);
+      const targetSpeed = hasInput ? topSpeed : 0;
+      const accel = hasInput ? (this.roverInput.boost ? 58 : 22) : 32;
+      if (r.speed < targetSpeed) r.speed = Math.min(targetSpeed, r.speed + accel * rdt);
+      else if (r.speed > targetSpeed) r.speed = Math.max(targetSpeed, r.speed - accel * rdt);
+
+      if (hasInput) {
+        const wantYaw = Math.atan2(this.roverInput.x, this.roverInput.z);
+        r.yaw = lerpAngle(r.yaw, wantYaw, Math.min(1, rdt * 10));
+      }
+
+      const step = r.speed * rdt;
+      const nx = r.x + Math.sin(r.yaw) * step;
+      const nz = r.z + Math.cos(r.yaw) * step;
+      const half = 268;
+      // 4x4 off-road capability: climbs hills & rocky ridges (slope < 0.82) that the Hero cannot walk on,
+      // while still colliding cleanly with buildings and sheer vertical cliff walls.
+      const canDrive = (x: number, z: number) => {
+        if (Math.abs(x) >= half || Math.abs(z) >= half) return false;
+        for (const b of this.buildings) {
+          const def = BUILDING_DEFS[b.type];
+          const quarter = b.rotDeg % 180 !== 0;
+          const hw = (quarter ? def.padD : def.padW) / 2 + 1.1;
+          const hd = (quarter ? def.padW : def.padD) / 2 + 1.1;
+          if (Math.abs(x - b.x) < hw && Math.abs(z - b.z) < hd) return false;
+        }
+        if (this.terrain.slopeAt) {
+          return this.terrain.slopeAt(x, z) < 0.82;
+        }
+        const c = this.pathfinder.worldToCell(x, z);
+        return this.pathfinder.isCellWalkable(c.gx, c.gz);
+      };
+      if (canDrive(nx, nz)) {
+        r.x = nx;
+        r.z = nz;
+        r.odometer += Math.abs(step);
+      } else if (canDrive(nx, r.z)) {
+        r.x = nx;
+        r.odometer += Math.abs(nx - r.x);
+      } else if (canDrive(r.x, nz)) {
+        r.z = nz;
+        r.odometer += Math.abs(nz - r.z);
+      } else {
+        r.speed *= 0.35;
+      }
+      h.x = r.x;
+      h.z = r.z;
+      h.yaw = r.yaw;
+      h.speed = Math.abs(r.speed);
+      h.status = 'Driving Scout 4×4';
+      h.clip = 'Idle_Loop';
+      return;
+    }
+
+    const moveSpeed = r.mounted
+      ? BALANCE.roverSpeed
+      : carrying
+        ? BALANCE.heroSpeed * 0.75
+        : BALANCE.heroSpeed;
+    const arrived = this.moveAlong(h, dt, moveSpeed);
+    if (r.mounted) {
+      const dx = h.x - r.x;
+      const dz = h.z - r.z;
+      const moved = Math.hypot(dx, dz);
+      r.x = h.x;
+      r.z = h.z;
+      r.yaw = h.yaw;
+      r.odometer += moved;
+      r.speed = dt > 0 ? moved / dt : 0;
+    }
     if (!arrived) {
       h.clip = walkClip;
       return;
@@ -929,9 +1109,19 @@ export class GameWorld {
       case 'none':
         h.clip = 'Idle_Loop';
         return;
+      case 'mountRover':
+        r.mounted = true;
+        h.x = r.x;
+        h.z = r.z;
+        h.yaw = r.yaw;
+        h.task = { kind: 'none' };
+        h.status = 'Driving Scout SUV';
+        h.clip = 'Idle_Loop';
+        this.flags.add('drove_rover');
+        return;
       case 'move':
         h.task = { kind: 'none' };
-        h.status = 'Ready';
+        h.status = r.mounted ? 'Driving Scout SUV' : 'Ready';
         h.clip = 'Idle_Loop';
         return;
       case 'gather': {
@@ -948,7 +1138,8 @@ export class GameWorld {
         h.clip = 'PickUp_Table';
         t.timer -= dt;
         if (t.timer <= 0) {
-          const room = BALANCE.heroCapacity - (h.carrying?.amount ?? 0);
+          const cap = r.mounted ? BALANCE.roverCapacity : BALANCE.heroCapacity;
+          const room = cap - (h.carrying?.amount ?? 0);
           const take = Math.min(room, n.amount);
           n.amount -= take;
           if (take > 0) {
@@ -2497,6 +2688,13 @@ export class GameWorld {
       flags: [...this.flags],
       arrivalQueue: [...this.arrivalQueue],
       batteryStored: this.power.batteryStored,
+      rover: {
+        x: this.rover.x,
+        z: this.rover.z,
+        yaw: this.rover.yaw,
+        mounted: this.rover.mounted,
+        headlights: this.rover.headlights,
+      },
       director: this.director?.serialize() ?? null,
     };
   }
@@ -2548,6 +2746,14 @@ export class GameWorld {
     this.paused = false;
     this.steppingMachineId = null;
     this.power.batteryStored = data.batteryStored ?? 0;
+    if (data.rover) {
+      this.rover.x = data.rover.x;
+      this.rover.z = data.rover.z;
+      this.rover.yaw = data.rover.yaw;
+      this.rover.mounted = data.rover.mounted;
+      this.rover.headlights = data.rover.headlights ?? 'auto';
+      this.rover.speed = 0;
+    }
     if (data.director) this.director?.restore(data.director);
     this.updatePower();
     // Machines that were running restart their programs from line 1 (design §6.4: saves are not per-statement).
@@ -2598,6 +2804,7 @@ export interface SaveData {
   flags: string[];
   arrivalQueue: Array<Pick<Settler, 'name' | 'role' | 'model'>>;
   batteryStored?: number;
+  rover?: { x: number; z: number; yaw: number; mounted: boolean; headlights?: Rover['headlights'] };
   director: unknown;
 }
 

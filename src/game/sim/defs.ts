@@ -317,12 +317,17 @@ export const RESOURCE_LABEL: Record<ResourceKind, string> = {
 export const RESOURCES: ResourceKind[] = ['materials', 'supplies', 'repairKits'];
 
 export const BALANCE = {
-  /** Real seconds per in-game day (8 minutes at 1x: 4 min day + 4 min night, ~2 min full cycle at 4x). */
+  /** Real seconds per economy production/consumption cycle (keeps food/crafting responsive). */
   daySeconds: 480,
+  /** Real seconds per full Day/Night clock & lighting cycle (30 min at 1x = 15 min day + 15 min night). */
+  dayNightSeconds: 1800,
   haulerCapacity: 4,
   haulerSpeed: 5.5,
   heroSpeed: 4.6,
   heroCapacity: 3,
+  /** Personal Scout SUV driving speed & trunk capacity (faster exploration, smaller than automated haulers). */
+  roverSpeed: 11.2,
+  roverCapacity: 6,
   settlerSpeed: 2.4,
   settlerCapacity: 1,
   pickUpSeconds: 0.8,

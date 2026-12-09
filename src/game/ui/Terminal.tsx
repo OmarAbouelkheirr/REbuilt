@@ -524,6 +524,20 @@ function LessonCoach({
     </button>
   );
 
+  const docsButton =
+    page && pageOpen(world, page) ? (
+      <button
+        type="button"
+        className="kit kit-teal kit-sm coach-docs-btn"
+        onClick={() => {
+          openLibrary(page, true);
+          play('click');
+        }}
+      >
+        <Icon name="library" size={14} /> Read Docs &amp; Examples
+      </button>
+    ) : null;
+
   if (coach) {
     const showStarter = Boolean(coach.starter && lesson?.skeleton);
     return (
@@ -558,24 +572,16 @@ function LessonCoach({
             {whyOpen && (
               <div className="coach-why-text">
                 <p>{coach.why}</p>
-                {page && pageOpen(world, page) && (
-                  <button
-                    className="tbx-more"
-                    onClick={() => {
-                      openLibrary(page, true);
-                      play('click');
-                    }}
-                  >
-                    Open the Library page
-                  </button>
-                )}
               </div>
             )}
-            {showStarter && (
-              <div className="term-coach-ex">
-                <button className="kit kit-cream kit-sm" onClick={() => onLoadExample(lesson!.skeleton!)}>
-                  {textMode ? 'Stuck? Start from a skeleton' : 'Switch to code & start from a skeleton'}
-                </button>
+            {(docsButton || showStarter) && (
+              <div className="term-coach-ex coach-actions-row">
+                {docsButton}
+                {showStarter && (
+                  <button className="kit kit-cream kit-sm" onClick={() => onLoadExample(lesson!.skeleton!)}>
+                    {textMode ? 'Start from a skeleton' : 'Switch to code & skeleton'}
+                  </button>
+                )}
               </div>
             )}
           </>
@@ -611,11 +617,14 @@ function LessonCoach({
               <p className="coach-syntax">{lesson.syntaxTip}</p>
             </div>
           )}
-          {lesson.skeleton && (
-            <div className="term-coach-ex">
-              <button className="kit kit-cream kit-sm" onClick={() => onLoadExample(lesson.skeleton!)}>
-                {textMode ? 'Stuck? Start from a skeleton' : 'Switch to code & start from a skeleton'}
-              </button>
+          {(docsButton || lesson.skeleton) && (
+            <div className="term-coach-ex coach-actions-row">
+              {docsButton}
+              {lesson.skeleton && (
+                <button className="kit kit-cream kit-sm" onClick={() => onLoadExample(lesson.skeleton!)}>
+                  {textMode ? 'Start from a skeleton' : 'Switch to code & skeleton'}
+                </button>
+              )}
             </div>
           )}
         </>

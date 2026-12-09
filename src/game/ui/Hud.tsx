@@ -98,15 +98,6 @@ export function TopBar({ world }: { world: GameWorld }) {
             }
           />
         ))}
-        {world.hero.carrying && (
-          <Stat
-            icon={RESOURCE_ICON[world.hero.carrying.kind]}
-            value={world.hero.carrying.amount}
-            label="Hands"
-            title={`Carrying ${world.hero.carrying.amount} ${RESOURCE_LABEL[world.hero.carrying.kind]}`}
-            tone="good"
-          />
-        )}
         {cap > 0 && (
           <Stat
             icon="storage"
@@ -630,7 +621,58 @@ function InspectorBody({ world, sel }: { world: GameWorld; sel: EntityRef }) {
           k="Carrying"
           v={h.carrying ? `${h.carrying.amount} ${RESOURCE_LABEL[h.carrying.kind]}` : 'Nothing'}
         />
-        <p className="tip">Right-click the ground to walk, or right-click something to work with it.</p>
+        <p className="tip">Right-click the ground to walk, or press V to drive the Scout SUV.</p>
+      </>
+    );
+  }
+  if (sel.kind === 'rover') {
+    const r = world.rover;
+    return (
+      <>
+        <Title icon="hauler" title="Scout SUV" sub="Personal 4×4 · Fast exploration & scanner" />
+        <Row k="Status" v={r.mounted ? 'Driving (WASD / Right-Click)' : 'Parked'} />
+        <Row k="Top Speed" v={`${BALANCE.roverSpeed.toFixed(1)} m/s (2.4× walk)`} />
+        <Row k="Trunk" v={`${world.hero.carrying?.amount ?? 0} / ${BALANCE.roverCapacity}`} />
+        <Row k="Headlights" v={r.headlights.toUpperCase()} />
+        <div className="insp-actions">
+          <button
+            className={`kit ${r.mounted ? 'kit-amber' : 'kit-teal'}`}
+            onClick={() => {
+              const res = world.toggleRover();
+              play(res === 'mounted' ? 'select' : 'click');
+              if (res === 'mounted') focusOn(world, { kind: 'rover', id: 'rover' });
+              useGame.getState().bump();
+            }}
+          >
+            {r.mounted ? 'Exit SUV (V)' : 'Drive SUV (V)'}
+          </button>
+          <button
+            className="kit kit-cream kit-sm"
+            onClick={() => {
+              world.roverScan();
+              play('scan');
+              useGame.getState().bump();
+            }}
+          >
+            Scan (G)
+          </button>
+          <button
+            className="kit kit-cream kit-sm"
+            onClick={() => {
+              world.cycleRoverHeadlights();
+              play('click');
+              useGame.getState().bump();
+            }}
+          >
+            Lights ({r.headlights})
+          </button>
+          <button
+            className="kit kit-cream kit-sm"
+            onClick={() => play('horn')}
+          >
+            Horn
+          </button>
+        </div>
       </>
     );
   }
@@ -828,11 +870,74 @@ export function CommandBar({ world }: { world: GameWorld }) {
     { id: 'build', label: 'Build', key: 'B', show: canBuild, icon: 'build', coach: 'build' },
     { id: 'programs', label: 'Machines', key: 'P', show: hasPrograms, icon: 'programs', coach: 'code' },
     { id: 'library', label: 'Library', key: 'L', show: hasLibrary, icon: 'library', coach: 'library' },
-    { id: 'roster', label: 'People', key: 'O', show: world.settlers.length > 0, icon: 'people' },
     { id: 'report', label: 'Report', key: 'I', show: true, icon: 'storage' },
   ];
   return (
-    <nav className="commandbar" aria-label="Commands">
+    <>
+      {world.rover.mounted && (
+        <div
+          className="rover-bar"
+          role="region"
+          aria-label="Scout 4x4 Controls"
+          onPointerDown={(e) => e.stopPropagation()}
+        >
+          <span className="rover-bar-title">
+            <Icon name="hauler" size={18} /> <b>Scout Buggy</b>
+            <small>WASD · Shift Boost</small>
+          </span>
+          <button
+            type="button"
+            className="rover-btn is-teal"
+            onClick={(e) => {
+              e.stopPropagation();
+              world.roverScan();
+              play('scan');
+              useGame.getState().bump();
+            }}
+            title="Pulse valley radar scanner (G)"
+          >
+            Scan <kbd>G</kbd>
+          </button>
+          <button
+            type="button"
+            className="rover-btn"
+            onClick={(e) => {
+              e.stopPropagation();
+              world.cycleRoverHeadlights();
+              play('click');
+              useGame.getState().bump();
+            }}
+            title="Toggle headlights (N)"
+          >
+            Lights: {world.rover.headlights.toUpperCase()} <kbd>N</kbd>
+          </button>
+          <button
+            type="button"
+            className="rover-btn"
+            onClick={(e) => {
+              e.stopPropagation();
+              play('horn');
+            }}
+            title="Air Horn (X)"
+          >
+            Horn <kbd>X</kbd>
+          </button>
+          <button
+            type="button"
+            className="rover-btn is-amber"
+            onClick={(e) => {
+              e.stopPropagation();
+              world.toggleRover();
+              play('click');
+              useGame.getState().bump();
+            }}
+            title="Exit Scout Buggy (V)"
+          >
+            Exit <kbd>V</kbd>
+          </button>
+        </div>
+      )}
+      <nav className="commandbar" aria-label="Commands">
       <button
         className="cmd"
         onClick={() => focusOn(world, { kind: 'hero', id: 'hero' })}
@@ -888,6 +993,7 @@ export function CommandBar({ world }: { world: GameWorld }) {
         <kbd>K</kbd>
       </button>
     </nav>
+    </>
   );
 }
 

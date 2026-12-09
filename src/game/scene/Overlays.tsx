@@ -20,6 +20,8 @@ function refPos(w: GameWorld, ref: EntityRef): { x: number; z: number; r: number
   switch (ref.kind) {
     case 'hero':
       return { x: w.hero.x, z: w.hero.z, r: 0.9 };
+    case 'rover':
+      return { x: w.rover.x, z: w.rover.z, r: 2.25 };
     case 'settler': {
       const s = w.settler(ref.id);
       return s ? { x: s.x, z: s.z, r: 0.8 } : null;

@@ -29,6 +29,7 @@ export function buildTerrainOracle(): TerrainOracle {
   };
   return {
     grid,
+    slopeAt: sampleWorldSlope,
     isBuildable(x, z, hw, hd) {
       if (Math.abs(x) + hw > PLAYABLE_HALF - 8 || Math.abs(z) + hd > PLAYABLE_HALF - 8) return false;
       for (let ix = -1; ix <= 1; ix++) {

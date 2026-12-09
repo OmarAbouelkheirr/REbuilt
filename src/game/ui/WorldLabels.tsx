@@ -63,13 +63,21 @@ export function WorldLabels({ world }: { world: GameWorld }) {
   const floaters = useGame((s) => s.floaters);
   return (
     <div className="world-labels" aria-hidden>
-      <Anchored key="hero-you" get={() => world.hero} height={3.25}>
+      <Anchored key="hero-you" get={() => (world.rover.mounted ? world.rover : world.hero)} height={world.rover.mounted ? 2.75 : 3.25}>
         <div className="wl-pill wl-hero">
           <span className="wl-dot" />
-          You
+          {world.rover.mounted ? 'You · Buggy' : 'You'}
           {world.hero.carrying ? ` · ${world.hero.carrying.amount}` : ''}
         </div>
       </Anchored>
+      {!world.rover.mounted && (
+        <Anchored key="rover-parked" get={() => world.rover} height={2.55}>
+          <div className="wl-pill wl-idle">
+            <span className="wl-dot" />
+            Scout Buggy (V)
+          </div>
+        </Anchored>
+      )}
       {world.machines.map((m) => {
         const err = m.state === 'error' ? m.runtime?.error : null;
         return (

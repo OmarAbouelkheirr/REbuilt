@@ -241,6 +241,35 @@ function useGameKeys(world: GameWorld | null) {
         play('click');
         return;
       }
+      if (e.code === 'KeyV') {
+        const res = world.toggleRover();
+        if (res === 'mounted') {
+          play('select');
+          focusOn(world, { kind: 'rover', id: 'rover' });
+        } else if (res === 'dismounted') {
+          play('click');
+        } else {
+          play('order');
+        }
+        st.bump();
+        return;
+      }
+      if (e.code === 'KeyG' && world.rover.mounted) {
+        world.roverScan();
+        play('scan');
+        st.bump();
+        return;
+      }
+      if (e.code === 'KeyN' && world.rover.mounted) {
+        world.cycleRoverHeadlights();
+        play('click');
+        st.bump();
+        return;
+      }
+      if (e.code === 'KeyX' && world.rover.mounted) {
+        play('horn');
+        return;
+      }
       switch (key) {
         case ' ':
           e.preventDefault();
