@@ -1231,6 +1231,7 @@ export class CampaignDirector implements Director {
     this.s.stuckSeconds = 0;
     this.s.nudged = false;
     w.dialogue = m.intro.slice(0, 1);
+    w.resetMissionDialogueLog(w.dialogue);
     m.onStart?.(w, this);
     for (const r of REQUESTS)
       if (r.opensAfterStartOf === m.id && !this.s.requests[r.id]) this.s.requests[r.id] = 'open';
