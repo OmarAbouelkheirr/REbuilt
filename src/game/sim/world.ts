@@ -1415,8 +1415,18 @@ export class GameWorld {
       actionStatus(): ActionStatus {
         return m.actionResult;
       },
-      sense(e: Extract<Expr, { kind: 'cargo' | 'stock' | 'placeState' }>): Value {
+      sense(e: Extract<Expr, { kind: 'cargo' | 'batteryPercent' | 'isNight' | 'stock' | 'placeState' }>): Value {
         if (e.kind === 'cargo') return m.cargo;
+        if (e.kind === 'batteryPercent') {
+          return world.power.batteryCap > 0
+            ? Math.round((world.power.batteryStored / world.power.batteryCap) * 100)
+            : 0;
+        }
+        if (e.kind === 'isNight') {
+          return (
+            world.clockHours < BALANCE.solarDayStartHour || world.clockHours >= BALANCE.solarDayEndHour
+          );
+        }
         if (e.kind === 'stock') {
           if (!e.place) return world.totalStock(e.resource);
           const placeKey = e.place.toLowerCase().trim();
@@ -1814,6 +1824,14 @@ export class GameWorld {
   /** What building code reads with "materials", "hub is full" and the like. */
   private buildingSense(e: Parameters<ScriptHost['sense']>[0]): number | boolean {
     if (e.kind === 'cargo') return 0;
+    if (e.kind === 'batteryPercent') {
+      return this.power.batteryCap > 0
+        ? Math.round((this.power.batteryStored / this.power.batteryCap) * 100)
+        : 0;
+    }
+    if (e.kind === 'isNight') {
+      return this.clockHours < BALANCE.solarDayStartHour || this.clockHours >= BALANCE.solarDayEndHour;
+    }
     if (e.kind === 'stock') {
       if (!e.place) return this.totalStock(e.resource);
       const p = this.resolvePlace(e.place, { x: 0, z: 0 });
@@ -2478,6 +2496,7 @@ export class GameWorld {
       library: [...this.library],
       flags: [...this.flags],
       arrivalQueue: [...this.arrivalQueue],
+      batteryStored: this.power.batteryStored,
       director: this.director?.serialize() ?? null,
     };
   }
@@ -2528,6 +2547,7 @@ export class GameWorld {
     this.events = [];
     this.paused = false;
     this.steppingMachineId = null;
+    this.power.batteryStored = data.batteryStored ?? 0;
     if (data.director) this.director?.restore(data.director);
     this.updatePower();
     // Machines that were running restart their programs from line 1 (design §6.4: saves are not per-statement).
@@ -2577,6 +2597,7 @@ export interface SaveData {
   library: string[];
   flags: string[];
   arrivalQueue: Array<Pick<Settler, 'name' | 'role' | 'model'>>;
+  batteryStored?: number;
   director: unknown;
 }
 

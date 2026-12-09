@@ -89,6 +89,35 @@ describe('Phase 4 systems depth & balance', () => {
     expect(workshops.some((ws) => !ws.powered)).toBe(true);
   });
 
+  it('persists batteryStored across Save/Load and exposes battery_percent and is_night to REBOOT Script', () => {
+    const { w } = makeWorld();
+    w.completeMinigame('hub');
+    w.completeMinigame('generator');
+    w.addBuilding('solar', 4, 32, 0, 'operational');
+    w.addBuilding('substation', 14, 32, 0, 'operational');
+    w.time = BALANCE.daySeconds * 0.25; // 12:00 daytime
+    w.updatePower(20);
+    const savedStored = w.power.batteryStored;
+    expect(savedStored).toBeGreaterThan(0);
+
+    // Save & restore into a fresh world
+    const snapshot = w.serialize();
+    const { w: w2 } = makeWorld();
+    w2.restore(snapshot);
+    expect(w2.power.batteryStored).toBeCloseTo(savedStored, 2);
+
+    // Verify REBOOT Script parses and evaluates battery_percent & is_night
+    const workshop = w2.addBuilding('workshop', 24, 32, 0, 'operational');
+    w2.time = BALANCE.daySeconds * 0.75; // 00:00 nighttime
+    w2.updatePower(0);
+    const res = w2.runBuildingCode(
+      workshop.id,
+      'if is_night and battery_percent > 0:\n    say "night battery ok"\n',
+    );
+    expect(res.ok).toBe(true);
+    expect(w2.logs.some((l) => l.message.includes('night battery ok'))).toBe(true);
+  });
+
   it('enables farm/workshop buffers from Chapter 5+ and pauses production when buffer is full', () => {
     const { w, d } = makeWorld();
     // Chapter 1: logistics buffers off

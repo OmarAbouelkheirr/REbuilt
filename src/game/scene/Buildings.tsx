@@ -88,6 +88,7 @@ export function BuildingView({
   b,
   outline,
   getHour,
+  focusRef,
   onPointerDown,
   onClick,
   onContextMenu,
@@ -95,6 +96,7 @@ export function BuildingView({
   b: Building;
   outline: boolean;
   getHour?: () => number;
+  focusRef?: React.MutableRefObject<THREE.Vector3>;
   onPointerDown?: (e: ThreeEvent<PointerEvent>) => void;
   onClick?: (e: ThreeEvent<MouseEvent>) => void;
   onContextMenu: (e: ThreeEvent<MouseEvent>) => void;
@@ -319,7 +321,16 @@ export function BuildingView({
     const night = getHour ? nightLightFactor(getHour()) : 0;
     const lit = online ? night : 0;
     if (nightLightRef.current) {
-      nightLightRef.current.intensity = glowSpec.maxIntensity * lit;
+      let rangeFade = 1;
+      if (focusRef && lit > 0.01) {
+        const dx = b.x - focusRef.current.x;
+        const dz = b.z - focusRef.current.z;
+        const d2 = dx * dx + dz * dz;
+        // Smooth distance culling: full WebGL pointLight near camera, fades cleanly past 42..64m
+        if (d2 > 64 * 64) rangeFade = 0;
+        else if (d2 > 42 * 42) rangeFade = 1 - (Math.sqrt(d2) - 42) / 22;
+      }
+      nightLightRef.current.intensity = glowSpec.maxIntensity * lit * rangeFade;
     }
     if (glowMeshRef.current) {
       glowMeshRef.current.visible = lit > 0.02 && glowSpec.poolSize > 0;

@@ -145,6 +145,24 @@ export const TOOLBOX: ToolItem[] = [
     unlock: 'conditionals',
     page: 'conditionals',
   },
+  {
+    id: 'battery_percent',
+    group: 'checks',
+    label: 'battery_percent',
+    meaning: 'Current Battery Bank charge percentage (0 to 100). Unlocked in late game.',
+    code: 'battery_percent < 25',
+    unlock: 'errors',
+    page: 'errors',
+  },
+  {
+    id: 'is_night',
+    group: 'checks',
+    label: 'is_night',
+    meaning: 'True after sunset (18:00–06:00) when Solar Arrays sleep. Unlocked in late game.',
+    code: 'is_night',
+    unlock: 'errors',
+    page: 'errors',
+  },
 
   // Code words
   {

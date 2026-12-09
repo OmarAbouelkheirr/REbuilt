@@ -7,7 +7,7 @@ import { GRAPHICS_PRESETS } from '../../style/graphicsPresets';
 import { getPaletteHex } from '../../style/tokens';
 import { STYLE_TOKENS } from '../../style/tokens';
 import { RebootWorldMap, type GroundEvents } from '../../world/RebootWorldMap';
-import { play } from '../audio/sfx';
+import { play, updateAmbience } from '../audio/sfx';
 import { handleGameEvents } from '../events';
 import type { EntityRef } from '../sim/types';
 import { TICK_SECONDS, type GameWorld } from '../sim/world';
@@ -56,6 +56,8 @@ function SimDriver({ world }: { world: GameWorld }) {
       hud.current = 0;
       const view = st.director?.view(world);
       useGame.setState({ version: st.version + 1, objectiveTarget: view?.target ?? null });
+      const genOn = world.buildings.some((b) => b.type === 'generator' && b.state === 'operational');
+      updateAmbience(world.clockHours, genOn);
     }
     if (st.cinematic && (performance.now() - st.cinematic.started) / 1000 > st.cinematic.duration) {
       useGame.setState({ cinematic: null });
@@ -64,7 +66,13 @@ function SimDriver({ world }: { world: GameWorld }) {
   return null;
 }
 
-function GameEntities({ world }: { world: GameWorld }) {
+function GameEntities({
+  world,
+  focusRef,
+}: {
+  world: GameWorld;
+  focusRef: React.MutableRefObject<THREE.Vector3>;
+}) {
   const version = useGame((s) => s.version);
   const set = useGame((s) => s.set);
   // Re-render lists when entity counts change (cheap: counts only).
@@ -113,6 +121,7 @@ function GameEntities({ world }: { world: GameWorld }) {
             b={b}
             outline={useGame.getState().settings.quality !== 'low'}
             getHour={() => world.clockHours}
+            focusRef={focusRef}
             onClick={select({ kind: 'building', id: b.id })}
             onContextMenu={order({ kind: 'building', id: b.id })}
           />
@@ -254,7 +263,7 @@ export function GameCanvas({ world }: { world: GameWorld }) {
           natureRocksUrl={ASSETS.environment.natureRocks}
           groundEvents={groundEvents}
         />
-        <GameEntities world={world} />
+        <GameEntities world={world} focusRef={focusRef} />
         <SelectionRing world={world} />
         <ObjectiveMarker world={world} />
         <OrderMarker />

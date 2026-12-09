@@ -22,7 +22,10 @@ export type Sfx =
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
 let volume = 0.7;
-let ambience: { stop: () => void } | null = null;
+let ambience: {
+  stop: () => void;
+  update: (hour: number, generatorOnline: boolean) => void;
+} | null = null;
 
 function audio(): { ctx: AudioContext; out: GainNode } | null {
   if (typeof window === 'undefined' || !('AudioContext' in window)) return null;
@@ -147,7 +150,7 @@ export function play(s: Sfx): void {
   }
 }
 
-/** Soft valley wind bed (placeholder ambience). */
+/** Soft valley wind bed + subtle industrial generator hum that shifts gently between day and night. */
 export function startAmbience(): void {
   const a = audio();
   if (!a || ambience) return;
@@ -162,14 +165,45 @@ export function startAmbience(): void {
   const src = a.ctx.createBufferSource();
   src.buffer = buf;
   src.loop = true;
-  const f = a.ctx.createBiquadFilter();
-  f.type = 'lowpass';
-  f.frequency.value = 600;
-  const g = a.ctx.createGain();
-  g.gain.value = 0.5;
-  src.connect(f).connect(g).connect(a.out);
+  const windFilter = a.ctx.createBiquadFilter();
+  windFilter.type = 'lowpass';
+  windFilter.frequency.value = 600;
+  const windGain = a.ctx.createGain();
+  windGain.gain.value = 0.45;
+  src.connect(windFilter).connect(windGain).connect(a.out);
   src.start();
-  ambience = { stop: () => src.stop() };
+
+  // Subtle warm low-frequency generator hum (active only when Generator is operational)
+  const humOsc = a.ctx.createOscillator();
+  humOsc.type = 'sine';
+  humOsc.frequency.value = 64;
+  const humGain = a.ctx.createGain();
+  humGain.gain.value = 0.0001;
+  humOsc.connect(humGain).connect(a.out);
+  humOsc.start();
+
+  ambience = {
+    stop: () => {
+      try {
+        src.stop();
+        humOsc.stop();
+      } catch {
+        // already stopped
+      }
+    },
+    update: (hour: number, generatorOnline: boolean) => {
+      const h = ((hour % 24) + 24) % 24;
+      const isNight = h < 6 || h >= 18;
+      const now = a.ctx.currentTime;
+      windFilter.frequency.setTargetAtTime(isNight ? 320 : 620, now, 0.8);
+      windGain.gain.setTargetAtTime(isNight ? 0.32 : 0.48, now, 0.8);
+      humGain.gain.setTargetAtTime(generatorOnline ? (isNight ? 0.018 : 0.012) : 0.0001, now, 0.6);
+    },
+  };
+}
+
+export function updateAmbience(hour: number, generatorOnline: boolean): void {
+  ambience?.update(hour, generatorOnline);
 }
 
 export function stopAmbience(): void {

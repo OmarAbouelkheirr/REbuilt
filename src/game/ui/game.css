@@ -4903,9 +4903,9 @@ kbd {
 .log-console {
   position: absolute;
   left: 0.9rem;
-  bottom: 0.9rem;
+  bottom: 7.4rem;
   z-index: 26;
-  width: min(29rem, calc(100vw - 26rem));
+  width: min(29rem, calc(100vw - 2rem));
   min-width: 19rem;
   height: 13.5rem;
   display: flex;

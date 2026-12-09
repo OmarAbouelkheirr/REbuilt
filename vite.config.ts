@@ -56,9 +56,30 @@ function copyGameAssets(outDir: string): Plugin {
 
 export default defineConfig(({ mode }) => {
   const isGame = mode === 'game';
+  const manualChunks = (id: string): string | undefined => {
+    if (!id.includes('node_modules')) return undefined;
+    if (id.includes('three/examples') || id.includes('three\\examples')) return 'vendor-three-addons';
+    if (id.includes('/three/') || id.includes('\\three\\')) return 'vendor-three';
+    if (id.includes('@react-three')) return 'vendor-r3f';
+    if (id.includes('react-dom') || id.includes('/react/') || id.includes('\\react\\')) return 'vendor-react';
+    return undefined;
+  };
   const build: BuildEnvironmentOptions = isGame
-    ? { outDir: 'dist-game', rollupOptions: { input: { game: resolve('game.html') } } }
-    : { rollupOptions: { input: { main: resolve('index.html'), game: resolve('game.html') } } };
+    ? {
+        outDir: 'dist-game',
+        chunkSizeWarningLimit: 900,
+        rollupOptions: {
+          input: { game: resolve('game.html') },
+          output: { manualChunks },
+        },
+      }
+    : {
+        chunkSizeWarningLimit: 900,
+        rollupOptions: {
+          input: { main: resolve('index.html'), game: resolve('game.html') },
+          output: { manualChunks },
+        },
+      };
   return {
     plugins: [react(), ...(isGame ? [copyGameAssets('dist-game')] : [])],
     cacheDir: './.kiln/tmp/vite',

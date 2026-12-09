@@ -22,6 +22,8 @@ export type Expr =
   | { kind: 'bool'; value: boolean }
   | { kind: 'var'; name: string }
   | { kind: 'cargo' }
+  | { kind: 'batteryPercent' }
+  | { kind: 'isNight' }
   /** Total stock of a resource, or the amount held by one place when `place` is set. */
   | { kind: 'stock'; resource: ResourceKind; place?: string }
   | { kind: 'placeState'; place: string; state: 'full' | 'empty' }

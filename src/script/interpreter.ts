@@ -29,7 +29,7 @@ export interface ScriptHost {
   startAction(req: ActionRequest): { ok: true } | { ok: false; message: string };
   actionStatus(): ActionStatus;
   /** Evaluates world sensors; throws ScriptRuntimeError for unknown names. */
-  sense(expr: Extract<Expr, { kind: 'cargo' | 'stock' | 'placeState' }>): Value;
+  sense(expr: Extract<Expr, { kind: 'cargo' | 'batteryPercent' | 'isNight' | 'stock' | 'placeState' }>): Value;
   snapshot(): ObjectSnapshot;
 }
 
@@ -423,6 +423,8 @@ export class ScriptRuntime {
         return v;
       }
       case 'cargo':
+      case 'batteryPercent':
+      case 'isNight':
       case 'stock':
       case 'placeState':
         return host.sense(e);

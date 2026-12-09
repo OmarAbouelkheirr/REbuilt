@@ -367,6 +367,18 @@ function parseExpr(cur: TokenCursor, ctx: Ctx, stopWords: Set<string> = new Set(
       const to = words[words.length - 1].to;
       if (phrase.length === 1 && (phrase[0] === 'cargo' || phrase[0] === 'load')) return { kind: 'cargo' };
       if (phrase.length === 2 && phrase[0] === 'my' && phrase[1] === 'cargo') return { kind: 'cargo' };
+      if (
+        (phrase.length === 1 && phrase[0] === 'battery_percent') ||
+        (phrase.length === 2 && phrase[0] === 'battery' && phrase[1] === 'percent')
+      ) {
+        return { kind: 'batteryPercent' };
+      }
+      if (
+        (phrase.length === 1 && phrase[0] === 'is_night') ||
+        (phrase.length === 2 && phrase[0] === 'is' && phrase[1] === 'night')
+      ) {
+        return { kind: 'isNight' };
+      }
       const resource = parseResourceWords(phrase);
       if (resource && cur.isWord('in')) {
         cur.next();
