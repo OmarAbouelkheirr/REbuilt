@@ -97,6 +97,8 @@ export interface Program {
   functions: Map<string, FuncDefStmt>;
   /** Places referenced anywhere in the program (validated against the world). */
   places: Array<{ name: string; line: number; from: number; to: number }>;
+  /** Orders to people ("nadia.explore", "when nadia returns"): only valid in Nadia's own orders. */
+  orders: Array<{ name: string; line: number; from: number; to: number }>;
 }
 
 export type Severity = 'error' | 'warning' | 'info';

@@ -47,15 +47,21 @@ export const PERSON_ORDERS = ['nadia.explore', 'nadia.bring', 'nadia.found'];
 
 /** Adds a diagnostic when a "person.order" name is not one the game knows. */
 function checkOrder(name: string, from: number, to: number, ctx: Ctx, line: number): void {
+  ctx.orders.push({ name, line, from, to });
   if (PERSON_ORDERS.includes(name)) return;
   const [who, what] = name.split('.');
   if (who !== 'nadia') {
+    const near = closestMatch(who, ['nadia']);
+    const fixed = `nadia.${what ?? 'explore'}`;
     ctx.diags.push({
       severity: 'error',
       line,
       from,
       to,
-      message: `Only Nadia takes orders. Write "nadia.${what ?? 'explore'}".`,
+      message: near
+        ? `There's nobody called "${who}". Did you mean "nadia"?`
+        : `Only Nadia takes orders. Write "${fixed}".`,
+      fix: { label: `Change to "${fixed}"`, replacement: fixed },
     });
     return;
   }
@@ -163,6 +169,7 @@ interface Ctx {
   variables: Set<string>;
   functions: Map<string, FuncDefStmt>;
   places: Program['places'];
+  orders: Program['orders'];
 }
 
 class TokenCursor {
@@ -1243,6 +1250,7 @@ function parseStatement(node: BlockLine, ctx: Ctx): Stmt | null {
       // Delegation: "when nadia returns:" runs each time Nadia comes back from a trip.
       if (tokens[1]?.type === 'word' && tokens[1].value === 'nadia') {
         if (tokens[2]?.type === 'word' && tokens[2].value === 'returns' && tokens.length === 3) {
+          ctx.orders.push({ name: 'when nadia returns', line: src.line, from: first.from, to: tokens[2].to });
           const body = parseBody(node, ctx, 'when');
           return { kind: 'when', line: src.line, message: 'nadia returns', body };
         }
@@ -1316,12 +1324,19 @@ export function parseProgram(source: string): ParseResult {
       if (t[idx]?.type === 'word') variables.add(t[idx].value);
     }
   }
-  const ctx: Ctx = { diags: [], concepts: new Set(), variables, functions: new Map(), places: [] };
+  const ctx: Ctx = { diags: [], concepts: new Set(), variables, functions: new Map(), places: [], orders: [] };
   const tree = buildTree(lines, ctx);
   const body = parseBlock(tree, ctx);
   ctx.diags.sort((a, b) => a.line - b.line || a.from - b.from);
   return {
-    program: { body, concepts: ctx.concepts, variables, functions: ctx.functions, places: ctx.places },
+    program: {
+      body,
+      concepts: ctx.concepts,
+      variables,
+      functions: ctx.functions,
+      places: ctx.places,
+      orders: ctx.orders,
+    },
     diagnostics: ctx.diags,
   };
 }

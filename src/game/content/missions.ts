@@ -802,7 +802,7 @@ export const MISSIONS: MissionDef[] = [
     pitch: 'Visit multiple scrap piles in one clean loop using Lists and "for each".',
     brief: {
       problem: 'The main scrap pile is almost gone and it does not grow back. Cart-1 only knows one pile.',
-      goal: 'Make Cart-1 gather from 2 piles in one loop, then add a 3rd pile to the same list.',
+      goal: 'Make Cart-1 gather from 2 piles in one loop, add a 3rd pile to the same list, then feed 2 building sites from a list.',
       learn: 'Lists & "for each" Loops (handling multiple places with one clean loop).',
     },
     intro: [
@@ -854,6 +854,18 @@ export const MISSIONS: MissionDef[] = [
           w.programs.some((p) => !p.readOnly && /north scrap pile/.test(p.source) && /for each/.test(p.source)),
         hints: [
           'Only the list changes: set piles to ["scrap pile", "east scrap pile", "north scrap pile"]. The loop stays the same!',
+        ],
+      },
+      {
+        id: 'list-sites',
+        target: cartRef,
+        text: 'Problem 3: Two new buildings wait for Materials → a list of building sites, one loop',
+        highlight: 'build',
+        action: { kind: 'open-code', label: 'Edit Code' },
+        done: (w) => [...w.flags].filter((f) => f.startsWith('list_site_')).length >= 2,
+        hints: [
+          'Place 2 buildings (B). Each new site has a code name on its card, like "solar 2 site".',
+          'set sites to ["solar 2 site", "shelter 3 site"]\nfor each site in sites:\n    haul("north scrap pile", site)',
         ],
       },
     ],
@@ -994,6 +1006,7 @@ export const MISSIONS: MissionDef[] = [
     ],
     onStart(w) {
       w.flags.add('scout_unlocked');
+      w.unlock('delegation');
     },
     objectives: [
       {
@@ -1002,7 +1015,7 @@ export const MISSIONS: MissionDef[] = [
         highlight: 'code',
         done: (w) => w.flags.has('nadia_trip_done'),
         hints: [
-          'Click Nadia (People, O → Find), press "Give orders", write:\nnadia.explore("rail yard")\nthen Run.',
+          'Click Nadia (or Report, I → People → Find), press "Give orders", write:\nnadia.explore("rail yard")\nthen Run.',
           'She walks slowly (slower at night with her torch). Fast-forward if you like.',
         ],
       },

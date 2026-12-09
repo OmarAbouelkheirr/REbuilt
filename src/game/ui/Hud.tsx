@@ -116,8 +116,8 @@ function CrewChips({ world }: { world: GameWorld }) {
     <button
       type="button"
       className={`stat crew-pill ${anyMissing ? 'is-warn' : ''}`}
-      onClick={() => openPanel('roster')}
-      title="Camp crew by role — click to inspect People (O)"
+      onClick={() => openPanel('report')}
+      title="Camp crew by role — click to open Camp Report (I)"
       aria-label="Camp crew by role"
     >
       {visible.map(({ p, n }) => (

@@ -268,3 +268,64 @@ export function RoverView({
     </group>
   );
 }
+
+
+const TRUCK_TEAL = new THREE.Color(getPaletteHex('accent-teal'));
+const AMBER_HEX = new THREE.Color(getPaletteHex('safety-amber')).getHex();
+
+/**
+ * Nadia's Scout Truck (built at the Garage): the Scout Buggy shape in teal, shown while she drives a trip.
+ * Placeholder until a Kiln model is approved.
+ */
+export function ScoutTruckView({ world }: { world: GameWorld }) {
+  const group = useRef<THREE.Group>(null);
+  const rig = useMemo(() => {
+    const r = buildScoutBuggyScene();
+    // Repaint the amber body teal so it never reads as the player's own buggy.
+    r.scene.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      const mat = mesh.material as THREE.MeshStandardMaterial | undefined;
+      if (mesh.isMesh && mat?.color && mat.color.getHex() === AMBER_HEX) {
+        const teal = mat.clone();
+        teal.color.copy(TRUCK_TEAL);
+        mesh.material = teal;
+      }
+    });
+    r.scene.scale.setScalar(0.92);
+    return r;
+  }, []);
+  const vis = useRef({ x: 0, z: 0, yaw: 0, ready: false });
+  const odo = useRef(0);
+
+  useFrame((_, rawDelta) => {
+    const g = group.current;
+    if (!g) return;
+    const trip = world.scoutTrip;
+    const nadia = trip && world.scoutVehicle ? world.settler(trip.settlerId) : undefined;
+    g.visible = !!nadia;
+    if (!nadia) {
+      vis.current.ready = false;
+      return;
+    }
+    const dt = Math.min(rawDelta, 0.05);
+    if (!vis.current.ready) {
+      vis.current = { x: nadia.x, z: nadia.z, yaw: nadia.yaw, ready: true };
+    }
+    const smooth = Math.min(1, dt * 22);
+    const dx = nadia.x - vis.current.x;
+    const dz = nadia.z - vis.current.z;
+    odo.current += Math.hypot(dx, dz);
+    vis.current.x += dx * smooth;
+    vis.current.z += dz * smooth;
+    vis.current.yaw = lerpAngle(vis.current.yaw, nadia.yaw, smooth);
+    g.position.set(vis.current.x, sampleWorldHeight(vis.current.x, vis.current.z) + 0.03, vis.current.z);
+    g.rotation.y = vis.current.yaw;
+    for (const w of rig.wheels) w.rotation.x = odo.current / 0.46;
+  });
+
+  return (
+    <group ref={group} visible={false}>
+      <primitive object={rig.scene} />
+    </group>
+  );
+}

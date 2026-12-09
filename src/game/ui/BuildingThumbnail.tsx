@@ -74,6 +74,18 @@ async function renderModelThumb(kind: ThumbKind): Promise<string | null> {
   if (isCharacter) {
     const gltf = await getLoader().loadAsync(characterUrl(ROLE_CHARACTER_MODEL[kind]));
     obj = cloneScene(gltf.scene);
+    // Pose the character in its natural Idle_Loop animation instead of raw T-pose
+    const idleClip =
+      gltf.animations.find((c) => c.name === 'Idle_Loop') ??
+      gltf.animations.find((c) => /idle/i.test(c.name)) ??
+      gltf.animations[0];
+    if (idleClip) {
+      const mixer = new THREE.AnimationMixer(obj);
+      const action = mixer.clipAction(idleClip);
+      action.play();
+      mixer.update(0.35);
+      obj.updateMatrixWorld(true);
+    }
   } else if (kind === 'farm') {
     obj = buildHydroFarmScene();
   } else if (kind === 'lamp') {

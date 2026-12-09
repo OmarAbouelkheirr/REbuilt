@@ -6,7 +6,7 @@ import type { BuildingType } from './sim/defs';
 import type { EntityRef } from './sim/types';
 import type { GameWorld } from './sim/world';
 
-export type Panel = 'library' | 'programs' | 'roster' | 'build' | 'report' | 'settings' | 'pause' | 'requests' | null;
+export type Panel = 'library' | 'programs' | 'build' | 'report' | 'settings' | 'pause' | 'requests' | null;
 
 export interface Toast {
   id: number;

@@ -19,7 +19,7 @@ import {
   type VaultScript,
 } from '../content/scriptVault';
 import { CHAPTER_PRESETS, jumpToChapter, loadGame, quitToTitle, saveGame, saveInfo } from '../session';
-import { BUILDING_DEFS, BUILDING_PROFESSION, PROFESSION_META, RESOURCE_EMOJI, type BuildingType } from '../sim/defs';
+import { BUILDING_DEFS, BUILDING_PROFESSION, PROFESSION_META, type BuildingType } from '../sim/defs';
 import type { Profession } from '../sim/types';
 import type { GameWorld } from '../sim/world';
 import { useGame } from '../store';
@@ -724,64 +724,6 @@ export function ProgramsPanel({ world }: { world: GameWorld }) {
             </li>
           ))}
         </ul>
-      )}
-    </PanelFrame>
-  );
-}
-
-// ───────────────────────────── People ─────────────────────────────
-
-export function RosterPanel({ world }: { world: GameWorld }) {
-  useGame((s) => s.version);
-  const jobs: Profession[] = ['worker', 'engineer', 'farmer', 'scout', 'mechanic'];
-  const locked = (p: Profession) =>
-    (p === 'scout' && !world.flags.has('scout_unlocked')) || (p === 'mechanic' && !world.flags.has('mechanic_unlocked'));
-  const residents = world.settlers.filter((s) => !s.canWork);
-  return (
-    <PanelFrame title="People" icon="people">
-      <div className="ppl-jobs">
-        {jobs.map((p) => {
-          const meta = PROFESSION_META[p];
-          const list = world.settlers.filter((s) => s.canWork && s.profession === p);
-          const isLocked = locked(p) && list.length === 0;
-          return (
-            <section key={p} className={`ppl-job ${isLocked ? 'is-locked' : list.length === 0 ? 'is-empty' : ''}`}>
-              <header className="ppl-job-head">
-                <span className="ppl-job-icon">{isLocked ? '🔒' : meta.emoji}</span>
-                <b>{meta.label}</b>
-                <span className="ppl-count">{isLocked ? 'Locked' : list.length}</span>
-              </header>
-              <small className="ppl-job-does">
-                {isLocked ? (p === 'scout' ? 'Decode the radio (Ch 10)' : 'Find in exploration (Ch 11)') : meta.roleDesc}
-              </small>
-              {!isLocked && list.length === 0 && <small className="ppl-miss">Nobody does this job</small>}
-              <ul className="ppl-list">
-                {list.map((s) => (
-                  <li key={s.id} className={`ppl-row ${s.hungry ? 'is-hungry' : ''}`}>
-                    <span className="ppl-name">{s.name}</span>
-                    <small className="ppl-status">
-                      {s.carrying ? `${RESOURCE_EMOJI[s.carrying.kind]} ` : ''}
-                      {s.hungry ? '🍽️ ' : ''}
-                      {s.status}
-                    </small>
-                    <button
-                      className="kit kit-cream kit-sm"
-                      onClick={() => {
-                        useGame.setState({ selection: { kind: 'settler', id: s.id }, panel: null });
-                        focusOn(world, { kind: 'settler', id: s.id });
-                      }}
-                    >
-                      Find
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          );
-        })}
-      </div>
-      {residents.length > 0 && (
-        <small className="ppl-residents">Not working: {residents.map((s) => s.name).join(', ')}</small>
       )}
     </PanelFrame>
   );

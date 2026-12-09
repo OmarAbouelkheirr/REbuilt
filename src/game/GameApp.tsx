@@ -24,7 +24,6 @@ import {
   LibraryPanel,
   PauseMenu,
   ProgramsPanel,
-  RosterPanel,
   SettingsPanel,
 } from './ui/Panels';
 import { BuildingCard } from './ui/BuildingCard';
@@ -140,7 +139,6 @@ function GameHud({ world }: { world: GameWorld }) {
       <CommandBar world={world} />
       {panel === 'build' && <BuildMenu world={world} />}
       {panel === 'programs' && <ProgramsPanel world={world} />}
-      {panel === 'roster' && <RosterPanel world={world} />}
       {panel === 'library' && <LibraryPanel world={world} />}
       {panel === 'report' && <ReportPanel world={world} />}
       <LogConsole world={world} />
@@ -222,6 +220,7 @@ function useGameKeys(world: GameWorld | null) {
         if (st.minigame) useGame.setState({ minigame: null });
         else if (st.placing) useGame.setState({ placing: null });
         else if (st.panel) useGame.setState({ panel: null });
+        else if (st.ordersOpen) useGame.setState({ ordersOpen: false });
         else if (st.terminalMachineId || st.terminalBuildingId)
           useGame.setState({
             terminalMachineId: null,
@@ -291,9 +290,6 @@ function useGameKeys(world: GameWorld | null) {
           break;
         case 'l':
           if (world.library.size > 0 || world.flags.has('library_open')) openPanel('library');
-          break;
-        case 'o':
-          if (world.settlers.length > 0) openPanel('roster');
           break;
         case 'i':
           openPanel('report');

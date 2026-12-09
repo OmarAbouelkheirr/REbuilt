@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { getPaletteHex } from '../../style/tokens';
+import { play } from '../audio/sfx';
 import { sampleWorldHeight } from '../../world/mapTerrain';
 import { BUILDING_DEFS } from '../sim/defs';
 import type { EntityRef } from '../sim/types';
@@ -449,6 +450,17 @@ export function ExplorationBeacons({ world }: { world: GameWorld }) {
             }}
             position={[site.x, y, site.z]}
             visible={!site.discovered}
+            onClick={(e) => {
+              if (e.button !== 0 || e.delta > 6) return;
+              e.stopPropagation();
+              const st = useGame.getState();
+              if (st.ordersOpen && st.editorInsert) {
+                st.editorInsert(`"${site.code}"`);
+                play('click');
+              } else {
+                st.toast(`${site.name}: order Nadia with nadia.explore("${site.code}")`, 'info');
+              }
+            }}
           >
             {/* Pulsing beacon ground ring */}
             <mesh position={[0, 0.25, 0]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={2}>

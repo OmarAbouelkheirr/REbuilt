@@ -19,7 +19,7 @@ import { CharacterAgent } from './Characters';
 import { MachineView } from './Machines';
 import { ASSETS } from './models';
 import { NodeView } from './Nodes';
-import { RoverView } from './Rover';
+import { RoverView, ScoutTruckView } from './Rover';
 import {
   DependencyLinks,
   EnableClipping,
@@ -200,6 +200,7 @@ function GameEntities({
           onClick={select({ kind: 'hero', id: 'hero' })}
         />
       )}
+      <ScoutTruckView world={world} />
       {world.settlers.map((s) => (
         <Suspense key={s.id} fallback={null}>
           <CharacterAgent
@@ -207,6 +208,11 @@ function GameEntities({
             modelId={s.model}
             toolPart={s.canWork ? PROFESSION_TOOL[s.profession] : null}
             torch={s.profession === 'scout'}
+            hidden={
+              s.profession === 'scout'
+                ? () => world.scoutVehicle && world.scoutTrip?.settlerId === s.id
+                : undefined
+            }
             getHour={() => world.clockHours}
             outline={useGame.getState().settings.quality !== 'low'}
             onClick={select({ kind: 'settler', id: s.id })}

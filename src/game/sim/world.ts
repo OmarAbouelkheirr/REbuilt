@@ -1714,7 +1714,7 @@ export class GameWorld {
 
   /** Checks source. Legacy MERIDIAN code may also name the old route markers. */
   analyze(source: string, legacy = false): Diagnostic[] {
-    return analyzeProgram(source, { places: this.scriptPlaces(legacy) }).diagnostics;
+    return analyzeProgram(source, { places: this.scriptPlaces(legacy), orders: false }).diagnostics;
   }
 
   /** Saves new source. Returns diagnostics; the program only changes when there are no errors. */
@@ -1731,7 +1731,7 @@ export class GameWorld {
   runProgram(programId: string): { ok: boolean; diagnostics: Diagnostic[] } {
     const p = this.program(programId);
     if (!p) return { ok: false, diagnostics: [] };
-    const res = analyzeProgram(p.source, { places: this.scriptPlaces() });
+    const res = analyzeProgram(p.source, { places: this.scriptPlaces(), orders: false });
     if (hasErrors(res.diagnostics)) return { ok: false, diagnostics: res.diagnostics };
     for (const id of p.machineIds) {
       const m = this.machine(id);
@@ -2128,6 +2128,7 @@ export class GameWorld {
         if (m.runtime && m.runtime.returnsExecuted > 0) this.flags.add('return_delivery');
         if (m.runtime?.program.concepts.has('functions')) this.flags.add('func_delivery');
         if (m.runtime?.program.concepts.has('lists')) this.flags.add('list_delivery');
+        if (b.state === 'construction' && m.runtime?.program.concepts.has('lists')) this.flags.add(`list_site_${b.id}`);
         if (put < amount && mode !== 'construct' && mode !== 'repair') {
           m.actionResult = { failed: `The ${b.name} is full. ${m.name} still carries ${m.cargo}.` };
           return;
@@ -3513,7 +3514,12 @@ export class GameWorld {
     s.task = { kind: 'none' };
     this.setPath(s, goal, true);
     s.status = `Exploring: ${site.name}${this.scoutVehicle ? ' (driving)' : ''}`;
-    this.toast(`🔦 Nadia set off to the ${site.name}.`, 'info');
+    this.toast(
+      this.scoutVehicle
+        ? `🚙 Same order: Nadia took the Scout Truck to the ${site.name}.`
+        : `🔦 Nadia set off on foot to the ${site.name}.`,
+      'info',
+    );
     return { ok: true, value: '' };
   }
 
