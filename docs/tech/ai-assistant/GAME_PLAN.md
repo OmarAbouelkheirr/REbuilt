@@ -11,16 +11,16 @@
 
 | الموجود | فين | هنستخدمه في |
 |---|---|---|
-| المهام والـ objectives والتلميحات (`hints`) | `src/game/content/missions.ts` | `get_current_objective` و`get_objective_hints` |
-| `director.view(world)` → `hints` و`hasMoreHints` | `missions.ts` (`DirectorView`) | التلميحات المفتوحة لحد دلوقتي |
-| `director.requestHint()` | `missions.ts:1026` | زرار "وضّح أكتر" (نفس اللي الـ HUD بيعمله في `Hud.tsx:371`) |
+| المهام والـ objectives والتلميحات (`hints`) + `brief` و`howTo` | `src/game/content/missions.ts` | `get_current_objective` و`get_objective_hints` |
+| `director.view(world)` → `hints` و`hasMoreHints` و`mission.brief` و`objective.howTo` | `missions.ts` (`DirectorView`) | التلميحات المفتوحة لحد دلوقتي وملخص الشابتر |
+| `director.requestHint()` | `missions.ts:1089` | زرار "وضّح أكتر" (نفس اللي الـ HUD بيعمله في `Hud.tsx:527` و`GameApp.tsx:304`) |
 | صفحات المكتبة + صفحات الـ Camp (`allPages()`) + `pageOpen(world, id)` | `src/game/content/library.ts` | فهرس المكتبة في `get_player_progress` و`get_library_entry` (المفتوحة بس) |
 | `analyzeProgram()` → `Diagnostic[]` (`severity`، و`line` من 1، و`from`/`to` من 0) | `src/script/index.ts` و`src/script/ast.ts` | `get_code_diagnostics` |
 | `RuntimeStatus` (`ready/running/waiting/done/error`) و`error {line, message}` و`HistoryEntry` (آخر 200 خطوة) | `src/script/interpreter.ts` | `get_runtime_trace` |
 | `terminalMachineId` و`terminalBuildingId` | `src/game/store.ts` | `get_player_code` (البرنامج المفتوح) |
 | `cameraFocus {x, z, ts}` و`panel` و`libraryEntry` و`HighlightId` (`build/library/code/goal`) | `store.ts` و`missions.ts` و`coach.ts` | أوامر الإشارة (مرحلة 3) |
 | `TEXT_LESSONS` (دروس الكود بالـ objective id: `watch` و`fix` و`why`) | `src/game/ui/lessons.ts` | `context.in_code_lesson` و`lesson` في `get_current_objective` |
-| `world.dialogue` + `say()` (السطر بيتمسح بعد ما يتعرض) | `src/game/sim/world.ts:93` و`:453` و`:2165` | سجل حوار الميشن (جديد في GAME-1) |
+| `world.dialogue` + `say()` + `startMission()` (`w.dialogue = m.intro.slice(0, 1)` مباشرة، والسطر بيتمسح بعد ما يتعرض) | `src/game/sim/world.ts:104` و`:551` و`:2632` + `missions.ts:1075` | سجل حوار الميشن (جديد في GAME-1) |
 | الحلول المرجعية لدروس الكود | `tests/unit/game-campaign.test.ts` | الـ evals بس (مش وقت اللعب) |
 | الشخصيات | `src/game/content/cast.ts` | شخصية المساعد + اسم البطل |
 | `saveGame()` / `loadGame()` | `src/game/session.ts` | حفظ الـ profile |
@@ -51,29 +51,31 @@ src/game/ui/
 
 | Tool | بيقرأ من |
 |---|---|
-| `get_current_objective` | `director.view(world)` + سجل حوار الميشن + `TEXT_LESSONS[objective.id]` |
+| `get_current_objective` | `director.view(world)` (شامل `mission.brief` و`objective.howTo`) + سجل حوار الميشن + `TEXT_LESSONS[objective.id]` |
 | `get_objective_hints` | `view.hints` + `view.hasMoreHints` |
 | `get_player_code` | world programs + `terminalMachineId` / `terminalBuildingId` |
 | `get_code_diagnostics` | `analyzeProgram(source)` |
 | `get_runtime_trace` | حالة الـ interpreter + آخر N من الـ history |
 | `get_world_summary` | `GameWorld` (عبر `summarize.ts`) |
-| `get_player_progress` | director + session + `allPages()` / `pageOpen` (id + title للمفتوحة بس) |
+| `get_player_progress` | director + session + `allPages()` / `pageOpen` (id + title للمفتوحة بس). ملحوظة: حوّل `mission.number` بـ `parseInt(..., 10)` عشان شابتر `6B` (`id: 'logs'`) يرجع `6` كـ integer وما يضربش `NaN` في الـ schema |
 | `get_library_entry` | `allPages()` + `pageOpen` (لو الصفحة مقفولة: error) |
 
-3. **`context` مع كل `user_message`** (عبر `summarize.ts`): نص الـ objective، والتلميحات المفتوحة، و`hasMoreHints`، وأخطاء الكود المفتوح، و`in_code_lesson` (لو الـ objective الحالي في `TEXT_LESSONS`). صغير، عشان الموديل ما يحتاجش tool calls للأساسيات.
+3. **`context` مع كل `user_message`** (عبر `summarize.ts`): نص الـ objective (مع `howTo` أو `brief` عند الحاجة)، والتلميحات المفتوحة، و`hasMoreHints`، وأخطاء الكود المفتوح، و`in_code_lesson` (لو الـ objective الحالي في `TEXT_LESSONS`). صغير، عشان الموديل ما يحتاجش tool calls للأساسيات.
 4. **`AssistantPanel.tsx`**:
-   - زرار ثابت في الـ HUD + اختصار كيبورد (مثلاً `?`).
+   - زرار ثابت في الـ HUD + اختصار كيبورد `?` (فاضي تماماً في `GameApp.tsx` ومفيش تعارض مع اختصارات الـ Rover أو الـ Logs: `V, G, N, X, I, K`).
    - بورتريه الشخصية من `cast.ts`.
    - عرض الرد وهو بيتكتب (streaming).
    - أزرار سريعة: "أعمل إيه دلوقتي؟" (`intent: what_now`)، و"وضّح أكتر" (`explain_more`، وبينادي `director.requestHint()` قبل ما يبعت)، و"اشرحلي الكونسبت" (`explain_concept`).
    - دعم RTL للعربي، والكود جوه الرسائل يفضل LTR.
+   - **تنسيق الـ HUD**: مراعاة عدم تداخل `AssistantPanel` مع العناصر المضافة مؤخراً (`LogConsole`، و`BuildingCard` في `.hud-right`، و`Terminal`، و`rover-bar` فوق `CommandBar`).
 5. **لما السيرفر مش شغال**: الزرار disabled ومعاه رسالة واضحة، ومفيش errors في الكونسول بتعطل اللعبة.
 6. **حماية**: الـ handlers ما ترجعش أبداً صفحات مقفولة أو تلميحات لسه ما اتفتحتش. (`LESSON_PROGRAMS` مش حل، ده الكود المكسور اللي الدرس بيبدأ بيه، فعادي يرجع في `get_player_code`.)
 7. **Snapshots للـ evals** (dev بس): زرار أو أمر في الـ dev build يسجل نتايج كل الـ tools + الـ `context` في ملف JSON. الـ evals في `AI-1` بتستخدم الملفات دي كلعبة وهمية. ما يظهرش في الـ production build.
 8. **Reconnect**: الـ `session_id` يفضل ثابت طول الجلسة، فلو الاتصال قطع ورجع المحادثة بتكمل على السيرفر.
-9. **سجل حوار الميشن**: دلوقتي كل سطر حوار بيتمسح بعد ما يتعرض، فاللاعب اللي عمل skip أو نسي مالوش طريقة يرجع. الحل:
-   - `say()` تضيف السطور كمان لسجل (`speaker` + `text`)، والسجل يتصفّر لما ميشن جديدة تبدأ، ويحتفظ بآخر 20 سطر.
+9. **سجل حوار الميشن**: دلوقتي كل سطر حوار بيتمسح بعد ما يتعرض، و`startMission()` في `missions.ts:1075` بقى يكتب `w.dialogue = m.intro.slice(0, 1)` مباشرةً من غير ما ينادي `say()`، فاللاعب اللي عمل skip أو نسي مالوش طريقة يرجع. الحل:
+   - تسجيل السطور يتم في **`startMission()`** (عند بدء الميشن) وكمان جوه **`say()`** في سجل (`speaker` + `text`)، والسجل يتصفّر لما ميشن جديدة تبدأ، ويحتفظ بآخر 20 سطر.
    - السجل يتحفظ مع الـ save، عشان بعد `loadGame()` المساعد يفضل عارف الميشن قالت إيه.
+   - تضمين `mission.brief` (`problem / goal / learn`) و`objective.howTo` عند الحاجة في `get_current_objective` أو `context` عشان المساعد يشوف نفس الإرشادات الظاهرة للاعب.
    - **اختياري (من غير المساعد):** زرار "اعرض الحوار تاني" في لوحة الهدف بيقرأ من نفس السجل. ده بيفيد اللاعب حتى لو سيرفر الـ AI مقفول. يتقرر وقت التنفيذ.
 
 ### الاختبارات
@@ -103,12 +105,17 @@ src/game/ui/
 
    - بشكل dialogue من نظام اللعبة بأزرار، **من غير LLM**، عشان يشتغل حتى لو سيرفر الـ AI مقفول.
    - كل سؤال فيه "تخطي".
+   - **ترتيب الظهور مع `ChapterBriefCard`**: بما إن `newGame()` في `session.ts:79` بقت تفتح `briefOpen: true` أوتوماتيك، لازم `Onboarding.tsx` يظهر **الأول** ونأجّل ظهور `ChapterBriefCard` لحد ما اللاعب يخلص أو يتخطى التعارف عشان ما يتفتحوش فوق بعض.
    - **ليه فئة عمرية مش رقم؟** بتكفي لتغيير الأسلوب، وأخف كبيانات شخصية.
 2. **الحفظ**: الـ profile بيتحفظ مع الـ save (`saveGame()` / `loadGame()`)، وبيتبعت في `hello`.
 3. **تعديل من الإعدادات**: اللاعب يقدر يغير الإجابات بعدين.
 4. **اسم اللاعب = اسم البطل**:
    - `castName(speaker)` في `profile.ts`: بترجع اسم اللاعب لو `speaker === 'hero'` وفيه اسم، وإلا `CAST[speaker].name`.
-   - الأماكن اللي هتتحول للدالة: `Hud.tsx:397` و`Hud.tsx:782` (متحدث الحوار)، و`Hud.tsx:472` (عنوان "You" مكتوب مباشرة)، و`Hud.tsx:291`، و`Hud.tsx:501`.
+   - الأماكن اللي هتتحول للدالة (أرقام السطور الحالية على `main`):
+     - `Hud.tsx:543` (`Badge`)
+     - `Hud.tsx:618` (`InspectorBody` — عنوان `"You"` مكتوب مباشرة)
+     - `Hud.tsx:949` (`CommandBar` — زرار `You`)
+     - `Hud.tsx:1032-1037` (`SpeechCard` — متحدث الحوار)
    - لو اللاعب تخطى سؤال الاسم: يفضل "You".
    - مراجعة نصوص الحوار في `missions.ts`: لو فيه مكان مناسب ينادي البطل باسمه، نستخدم `{hero}` ويتبدل وقت العرض.
    - تنظيف الاسم من الرموز الغريبة عشان ما يبوظش الـ UI، مع دعم الحروف العربي.
