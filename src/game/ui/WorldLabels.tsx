@@ -3,6 +3,7 @@ import { sampleWorldHeight } from '../../world/mapTerrain';
 import { labelView, projectToScreen } from '../scene/labelProjection';
 import { BUILDING_DEFS, PROFESSION_META } from '../sim/defs';
 import type { EntityRef } from '../sim/types';
+import { castName } from '../assistant/profile';
 import type { GameWorld } from '../sim/world';
 import { useGame } from '../store';
 import { describeBuilding } from './buildingInfo';
@@ -62,12 +63,14 @@ export function WorldLabels({ world }: { world: GameWorld }) {
   const selection = useGame((s) => s.selection);
   const objectiveTarget = useGame((s) => s.objectiveTarget);
   const floaters = useGame((s) => s.floaters);
+  const profile = useGame((s) => s.profile);
+  const heroLabel = castName('hero', profile);
   return (
     <div className="world-labels" aria-hidden>
       <Anchored key="hero-you" get={() => (world.rover.mounted ? world.rover : world.hero)} height={world.rover.mounted ? 2.75 : 3.25}>
         <div className="wl-pill wl-hero">
           <span className="wl-dot" />
-          {world.rover.mounted ? 'You · Buggy' : 'You'}
+          {world.rover.mounted ? `${heroLabel} · Buggy` : heroLabel}
           {world.hero.carrying ? ` · ${world.hero.carrying.amount}` : ''}
         </div>
       </Anchored>

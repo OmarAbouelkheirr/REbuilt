@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { castName, interpolateHero } from '../assistant/profile';
 import { play } from '../audio/sfx';
 import { CAST } from '../content/cast';
 import type { DirectorView, HighlightId, ObjectiveAction } from '../content/missions';
@@ -520,12 +521,14 @@ export function ChapterCompleteCard({ world }: { world: GameWorld }) {
         <div className="cc-outro">
           {notice.outro.map((line, i) => {
             const c = CAST[line.speaker];
+            const profile = useGame.getState().profile;
+            const speakerLabel = castName(line.speaker, profile);
             return (
               <div key={i} className="cc-quote">
                 <Badge speaker={line.speaker} small />
                 <div>
-                  <b style={{ color: `var(--ui-${c.color === 'cyan' ? 'blue' : c.color})` }}>{c.name}</b>
-                  <p>{line.text}</p>
+                  <b style={{ color: `var(--ui-${c.color === 'cyan' ? 'blue' : c.color})` }}>{speakerLabel}</b>
+                  <p>{interpolateHero(line.text, profile)}</p>
                 </div>
               </div>
             );
@@ -747,8 +750,10 @@ function GoalList({ world, v }: { world: GameWorld; v: DirectorView }) {
 }
 
 export function Badge({ speaker, small }: { speaker: DialogueLine['speaker']; small?: boolean }) {
+  const profile = useGame((s) => s.profile);
   const c = CAST[speaker];
-  const initials = speaker === 'hub' ? 'HUB' : c.name.slice(0, 1);
+  const label = castName(speaker, profile);
+  const initials = speaker === 'hub' ? 'HUB' : Array.from(label)[0] ?? c.name.slice(0, 1);
   return (
     <span
       className={`badge ${small ? 'badge-sm' : ''}`}
@@ -814,6 +819,7 @@ function Title({ icon, title, sub }: { icon: IconName; title: string; sub?: stri
 }
 
 function InspectorBody({ world, sel }: { world: GameWorld; sel: EntityRef }) {
+  const profile = useGame((s) => s.profile);
   const interact = () => {
     world.heroInteract(sel);
     play('order');
@@ -822,7 +828,7 @@ function InspectorBody({ world, sel }: { world: GameWorld; sel: EntityRef }) {
     const h = world.hero;
     return (
       <>
-        <Title icon="hero" title="You" sub={CAST.hero.role} />
+        <Title icon="hero" title={castName('hero', profile)} sub={CAST.hero.role} />
         <Row k="Doing" v={h.status} />
         <Row
           k="Carrying"
@@ -1068,6 +1074,7 @@ function capitalize(s: string): string {
 export function CommandBar({ world }: { world: GameWorld }) {
   useGame((s) => s.version);
   const panel = useGame((s) => s.panel);
+  const profile = useGame((s) => s.profile);
   const coach = useCoachHighlight(world);
   const freePlay = useGame((s) => s.director?.s.phase === 'free');
   const canBuild =
@@ -1170,7 +1177,9 @@ export function CommandBar({ world }: { world: GameWorld }) {
         <span className="cmd-tile kit-sq kit-cream">
           <Icon name="hero" size={34} />
         </span>
-        <span className="cmd-label">You</span>
+        <span className="cmd-label" data-testid="hero-cmd-label">
+          {castName('hero', profile)}
+        </span>
         <kbd>F</kbd>
       </button>
       {items
@@ -1252,16 +1261,19 @@ export function UnlockBanner() {
 export function SpeechCard({ world }: { world: GameWorld }) {
   useGame((s) => s.version);
   const briefOpen = useGame((s) => s.briefOpen);
+  const onboardingOpen = useGame((s) => s.onboardingOpen);
   const director = useGame((s) => s.director);
+  const profile = useGame((s) => s.profile);
   const line = world.dialogue[0];
-  if (!line || briefOpen || director?.s.phase === 'offer') return null;
+  if (!line || briefOpen || onboardingOpen || director?.s.phase === 'offer') return null;
   const c = CAST[line.speaker];
+  const speakerLabel = castName(line.speaker, profile);
   return (
-    <div className="speech card" role="region" aria-label={`${c.name} says`}>
+    <div className="speech card" role="region" aria-label={`${speakerLabel} says`}>
       <Badge speaker={line.speaker} />
       <span className="speech-body">
-        <b style={{ color: `var(--ui-${c.color === 'cyan' ? 'blue' : c.color})` }}>{c.name}</b>
-        <span>{line.text}</span>
+        <b style={{ color: `var(--ui-${c.color === 'cyan' ? 'blue' : c.color})` }}>{speakerLabel}</b>
+        <span>{interpolateHero(line.text, profile)}</span>
       </span>
       <button
         type="button"

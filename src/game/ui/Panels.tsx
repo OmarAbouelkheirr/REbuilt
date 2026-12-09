@@ -1,4 +1,12 @@
 import { useState } from 'react';
+import { getAssistantBridge } from '../assistant/assistantBridge';
+import {
+  AGE_BAND_OPTIONS,
+  EXPERIENCE_OPTIONS,
+  MAX_PLAYER_NAME_LENGTH,
+  type AgeBand,
+  type Experience,
+} from '../assistant/profile';
 import { play, setVolume } from '../audio/sfx';
 import { BUILDING_IF_STOPPED, campPageId, campPageType } from '../content/campPages';
 import {
@@ -1126,6 +1134,14 @@ function Example({
 export function SettingsPanel({ onClose }: { onClose?: () => void }) {
   const settings = useGame((s) => s.settings);
   const update = useGame((s) => s.updateSettings);
+  const profile = useGame((s) => s.profile);
+  const updateProfile = useGame((s) => s.updateProfile);
+  const [nameDraft, setNameDraft] = useState(profile.name ?? '');
+
+  const commitProfile = (patch: Partial<typeof profile>) => {
+    updateProfile(patch);
+    getAssistantBridge().sendHello();
+  };
   return (
     <PanelFrame title="Settings" icon="gear" onClose={onClose}>
       <div className="form">
@@ -1200,6 +1216,57 @@ export function SettingsPanel({ onClose }: { onClose?: () => void }) {
           />
           <span>Easier-to-read text (wider spacing)</span>
         </label>
+        <div className="profile-section" data-testid="settings-profile">
+          <h4>Player Profile (HUB Assistant)</h4>
+          <label className="field">
+            <span>Hero name</span>
+            <input
+              type="text"
+              dir="auto"
+              maxLength={MAX_PLAYER_NAME_LENGTH}
+              placeholder="You"
+              value={nameDraft}
+              onChange={(e) => setNameDraft(e.target.value)}
+              onBlur={() => commitProfile({ name: nameDraft })}
+            />
+          </label>
+          <label className="field">
+            <span>Age group</span>
+            <select
+              value={profile.age_band ?? ''}
+              onChange={(e) =>
+                commitProfile({
+                  age_band: (e.target.value || null) as AgeBand | null,
+                })
+              }
+            >
+              <option value="">Skipped</option>
+              {AGE_BAND_OPTIONS.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="field">
+            <span>Coding level</span>
+            <select
+              value={profile.experience ?? ''}
+              onChange={(e) =>
+                commitProfile({
+                  experience: (e.target.value || null) as Experience | null,
+                })
+              }
+            >
+              <option value="">Skipped</option>
+              {EXPERIENCE_OPTIONS.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
       </div>
       <details className="keys">
         <summary>Controls</summary>

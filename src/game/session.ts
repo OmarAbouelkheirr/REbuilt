@@ -1,4 +1,9 @@
 import { startAmbience } from './audio/sfx';
+import {
+  normalizeProfile,
+  saveStoredProfile,
+  type LearnerProfile,
+} from './assistant/profile';
 import { CampaignDirector, MISSIONS } from './content/missions';
 import { CART1_SHUFFLED, createCampaignWorld } from './content/scenario';
 import type { SaveData } from './sim/world';
@@ -65,6 +70,8 @@ const RESET = (): Partial<GameStore> => ({
   objectiveTarget: null,
   skipTo: null,
   ordersOpen: false,
+  assistantOpen: false,
+  onboardingOpen: false,
 });
 
 /** World shown behind the title screen (the simulation does not advance there). */
@@ -82,7 +89,8 @@ export function newGame(): void {
     director,
     screen: 'game',
     speed: 1,
-    briefOpen: true,
+    briefOpen: false,
+    onboardingOpen: true,
     cinematic: { kind: 'opening', started: performance.now(), duration: 3.5 },
   });
   startAmbience();
@@ -255,6 +263,7 @@ interface SaveFile {
   savedAt: number;
   label: string;
   data: SaveData;
+  profile?: LearnerProfile;
 }
 
 export function saveInfo(): { savedAt: number; label: string } | null {
@@ -269,12 +278,17 @@ export function saveInfo(): { savedAt: number; label: string } | null {
 }
 
 export function saveGame(silent = false): boolean {
-  const { world, director } = useGame.getState();
+  const { world, director, profile } = useGame.getState();
   if (!world) return false;
   const view = director?.view(world);
   const label = view?.mission ? `${view.mission.number} · ${view.mission.title}` : `Day ${world.day}`;
   try {
-    const file: SaveFile = { savedAt: Date.now(), label, data: world.serialize() };
+    const file: SaveFile = {
+      savedAt: Date.now(),
+      label,
+      data: world.serialize(),
+      profile: normalizeProfile(profile),
+    };
     window.localStorage.setItem(SAVE_KEY, JSON.stringify(file));
     if (!silent) useGame.getState().toast('Game saved.', 'good');
     return true;
@@ -291,7 +305,16 @@ export function loadGame(): boolean {
     const f = JSON.parse(raw) as SaveFile;
     const { world, director } = freshWorld();
     world.restore(f.data);
-    useGame.setState({ ...RESET(), world, director, screen: 'game', speed: 1, cinematic: null });
+    const restoredProfile = f.profile ? saveStoredProfile(f.profile) : useGame.getState().profile;
+    useGame.setState({
+      ...RESET(),
+      world,
+      director,
+      profile: restoredProfile,
+      screen: 'game',
+      speed: 1,
+      cinematic: null,
+    });
     useGame.getState().toast('Game loaded. Running machines restart their programs from line 1.', 'info');
     startAmbience();
     return true;

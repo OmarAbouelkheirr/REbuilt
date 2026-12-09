@@ -1,6 +1,12 @@
 import { create } from 'zustand';
 import type { GraphicsQualityPreset } from '../style/graphicsPresets';
 import { resolveInitialGraphicsPreset } from '../style/graphicsPresets';
+import {
+  loadStoredProfile,
+  normalizeProfile,
+  saveStoredProfile,
+  type LearnerProfile,
+} from './assistant/profile';
 import type { CampaignDirector } from './content/missions';
 import type { BuildingType } from './sim/defs';
 import type { DialogueLine, EntityRef } from './sim/types';
@@ -102,6 +108,12 @@ export interface GameStore {
   toolboxOpen: boolean;
   /** Global live log console open. */
   consoleOpen: boolean;
+  /** AI Assistant chat drawer open. */
+  assistantOpen: boolean;
+  /** First-run learner onboarding modal open (shown before ChapterBriefCard on newGame). */
+  onboardingOpen: boolean;
+  /** Learner profile (name, age band, coding experience). */
+  profile: LearnerProfile;
   toasts: Toast[];
   floaters: Floater[];
   unlockBanner: { entryId: string; at: number } | null;
@@ -130,6 +142,7 @@ export interface GameStore {
   toast: (text: string, tone?: Toast['tone']) => void;
   floater: (x: number, z: number, text: string, color: string) => void;
   updateSettings: (patch: Partial<Settings>) => void;
+  updateProfile: (patch: Partial<LearnerProfile>) => void;
 }
 
 let toastId = 1;
@@ -153,6 +166,9 @@ export const useGame = create<GameStore>()((set, get) => ({
   codeTextMode: false,
   toolboxOpen: false,
   consoleOpen: false,
+  assistantOpen: false,
+  onboardingOpen: false,
+  profile: loadStoredProfile(),
   toasts: [],
   floaters: [],
   unlockBanner: null,
@@ -193,5 +209,9 @@ export const useGame = create<GameStore>()((set, get) => ({
       // storage may be unavailable
     }
     set({ settings: next });
+  },
+  updateProfile: (patch) => {
+    const next = saveStoredProfile(normalizeProfile({ ...get().profile, ...patch }));
+    set({ profile: next });
   },
 }));
