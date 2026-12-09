@@ -30,6 +30,8 @@ export function DiscoveryToast({ world }: { world: GameWorld }) {
   const cinematic = useGame((s) => s.cinematic);
   const minigame = useGame((s) => s.minigame);
   const briefOpen = useGame((s) => s.briefOpen);
+  const offerDeferred = useGame((s) => s.offerDeferred);
+  const chapterComplete = useGame((s) => s.chapterComplete);
   const banner = useGame((s) => s.unlockBanner);
   const director = useGame((s) => s.director);
   const inOffer = director?.s.phase === 'offer';
@@ -40,7 +42,7 @@ export function DiscoveryToast({ world }: { world: GameWorld }) {
   const learnedKey = pending[pending.length - 1];
   const unlockEntry = banner ? libraryEntry(banner.entryId) : undefined;
 
-  const hidden = Boolean(cinematic || minigame || briefOpen || inOffer);
+  const hidden = Boolean(cinematic || minigame || briefOpen || (inOffer && !offerDeferred && !chapterComplete && !learnedKey));
   const mode = hidden ? null : learnedKey ? 'learned' : unlockEntry ? 'unlock' : null;
 
   const dismiss = () => {
