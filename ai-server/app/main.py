@@ -34,6 +34,12 @@ from app.protocol import (
 )
 
 log = logging.getLogger(__name__)
+_app_logger = logging.getLogger("app")
+if not _app_logger.handlers:
+    _handler = logging.StreamHandler()
+    _handler.setFormatter(logging.Formatter("%(levelname)s: %(name)s: %(message)s"))
+    _app_logger.addHandler(_handler)
+    _app_logger.setLevel(logging.INFO)
 _client_message = TypeAdapter(ClientMessage)
 
 
@@ -165,7 +171,10 @@ class Connection:
 
 def get_agent(app: FastAPI) -> Agent:
     if app.state.agent is None:
-        provider = app.state.provider or make_provider(app.state.settings.model)
+        provider = app.state.provider or make_provider(
+            app.state.settings.model,
+            app.state.settings.fallback_list(),
+        )
         app.state.agent = Agent(provider, max_tool_calls=app.state.settings.max_tool_calls)
     return app.state.agent
 

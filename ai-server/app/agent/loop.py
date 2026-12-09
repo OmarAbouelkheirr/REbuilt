@@ -10,6 +10,7 @@ import asyncio
 import json
 import logging
 import re
+import time
 from collections.abc import Awaitable, Callable
 from typing import Any
 
@@ -69,6 +70,9 @@ class Agent:
         tool_calls_used = 0
         violations = 0
         provider_errors = 0
+        llm_calls = 0
+        called_tools: list[str] = []
+        started = time.monotonic()
 
         # Static system prompt first (for prompt caching), followed by dynamic profile and memory.
         system_parts = [self.system]
@@ -99,6 +103,7 @@ class Agent:
                 allowed_lines=session.player_code,
             )
             calls: list[ToolCall] = []
+            llm_calls += 1
             stream = self.provider.stream(messages, tools)
             try:
                 async for chunk in stream:
@@ -128,6 +133,7 @@ class Agent:
             if calls and tools:
                 session.history.append(_assistant_tool_turn(text, calls))
                 for call in calls:
+                    called_tools.append(call.name)
                     result = await self._run_tool(call, tool_calls_used, call_tool)
                     tool_calls_used += 1
                     if call.name == "get_player_code" and result.get("ok"):
@@ -140,6 +146,12 @@ class Agent:
                 continue
 
             session.history.append({"role": "assistant", "content": text})
+            summary = (
+                f"turn done: session={session.id[:8]} llm_calls={llm_calls} "
+                f"tools={called_tools or 'none'} retries={violations} elapsed={time.monotonic() - started:.2f}s"
+            )
+            log.info(summary)
+            logging.getLogger("uvicorn.error").info(summary)
             await send(AssistantDone())
             return
 

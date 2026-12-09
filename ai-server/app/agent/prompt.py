@@ -24,14 +24,17 @@ def render_user_message(message: UserMessage) -> str:
         parts.append(f"<game_context>\n{context}\n</game_context>")
     if message.intent:
         parts.append(f"<button>{message.intent}</button>")
-    parts.append(f"<reply_language>{reply_language(message.text)}</reply_language>")
+    lang = reply_language(message.text)
+    parts.append(f"<reply_language>{lang}</reply_language>")
     parts.append(f"<player_message>\n{message.text}\n</player_message>")
+    if lang != "English":
+        parts.append("<instruction>ردّ بلغة عربية بسيطة وواضحة وطبيعية، وخلي مصطلحات الكود والأزرار بالإنجليزي.</instruction>")
     return "\n".join(parts)
 
 
 def reply_language(text: str) -> str:
     """Decided here, not by the model: small models drift to English when the prompt is English."""
-    return "Egyptian Arabic" if ARABIC_LETTER.search(text) else "English"
+    return "Simple, natural Arabic" if ARABIC_LETTER.search(text) else "English"
 
 
 ARABIC_LETTER = re.compile(r"[؀-ۿ]")

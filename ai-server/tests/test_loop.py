@@ -206,7 +206,7 @@ async def test_reply_language_is_set_from_the_question():
     agent, game = Agent(provider), Game()
     await agent.run_turn(Session("a"), msg("اعمل ايه؟"), game.send, game.call_tool)
     await agent.run_turn(Session("b"), msg("what now?"), game.send, game.call_tool)
-    assert "<reply_language>Egyptian Arabic</reply_language>" in provider.calls[0]["messages"][-1]["content"]
+    assert "<reply_language>Simple, natural Arabic</reply_language>" in provider.calls[0]["messages"][-1]["content"]
     assert "<reply_language>English</reply_language>" in provider.calls[1]["messages"][-1]["content"]
 
 
