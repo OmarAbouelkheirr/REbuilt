@@ -8,7 +8,7 @@ import type { GameWorld } from '../sim/world';
 import { useGame } from '../store';
 import { CardEditor } from './CardEditor';
 import { sourceToCards } from './cards';
-import { createRebootEditor, setExecLine } from './editor/rebootEditor';
+import { createRebootEditor, setExecLine, syncAssistantLineHighlight } from './editor/rebootEditor';
 import { Icon } from './Icons';
 import { Toolbox } from './Toolbox';
 import { isSavedInVault, saveToVault, scheduleVaultAutoSave } from '../content/scriptVault';
@@ -677,6 +677,7 @@ function CodePane({
 }) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
+  const assistantLine = useGame((s) => s.assistantHighlightLine);
   const [diagInfo, setDiagInfo] = useState<{
     errors: number;
     warnings: number;
@@ -759,6 +760,15 @@ function CodePane({
     else if (rt && !rt.finished && rt.currentLine > 0) exec = { line: rt.currentLine, kind: 'exec' };
     v.dispatch({ effects: setExecLine.of(exec) });
   }, [version, rewindIndex, machine]);
+
+  // Assistant highlight: visual only, cleared after a few seconds inside the editor.
+  useEffect(() => {
+    const v = view.current;
+    if (!v) return;
+    const mine = assistantLine !== null && assistantLine.machineId === machine.id;
+    if (!mine || !assistantLine) return syncAssistantLineHighlight(v, null, null);
+    return syncAssistantLineHighlight(v, assistantLine.line, assistantLine.ts);
+  }, [assistantLine, machine.id, program.id, program.readOnly, world]);
 
   const stale = Boolean(
     machine.runtime &&

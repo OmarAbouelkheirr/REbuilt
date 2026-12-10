@@ -430,6 +430,11 @@ kbd {
 .goal {
   overflow: hidden;
 }
+.goal.is-coached {
+  animation: coach-pulse 1.1s ease-in-out infinite;
+  outline: 3px solid var(--ui-amber);
+  outline-offset: 2px;
+}
 .goal-ribbon {
   box-sizing: border-box;
   display: flex;
@@ -1767,6 +1772,10 @@ kbd {
 .cm-exec-line.cm-exec-error {
   background: color-mix(in srgb, var(--ui-rust) 24%, transparent);
   box-shadow: inset 3px 0 0 var(--ui-rust);
+}
+.cm-assistant-line {
+  background: color-mix(in srgb, var(--ui-cyan) 22%, transparent);
+  box-shadow: inset 3px 0 0 var(--ui-cyan);
 }
 .term-editor .cm-tooltip {
   border: 2px solid var(--ui-ink);
@@ -6873,4 +6882,281 @@ kbd {
 }
 .orders-tip {
   font-style: italic;
+}
+
+/* ------------- AI Assistant HUD (GAME-1) ------------- */
+
+.asst-fab {
+  position: absolute;
+  right: 0.9rem;
+  bottom: 0.9rem;
+  z-index: 36;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.35rem 0.7rem 0.35rem 0.45rem;
+  font-size: 0.85rem;
+  pointer-events: auto;
+}
+.asst-fab.is-offline {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+.asst-fab-label {
+  font: 600 0.85rem var(--font-display);
+  white-space: nowrap;
+}
+.asst-fab kbd {
+  padding: 0.05rem 0.35rem;
+  border: 1.5px solid var(--ui-ink);
+  border-radius: 5px;
+  background: var(--ui-card);
+  color: var(--ui-ink);
+  font: 700 0.72rem var(--font-mono);
+}
+.hud.is-cinematic .asst-fab,
+.hud.is-cinematic .asst-panel {
+  opacity: 0;
+  pointer-events: none;
+}
+.hud.has-terminal .asst-fab,
+.hud.has-terminal .asst-panel {
+  right: calc(min(32rem, 42vw) + 1.6rem);
+}
+
+.asst-panel {
+  position: absolute;
+  right: 0.9rem;
+  bottom: 4.5rem;
+  z-index: 39;
+  display: flex;
+  flex-direction: column;
+  width: min(23rem, 92vw);
+  max-height: min(32rem, 62vh);
+  padding: 0.7rem;
+  gap: 0.5rem;
+  pointer-events: auto;
+}
+.asst-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.asst-head-title {
+  display: flex;
+  flex-direction: column;
+  margin-right: auto;
+  min-width: 0;
+}
+.asst-head-title strong {
+  font: 700 0.95rem var(--font-display);
+  line-height: 1.15;
+}
+.asst-head-title small {
+  font-size: 0.74rem;
+}
+.asst-head-btn {
+  padding: 0.2rem 0.5rem;
+  font-size: 0.78rem;
+  min-height: 1.85rem;
+}
+
+.asst-quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+.asst-quick-btn {
+  flex: 1 1 auto;
+  padding: 0.25rem 0.45rem;
+  font-size: 0.74rem;
+  min-height: 1.85rem;
+  white-space: nowrap;
+}
+
+.asst-messages {
+  flex: 1 1 auto;
+  min-height: 8rem;
+  max-height: 18rem;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.45rem;
+  border: 2px solid var(--ui-ink);
+  border-radius: 10px;
+  background: var(--ui-card-deep);
+  scrollbar-width: thin;
+}
+.asst-empty {
+  margin: auto 0;
+  padding: 0.6rem;
+  text-align: center;
+  font-size: 0.84rem;
+  line-height: 1.4;
+}
+.asst-bubble {
+  max-width: 92%;
+  padding: 0.45rem 0.65rem;
+  border: 2px solid var(--ui-ink);
+  border-radius: 11px;
+  font-size: 0.88rem;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.asst-user {
+  align-self: flex-end;
+  background: var(--ui-amber-light);
+  color: var(--ui-ink);
+}
+.asst-assistant {
+  align-self: flex-start;
+  background: var(--ui-card);
+  color: var(--ui-text);
+}
+.asst-bubble.is-error {
+  background: var(--ui-rust-light);
+  color: var(--ui-ink);
+}
+.asst-code-block {
+  margin: 0.4rem 0;
+  padding: 0.45rem 0.6rem;
+  border: 1.5px solid var(--ui-ink);
+  border-radius: 8px;
+  background: var(--ui-inset);
+  color: var(--ui-code-text);
+  font: 0.82rem/1.45 var(--font-mono);
+  overflow-x: auto;
+  text-align: left;
+  unicode-bidi: isolate;
+}
+.asst-code-inline {
+  padding: 0.05rem 0.3rem;
+  border-radius: 5px;
+  background: var(--ui-inset);
+  color: var(--ui-code-text);
+  font: 0.82rem var(--font-mono);
+  unicode-bidi: isolate;
+}
+.asst-typing {
+  display: inline-block;
+  letter-spacing: 0.15em;
+  opacity: 0.7;
+}
+.asst-error-bar {
+  padding: 0.35rem 0.55rem;
+  border: 2px solid var(--ui-ink);
+  border-radius: 8px;
+  background: var(--ui-rust-light);
+  color: var(--ui-ink);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.asst-form {
+  display: flex;
+  gap: 0.35rem;
+}
+.asst-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0.4rem 0.6rem;
+  border: 2px solid var(--ui-ink);
+  border-radius: 10px;
+  background: var(--ui-card);
+  color: var(--ui-text);
+  font: 0.88rem var(--font);
+}
+.asst-send-btn {
+  padding: 0.3rem 0.75rem;
+  font-size: 0.84rem;
+  min-height: 2.15rem;
+}
+
+/* ------------- Learner Onboarding (GAME-2) ------------- */
+
+.onboarding-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  width: min(27rem, 92vw);
+  padding: 1.15rem 1.25rem;
+}
+.onboarding-head {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+.onboarding-head > div {
+  display: flex;
+  flex-direction: column;
+  margin-right: auto;
+}
+.onboarding-head strong {
+  font: 700 1.05rem var(--font-display);
+}
+.onboarding-head small {
+  font-size: 0.78rem;
+}
+.onboarding-skip-all {
+  padding: 0.25rem 0.6rem;
+  font-size: 0.78rem;
+  min-height: 1.9rem;
+}
+.onboarding-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.onboarding-prompt {
+  margin: 0;
+  font-size: 0.96rem;
+  line-height: 1.5;
+}
+.onboarding-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.55rem 0.75rem;
+  border: 2px solid var(--ui-ink);
+  border-radius: 10px;
+  background: var(--ui-card);
+  color: var(--ui-text);
+  font: 0.96rem var(--font);
+}
+.onboarding-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+.onboarding-choices .kit {
+  min-height: 2.5rem;
+  font-size: 0.88rem;
+}
+.onboarding-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.45rem;
+}
+.profile-section {
+  margin-top: 0.9rem;
+  padding-top: 0.8rem;
+  border-top: 2px dashed var(--ui-card-shade);
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+.profile-section h4 {
+  margin: 0 0 0.2rem;
+  font: 700 0.92rem var(--font-display);
+}
+.profile-memory-note {
+  margin: 0.15rem 0 0.35rem;
+  font-size: 0.82rem;
+  line-height: 1.35;
+}
+.profile-memory-cleared {
+  margin: 0.2rem 0 0;
+  color: var(--ui-teal-dark);
+  font-weight: 700;
 }

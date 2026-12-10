@@ -1,7 +1,13 @@
 import { create } from 'zustand';
 import type { GraphicsQualityPreset } from '../style/graphicsPresets';
 import { resolveInitialGraphicsPreset } from '../style/graphicsPresets';
-import type { CampaignDirector } from './content/missions';
+import {
+  loadStoredProfile,
+  normalizeProfile,
+  saveStoredProfile,
+  type LearnerProfile,
+} from './assistant/profile';
+import type { CampaignDirector, HighlightId } from './content/missions';
 import type { BuildingType } from './sim/defs';
 import type { DialogueLine, EntityRef } from './sim/types';
 import type { GameWorld } from './sim/world';
@@ -102,10 +108,26 @@ export interface GameStore {
   toolboxOpen: boolean;
   /** Global live log console open. */
   consoleOpen: boolean;
+  /** AI Assistant chat drawer open. */
+  assistantOpen: boolean;
+  /** First-run learner onboarding modal open (shown before ChapterBriefCard on newGame). */
+  onboardingOpen: boolean;
+  /** Learner profile (name, age band, coding experience). */
+  profile: LearnerProfile;
   toasts: Toast[];
   floaters: Floater[];
   unlockBanner: { entryId: string; at: number } | null;
   cameraFocus: { x: number; z: number; ts: number } | null;
+  /** Temporary assistant highlight on one line of the open code editor. */
+  assistantHighlightLine: {
+    line: number;
+    ts: number;
+    machineId: string | null;
+    buildingId: string | null;
+    orders: boolean;
+  } | null;
+  /** Temporary coach pulse on a HUD control, cleared when `until` passes. */
+  assistantCoachHighlight: { element: HighlightId; until: number } | null;
   cinematic: Cinematic | null;
   /** Rewind cursor: index into the open machine's execution history (null = live). */
   rewindIndex: number | null;
@@ -130,6 +152,7 @@ export interface GameStore {
   toast: (text: string, tone?: Toast['tone']) => void;
   floater: (x: number, z: number, text: string, color: string) => void;
   updateSettings: (patch: Partial<Settings>) => void;
+  updateProfile: (patch: Partial<LearnerProfile>) => void;
 }
 
 let toastId = 1;
@@ -153,10 +176,15 @@ export const useGame = create<GameStore>()((set, get) => ({
   codeTextMode: false,
   toolboxOpen: false,
   consoleOpen: false,
+  assistantOpen: false,
+  onboardingOpen: false,
+  profile: loadStoredProfile(),
   toasts: [],
   floaters: [],
   unlockBanner: null,
   cameraFocus: null,
+  assistantHighlightLine: null,
+  assistantCoachHighlight: null,
   cinematic: null,
   rewindIndex: null,
   editorInsert: null,
@@ -193,5 +221,9 @@ export const useGame = create<GameStore>()((set, get) => ({
       // storage may be unavailable
     }
     set({ settings: next });
+  },
+  updateProfile: (patch) => {
+    const next = saveStoredProfile(normalizeProfile({ ...get().profile, ...patch }));
+    set({ profile: next });
   },
 }));

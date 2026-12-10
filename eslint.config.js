@@ -10,6 +10,7 @@ export default tseslint.config(
       'dist/**',
       'dist-game/**',
       'node_modules/**',
+      'ai-server/**',
       '.kiln/**',
       'assets/**',
       'public/**',

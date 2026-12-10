@@ -166,6 +166,8 @@ export class GameWorld {
   flags = new Set<string>();
   events: GameEvent[] = [];
   dialogue: DialogueLine[] = [];
+  /** Rolling log of dialogue lines since the current mission started (oldest first, max 20). */
+  missionDialogueLog: DialogueLine[] = [];
   logs: LogEntry[] = [];
   private logSeq = 1;
   /** Seconds the first dialogue line has been on screen. Lines advance by themselves. */
@@ -759,6 +761,23 @@ export class GameWorld {
 
   say(lines: DialogueLine[]): void {
     this.dialogue.push(...lines);
+    this.recordDialogue(lines);
+  }
+
+  /** Appends lines to the current mission's dialogue log (capped at the last 20 lines). */
+  recordDialogue(lines: ReadonlyArray<DialogueLine>): void {
+    for (const line of lines) {
+      this.missionDialogueLog.push({ speaker: line.speaker, text: line.text });
+    }
+    if (this.missionDialogueLog.length > 20) {
+      this.missionDialogueLog.splice(0, this.missionDialogueLog.length - 20);
+    }
+  }
+
+  /** Clears the mission dialogue log and optionally seeds it with the mission intro lines. */
+  resetMissionDialogueLog(initial: ReadonlyArray<DialogueLine> = []): void {
+    this.missionDialogueLog = [];
+    this.recordDialogue(initial);
   }
 
   unlock(entryId: string): void {
@@ -3832,6 +3851,7 @@ export class GameWorld {
         mounted: this.rover.mounted,
         headlights: this.rover.headlights,
       },
+      missionDialogueLog: this.missionDialogueLog.map((d) => ({ speaker: d.speaker, text: d.text })),
       director: this.director?.serialize() ?? null,
     };
   }
@@ -3880,6 +3900,9 @@ export class GameWorld {
     this.dawnArrivals = [...(data.dawnArrivals ?? [])];
     this.nextId = data.nextId;
     this.dialogue = [];
+    this.missionDialogueLog = (data.missionDialogueLog ?? [])
+      .slice(-20)
+      .map((d) => ({ speaker: d.speaker, text: d.text }));
     this.events = [];
     this.paused = false;
     this.steppingMachineId = null;
@@ -3967,6 +3990,7 @@ export interface SaveData {
   fog?: string;
   discoveredSites?: string[];
   rover?: { x: number; z: number; yaw: number; mounted: boolean; headlights?: Rover['headlights'] };
+  missionDialogueLog?: DialogueLine[];
   director: unknown;
 }
 

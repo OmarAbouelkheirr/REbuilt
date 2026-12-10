@@ -190,6 +190,31 @@ const execGutter = gutter({
   initialSpacer: () => new ArrowMarker('exec'),
 });
 
+/** How long an assistant line highlight stays on screen. */
+export const ASSISTANT_HIGHLIGHT_MS = 4500;
+
+export const setAssistantHighlight = StateEffect.define<number | null>();
+
+const assistantHighlightField = StateField.define<{ deco: DecorationSet; line: number | null }>({
+  create: () => ({ deco: Decoration.none, line: null }),
+  update(value, tr) {
+    let line = value.line;
+    for (const effect of tr.effects) {
+      if (effect.is(setAssistantHighlight)) line = effect.value;
+    }
+    if (line === value.line && !tr.docChanged) return value;
+    if (line === null || line < 1 || line > tr.state.doc.lines) {
+      return { deco: Decoration.none, line: null };
+    }
+    const docLine = tr.state.doc.line(line);
+    return {
+      line,
+      deco: Decoration.set([Decoration.line({ class: 'cm-assistant-line' }).range(docLine.from)]),
+    };
+  },
+  provide: (field) => EditorView.decorations.from(field, (value) => value.deco),
+});
+
 // ───────────── Auto indent after ":" ─────────────
 
 const indentAfterColon = EditorView.inputHandler.of((view, from, to, text) => {
@@ -345,6 +370,7 @@ export function createRebootEditor(parent: HTMLElement, opts: EditorOptions): Ed
     rebootLanguage,
     syntaxHighlighting(rebootHighlight),
     execField,
+    assistantHighlightField,
     indentAfterColon,
     keymap.of([indentWithTab, ...defaultKeymap, ...historyKeymap]),
     autocompletion({ override: [complete], icons: false }),
@@ -357,4 +383,26 @@ export function createRebootEditor(parent: HTMLElement, opts: EditorOptions): Ed
     EditorView.contentAttributes.of({ 'aria-label': 'Program editor', spellcheck: 'false' }),
   ];
   return new EditorView({ state: EditorState.create({ doc: opts.doc, extensions }), parent });
+}
+
+/** Paints or clears the assistant line decoration and drops it after ASSISTANT_HIGHLIGHT_MS. */
+export function syncAssistantLineHighlight(
+  view: EditorView,
+  line: number | null,
+  ts: number | null,
+): () => void {
+  const age = ts === null ? ASSISTANT_HIGHLIGHT_MS : performance.now() - ts;
+  const live = line !== null && ts !== null && age >= 0 && age < ASSISTANT_HIGHLIGHT_MS;
+  if (!live || line === null || line < 1 || line > view.state.doc.lines) {
+    view.dispatch({ effects: setAssistantHighlight.of(null) });
+    return () => {};
+  }
+  const pos = view.state.doc.line(line).from;
+  view.dispatch({
+    effects: [setAssistantHighlight.of(line), EditorView.scrollIntoView(pos, { y: 'center' })],
+  });
+  const timer = window.setTimeout(() => {
+    if (view.dom.isConnected) view.dispatch({ effects: setAssistantHighlight.of(null) });
+  }, ASSISTANT_HIGHLIGHT_MS - age);
+  return () => window.clearTimeout(timer);
 }

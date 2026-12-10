@@ -4,7 +4,7 @@ import type { Diagnostic } from '../../script';
 import { play } from '../audio/sfx';
 import type { GameWorld } from '../sim/world';
 import { useGame } from '../store';
-import { createRebootEditor } from './editor/rebootEditor';
+import { createRebootEditor, syncAssistantLineHighlight } from './editor/rebootEditor';
 import { Icon } from './Icons';
 
 /**
@@ -15,6 +15,7 @@ export function OrdersTerminal({ world }: { world: GameWorld }) {
   // Another code window takes over the same spot: Nadia's orders step aside.
   const open = useGame((s) => s.ordersOpen && !s.terminalMachineId && !s.terminalBuildingId);
   useGame((s) => s.version);
+  const assistantLine = useGame((s) => s.assistantHighlightLine);
   const host = useRef<HTMLDivElement>(null);
   const [diag, setDiag] = useState<Diagnostic | null>(null);
   const [runMsg, setRunMsg] = useState<string | null>(null);
@@ -56,6 +57,13 @@ export function OrdersTerminal({ world }: { world: GameWorld }) {
       useGame.setState({ editorInsert: null });
     };
   }, [open, world]);
+
+  useEffect(() => {
+    const v = view.current;
+    if (!v) return;
+    if (!assistantLine || !assistantLine.orders) return syncAssistantLineHighlight(v, null, null);
+    return syncAssistantLineHighlight(v, assistantLine.line, assistantLine.ts);
+  }, [assistantLine, open, world]);
 
   if (!open) return null;
   const nadia = world.scout();

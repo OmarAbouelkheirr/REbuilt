@@ -9,7 +9,7 @@ import { useGame } from '../store';
 import { isSavedInVault, saveToVault, scheduleVaultAutoSave } from '../content/scriptVault';
 import { closeTerminal, focusOn, openLibrary } from './actions';
 import { describeBuilding } from './buildingInfo';
-import { createRebootEditor } from './editor/rebootEditor';
+import { createRebootEditor, syncAssistantLineHighlight } from './editor/rebootEditor';
 import { BUILDING_ICON } from './iconMaps';
 import { Icon } from './Icons';
 import { Toolbox } from './Toolbox';
@@ -82,6 +82,7 @@ function asksToCraft(doc: string): boolean {
 export function BuildingTerminal({ world }: { world: GameWorld }) {
   const buildingId = useGame((s) => s.terminalBuildingId);
   useGame((s) => s.version);
+  const assistantLine = useGame((s) => s.assistantHighlightLine);
   const toolboxOpen = useGame((s) => s.toolboxOpen);
   const b = buildingId ? world.building(buildingId) : undefined;
   const host = useRef<HTMLDivElement>(null);
@@ -143,6 +144,14 @@ export function BuildingTerminal({ world }: { world: GameWorld }) {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [b?.id, world]);
+
+  useEffect(() => {
+    const v = view.current;
+    if (!v) return;
+    const mine = !!b && !!assistantLine && assistantLine.buildingId === b.id;
+    if (!mine || !assistantLine) return syncAssistantLineHighlight(v, null, null);
+    return syncAssistantLineHighlight(v, assistantLine.line, assistantLine.ts);
+  }, [assistantLine, b, world]);
 
   if (!b) return null;
   const def = BUILDING_DEFS[b.type];
