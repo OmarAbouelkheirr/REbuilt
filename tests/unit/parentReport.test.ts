@@ -160,4 +160,33 @@ describe('parent report', () => {
     expect(proud?.name).toBe('Mine');
     expect(proud?.explanationAr.join(' ')).toContain('يكرّر');
   });
+
+  it('adapts report title and phrasing by age band (14-17 and 18+)', () => {
+    const world = createCampaignWorld(buildTerrainOracle());
+    const teenReport = buildParentReport(
+      world,
+      null,
+      { name: 'يوسف', age_band: '14_17', experience: 'blocks' },
+      emptyJournal(),
+      null,
+    );
+    expect(teenReport.audience).toBe('teen');
+    expect(teenReport.labels.kickerAr).toContain('تقرير التقدّم');
+    expect(teenReport.independenceAr).toContain('صلّحت');
+    expect(teenReport.hubParagraphAr).toContain('تقرير تقدّمك');
+
+    const adultReport = buildParentReport(
+      world,
+      null,
+      { name: 'Omar', age_band: '18_plus', experience: 'programmer' },
+      emptyJournal(),
+      null,
+    );
+    expect(adultReport.audience).toBe('adult');
+    expect(adultReport.labels.kickerAr).toContain('تقرير المتابعة');
+    expect(adultReport.labels.buttonAr).toBe('تقرير المتابعة');
+    expect(adultReport.independenceAr).toContain('لوحدك');
+    expect(adultReport.hubParagraphAr).toContain('ملخص متابعتك');
+    expect(adultReport.homeActivityAr).not.toContain('في البيت');
+  });
 });

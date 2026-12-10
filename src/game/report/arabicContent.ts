@@ -164,19 +164,124 @@ const MISTAKE_KEYWORDS: Array<{ key: ActivityKey; pattern: RegExp }> = [
   { key: 'syntax', pattern: /syntax|colon|أمر|نقطتين|:/i },
 ];
 
-/** Picks the home activity from server mistake notes, then from the local top category. */
+export type ReportAudience = 'parent' | 'teen' | 'adult';
+
+export function reportAudienceForAge(ageBand: string | null | undefined): ReportAudience {
+  if (ageBand === '18_plus') return 'adult';
+  if (ageBand === '14_17') return 'teen';
+  return 'parent';
+}
+
+export interface ReportLabels {
+  kickerAr: string;
+  buttonAr: string;
+  buttonEn: string;
+  ariaLabelAr: string;
+  emptyHintsAr: string;
+  confusionHeadingAr: string;
+  tipLabelAr: string;
+  proudHeadingAr: string;
+  emptyProudAr: string;
+}
+
+export function reportLabelsForAudience(audience: ReportAudience): ReportLabels {
+  if (audience === 'adult') {
+    return {
+      kickerAr: 'REBOOT · تقرير المتابعة',
+      buttonAr: 'تقرير المتابعة',
+      buttonEn: 'Progress Report',
+      ariaLabelAr: 'تقرير المتابعة',
+      emptyHintsAr: 'لسه ما اتسجلش تلميحات. لما تطلب مساعدة، العمود هنا هيطول.',
+      confusionHeadingAr: 'نقاط محتاجة تركيز',
+      tipLabelAr: 'نصيحة للتمرين: ',
+      proudHeadingAr: 'أفضل كود كتبته',
+      emptyProudAr: 'لسه ما كتبتش برنامج خاص بيك. أول كود تكتبه بنفسك هيظهر هنا مع شرح مبسّط.',
+    };
+  }
+  if (audience === 'teen') {
+    return {
+      kickerAr: 'REBOOT · تقرير التقدّم',
+      buttonAr: 'تقرير التقدّم',
+      buttonEn: 'Progress Report',
+      ariaLabelAr: 'تقرير التقدّم',
+      emptyHintsAr: 'لسه ما اتسجلش تلميحات. لما تطلب مساعدة، العمود هنا هيطول.',
+      confusionHeadingAr: 'أكتر حاجة محتاجة تركيز',
+      tipLabelAr: 'تمرين سريع: ',
+      proudHeadingAr: 'أحلى كود كتبته',
+      emptyProudAr: 'لسه ما كتبتش برنامج خاص بيك. أول كود تكتبه بنفسك هيظهر هنا مترجم بالعربي.',
+    };
+  }
+  return {
+    kickerAr: 'REBOOT · تقرير ولي الأمر',
+    buttonAr: 'تقرير ولي الأمر',
+    buttonEn: 'Parent Report',
+    ariaLabelAr: 'تقرير ولي الأمر',
+    emptyHintsAr: 'لسه ما اتسجلش تلميحات. لما يطلب مساعدة، العمود هنا هيطول.',
+    confusionHeadingAr: 'أكتر حاجة بتلخبطه',
+    tipLabelAr: 'نشاط في البيت من غير كمبيوتر: ',
+    proudHeadingAr: 'كود يفتخر بيه',
+    emptyProudAr: 'لسه ما كتبش برنامج خاص بيه. أول كود يكتبه بنفسه هيظهر هنا مترجم بالعربي.',
+  };
+}
+
+export const SELF_ACTIVITIES: Record<ActivityKey, HomeActivity> = {
+  indentation: {
+    titleAr: 'المسافات والترتيب',
+    confuseAr: 'ترتيب السطور والمسافات (Indentation) اللي بتحدد إيه جوا إيه',
+    activityAr: 'قبل ما تشغّل الكود، راجع كل سطر بعد `:` واتأكد إن السطور اللي تحته متزاحة بنفس عدد المسافات.',
+  },
+  syntax: {
+    titleAr: 'صياغة الأوامر',
+    confuseAr: 'كتابة الأمر بالصيغة الكاملة اللي الماكينة بتستناها',
+    activityAr: 'راجع أسماء الأوامر وعلامة `:` في آخر جمل التكرار والشروط قبل التشغيل.',
+  },
+  unknown_place: {
+    titleAr: 'أسماء الأماكن',
+    confuseAr: 'مطابقة اسم المكان في الكود مع اسمه الحقيقي في الوادي',
+    activityAr: 'اتأكد من اسم المكان على الخريطة أو من قائمة الأماكن قبل ما تكتبه في الأمر.',
+  },
+  storage_full: {
+    titleAr: 'امتلاء المخزن',
+    confuseAr: 'التعامل مع حالة امتلاء المخزن وتوجيه الماكينة لمكان بديل',
+    activityAr: 'أضف شرط يتحقق هل المخزن مليان قبل التفريغ، أو جهّز مخزن احتياطي.',
+  },
+  runtime: {
+    titleAr: 'أخطاء وقت التشغيل',
+    confuseAr: 'إضافة خطة بديلة (`try` / `on error`) عشان الماكينة ما تقفش فجأة',
+    activityAr: 'جرّب تغلّف الخطوات اللي ممكن تفشل بـ `try` وحط خطوة آمنة جوا `on error`.',
+  },
+  conditionals: {
+    titleAr: 'الشروط',
+    confuseAr: 'بناء قرارات `if` / `else` بشكل واضح',
+    activityAr: 'اكتب الشرط بجملة واضحة الأول في دماغك (لو حصل كذا اعمل كذا، وإلا اعمل كذا) وبعدين ترجمه لكود.',
+  },
+  loops: {
+    titleAr: 'التكرار',
+    confuseAr: 'استخدام الحلقات بدل تكرار نفس السطور يدويًا',
+    activityAr: 'لو لقيت نفسك بتكتب نفس الخطوتين أكتر من مرة، حطّهم جوا `repeat` وخلي الكود أقصر.',
+  },
+  general: {
+    titleAr: 'لسه مفيش حاجة متكررة',
+    confuseAr: 'لسه مفيش خطأ بيتكرر، وده مؤشر ممتاز',
+    activityAr: 'استمر في التجربة، وحاول تقسّم أي مهمة كبيرة لخطوات صغيرة واضحة قبل ما تكتب الكود.',
+  },
+};
+
+/** Picks the home activity or practice tip from server mistake notes, then from the local top category. */
 export function activityForMistakes(
   topCategory: ErrorCategory | null,
   recurringMistakes: string[] = [],
+  audience: ReportAudience = 'parent',
 ): HomeActivity & { key: ActivityKey } {
+  const table = audience === 'parent' ? HOME_ACTIVITIES : SELF_ACTIVITIES;
   for (const note of recurringMistakes) {
     const hit = MISTAKE_KEYWORDS.find((row) => row.pattern.test(note));
-    if (hit) return { key: hit.key, ...HOME_ACTIVITIES[hit.key] };
+    if (hit) return { key: hit.key, ...table[hit.key] };
   }
-  if (topCategory && HOME_ACTIVITIES[topCategory]) {
-    return { key: topCategory, ...HOME_ACTIVITIES[topCategory] };
+  if (topCategory && table[topCategory]) {
+    return { key: topCategory, ...table[topCategory] };
   }
-  return { key: 'general', ...HOME_ACTIVITIES.general };
+  return { key: 'general', ...table.general };
 }
 
 /** What the parent can expect in each chapter, in everyday Arabic. */
@@ -210,11 +315,29 @@ export interface LocalSummaryInput {
   fixedWithHub: number;
   maxAttempts: number;
   confuseAr: string;
+  audience?: ReportAudience;
 }
 
 /** Offline paragraph built only from the player's own numbers. */
 export function buildLocalArabicSummary(input: LocalSummaryInput): string {
   const skillWord = (count: number) => (count === 1 ? 'مهارة' : 'مهارات');
+  const audience = input.audience ?? 'parent';
+  if (audience !== 'parent') {
+    const intro =
+      audience === 'adult'
+        ? `ملخص متابعتك يا ${input.heroName}. وقتك في الوادي ${input.playTimeAr}، و${input.progressAr}.`
+        : `تقرير تقدّمك يا ${input.heroName}. وقتك في الوادي ${input.playTimeAr}، و${input.progressAr}.`;
+    const tries =
+      input.maxAttempts > 1
+        ? `جرّبت ${input.maxAttempts} مرات قبل ما توصل للحل، وماستسلمتش.`
+        : 'لما بتواجه فكرة جديدة بتاخد وقتك لحد ما الخطوة تظبط.';
+    return [
+      intro,
+      `بتستخدم ${input.independentCount} ${skillWord(input.independentCount)} لوحدك، واتعلمت ${input.learnedCount} ${skillWord(input.learnedCount)} في دروسها.`,
+      `صلّحت ${input.fixedSolo} أخطاء لوحدك، و${input.fixedWithHub} بمساعدة HUB.`,
+      `${tries} أكتر نقطة محتاجة تمرين: ${input.confuseAr}.`,
+    ].join(' ');
+  }
   const tries =
     input.maxAttempts > 1
       ? `جرّب ${input.maxAttempts} مرات قبل ما يوصل للحل، وماستسلمش.`

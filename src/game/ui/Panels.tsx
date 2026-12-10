@@ -27,6 +27,7 @@ import {
   type VaultScript,
 } from '../content/scriptVault';
 import { CHAPTER_PRESETS, jumpToChapter, loadGame, quitToTitle, saveGame, saveInfo } from '../session';
+import { reportAudienceForAge, reportLabelsForAudience } from '../report/arabicContent';
 import {
   clearJournalOnNewGameEnabled,
   clearLearningJournal,
@@ -1345,7 +1346,10 @@ export function SettingsPanel({ onClose }: { onClose?: () => void }) {
             className="kit kit-cream"
             onClick={() => useGame.setState({ panel: 'parent-report' })}
           >
-            تقرير ولي الأمر · Parent Report
+            {(() => {
+              const labels = reportLabelsForAudience(reportAudienceForAge(profile.age_band));
+              return `${labels.buttonAr} · ${labels.buttonEn}`;
+            })()}
           </button>
           <label className="toggle">
             <input
@@ -1430,6 +1434,8 @@ export function ChapterSelectPanel({ onClose }: { onClose: () => void }) {
 
 export function PauseMenu() {
   const [sub, setSub] = useState<'menu' | 'settings' | 'chapters'>('menu');
+  const profile = useGame((s) => s.profile);
+  const reportLabels = reportLabelsForAudience(reportAudienceForAge(profile.age_band));
   const info = saveInfo();
   if (sub === 'settings') return <SettingsPanel onClose={() => setSub('menu')} />;
   if (sub === 'chapters') return <ChapterSelectPanel onClose={() => setSub('menu')} />;
@@ -1463,7 +1469,7 @@ export function PauseMenu() {
           data-testid="open-parent-report"
           onClick={() => useGame.setState({ panel: 'parent-report' })}
         >
-          تقرير ولي الأمر · Parent Report
+          {reportLabels.buttonAr} · {reportLabels.buttonEn}
         </button>
         <button
           className="kit kit-rust kit-wide"

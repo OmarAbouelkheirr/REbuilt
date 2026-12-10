@@ -15,7 +15,11 @@ import {
   buildLocalArabicSummary,
   explainCodeLineAr,
   nextStepAr,
+  reportAudienceForAge,
+  reportLabelsForAudience,
   SKILLS,
+  type ReportAudience,
+  type ReportLabels,
   type SkillLevel,
 } from './arabicContent';
 import {
@@ -51,6 +55,8 @@ export interface AiParentNotes {
 }
 
 export interface ParentReport {
+  audience: ReportAudience;
+  labels: ReportLabels;
   heroName: string;
   ageBandAr: string;
   playTimeAr: string;
@@ -134,10 +140,14 @@ function formatLastPlayed(ts: number): string {
   }
 }
 
-function progressAr(world: GameWorld, director: CampaignDirector | null): string {
+function progressAr(world: GameWorld, director: CampaignDirector | null, audience: ReportAudience): string {
   const summary = summarizePlayerProgress({ world, director });
   const total = MISSIONS.length;
-  if (director?.s.phase === 'free') return `خلّص الشباتر كلها (${total} من ${total})`;
+  if (director?.s.phase === 'free') {
+    return audience === 'parent'
+      ? `خلّص الشباتر كلها (${total} من ${total})`
+      : `خلّصت الشباتر كلها (${total} من ${total})`;
+  }
   const number = director?.mission?.number ?? String(summary.chapter);
   return `الشابتر ${number} من ${total}`;
 }
@@ -165,7 +175,12 @@ function attemptStats(journal: LearningJournal): { max: number; avg: number } {
   return { max, avg };
 }
 
-function persistenceAr(max: number, avg: number): string {
+function persistenceAr(max: number, avg: number, audience: ReportAudience): string {
+  if (audience !== 'parent') {
+    if (max <= 0) return 'لسه المحاولات قليلة، ولما تشتغل على الكود هيتسجل هنا إزاي كملت لحد الحل.';
+    if (max === 1) return 'وصلت للحل من محاولة واضحة، وكملت من غير ما تسيّب الخطوة.';
+    return `جرّبت ${max} مرات قبل ما توصل للحل في أصعب شابتر، ومتوسط المحاولات ${avg}. وماستسلمتش.`;
+  }
   if (max <= 0) return 'لسه المحاولات قليلة، ولما يشتغل على الكود هيتسجل هنا إنه كمّل لحد الحل.';
   if (max === 1) return 'وصل للحل من محاولة واضحة، وكمّل من غير ما يسيّب الخطوة.';
   return `جرّب ${max} مرات قبل ما يوصل للحل في أصعب شابتر، ومتوسط المحاولات ${avg}. وماستسلمش.`;
@@ -245,6 +260,8 @@ export function buildParentReport(
   journal: LearningJournal,
   aiResult?: AiParentNotes | null,
 ): ParentReport {
+  const audience = reportAudienceForAge(profile?.age_band);
+  const labels = reportLabelsForAudience(audience);
   const heroName = sanitizePlayerName(profile?.name) ?? 'البطل';
   const ageBandAr = (profile?.age_band && AGE_AR[profile.age_band]) || 'الفئة العمرية مش متحددة';
   const completed = completedMissionIds(director);
@@ -258,13 +275,19 @@ export function buildParentReport(
       badge: BADGE[level],
     };
   });
-  const activity = activityForMistakes(topCategory(journal), aiResult?.recurring_mistakes ?? []);
+  const activity = activityForMistakes(topCategory(journal), aiResult?.recurring_mistakes ?? [], audience);
   const attempts = attemptStats(journal);
   const marks: string[] = [];
-  if (world.flags.has('caught_runtime_error')) marks.push('مسك الخطأ والماكينة لسه شغالة، وكمّل بخطة بديلة.');
+  if (world.flags.has('caught_runtime_error')) {
+    marks.push(
+      audience === 'parent'
+        ? 'مسك الخطأ والماكينة لسه شغالة، وكمّل بخطة بديلة.'
+        : 'مسكت الخطأ والماكينة لسه شغالة، وكملت بخطة بديلة.',
+    );
+  }
   if (world.flags.has('recovered_delivery')) marks.push('التوصيل خلّص بعد ما الخطة البديلة اشتغلت.');
   const playTime = formatPlayTimeAr(journal.totalPlaySeconds);
-  const progress = progressAr(world, director);
+  const progress = progressAr(world, director, audience);
   const independentCount = skills.filter((s) => s.level === 'independent').length;
   const learnedCount = skills.filter((s) => s.level === 'learned').length;
   const localParagraph = buildLocalArabicSummary({
@@ -277,6 +300,7 @@ export function buildParentReport(
     fixedWithHub: journal.errorStats.fixedWithHub,
     maxAttempts: attempts.max,
     confuseAr: activity.confuseAr,
+    audience,
   });
   const aiParagraph = usableArabic(aiResult?.paragraph_ar);
   const freePlay = director?.s.phase === 'free';
@@ -287,8 +311,14 @@ export function buildParentReport(
   const buildingSources = world.buildings
     .filter((b) => (b.codeSource ?? '').trim().length > 0)
     .map((b) => ({ name: `${b.name} script`, source: b.codeSource ?? '' }));
+  const independenceAr =
+    audience === 'parent'
+      ? `صلّح ${journal.errorStats.fixedSolo} أخطاء لوحده، و${journal.errorStats.fixedWithHub} بمساعدة HUB.`
+      : `صلّحت ${journal.errorStats.fixedSolo} أخطاء لوحدك، و${journal.errorStats.fixedWithHub} بمساعدة HUB.`;
 
   return {
+    audience,
+    labels,
     heroName,
     ageBandAr,
     playTimeAr: playTime,
@@ -296,8 +326,8 @@ export function buildParentReport(
     progressAr: progress,
     skills,
     hintsByChapter: hintBars(journal),
-    independenceAr: `صلّح ${journal.errorStats.fixedSolo} أخطاء لوحده، و${journal.errorStats.fixedWithHub} بمساعدة HUB.`,
-    persistenceAr: persistenceAr(attempts.max, attempts.avg),
+    independenceAr,
+    persistenceAr: persistenceAr(attempts.max, attempts.avg, audience),
     perseveranceMarks: marks,
     confusionTitleAr: activity.titleAr,
     confusionAr: activity.confuseAr,

@@ -6,8 +6,8 @@ import { loadOptionalAiParagraph, summaryFromJournal } from '../report/parentRep
 import { loadLearningJournal } from '../report/learningJournal';
 import './parentReport.css';
 
-function HintChart({ bars }: { bars: HintBar[] }) {
-  if (bars.length === 0) return <p>لسه ما اتسجلش تلميحات. لما يطلب مساعدة، العمود هنا هيطول.</p>;
+function HintChart({ bars, emptyText }: { bars: HintBar[]; emptyText: string }) {
+  if (bars.length === 0) return <p>{emptyText}</p>;
   const max = Math.max(1, ...bars.map((bar) => bar.hints));
   const width = 520;
   const barW = (width - 6 * (bars.length - 1)) / bars.length;
@@ -62,7 +62,7 @@ export function ParentReportModal({ world }: { world: GameWorld }) {
   const close = () => useGame.setState({ panel: null });
 
   return (
-    <div className="parent-report-overlay" role="dialog" aria-modal="true" aria-label="تقرير ولي الأمر">
+    <div className="parent-report-overlay" role="dialog" aria-modal="true" aria-label={report.labels.ariaLabelAr}>
       <div className="parent-report-toolbar">
         <button type="button" onClick={() => window.print()}>
           طباعة / حفظ PDF
@@ -73,7 +73,7 @@ export function ParentReportModal({ world }: { world: GameWorld }) {
       </div>
       <article className="parent-report-sheet" dir="rtl" lang="ar">
         <header>
-          <p className="parent-report-kicker">REBOOT · تقرير ولي الأمر</p>
+          <p className="parent-report-kicker">{report.labels.kickerAr}</p>
           <h1>{report.heroName}</h1>
           <ul className="parent-report-meta">
             <li>
@@ -111,7 +111,7 @@ export function ParentReportModal({ world }: { world: GameWorld }) {
         </ul>
 
         <h2>الاستقلالية</h2>
-        <HintChart bars={report.hintsByChapter} />
+        <HintChart bars={report.hintsByChapter} emptyText={report.labels.emptyHintsAr} />
         <p>{report.independenceAr}</p>
 
         <h2>المثابرة</h2>
@@ -124,17 +124,17 @@ export function ParentReportModal({ world }: { world: GameWorld }) {
           </ul>
         )}
 
-        <h2>أكتر حاجة بتلخبطه</h2>
+        <h2>{report.labels.confusionHeadingAr}</h2>
         <p>
           <strong>{report.confusionTitleAr}. </strong>
           {report.confusionAr}
         </p>
         <p>
-          <strong>نشاط في البيت من غير كمبيوتر: </strong>
+          <strong>{report.labels.tipLabelAr}</strong>
           {report.homeActivityAr}
         </p>
 
-        <h2>كود يفتخر بيه</h2>
+        <h2>{report.labels.proudHeadingAr}</h2>
         {report.proud ? (
           <>
             <p>
@@ -148,7 +148,7 @@ export function ParentReportModal({ world }: { world: GameWorld }) {
             </ol>
           </>
         ) : (
-          <p>لسه ما كتبش برنامج خاص بيه. أول كود يكتبه بنفسه هيظهر هنا مترجم بالعربي.</p>
+          <p>{report.labels.emptyProudAr}</p>
         )}
 
         <h2>كلمة من HUB</h2>
