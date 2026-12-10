@@ -12,6 +12,7 @@ from typing import Any
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from pydantic import TypeAdapter, ValidationError
 
+from app.agent.guard import ReplyGuard
 from app.agent.loop import Agent
 from app.agent.memory import MemoryStore
 from app.agent.session import Session, SessionStore
@@ -171,11 +172,18 @@ class Connection:
 
 def get_agent(app: FastAPI) -> Agent:
     if app.state.agent is None:
-        provider = app.state.provider or make_provider(
-            app.state.settings.model,
-            app.state.settings.fallback_list(),
+        settings = app.state.settings
+        fallbacks = settings.fallback_list()
+        provider = app.state.provider or make_provider(settings.model, fallbacks)
+        guard = app.state.guard
+        if guard is None and app.state.provider is None and settings.guard_model and settings.model != "fake":
+            guard_provider = make_provider(settings.guard_model, fallbacks)
+            guard = ReplyGuard(guard_provider)
+        app.state.agent = Agent(
+            provider,
+            max_tool_calls=settings.max_tool_calls,
+            guard=guard,
         )
-        app.state.agent = Agent(provider, max_tool_calls=app.state.settings.max_tool_calls)
     return app.state.agent
 
 
@@ -230,11 +238,13 @@ def create_app(
     provider: Provider | None = None,
     summarizer_provider: Provider | None = None,
     memory_store: MemoryStore | None = None,
+    guard: ReplyGuard | None = None,
 ) -> FastAPI:
     app = FastAPI(title="REBOOT AI server")
     app.state.settings = settings or get_settings()
     app.state.provider = provider
     app.state.summarizer_provider = summarizer_provider
+    app.state.guard = guard
     app.state.agent = None
     app.state.summarizer = None
     app.state.sessions = SessionStore()

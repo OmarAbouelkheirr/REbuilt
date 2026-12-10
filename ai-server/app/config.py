@@ -15,6 +15,7 @@ class Settings(BaseSettings):
     model: str = ""
     fallback_models: str = ""
     summarizer_model: str = ""
+    guard_model: str = ""
     memory_db_path: str = str(Path(__file__).resolve().parents[1] / "memory.sqlite3")
     max_tool_calls: int = 6
     tool_timeout_s: float = 3.0
