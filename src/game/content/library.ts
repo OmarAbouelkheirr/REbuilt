@@ -419,6 +419,25 @@ export const LIBRARY: LibraryEntry[] = [
     ],
   },
   {
+    id: 'delegation',
+    title: 'Delegation (orders for Nadia)',
+    category: 'concept',
+    source: 'Chapter 11 · Outer Valley',
+    summary: 'Give a person an order and keep going. Their answer comes back later, in "when nadia returns:".',
+    body: [
+      'nadia.explore("rail yard") sends Nadia off. Your code does not wait: the next line runs right away.',
+      'That is why "say nadia.found" right after says "nothing": she is still walking.',
+      'Code under "when nadia returns:" runs each time she is back, so nadia.found has her answer there.',
+      'nadia.bring("scrap") tells her what to carry home from her next trip.',
+    ],
+    examples: [
+      {
+        label: 'Send, then hear the report',
+        code: 'nadia.bring("scrap")\nnadia.explore("rail yard")\n\nwhen nadia returns:\n    say nadia.found',
+      },
+    ],
+  },
+  {
     id: 'group-programs',
     title: 'Group programs',
     category: 'concept',

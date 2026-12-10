@@ -29,6 +29,7 @@
   --lift: 0 10px 24px -10px color-mix(in srgb, var(--ui-ink) 70%, transparent);
   --r: 14px;
   --r-sm: 9px;
+  --ui-card-hi: color-mix(in srgb, var(--ui-card) 82%, var(--ui-amber-light));
   /* Ink outline for light text on coloured surfaces. */
   --ink-text:
     -1.5px -1.5px 0 var(--ui-ink), 1.5px -1.5px 0 var(--ui-ink), -1.5px 1.5px 0 var(--ui-ink),
@@ -6598,4 +6599,12 @@ kbd {
   display: grid;
   grid-template-columns: 1fr 1.5fr;
   gap: 0.6rem;
+}
+.orders-why {
+  margin: 6px 0 0;
+  font-size: 0.74rem;
+  opacity: 0.8;
+}
+.orders-tip {
+  font-style: italic;
 }

@@ -12,7 +12,8 @@ import { Icon } from './Icons';
  * goes on, so results arrive later in "when nadia returns:".
  */
 export function OrdersTerminal({ world }: { world: GameWorld }) {
-  const open = useGame((s) => s.ordersOpen);
+  // Another code window takes over the same spot: Nadia's orders step aside.
+  const open = useGame((s) => s.ordersOpen && !s.terminalMachineId && !s.terminalBuildingId);
   useGame((s) => s.version);
   const host = useRef<HTMLDivElement>(null);
   const [diag, setDiag] = useState<Diagnostic | null>(null);
@@ -39,9 +40,20 @@ export function OrdersTerminal({ world }: { world: GameWorld }) {
       }),
     });
     view.current = v;
+    // Clicking a site beacon on the map types its name here.
+    const insert = (text: string) => {
+      const sel = v.state.selection.main;
+      v.dispatch({
+        changes: { from: sel.from, to: sel.to, insert: text },
+        selection: { anchor: sel.from + text.length },
+      });
+      v.focus();
+    };
+    useGame.setState({ editorInsert: insert });
     return () => {
       v.destroy();
       view.current = null;
+      useGame.setState({ editorInsert: null });
     };
   }, [open, world]);
 
@@ -103,6 +115,10 @@ export function OrdersTerminal({ world }: { world: GameWorld }) {
             <b>Nadia:</b> “{ordersTip(world)}”
           </p>
         </div>
+        <p className="orders-why">
+          <b>Why?</b> An order returns at once and Nadia works on her own. Her answer comes later, so code that
+          needs it goes under “when nadia returns:”.
+        </p>
         <div className="orders-facts">
           <span>
             <b>nadia.found</b> = “{world.scoutFound}”
@@ -110,6 +126,7 @@ export function OrdersTerminal({ world }: { world: GameWorld }) {
           <span>
             Places: {world.explorationSites.map((p) => `"${p.code}"${p.discovered ? ' ✓' : ''}`).join(' · ')}
           </span>
+          <span className="orders-tip">Tip: click a glowing marker on the map to type its name.</span>
         </div>
       </div>
 

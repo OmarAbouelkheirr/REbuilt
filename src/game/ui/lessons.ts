@@ -350,6 +350,18 @@ export const LEARNED: Record<string, { word: string; text: string }> = {
     word: 'List & for each',
     text: 'Many values in one variable, and a loop that visits each of them.',
   },
+  'order-explore': {
+    word: 'Delegation',
+    text: 'You gave Nadia an order and your code kept going. She did the walking; you only said where.',
+  },
+  'order-bring': {
+    word: 'Order details',
+    text: 'One more line told her what to carry. Orders can say what to do, not only where to go.',
+  },
+  'order-when': {
+    word: 'Callback',
+    text: '"when nadia returns:" runs later, when her answer is ready. Code that waits for news goes there.',
+  },
   'catch-error': {
     word: 'Error handling',
     text: '"try" and "on error" give a program a backup plan, so one failure doesn’t stop the whole job.',

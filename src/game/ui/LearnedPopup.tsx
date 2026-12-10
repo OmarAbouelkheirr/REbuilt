@@ -19,6 +19,9 @@ const LEARNED_PAGE: Record<string, string> = {
   'func-return': 'return-values',
   'use-lists': 'lists',
   'catch-error': 'errors',
+  'order-explore': 'delegation',
+  'order-bring': 'delegation',
+  'order-when': 'delegation',
 };
 
 /**

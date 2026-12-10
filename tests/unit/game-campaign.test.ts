@@ -320,6 +320,22 @@ describe('Opening chapters', () => {
       ),
     ).toEqual([]);
     expect(w.runProgram(forever.id).ok).toBe(true);
+    expect(run(w, 360, () => d.s.done.includes('grow-list'))).toBe(true);
+    // Problem 3: two building sites wait for Materials, fed from a second list.
+    const siteA = w.addBuilding('solar', 34, 26, 0, 'construction');
+    const siteB = w.addBuilding('solar', 40, 26, 0, 'construction');
+    expect(
+      w.setProgramSource(
+        forever.id,
+        `set sites to ["${siteA.name} site", "${siteB.name} site"]
+for each site in sites:
+    go to north scrap pile
+    pick up materials
+    go to site
+    drop all`,
+      ),
+    ).toEqual([]);
+    expect(w.runProgram(forever.id).ok).toBe(true);
     expect(run(w, 360, () => d.s.phase === 'offer')).toBe(true);
     d.accept(w);
     expect(missionId(d)).toBe('8');

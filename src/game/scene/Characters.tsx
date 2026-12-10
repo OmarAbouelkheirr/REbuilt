@@ -38,6 +38,7 @@ export function CharacterAgent({
   isHero = false,
   toolPart = null,
   torch = false,
+  hidden,
   getHour,
   onPointerDown,
   onClick,
@@ -51,6 +52,8 @@ export function CharacterAgent({
   toolPart?: string | null;
   /** Carries a hand torch that lights up at night (Scout). */
   torch?: boolean;
+  /** Hides the character (e.g. Nadia while she drives the Scout Truck). */
+  hidden?: () => boolean;
   getHour?: () => number;
   onPointerDown?: (e: ThreeEvent<PointerEvent>) => void;
   onClick?: (e: ThreeEvent<MouseEvent>) => void;
@@ -123,6 +126,7 @@ export function CharacterAgent({
     const g = group.current;
     if (!g || !anim.current) return;
     const { mixer, actions } = anim.current;
+    g.visible = !hidden?.();
     g.position.set(entity.x, sampleWorldHeight(entity.x, entity.z) + 0.02, entity.z);
     g.rotation.y = entity.yaw;
     if (isHero) {
