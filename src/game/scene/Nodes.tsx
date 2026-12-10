@@ -1,7 +1,7 @@
-import { useEffect, useMemo } from 'react';
+import { useMemo } from 'react';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
-import { applyRebootSurfaceStyle } from '../../render/outlines';
+import { mergeInPlace } from './mergedModel';
 import { getPaletteHex } from '../../style/tokens';
 import { sampleWorldHeight } from '../../world/mapTerrain';
 import type { ResourceNode } from '../sim/types';
@@ -236,9 +236,13 @@ export function NodeView({
       seed = (seed * 9301 + 49297) % 233280;
       return seed / 233280;
     };
-    const chunks = n.kind === 'supplies' ? buildSupplyChunks(res.scene, rnd) : buildScrapChunks(res.scene, rnd);
+    const chunks =
+      n.kind === 'supplies' ? buildSupplyChunks(res.scene, rnd) : buildScrapChunks(res.scene, rnd);
     for (const c of chunks) group.add(c);
     group.rotation.y = rnd() * Math.PI * 2;
+    // Outlined and merged per chunk (same look, far fewer draw calls); chunks stay separate
+    // because the pile hides them one by one as it is gathered.
+    mergeInPlace(group, { outlineThickness: 0.06, shadowMinRadius: 0.2 }, (o) => o.parent === group);
 
     // Grounded dirt/gravel footprint disc (stays subtly visible when pile is empty)
     const padMat = new THREE.MeshStandardMaterial({
@@ -252,15 +256,6 @@ export function NodeView({
 
     return { pile: group, basePad: pad };
   }, [n.kind, n.x, n.z, res.scene]);
-
-  useEffect(
-    () =>
-      applyRebootSurfaceStyle(pile, true, {
-        outlineThickness: 0.06,
-        shadowMinRadius: 0.2,
-      }),
-    [pile],
-  );
 
   useFrame(() => {
     const visible =

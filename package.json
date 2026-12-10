@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "vite --configLoader native",
     "dev:game": "vite --configLoader native --open /game.html",
+    "dev:ai": "uv run --directory ai-server uvicorn app.main:app --host 127.0.0.1 --port 8787",
     "preview:app": "vite --configLoader native",
     "build": "tsc -b && vite build --configLoader native",
     "build:game": "tsc -b && vite build --configLoader native --mode game",

@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import type { EditorView } from '@codemirror/view';
 import type { Diagnostic } from '../../script';
+import { assistantEnabled } from '../assistant/assistantBridge';
 import { play } from '../audio/sfx';
+import { AssistantChatBody } from './AssistantPanel';
 import { BUILDING_DEFS, type BuildingType } from '../sim/defs';
 import type { Building } from '../sim/types';
 import type { GameWorld } from '../sim/world';
@@ -50,7 +52,8 @@ const BUILDING_LESSONS: Partial<Record<BuildingType, BuildingLessonSpec>> = {
   },
   lamp: {
     badge: 'BUILDING CODE · FLOODLIGHT',
-    quote: 'I draw 6 kW when ON and 0 kW when OFF. Switch me on at night to prevent the 50% darkness penalty!',
+    quote:
+      'I draw 6 kW when ON and 0 kW when OFF. Switch me on at night to prevent the 50% darkness penalty!',
     goal: 'Use "if is_night:" to "turn on", and "else:" to "turn off" during the day.',
     why: 'Buildings working in the dark at night run at 50% speed. A Floodlight lights everything within 24m, and turning it off in daytime saves 6 kW.',
     docsPage: 'conditionals',
@@ -83,6 +86,7 @@ export function BuildingTerminal({ world }: { world: GameWorld }) {
   const buildingId = useGame((s) => s.terminalBuildingId);
   useGame((s) => s.version);
   const assistantLine = useGame((s) => s.assistantHighlightLine);
+  const assistantOpen = useGame((s) => s.assistantOpen);
   const toolboxOpen = useGame((s) => s.toolboxOpen);
   const b = buildingId ? world.building(buildingId) : undefined;
   const host = useRef<HTMLDivElement>(null);
@@ -143,7 +147,7 @@ export function BuildingTerminal({ world }: { world: GameWorld }) {
       view.current = null;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [b?.id, world]);
+  }, [b?.id, world, assistantOpen]);
 
   useEffect(() => {
     const v = view.current;
@@ -181,7 +185,10 @@ export function BuildingTerminal({ world }: { world: GameWorld }) {
     if (!v) return;
     const text = v.state.doc.toString();
     const insert = (text.length > 0 && !text.endsWith('\n') ? '\n' : '') + line + '\n';
-    v.dispatch({ changes: { from: text.length, insert }, selection: { anchor: text.length + insert.length } });
+    v.dispatch({
+      changes: { from: text.length, insert },
+      selection: { anchor: text.length + insert.length },
+    });
     v.focus();
     play('click');
   };
@@ -222,7 +229,11 @@ export function BuildingTerminal({ world }: { world: GameWorld }) {
 
   const unsent = (b.codeSource ?? world.defaultBuildingCode(b)) !== doc;
   const coach =
-    b.type === 'workshop' ? workshopStep(world, b, doc, unsent) : b.type === 'lamp' ? lampStep(world, b, doc, unsent) : null;
+    b.type === 'workshop'
+      ? workshopStep(world, b, doc, unsent)
+      : b.type === 'lamp'
+        ? lampStep(world, b, doc, unsent)
+        : null;
   const bScriptName = `${b.name} script`;
   const saved = isSavedInVault(bScriptName, doc, 'building');
   const nextHintIdx = spec.hints.findIndex((h) => !doc.includes(h));
@@ -254,9 +265,11 @@ export function BuildingTerminal({ world }: { world: GameWorld }) {
         ? info.why.fix
         : spec.quote;
 
+  const showHubTab = assistantEnabled();
+
   return (
     <>
-      {toolboxOpen && <Toolbox world={world} context="building" onInsert={insertSnippet} />}
+      {toolboxOpen && !assistantOpen && <Toolbox world={world} context="building" onInsert={insertSnippet} />}
       <aside className="terminal" aria-label={`${def.label} code`}>
         <div className="term-head">
           <div className="term-head-top">
@@ -286,6 +299,39 @@ export function BuildingTerminal({ world }: { world: GameWorld }) {
           </div>
         </div>
 
+        {showHubTab && (
+          <div className="mode-tabs" role="tablist" aria-label="IDE view">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={!assistantOpen}
+              className={!assistantOpen ? 'on' : ''}
+              onClick={() => {
+                useGame.setState({ assistantOpen: false });
+                play('click');
+              }}
+            >
+              <Icon name="text" size={18} /> Code
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={assistantOpen}
+              className={assistantOpen ? 'on' : ''}
+              onClick={() => {
+                useGame.setState({ assistantOpen: true });
+                play('click');
+              }}
+            >
+              <Icon name="hub" size={18} /> Ask HUB
+            </button>
+          </div>
+        )}
+
+        {assistantOpen && showHubTab ? (
+          <AssistantChatBody world={world} embedded />
+        ) : (
+          <>
         {/* Unified Coach Card — exact same clean layout as Machine Terminal */}
         <div className={`term-coach ${!coachOpen ? 'is-collapsed' : ''}`} aria-live="polite">
           <div className="coach-head-row">
@@ -367,7 +413,10 @@ export function BuildingTerminal({ world }: { world: GameWorld }) {
                     type="button"
                     className="kit kit-amber kit-sm bt-pulse"
                     onClick={() => {
-                      useGame.setState({ terminalBuildingId: null, selection: { kind: 'machine', id: c2.id } });
+                      useGame.setState({
+                        terminalBuildingId: null,
+                        selection: { kind: 'machine', id: c2.id },
+                      });
                       focusOn(world, { kind: 'machine', id: c2.id });
                       world.heroInteract({ kind: 'machine', id: c2.id });
                       play('order');
@@ -435,6 +484,8 @@ export function BuildingTerminal({ world }: { world: GameWorld }) {
             Reset
           </button>
         </div>
+          </>
+        )}
       </aside>
     </>
   );
@@ -457,9 +508,19 @@ function lampStep(world: GameWorld, b: Building, doc: string, unsent: boolean): 
   const hasIf = /\bis[_ ](night|day)\b/.test(lines);
   const on = /\bturn on\b/.test(lines);
   const off = /\bturn off\b/.test(lines);
-  if (!hasIf) return { kind: 'add', tone: 'go', text: 'Step 1: press "+ if is_night" (the light should only be ON when it is dark).' };
+  if (!hasIf)
+    return {
+      kind: 'add',
+      tone: 'go',
+      text: 'Step 1: press "+ if is_night" (the light should only be ON when it is dark).',
+    };
   if (!on) return { kind: 'add', tone: 'go', text: 'Step 2: under the "if", press "+ turn on".' };
-  if (!off) return { kind: 'add', tone: 'go', text: 'Step 3: press "+ else", then "+ turn off" (daytime: save 6 kW).' };
+  if (!off)
+    return {
+      kind: 'add',
+      tone: 'go',
+      text: 'Step 3: press "+ else", then "+ turn off" (daytime: save 6 kW).',
+    };
   if (unsent) return { kind: 'run', tone: 'go', text: 'Rule written! Press ▶ Run so the light follows it.' };
   return {
     kind: 'done',
@@ -476,10 +537,18 @@ function workshopStep(world: GameWorld, b: Building, doc: string, unsent: boolea
   if (c2Broken && c2 && kits >= c2.repairKits)
     return { kind: 'repair', tone: 'ok', text: '✓ Kit made! Click Repair Cart-2 to send the Hero.' };
   if (!asksToCraft(doc))
-    return { kind: 'add', tone: 'go', text: 'Write "craft repair kit" in the editor below, then press ▶ Run.' };
+    return {
+      kind: 'add',
+      tone: 'go',
+      text: 'Write "craft repair kit" in the editor below, then press ▶ Run.',
+    };
   if (unsent) return { kind: 'run', tone: 'go', text: 'Order written! Press ▶ Run below to activate it.' };
   if (world.totalStock('materials') < 2)
-    return { kind: 'wait', tone: 'warn', text: 'Order active, but Workshop needs 2 Materials. Haul some scrap.' };
+    return {
+      kind: 'wait',
+      tone: 'warn',
+      text: 'Order active, but Workshop needs 2 Materials. Haul some scrap.',
+    };
   if (!world.workshopHasOrder(b))
     return { kind: 'wait', tone: 'warn', text: 'Your "if" condition is false right now, so it is waiting.' };
   return { kind: 'done', tone: 'ok', text: '✓ Order running. Workers keep making Repair Kits.' };

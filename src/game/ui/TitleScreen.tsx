@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useProgress } from '@react-three/drei';
 import { play } from '../audio/sfx';
+import { filmRuntime } from '../cinematic/runtime';
 import { loadGame, newGame, saveInfo } from '../session';
 import { ChapterSelectPanel, SettingsPanel } from './Panels';
 import pkg from '../../../package.json';
@@ -23,36 +24,131 @@ function ago(ts: number): string {
   return `${Math.round(s / 86400)} d ago`;
 }
 
-/** Branded loading veil shown over the title until the first models finish loading. */
-function LoadingVeil() {
-  const { active, progress } = useProgress();
-  const [done, setDone] = useState(false);
-  const [tip] = useState(() => TIPS[Math.floor(Math.random() * TIPS.length)]);
-  useEffect(() => {
-    if (!active && progress >= 100) {
-      const t = window.setTimeout(() => setDone(true), 350);
-      return () => window.clearTimeout(t);
-    }
-    // Nothing to load (cached): reveal anyway after a short beat.
-    if (!active && progress === 0) {
-      const t = window.setTimeout(() => setDone(true), 900);
-      return () => window.clearTimeout(t);
-    }
-  }, [active, progress]);
-  if (done) return null;
-  const pct = Math.round(progress);
+/** One main-menu entry: the label and a one-line hint. */
+function MenuButton({
+  label,
+  hint,
+  primary = false,
+  onClick,
+}: {
+  label: string;
+  hint?: string;
+  primary?: boolean;
+  onClick: () => void;
+}) {
   return (
-    <div className={`title-loading ${!active && progress >= 100 ? 'is-out' : ''}`} role="status">
+    <button className={`title-btn ${primary ? 'is-primary' : ''}`} onClick={onClick}>
+      <span className="title-btn-text">
+        <b>{label}</b>
+        {hint && <small>{hint}</small>}
+      </span>
+      <span className="title-btn-arrow" aria-hidden>
+        ›
+      </span>
+    </button>
+  );
+}
+
+/** The longest the loading veil may cover the menu. */
+const VEIL_MAX_MS = 20_000;
+
+/** Branded loading veil shown over the title until the first models finish loading. */
+/** Loading has to stay finished this long before the bar may reach 100% (new batches can start). */
+const SETTLE_MS = 500;
+/** With nothing requested at all (everything cached), wait this long before revealing. */
+const EMPTY_SETTLE_MS = 900;
+/** The bar never passes this until loading has settled. */
+const BAR_CAP = 97;
+
+/**
+ * One loading bar from start to finish. Models load in several batches, and each new batch
+ * raised the loader's total and pulled the raw percentage back down; the bar shown here only
+ * ever moves forward, eases smoothly, and reaches 100% once loading has really settled.
+ */
+function LoadingVeil() {
+  const { active, loaded, total } = useProgress();
+  const [tip] = useState(() => TIPS[Math.floor(Math.random() * TIPS.length)]);
+  const [shown, setShown] = useState(0);
+  const [done, setDone] = useState(false);
+  // Latest loader state, read by the animation loop below.
+  const loader = useRef({ raw: 0, finished: false, empty: true });
+  useEffect(() => {
+    loader.current = {
+      raw: total > 0 ? (loaded / total) * 100 : 0,
+      finished: !active && loaded >= total,
+      empty: total === 0,
+    };
+  }, [active, loaded, total]);
+
+  // Ease the bar forward only; it reaches 100% once loading has stayed finished for a moment.
+  useEffect(() => {
+    let raf = 0;
+    let last = performance.now();
+    let value = 0;
+    let best = 0;
+    let finishedSince = -1;
+    const tick = (now: number) => {
+      const dt = Math.min(0.1, (now - last) / 1000);
+      last = now;
+      const l = loader.current;
+      best = Math.max(best, Math.min(BAR_CAP, l.raw));
+      if (!l.finished) finishedSince = -1;
+      else if (finishedSince < 0) finishedSince = now;
+      const settled = finishedSince >= 0 && now - finishedSince >= (l.empty ? EMPTY_SETTLE_MS : SETTLE_MS);
+      const target = settled ? 100 : best;
+      if (value < target) value = Math.min(target, value + Math.max(6 * dt, (target - value) * dt * 4));
+      // While the last files load (and shaders compile) keep creeping, so the bar never looks stuck.
+      else if (!settled && value < BAR_CAP) value += (BAR_CAP - value) * dt * 0.3;
+      setShown((prev) => (Math.abs(prev - value) >= 0.5 || (value === 100 && prev !== 100) ? value : prev));
+      if (value < 100) raf = window.requestAnimationFrame(tick);
+    };
+    raf = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(raf);
+  }, []);
+
+  const full = shown >= 100;
+  useEffect(() => {
+    if (!full) return;
+    const t = window.setTimeout(() => setDone(true), 350);
+    return () => window.clearTimeout(t);
+  }, [full]);
+  // Never trap the player behind the veil: if a load stalls, show the menu anyway.
+  useEffect(() => {
+    const t = window.setTimeout(() => setDone(true), VEIL_MAX_MS);
+    return () => window.clearTimeout(t);
+  }, []);
+  if (done) return null;
+  const pct = Math.floor(shown);
+  return (
+    <div className={`title-loading ${full ? 'is-out' : ''}`} role="status">
       <div className="title-logo title-logo-lg">
         REBOOT<span>Home Valley</span>
       </div>
       <div className="title-loadbar" aria-label={`Loading ${pct}%`}>
-        <i style={{ width: `${pct}%` }} />
+        <i style={{ width: `${shown}%` }} />
       </div>
       <small>Waking the valley… {pct}%</small>
       <p className="title-loading-tip">{tip}</p>
     </div>
   );
+}
+
+/** Smooth dark crossfade veil behind the menu UI between Title Screen reel cuts. */
+function TitleCutVeil() {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    let raf = 0;
+    const tick = () => {
+      if (ref.current) {
+        const a = Math.max(0, Math.min(1, filmRuntime.titleCutFade));
+        ref.current.style.opacity = a.toFixed(3);
+      }
+      raf = window.requestAnimationFrame(tick);
+    };
+    raf = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(raf);
+  }, []);
+  return <div ref={ref} className="title-cut-veil" aria-hidden />;
 }
 
 export function TitleScreen() {
@@ -117,53 +213,55 @@ export function TitleScreen() {
   return (
     <div className={`title-screen ${leaving ? 'is-leaving' : ''}`}>
       <LoadingVeil />
+      <TitleCutVeil />
+      <div className="title-vignette" aria-hidden />
       <aside className="title-menu">
-        <div className="title-logo">
-          REBOOT<span>Home Valley</span>
-        </div>
-        <p className="title-tag">
-          Three weeks ago a bad update shut the valley down. The machines still run its broken code. Rebuild the
-          camp, wake the machines, and fix them with real code.
-        </p>
-
+        <h1 className="title-logo title-logo-main" data-text="REBOOT">
+          REBOOT
+          <i className="title-cursor" aria-hidden />
+          <span>Home Valley</span>
+        </h1>
         <nav className="title-nav" ref={navRef} aria-label="Main menu">
           {info && (
-            <button className="title-btn is-primary" onClick={() => go(() => loadGame())}>
-              <b>Continue</b>
-              <small>
-                {info.label} · saved {ago(info.savedAt)}
-              </small>
-            </button>
+            <MenuButton
+              primary
+              label="Continue"
+              hint={`${info.label} · saved ${ago(info.savedAt)}`}
+              onClick={() => go(() => loadGame())}
+            />
           )}
-          <button className={`title-btn ${info ? '' : 'is-primary'}`} onClick={startNew}>
-            <b>New game</b>
-            <small>Start at the dark Hub, alone</small>
-          </button>
-          <button className="title-btn" onClick={() => (play('click'), setSub('chapters'))}>
-            <b>Chapter select</b>
-            <small>Jump into any chapter, camp ready</small>
-          </button>
-          <button className="title-btn" onClick={() => (play('click'), setSub('settings'))}>
-            <b>Settings</b>
-            <small>Text, sound, graphics, accessibility</small>
-          </button>
-          <button className="title-btn" onClick={() => (play('click'), setSub('credits'))}>
-            <b>Credits</b>
-          </button>
+          <MenuButton
+            primary={!info}
+            label="New game"
+            hint="Wake the valley, one machine at a time"
+            onClick={startNew}
+          />
+          <MenuButton
+            label="Chapter select"
+            hint="Jump into any chapter, camp ready"
+            onClick={() => (play('click'), setSub('chapters'))}
+          />
+          <MenuButton
+            label="Settings"
+            hint="Text, sound, graphics, accessibility"
+            onClick={() => (play('click'), setSub('settings'))}
+          />
+          <MenuButton label="Credits" onClick={() => (play('click'), setSub('credits'))} />
         </nav>
       </aside>
 
       <footer className="title-foot">
-        <span>v{pkg.version} · early build</span>
-        <span className="title-keys">
-          <kbd>↑</kbd>
-          <kbd>↓</kbd> choose · <kbd>Enter</kbd> select
-        </span>
+        <span>v{pkg.version}</span>
       </footer>
 
       {sub === 'confirm-new' && (
         <div className="title-modal" onClick={() => setSub('none')}>
-          <div className="title-confirm card" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+          <div
+            className="title-confirm card"
+            role="dialog"
+            aria-modal="true"
+            onClick={(e) => e.stopPropagation()}
+          >
             <h2>Start a new game?</h2>
             <p>
               Your saved game (<b>{info?.label}</b>) will be replaced the first time the new game saves.
@@ -182,24 +280,36 @@ export function TitleScreen() {
 
       {sub === 'credits' && (
         <div className="title-modal" onClick={() => setSub('none')}>
-          <div className="title-credits card" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
+          <div
+            className="title-credits card"
+            role="dialog"
+            aria-modal="true"
+            onClick={(e) => e.stopPropagation()}
+          >
             <h2>Credits</h2>
-            <dl>
-              <dt>Design, code &amp; story</dt>
-              <dd>Nour Eldeen</dd>
-              <dt>3D buildings &amp; props</dt>
-              <dd>Authored in Kiln; adapted from Kenney City Kit Industrial &amp; Factory Kit (CC0)</dd>
-              <dt>Characters &amp; animation</dt>
-              <dd>Quaternius Modular Characters, Survival Pack &amp; Universal Animation Library (CC0)</dd>
-              <dt>Nature</dt>
-              <dd>Quaternius Stylized Nature MegaKit (CC0)</dd>
-              <dt>UI kit &amp; particles</dt>
-              <dd>Kenney UI Pack &amp; Particle Pack (CC0)</dd>
-              <dt>Sound</dt>
-              <dd>CC0 sound effects and ambience</dd>
-              <dt>Fonts</dt>
-              <dd>Fredoka &amp; Nunito (SIL Open Font License)</dd>
-            </dl>
+            <div className="credits-team">
+              <span className="credits-team-kicker">Created by</span>
+              <ul className="credits-names">
+                <li>Nour Eldeen Mahmoud</li>
+                <li>Omar Abo Elkheir Ramadan</li>
+                <li>Moamen Mohsen Mosaad</li>
+              </ul>
+              <small className="credits-team-role">Design · Engineering · AI · Narrative</small>
+            </div>
+            <div className="credits-ack">
+              <span className="credits-ack-head">Third-Party Assets &amp; Tools</span>
+              <dl>
+                <dt>3D &amp; environment</dt>
+                <dd>
+                  Kiln · Kenney City Kit Industrial, Factory &amp; Car Kits · Quaternius Downtown City,
+                  Modular Characters, Survival, Nature &amp; Animation Library (CC0)
+                </dd>
+                <dt>UI, VFX &amp; audio</dt>
+                <dd>Kenney UI &amp; Particle Packs · Stylized VFX · CC0 SFX &amp; Ambience</dd>
+                <dt>Fonts</dt>
+                <dd>Fredoka &amp; Nunito (SIL Open Font License)</dd>
+              </dl>
+            </div>
             <button className="kit kit-cream" onClick={() => setSub('none')}>
               Back
             </button>

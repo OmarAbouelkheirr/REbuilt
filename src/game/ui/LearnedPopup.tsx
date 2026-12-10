@@ -45,7 +45,9 @@ export function DiscoveryToast({ world }: { world: GameWorld }) {
   const learnedKey = pending[pending.length - 1];
   const unlockEntry = banner ? libraryEntry(banner.entryId) : undefined;
 
-  const hidden = Boolean(cinematic || minigame || briefOpen || (inOffer && !offerDeferred && !chapterComplete && !learnedKey));
+  const hidden = Boolean(
+    cinematic || minigame || briefOpen || (inOffer && !offerDeferred && !chapterComplete && !learnedKey),
+  );
   const mode = hidden ? null : learnedKey ? 'learned' : unlockEntry ? 'unlock' : null;
 
   const dismiss = () => {

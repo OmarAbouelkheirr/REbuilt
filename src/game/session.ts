@@ -1,4 +1,5 @@
 import { startAmbience } from './audio/sfx';
+import { startOpeningFilm } from './cinematic/runtime';
 import {
   normalizeProfile,
   saveStoredProfile,
@@ -102,8 +103,8 @@ export function newGame(): void {
     speed: 1,
     briefOpen: false,
     onboardingOpen: true,
-    cinematic: { kind: 'opening', started: performance.now(), duration: 3.5 },
   });
+  startOpeningFilm();
   startAmbience();
 }
 

@@ -7,6 +7,7 @@ import { BUILDING_DOES, BUILDING_IF_STOPPED } from '../content/campPages';
 import { BALANCE, BUILDING_DEFS, BUILDING_PROFESSION, PROFESSION_META, type BuildingType } from '../sim/defs';
 import type { Building, SettlerJob } from '../sim/types';
 import type { GameWorld } from '../sim/world';
+import { PROFESSION_ICON } from './iconMaps';
 import type { IconName } from './Icons';
 
 /** The settler job that staffs a building. */
@@ -94,10 +95,10 @@ export function describeBuilding(world: GameWorld, b: Building): BuildingInfo {
     const reqProf = BUILDING_PROFESSION[b.type];
     const profInfo = reqProf ? PROFESSION_META[reqProf] : null;
     needs.push({
-      icon: 'people',
-      label: profInfo ? `${profInfo.emoji} ${profInfo.label} ${b.workers.length}/${def.jobs}` : `Workers ${b.workers.length}/${def.jobs}`,
+      icon: reqProf ? PROFESSION_ICON[reqProf] : 'people',
+      label: profInfo ? `${profInfo.label} ${b.workers.length}/${def.jobs}` : `Workers ${b.workers.length}/${def.jobs}`,
       ok: b.workers.length > 0,
-      short: profInfo ? `${profInfo.emoji} No ${profInfo.label}` : 'No worker',
+      short: profInfo ? `No ${profInfo.label}` : 'No worker',
       recipe: 'Workers',
       fix: profInfo ? `Needs a ${profInfo.label} (${profInfo.emoji}) to operate.` : 'Nobody works here yet. Give a settler this job.',
       action: 'assign-worker',

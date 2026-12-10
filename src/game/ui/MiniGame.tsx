@@ -740,7 +740,13 @@ function RadioDecoderMiniGame({
               >
                 −1
               </button>
-              <input type="range" min={0} max={25} value={shift} onChange={(e) => setShift(Number(e.target.value))} />
+              <input
+                type="range"
+                min={0}
+                max={25}
+                value={shift}
+                onChange={(e) => setShift(Number(e.target.value))}
+              />
               <button
                 type="button"
                 className="kit kit-cream kit-sm"

@@ -94,12 +94,15 @@ export function LogConsole({ world }: { world: GameWorld }) {
       <div className="log-body" ref={listRef}>
         {entries.length === 0 ? (
           <div className="log-empty">
-            No logs yet. Use <code>say &quot;...&quot;</code> or <code>print &quot;...&quot;</code> in any truck or building script to stream live output here.
+            No logs yet. Use <code>say &quot;...&quot;</code> or <code>print &quot;...&quot;</code> in any
+            truck or building script to stream live output here.
           </div>
         ) : (
           entries.map((e) => (
             <div key={e.id} className={`log-line is-${e.level} is-${e.sourceKind}`}>
-              <span className="log-ts">D{e.day} {e.clock}</span>
+              <span className="log-ts">
+                D{e.day} {e.clock}
+              </span>
               <span className="log-src">{e.source}</span>
               <span className="log-msg">{e.message}</span>
             </div>

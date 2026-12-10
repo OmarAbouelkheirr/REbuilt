@@ -770,6 +770,92 @@
       "ingestedAt": "2026-12-07T00:19:55.271Z"
     },
     {
+      "id": "pc-city-cars-kit",
+      "catalogId": "pc-city-cars-kit",
+      "name": "Opening Film Car Kit",
+      "category": "vehicle",
+      "phase": "cinematic",
+      "disposable": false,
+      "file": "/models/runtime/pc-city-cars-kit/import_acab2175-39f3-4e75-9300-f746cb82817d.glb",
+      "sha256": "sha256:1b376efb95194f452c677855e9cbc094ed874c90f6c2803c258e01c664579744",
+      "kiln": {
+        "projectId": "reboot",
+        "collection": "import",
+        "assetId": null,
+        "revisionId": "import_acab2175-39f3-4e75-9300-f746cb82817d"
+      },
+      "collider": "none",
+      "dimensions": {
+        "width": 1.6,
+        "height": 1.65,
+        "depth": 3.45
+      },
+      "stats": {
+        "triangles": 9222,
+        "bytes": 146532,
+        "rawBytes": 146552,
+        "materials": [
+          "colormap"
+        ],
+        "namedNodes": [],
+        "animations": []
+      },
+      "ingestedAt": "2026-12-10T09:07:57.309Z"
+    },
+    {
+      "id": "pc-city-downtown-kit",
+      "catalogId": "pc-city-downtown-kit",
+      "name": "Opening Film City Kit",
+      "category": "hero-building",
+      "phase": "cinematic",
+      "disposable": false,
+      "file": "/models/runtime/pc-city-downtown-kit/import_e6a9d208-866c-42cf-84e7-57268330e1c4.glb",
+      "sha256": "sha256:a88191e4929ccf18aed6be7ebb20013a3c4ad1f5b3f9eb5b36a82d78fc1078a5",
+      "kiln": {
+        "projectId": "reboot",
+        "collection": "import",
+        "assetId": null,
+        "revisionId": "import_e6a9d208-866c-42cf-84e7-57268330e1c4"
+      },
+      "collider": "none",
+      "dimensions": {
+        "width": 24.666,
+        "height": 28.15,
+        "depth": 28.655
+      },
+      "stats": {
+        "triangles": 92101,
+        "bytes": 8317692,
+        "rawBytes": 8319272,
+        "materials": [
+          "MI_InteriorFloor",
+          "MI_Trim_Dark",
+          "MI_Trim_MetalConcrete",
+          "MI_InteriorWall",
+          "MI_Glass",
+          "MI_FakeInterior_2",
+          "MI_FakeInterior_3",
+          "MI_RedBrick",
+          "MI_FakeInterior_4",
+          "MI_Trim",
+          "MI_Asphalt",
+          "MI_Trim_Green",
+          "MI_Concrete",
+          "MI_StreetDecals",
+          "MI_Ornaments",
+          "MI_Dirt"
+        ],
+        "namedNodes": [
+          "Prop_ACUnit",
+          "Prop_Bollard",
+          "Prop_Planter_Single",
+          "Prop_ManholeCover"
+        ],
+        "animations": []
+      },
+      "ingestedAt": "2026-12-10T09:07:55.851Z"
+    },
+    {
       "id": "test-validation-crate",
       "name": "Test Validation Crate",
       "category": "small-prop",

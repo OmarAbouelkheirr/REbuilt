@@ -1,5 +1,5 @@
-import { Suspense, useCallback, useMemo, useRef } from 'react';
-import { Canvas, useFrame, type ThreeEvent } from '@react-three/fiber';
+import { Fragment, Suspense, useCallback, useEffect, useMemo, useRef } from 'react';
+import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { OrthographicCamera } from '@react-three/drei';
 import * as THREE from 'three';
 import { RebootLightingRig } from '../../render/lighting';
@@ -8,6 +8,7 @@ import { getPaletteHex } from '../../style/tokens';
 import { STYLE_TOKENS } from '../../style/tokens';
 import { RebootWorldMap, type GroundEvents } from '../../world/RebootWorldMap';
 import { play, updateAmbience } from '../audio/sfx';
+import { renderHour } from '../cinematic/runtime';
 import { handleGameEvents } from '../events';
 import { PROFESSION_TOOL } from '../sim/defs';
 import type { EntityRef } from '../sim/types';
@@ -16,6 +17,7 @@ import { useGame } from '../store';
 import { closeTerminal } from '../ui/actions';
 import { BuildingView } from './Buildings';
 import { CharacterAgent } from './Characters';
+import { LightPool } from './lightPool';
 import { MachineView } from './Machines';
 import { ASSETS } from './models';
 import { NodeView } from './Nodes';
@@ -33,6 +35,11 @@ import {
   RewindGhost,
   SelectionRing,
 } from './Overlays';
+import { CitySet } from './CitySet';
+import { FilmSky } from './FilmSky';
+import { FilmValley } from './FilmValley';
+import { TitleCameraDriver } from './TitleCamera';
+import { FilmClockStarter, FilmDriver } from './FilmCamera';
 import { RtsCamera } from './RtsCamera';
 import { Vfx } from './Vfx';
 
@@ -62,7 +69,7 @@ function SimDriver({ world }: { world: GameWorld }) {
   useFrame((_, rawDelta) => {
     const st = useGame.getState();
     const delta = Math.min(rawDelta, 0.1);
-    const blocking = st.panel === 'pause' || st.screen !== 'game';
+    const blocking = st.panel === 'pause' || st.screen !== 'game' || st.cinematic?.kind === 'film';
     let events: ReturnType<GameWorld['drainEvents']> = [];
     if (!blocking && !world.paused) {
       // "Skip to night / morning" runs the camp fast (everything keeps eating, growing and hauling) instead of jumping.
@@ -98,11 +105,25 @@ function SimDriver({ world }: { world: GameWorld }) {
       const genOn = world.buildings.some((b) => b.type === 'generator' && b.state === 'operational');
       updateAmbience(world.clockHours, genOn);
     }
-    if (st.cinematic && (performance.now() - st.cinematic.started) / 1000 > st.cinematic.duration) {
+    if (
+      st.cinematic &&
+      st.cinematic.kind !== 'film' &&
+      (performance.now() - st.cinematic.started) / 1000 > st.cinematic.duration
+    ) {
       useGame.setState({ cinematic: null });
     }
   });
   return null;
+}
+
+/** Everything GameEntities passes as props; a change here is the only reason to re-render it. */
+function entityKey(world: GameWorld): string {
+  const parts: string[] = [world.rover.mounted ? 'm' : 'w'];
+  for (const b of world.buildings) parts.push(`b${b.id}:${b.type}:${b.state}:${b.x}:${b.z}:${b.rotDeg}`);
+  for (const n of world.nodes) parts.push(`n${n.id}`);
+  for (const m of world.machines) parts.push(`m${m.id}`);
+  for (const st of world.settlers) parts.push(`s${st.id}:${st.model}:${st.profession}:${st.canWork ? 1 : 0}`);
+  return parts.join('|');
 }
 
 function GameEntities({
@@ -112,11 +133,11 @@ function GameEntities({
   world: GameWorld;
   focusRef: React.MutableRefObject<THREE.Vector3>;
 }) {
-  const version = useGame((s) => s.version);
+  // Re-render only when the entity lists or their props change, not on every 5 Hz HUD refresh:
+  // each view reads its live state in useFrame, so re-rendering hundreds of objects was wasted work.
+  useGame(() => entityKey(world));
+  const quality = useGame((s) => s.settings.quality);
   const set = useGame((s) => s.set);
-  // Re-render lists when entity counts change (cheap: counts only).
-  const key = `${world.buildings.length}:${world.settlers.length}:${world.machines.length}:${world.nodes.length}`;
-  void key;
 
   const select = useCallback(
     (ref: EntityRef) => (e: ThreeEvent<MouseEvent>) => {
@@ -150,7 +171,7 @@ function GameEntities({
     [world],
   );
 
-  void version;
+  void quality;
   return (
     <>
       {world.buildings.map((b) => (
@@ -158,7 +179,7 @@ function GameEntities({
           <BuildingView
             b={b}
             outline={useGame.getState().settings.quality !== 'low'}
-            getHour={() => world.clockHours}
+            getHour={() => renderHour(world)}
             focusRef={focusRef}
             onClick={select({ kind: 'building', id: b.id })}
             onContextMenu={order({ kind: 'building', id: b.id })}
@@ -177,7 +198,7 @@ function GameEntities({
         <MachineView
           key={m.id}
           m={m}
-          getHour={() => world.clockHours}
+          getHour={() => renderHour(world)}
           onClick={select({ kind: 'machine', id: m.id })}
           onContextMenu={order({ kind: 'machine', id: m.id })}
         />
@@ -196,7 +217,7 @@ function GameEntities({
           modelId="p3-programmer-hero"
           outline
           isHero
-          getHour={() => world.clockHours}
+          getHour={() => renderHour(world)}
           onClick={select({ kind: 'hero', id: 'hero' })}
         />
       )}
@@ -213,7 +234,7 @@ function GameEntities({
                 ? () => world.scoutVehicle && world.scoutTrip?.settlerId === s.id
                 : undefined
             }
-            getHour={() => world.clockHours}
+            getHour={() => renderHour(world)}
             outline={useGame.getState().settings.quality !== 'low'}
             onClick={select({ kind: 'settler', id: s.id })}
             onContextMenu={order({ kind: 'settler', id: s.id })}
@@ -224,13 +245,51 @@ function GameEntities({
   );
 }
 
+/**
+ * The title and film cameras take over as the default camera while they run; this hands the view
+ * back to the game camera whenever neither owns it (the canvas now lives across screens).
+ */
+function GameCameraGuard({ cam }: { cam: React.RefObject<THREE.OrthographicCamera | null> }) {
+  const set = useThree((s) => s.set);
+  const get = useThree((s) => s.get);
+  useFrame(() => {
+    const st = useGame.getState();
+    const owned = st.cinematic?.kind === 'film' || (st.screen === 'title' && !st.cinematic);
+    if (!owned && cam.current && get().camera !== cam.current) set({ camera: cam.current });
+  });
+  return null;
+}
+
+const worldKeys = new WeakMap<GameWorld, number>();
+let worldKeyCounter = 0;
+/** A stable number per world, used to remount only the world's own objects when it changes. */
+function worldKey(w: GameWorld): number {
+  if (!worldKeys.has(w)) worldKeys.set(w, ++worldKeyCounter);
+  return worldKeys.get(w)!;
+}
+
+/**
+ * One canvas (and one WebGL context) for the whole session. A new world (New Game, Load, Chapter
+ * select) remounts only the objects that belong to that world; terrain, sky, film set, lights and
+ * every compiled shader stay, so starting a game no longer reloads the scene from scratch.
+ */
 export function GameCanvas({ world }: { world: GameWorld }) {
   const quality = useGame((s) => s.settings.quality);
   const reducedMotion = useGame((s) => s.settings.reducedMotion);
   // The title backdrop shows the valley itself: no fog of war or gameplay markers.
-  const playing = useGame((s) => s.screen === 'game');
+  const playing = useGame((s) => s.screen === 'game' && s.cinematic?.kind !== 'film');
+  // The opening film's city set is mounted only while the film runs (inside Suspense, so the film
+  // clock waits for its models).
+  const filmOn = useGame((s) => s.cinematic?.kind === 'film');
+  // The title screen shows a cinematic shot of the valley at dawn (TitleCamera).
+  const titleBackdrop = useGame((s) => s.screen === 'title' && !s.cinematic);
   const q = GRAPHICS_PRESETS[quality];
   const focusRef = useRef(new THREE.Vector3(world.hero.x, 0, world.hero.z));
+  useEffect(() => {
+    focusRef.current.set(world.hero.x, 0, world.hero.z);
+  }, [world]);
+  const wk = worldKey(world);
+  const gameCam = useRef<THREE.OrthographicCamera>(null);
 
   const groundEvents = useMemo<GroundEvents>(
     () => ({
@@ -301,17 +360,33 @@ export function GameCanvas({ world }: { world: GameWorld }) {
         toneMappingExposure: STYLE_TOKENS.lighting.exposure,
       }}
     >
-      <OrthographicCamera makeDefault position={[180, 180, 180]} zoom={20} near={0.1} far={1200} />
-      <RtsCamera focusRef={focusRef} />
+      <OrthographicCamera
+        ref={gameCam}
+        makeDefault
+        position={[180, 180, 180]}
+        zoom={18}
+        near={0.1}
+        far={1200}
+      />
+      <GameCameraGuard cam={gameCam} />
+      <Fragment key={`cam-${wk}`}>
+        <RtsCamera focusRef={focusRef} />
+        <FilmDriver world={world} focusRef={focusRef} />
+      </Fragment>
+      {(filmOn || titleBackdrop) && <FilmSky />}
+      {(filmOn || titleBackdrop) && <FilmValley />}
+      <TitleCameraDriver />
       <EnableClipping />
       <RebootLightingRig
         shadowExtent={q.shadowExtent}
         shadowMapSize={q.shadowMapSize}
         enableHorizonFog
         shadowFocusRef={focusRef}
-        getHour={() => world.clockHours}
+        getHour={() => renderHour(world)}
       />
-      <SimDriver world={world} />
+      {/* The scene's only point lights: a fixed count, so no shader ever recompiles in play. */}
+      <LightPool focusRef={focusRef} />
+      <SimDriver key={`sim-${wk}`} world={world} />
       <Suspense fallback={null}>
         <RebootWorldMap
           showOutline={q.outlineScope !== 'none'}
@@ -321,22 +396,26 @@ export function GameCanvas({ world }: { world: GameWorld }) {
           natureRocksUrl={ASSETS.environment.natureRocks}
           groundEvents={groundEvents}
         />
-        <GameEntities world={world} focusRef={focusRef} />
-        <SelectionRing world={world} />
-        {playing && (
-          <>
-            <ObjectiveMarker world={world} />
-            <OrderMarker />
-            <MachinePath world={world} />
-            <DependencyLinks world={world} />
-            <ExplorationBeacons world={world} />
-            <FogOfWar world={world} />
-          </>
-        )}
-        <PlacementGhost world={world} />
-        <RewindGhost world={world} />
-        <LabelTap />
-        <Vfx world={world} reducedMotion={reducedMotion} />
+        {(filmOn || titleBackdrop) && <CitySet />}
+        <FilmClockStarter />
+        <Fragment key={`world-${wk}`}>
+          <GameEntities world={world} focusRef={focusRef} />
+          <SelectionRing world={world} />
+          {playing && (
+            <>
+              <ObjectiveMarker world={world} />
+              <OrderMarker />
+              <MachinePath world={world} />
+              <DependencyLinks world={world} />
+              <ExplorationBeacons world={world} />
+              <FogOfWar world={world} />
+            </>
+          )}
+          <PlacementGhost world={world} />
+          <RewindGhost world={world} />
+          <LabelTap />
+          <Vfx world={world} reducedMotion={reducedMotion} />
+        </Fragment>
       </Suspense>
     </Canvas>
   );

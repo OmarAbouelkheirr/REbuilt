@@ -144,13 +144,15 @@ The approved technical improvements, workflow changes and stack adjustments (ite
 
 Supply chains collapsed within days and people left the cities. The damage is fresh: abandoned cars, half-finished deliveries, buildings mostly intact but dark. This matches the roadmap's art direction of "recent disruption rather than decades of destruction".
 
+**Opening film (approved 2026-12-10).** The game opens in the city the hero lived in: it runs on MERIDIAN, MERIDIAN runs on six servers in the valley data center; the update ships to all of them with no error handling for an empty message; one broken machine sends one, and the servers crash one after another as its machines move from server to server. The city goes dark and people leave. Three weeks later the hero climbs to the valley, because MERIDIAN's servers are in the data center there. The city is a cutscene-only set; there is no city gameplay. Details: [OPENING_CUTSCENE_PLAN](../production/OPENING_CUTSCENE_PLAN.md).
+
 **The protagonist (fixed; name deferred).**
 
 - A systems engineer from MERIDIAN's regional data center, the building that is now the Central Hub. Uses the existing `p3-programmer-hero` asset.
 - **They reviewed and signed off on the update.** They know it was their sign-off, but not what exactly went wrong. That drives them to return.
 - The truth comes out **locally and gradually**: the Hub was MERIDIAN's regional data center, and its damaged archive (in the basement server room) is restored step by step as the settlement grows (Acts 3–4). It reveals the exact bug: an edge case they had once flagged and then let go under deadline pressure. This gives the game a personal redemption arc without a villain and without needing an expedition.
 
-**Companion / tutor: HUB.** HUB is the data center's local maintenance assistant, isolated from the update and therefore uncorrupted. It wakes up when the Programmer restores power and speaks only through text and the terminal UI. It explains, hints and keeps the Knowledge Library, but never solves the problem for the player.
+**Companion / tutor: HUB.** HUB is the data center's local maintenance assistant, isolated from the update and therefore uncorrupted. It is with the hero from the first minute, running on the hero's wrist terminal, and moves back into the Central Hub when the Programmer restores power. It speaks only through text and the terminal UI. It explains, hints and keeps the Knowledge Library, but never solves the problem for the player.
 
 **Supporting cast** (existing character assets):
 

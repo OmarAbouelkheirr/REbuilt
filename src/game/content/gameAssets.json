@@ -38,5 +38,9 @@
     "natureTrees": "/models/review/p1-nature-trees-kit/cc0_e4dc1782dd3878da.glb",
     "veg": "/models/wip-p1-low-vegetation-details.glb"
   },
-  "textures": "/textures/phase-1/ground-materials/"
+  "textures": "/textures/phase-1/ground-materials/",
+  "film": {
+    "city": "/models/runtime/pc-city-downtown-kit/import_e6a9d208-866c-42cf-84e7-57268330e1c4.glb",
+    "cars": "/models/runtime/pc-city-cars-kit/import_acab2175-39f3-4e75-9300-f746cb82817d.glb"
+  }
 }

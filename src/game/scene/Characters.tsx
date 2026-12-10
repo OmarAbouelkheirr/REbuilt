@@ -3,10 +3,12 @@ import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
 import { applyRebootSurfaceStyle } from '../../render/outlines';
 import { getPaletteHex, STYLE_TOKENS } from '../../style/tokens';
-import { sampleWorldHeight } from '../../world/mapTerrain';
+import { filmGroundHeight, onCitySet } from '../cinematic/ground';
 import type { ResourceKind } from '../../script';
 import type { CharacterClip, Mover } from '../sim/types';
+import { useGame } from '../store';
 import { ASSETS, characterUrl, clonePart, cloneScene, useModel } from './models';
+import { PooledLight, type LightHandle } from './lightPool';
 
 const HERO_RING_COLOR = new THREE.Color(getPaletteHex('safety-amber'));
 const HERO_LANTERN_COLOR = new THREE.Color(STYLE_TOKENS.lighting.key.color).lerp(HERO_RING_COLOR, 0.32);
@@ -65,7 +67,7 @@ export function CharacterAgent({
   const group = useRef<THREE.Group>(null);
   const ringRef = useRef<THREE.Mesh>(null);
   const markerRef = useRef<THREE.Mesh>(null);
-  const lanternRef = useRef<THREE.PointLight | null>(null);
+  const lanternRef = useRef<LightHandle | null>(null);
 
   const rig = useMemo(() => {
     const scene = cloneScene(gltf.scene);
@@ -127,9 +129,12 @@ export function CharacterAgent({
     if (!g || !anim.current) return;
     const { mixer, actions } = anim.current;
     g.visible = !hidden?.();
-    g.position.set(entity.x, sampleWorldHeight(entity.x, entity.z) + 0.02, entity.z);
+    const filmOn = useGame.getState().cinematic?.kind === 'film';
+    g.position.set(entity.x, filmGroundHeight(entity.x, entity.z) + 0.02, entity.z);
     g.rotation.y = entity.yaw;
     if (isHero) {
+      if (ringRef.current) ringRef.current.visible = !filmOn;
+      if (markerRef.current) markerRef.current.visible = !filmOn;
       const pulse = 1 + Math.sin(clock.elapsedTime * 3.6) * 0.08;
       if (ringRef.current) ringRef.current.scale.set(pulse, pulse, 1);
       if (markerRef.current) {
@@ -139,7 +144,9 @@ export function CharacterAgent({
     }
     if (lanternRef.current) {
       const night = getHour ? heroNightFactor(getHour()) : 0;
-      lanternRef.current.intensity = night * (isHero ? 26 : 34);
+      // On the film's city set the street is lit by lamps and windows; a full lantern would flood it.
+      const dim = filmOn && onCitySet(entity.z) ? 0.12 : 1;
+      lanternRef.current.intensity = night * (isHero ? 26 : 34) * dim;
     }
     for (const kind of Object.keys(rig.carry) as ResourceKind[]) {
       rig.carry[kind]!.visible = entity.carrying?.kind === kind;
@@ -191,7 +198,7 @@ export function CharacterAgent({
               roughness={0.25}
             />
           </mesh>
-          <pointLight
+          <PooledLight
             ref={lanternRef}
             position={[0, 2.1, 0]}
             color={HERO_LANTERN_COLOR}
@@ -202,7 +209,7 @@ export function CharacterAgent({
         </>
       )}
       {torch && !isHero && (
-        <pointLight
+        <PooledLight
           ref={lanternRef}
           position={[0, 1.6, 0.9]}
           color={HERO_LANTERN_COLOR}

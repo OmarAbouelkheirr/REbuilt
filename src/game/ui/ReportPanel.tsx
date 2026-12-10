@@ -80,7 +80,10 @@ function buildingDetails(world: GameWorld, b: Building): CardDetail {
         advice:
           pct >= 85
             ? {
-                text: b.type === 'hub' ? 'Nearly full → route haulers to warehouse' : 'Nearly full → build 2nd Warehouse',
+                text:
+                  b.type === 'hub'
+                    ? 'Nearly full → route haulers to warehouse'
+                    : 'Nearly full → build 2nd Warehouse',
                 tone: 'rust',
               }
             : { text: `Healthy buffer · ${def.storage - used} slots open`, tone: 'good' },
@@ -176,7 +179,9 @@ function buildingDetails(world: GameWorld, b: Building): CardDetail {
           ['Workers', `${wAssigned}/${def.jobs} (${workerNames})`],
           [
             buffered ? 'Out Buffer' : 'Route',
-            buffered ? `${b.stock.supplies}/${BALANCE.bufferCapacity} Food → ${b.outputTarget ?? 'hub'}` : `→ ${b.outputTarget ?? 'hub'}`,
+            buffered
+              ? `${b.stock.supplies}/${BALANCE.bufferCapacity} Food → ${b.outputTarget ?? 'hub'}`
+              : `→ ${b.outputTarget ?? 'hub'}`,
           ],
         ],
         fillPct: eff,
@@ -185,7 +190,10 @@ function buildingDetails(world: GameWorld, b: Building): CardDetail {
           : buffered && b.stock.supplies >= BALANCE.bufferCapacity - 2
             ? { text: `Buffer full → haul: go to ${b.name} / pick up food`, tone: 'rust' }
             : world.water.pressure < 0.99
-              ? { text: `Water at ${Math.round(world.water.pressure * 100)}% → staff Pump for +${maxRate - rate} Food/d`, tone: 'amber' }
+              ? {
+                  text: `Water at ${Math.round(world.water.pressure * 100)}% → staff Pump for +${maxRate - rate} Food/d`,
+                  tone: 'amber',
+                }
               : { text: `Full speed · Code name: “${b.name}”`, tone: 'good' },
       };
     }
@@ -246,7 +254,13 @@ function buildingDetails(world: GameWorld, b: Building): CardDetail {
       const isNight =
         world.clockHours < BALANCE.solarDayStartHour || world.clockHours >= BALANCE.solarDayEndHour;
       return {
-        headline: b.switchedOff ? 'OFF (Code)' : b.powered ? (isNight ? 'Lit (Night)' : 'ON (Day)') : 'No Power',
+        headline: b.switchedOff
+          ? 'OFF (Code)'
+          : b.powered
+            ? isNight
+              ? 'Lit (Night)'
+              : 'ON (Day)'
+            : 'No Power',
         inputs: b.switchedOff ? '0 kW (OFF)' : `${def.powerKw} kW Power`,
         outputs: '100% Night Speed',
         specs: [
@@ -261,7 +275,9 @@ function buildingDetails(world: GameWorld, b: Building): CardDetail {
       };
     }
     case 'garage': {
-      const wAssigned = world.settlers.filter((s) => s.task.kind === 'work' && s.task.buildingId === b.id).length;
+      const wAssigned = world.settlers.filter(
+        (s) => s.task.kind === 'work' && s.task.buildingId === b.id,
+      ).length;
       const doneCount = Object.values(world.roverUpgrades).filter(Boolean).length;
       return {
         headline: `${doneCount}/3 Upgrades`,
@@ -271,9 +287,10 @@ function buildingDetails(world: GameWorld, b: Building): CardDetail {
           ['Mechanic', `${wAssigned}/1 assigned`],
           ['Upgrades', `${doneCount} / 3 installed`],
         ],
-        advice: wAssigned > 0
-          ? { text: 'Click Garage in map to install Buggy upgrades', tone: 'good' }
-          : { text: 'Needs 🔩 Mechanic (discover in Exploration)', tone: 'amber' },
+        advice:
+          wAssigned > 0
+            ? { text: 'Click Garage in map to install Buggy upgrades', tone: 'good' }
+            : { text: 'Needs 🔩 Mechanic (discover in Exploration)', tone: 'amber' },
       };
     }
   }
@@ -332,7 +349,9 @@ export function ReportPanel({ world }: { world: GameWorld }) {
   const pwrDem = Math.round(world.power.demand);
   const pwrPct = pwrProd > 0 ? Math.min(100, Math.round((pwrDem / pwrProd) * 100)) : 100;
   const isDay = world.clockHours >= BALANCE.solarDayStartHour && world.clockHours < BALANCE.solarDayEndHour;
-  const batteryBanks = world.buildings.filter((b) => b.type === 'substation' && b.state === 'operational').length;
+  const batteryBanks = world.buildings.filter(
+    (b) => b.type === 'substation' && b.state === 'operational',
+  ).length;
   const batteryPct =
     world.power.batteryCap > 0 ? Math.round((world.power.batteryStored / world.power.batteryCap) * 100) : 0;
   const baseNightCap = world.buildings
@@ -348,7 +367,9 @@ export function ReportPanel({ world }: { world: GameWorld }) {
   const waterDem = Math.round(world.water.demand);
   const waterPct = Math.round(world.water.pressure * 100);
 
-  const bRunning = world.buildings.filter((b) => b.state === 'operational' && !describeBuilding(world, b).why).length;
+  const bRunning = world.buildings.filter(
+    (b) => b.state === 'operational' && !describeBuilding(world, b).why,
+  ).length;
   const bStopped = world.buildings.filter(
     (b) => b.state !== 'construction' && (b.state === 'damaged' || Boolean(describeBuilding(world, b).why)),
   ).length;
@@ -461,7 +482,7 @@ export function ReportPanel({ world }: { world: GameWorld }) {
             play('click');
           }}
         >
-          Fleet & Code <small>{vault.length}</small>
+          Fleet & Code <small>{world.machines.length}</small>
         </button>
       </div>
 
@@ -476,7 +497,8 @@ export function ReportPanel({ world }: { world: GameWorld }) {
                 {workers}/{totalJobs} Jobs · {settlers}/{beds} Beds
               </span>
               <span className="rep-pill is-good">
-                Food {foodNet >= 0 ? `+${foodNet}` : foodNet}/d · Power {pwrProd - pwrDem >= 0 ? `+${pwrProd - pwrDem}` : pwrProd - pwrDem} kW
+                Food {foodNet >= 0 ? `+${foodNet}` : foodNet}/d · Power{' '}
+                {pwrProd - pwrDem >= 0 ? `+${pwrProd - pwrDem}` : pwrProd - pwrDem} kW
               </span>
             </div>
             <div className="rep-bld-grid">
@@ -517,10 +539,14 @@ export function ReportPanel({ world }: { world: GameWorld }) {
                   >
                     <div className="rep-flip-inner">
                       {/* ── FRONT FACE ── */}
-                      <div className={`rep-bld-card rep-face rep-front ${tone === 'is-rust' ? 'has-issue' : ''}`}>
+                      <div
+                        className={`rep-bld-card rep-face rep-front ${tone === 'is-rust' ? 'has-issue' : ''}`}
+                      >
                         <div className="rep-bld-pic">
                           <BuildingThumbnail type={b.type} label={def.label} />
-                          <span className="rep-flip-hint" title="Click card to flip">↻ Details</span>
+                          <span className="rep-flip-hint" title="Click card to flip">
+                            ↻ Details
+                          </span>
                           <span className={`rep-pill rep-bld-badge ${tone}`}>{statusLabel}</span>
                         </div>
                         <div className="rep-bld-info">
@@ -585,7 +611,9 @@ export function ReportPanel({ world }: { world: GameWorld }) {
                       </div>
 
                       {/* ── BACK FACE (IN-MAP BUILDING CARD DETAILS) ── */}
-                      <div className={`rep-bld-card rep-face rep-back ${tone === 'is-rust' ? 'has-issue' : ''}`}>
+                      <div
+                        className={`rep-bld-card rep-face rep-back ${tone === 'is-rust' ? 'has-issue' : ''}`}
+                      >
                         <div className="rep-back-head">
                           <div>
                             <b>{def.label}</b>
@@ -692,10 +720,16 @@ export function ReportPanel({ world }: { world: GameWorld }) {
             <div className="rep-gauges">
               <div className={`rep-gauge ${pwrDem > pwrProd ? 'is-warn' : ''}`}>
                 <div className="rep-g-top">
-                  <span><Icon name="power" size={18} /> Power</span>
-                  <b>{pwrDem} / {pwrProd} kW</b>
+                  <span>
+                    <Icon name="power" size={18} /> Power
+                  </span>
+                  <b>
+                    {pwrDem} / {pwrProd} kW
+                  </b>
                 </div>
-                <div className="rep-bar"><i style={{ width: `${pwrPct}%` }} /></div>
+                <div className="rep-bar">
+                  <i style={{ width: `${pwrPct}%` }} />
+                </div>
                 <small>
                   {isDay ? 'Day (Solar 100%)' : 'Night (Solar 0%)'} · Night Cap: {nightCap} kW
                   {world.power.batteryCap > 0
@@ -706,29 +740,51 @@ export function ReportPanel({ world }: { world: GameWorld }) {
 
               <div className={`rep-gauge ${waterPct < 100 && waterDem > 0 ? 'is-warn' : ''}`}>
                 <div className="rep-g-top">
-                  <span><Icon name="water" size={18} /> Water</span>
-                  <b>{waterDem} / {waterProd} L</b>
+                  <span>
+                    <Icon name="water" size={18} /> Water
+                  </span>
+                  <b>
+                    {waterDem} / {waterProd} L
+                  </b>
                 </div>
-                <div className="rep-bar"><i style={{ width: `${waterPct}%` }} /></div>
+                <div className="rep-bar">
+                  <i style={{ width: `${waterPct}%` }} />
+                </div>
                 <small>Pressure {waterPct}% · Farms scale by pressure</small>
               </div>
 
               <div className="rep-gauge">
                 <div className="rep-g-top">
-                  <span><Icon name="storage" size={18} /> Storage</span>
-                  <b>{storageUsed} / {storageCap}</b>
+                  <span>
+                    <Icon name="storage" size={18} /> Storage
+                  </span>
+                  <b>
+                    {storageUsed} / {storageCap}
+                  </b>
                 </div>
-                <div className="rep-bar"><i style={{ width: `${storagePct}%` }} /></div>
-                <small>{storageCap - storageUsed} free slots ({storagePct}% full)</small>
+                <div className="rep-bar">
+                  <i style={{ width: `${storagePct}%` }} />
+                </div>
+                <small>
+                  {storageCap - storageUsed} free slots ({storagePct}% full)
+                </small>
               </div>
 
               <div className={`rep-gauge ${hungry > 0 ? 'is-warn' : ''}`}>
                 <div className="rep-g-top">
-                  <span><Icon name="people" size={18} /> Crew & Jobs</span>
-                  <b>{workers}/{totalJobs} Jobs</b>
+                  <span>
+                    <Icon name="people" size={18} /> Crew & Jobs
+                  </span>
+                  <b>
+                    {workers}/{totalJobs} Jobs
+                  </b>
                 </div>
-                <div className="rep-bar"><i style={{ width: `${mood}%` }} /></div>
-                <small>{settlers}/{beds} Beds · Mood {mood}%{hungry > 0 ? ` · ${hungry} hungry!` : ''}</small>
+                <div className="rep-bar">
+                  <i style={{ width: `${mood}%` }} />
+                </div>
+                <small>
+                  {settlers}/{beds} Beds · Mood {mood}%{hungry > 0 ? ` · ${hungry} hungry!` : ''}
+                </small>
               </div>
             </div>
 
@@ -755,7 +811,8 @@ export function ReportPanel({ world }: { world: GameWorld }) {
                   </div>
                   {waitingFood >= 6 && (
                     <div className="rep-bottleneck">
-                      ⚠️ Bottleneck: {waitingFood} Food waiting in Hydro Farm — program a Truck to haul it to storage!
+                      ⚠️ Bottleneck: {waitingFood} Food waiting in Hydro Farm — program a Truck to haul it to
+                      storage!
                     </div>
                   )}
                   <table className="rep-flow-tbl">
@@ -824,7 +881,8 @@ export function ReportPanel({ world }: { world: GameWorld }) {
                 const missingAlert =
                   !locked &&
                   list.length === 0 &&
-                  ((p === 'engineer' && world.buildings.some((b) => b.type === 'workshop' || b.state === 'construction')) ||
+                  ((p === 'engineer' &&
+                    world.buildings.some((b) => b.type === 'workshop' || b.state === 'construction')) ||
                     (p === 'farmer' && world.buildings.some((b) => b.type === 'farm' || b.type === 'water')));
                 return (
                   <div
@@ -832,18 +890,23 @@ export function ReportPanel({ world }: { world: GameWorld }) {
                     className={`rep-prof-card ${locked ? 'is-locked' : missingAlert ? 'is-warn' : ''}`}
                   >
                     <div className="rep-prof-top">
-                      <span>{locked ? '🔒' : meta.emoji} <b>{meta.label}</b></span>
+                      <span>
+                        {locked ? '🔒' : meta.emoji} <b>{meta.label}</b>
+                      </span>
                       <b>{locked ? 'Locked' : `${busy}/${list.length} active`}</b>
                     </div>
                     <small>{meta.roleDesc}</small>
-                    {missingAlert && <div className="rep-prof-miss">Missing {meta.label} — related buildings paused!</div>}
+                    {missingAlert && (
+                      <div className="rep-prof-miss">Missing {meta.label} — related buildings paused!</div>
+                    )}
                   </div>
                 );
               })}
             </div>
             {world.dailyStats.departed.length > 0 && (
               <div className="rep-bottleneck">
-                Departed today: {world.dailyStats.departed.map((d) => `${d.name} (${d.profession}: ${d.reason})`).join(', ')}
+                Departed today:{' '}
+                {world.dailyStats.departed.map((d) => `${d.name} (${d.profession}: ${d.reason})`).join(', ')}
               </div>
             )}
             <div className="rep-people-list">
@@ -851,7 +914,9 @@ export function ReportPanel({ world }: { world: GameWorld }) {
                 const meta = PROFESSION_META[s.profession];
                 return (
                   <div key={s.id} className={`rep-person-row ${s.hungry ? 'is-hungry' : ''}`}>
-                    <span className="rep-p-badge">{meta.emoji} {meta.label}</span>
+                    <span className="rep-p-badge">
+                      {meta.emoji} {meta.label}
+                    </span>
                     <b>{s.name}</b>
                     <span className="rep-p-status">{s.status}</span>
                     {s.hungry && <span className="rep-pill is-rust">Hungry</span>}
@@ -872,7 +937,8 @@ export function ReportPanel({ world }: { world: GameWorld }) {
               <div className="rep-fleet-grid">
                 {world.machines.map((m) => {
                   const prog = m.programId ? world.program(m.programId) : undefined;
-                  const tone = m.state === 'running' ? 'is-good' : m.state === 'idle' ? 'is-amber' : 'is-rust';
+                  const tone =
+                    m.state === 'running' ? 'is-good' : m.state === 'idle' ? 'is-amber' : 'is-rust';
                   return (
                     <div key={m.id} className="rep-truck-card">
                       <div className="rep-bld-head">
@@ -886,11 +952,15 @@ export function ReportPanel({ world }: { world: GameWorld }) {
                         </div>
                         <div className="rep-spec-row">
                           <span>Cargo</span>
-                          <b>{m.cargo}/{m.capacity} {m.cargoKind ?? ''}</b>
+                          <b>
+                            {m.cargo}/{m.capacity} {m.cargoKind ?? ''}
+                          </b>
                         </div>
                         <div className="rep-spec-row">
                           <span>Hauled</span>
-                          <b>{m.stats.trips} trips · {m.stats.delivered} units</b>
+                          <b>
+                            {m.stats.trips} trips · {m.stats.delivered} units
+                          </b>
                         </div>
                       </div>
                       <button className="kit kit-teal kit-sm" onClick={() => openCode(world, m.id)}>
@@ -910,15 +980,30 @@ export function ReportPanel({ world }: { world: GameWorld }) {
                 </button>
               </div>
               <div className="rep-vault-nums">
-                <div><b>{vault.length}</b><small>Total</small></div>
-                <div><b>{vaultMachines}</b><small>Trucks</small></div>
-                <div><b>{vaultBuildings}</b><small>Buildings</small></div>
-                <div><b>{vaultPinned}</b><small>Pinned</small></div>
+                <div>
+                  <b>{vault.length}</b>
+                  <small>Total</small>
+                </div>
+                <div>
+                  <b>{vaultMachines}</b>
+                  <small>Trucks</small>
+                </div>
+                <div>
+                  <b>{vaultBuildings}</b>
+                  <small>Buildings</small>
+                </div>
+                <div>
+                  <b>{vaultPinned}</b>
+                  <small>Pinned</small>
+                </div>
               </div>
               <div className="rep-vault-list">
                 {vault.slice(0, 6).map((s) => (
                   <div key={s.id} className="rep-vault-item">
-                    <b>{s.pinned ? '★ ' : ''}{s.name}</b>
+                    <b>
+                      {s.pinned ? '★ ' : ''}
+                      {s.name}
+                    </b>
                     <span className="rep-pill is-amber">{s.scope}</span>
                   </div>
                 ))}

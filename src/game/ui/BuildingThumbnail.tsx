@@ -11,12 +11,7 @@ import { ASSETS, buildingUrl, characterUrl, clonePart, cloneScene } from '../sce
 import { BUILDING_ICON, PROFESSION_ICON } from './iconMaps';
 import { Icon, type IconName } from './Icons';
 
-export type RoleThumbKind =
-  | 'role_worker'
-  | 'role_engineer'
-  | 'role_farmer'
-  | 'role_scout'
-  | 'role_mechanic';
+export type RoleThumbKind = 'role_worker' | 'role_engineer' | 'role_farmer' | 'role_scout' | 'role_mechanic';
 
 export type ThumbKind = BuildingType | 'cart' | 'scrap' | 'supply' | 'kit' | RoleThumbKind;
 
@@ -156,14 +151,7 @@ async function renderModelThumb(kind: ThumbKind): Promise<string | null> {
             ? 0.76
             : 0.66;
   const frustum = maxSpan * scaleFactor;
-  const cam = new THREE.OrthographicCamera(
-    -frustum * aspect,
-    frustum * aspect,
-    frustum,
-    -frustum,
-    0.1,
-    300,
-  );
+  const cam = new THREE.OrthographicCamera(-frustum * aspect, frustum * aspect, frustum, -frustum, 0.1, 300);
   const dist = maxSpan * 3.2;
   if (isCharacter) {
     // Front 3/4 portrait angle so face, gear, and full silhouette read clearly
@@ -216,8 +204,9 @@ export function ModelThumb({
       .then((url) => {
         if (alive && url) setLoaded({ kind, url });
       })
-      .catch(() => {
-        /* fallback stays visible */
+      .catch((e: unknown) => {
+        // The icon fallback stays visible; say why in dev builds.
+        if (import.meta.env.DEV) console.warn(`Thumbnail for ${kind} failed`, e);
       });
     return () => {
       alive = false;

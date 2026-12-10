@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import type { EditorView } from '@codemirror/view';
 import type { Diagnostic } from '../../script';
+import { assistantEnabled } from '../assistant/assistantBridge';
 import { play } from '../audio/sfx';
+import { AssistantChatBody } from './AssistantPanel';
 import type { GameWorld } from '../sim/world';
 import { useGame } from '../store';
 import { createRebootEditor, syncAssistantLineHighlight } from './editor/rebootEditor';
@@ -16,6 +18,7 @@ export function OrdersTerminal({ world }: { world: GameWorld }) {
   const open = useGame((s) => s.ordersOpen && !s.terminalMachineId && !s.terminalBuildingId);
   useGame((s) => s.version);
   const assistantLine = useGame((s) => s.assistantHighlightLine);
+  const assistantOpen = useGame((s) => s.assistantOpen);
   const host = useRef<HTMLDivElement>(null);
   const [diag, setDiag] = useState<Diagnostic | null>(null);
   const [runMsg, setRunMsg] = useState<string | null>(null);
@@ -56,7 +59,7 @@ export function OrdersTerminal({ world }: { world: GameWorld }) {
       view.current = null;
       useGame.setState({ editorInsert: null });
     };
-  }, [open, world]);
+  }, [open, world, assistantOpen]);
 
   useEffect(() => {
     const v = view.current;
@@ -89,6 +92,8 @@ export function OrdersTerminal({ world }: { world: GameWorld }) {
     useGame.getState().bump();
   };
 
+  const showHubTab = assistantEnabled();
+
   return (
     <aside className="terminal" aria-label="Nadia's orders">
       <div className="term-head">
@@ -113,6 +118,39 @@ export function OrdersTerminal({ world }: { world: GameWorld }) {
         </div>
       </div>
 
+      {showHubTab && (
+        <div className="mode-tabs" role="tablist" aria-label="IDE view">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={!assistantOpen}
+            className={!assistantOpen ? 'on' : ''}
+            onClick={() => {
+              useGame.setState({ assistantOpen: false });
+              play('click');
+            }}
+          >
+            <Icon name="text" size={18} /> Code
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={assistantOpen}
+            className={assistantOpen ? 'on' : ''}
+            onClick={() => {
+              useGame.setState({ assistantOpen: true });
+              play('click');
+            }}
+          >
+            <Icon name="hub" size={18} /> Ask HUB
+          </button>
+        </div>
+      )}
+
+      {assistantOpen && showHubTab ? (
+        <AssistantChatBody world={world} embedded />
+      ) : (
+        <>
       <div className="term-coach" aria-live="polite">
         <div className="coach-head-row">
           <small className="coach-badge">Delegation</small>
@@ -124,8 +162,8 @@ export function OrdersTerminal({ world }: { world: GameWorld }) {
           </p>
         </div>
         <p className="orders-why">
-          <b>Why?</b> An order returns at once and Nadia works on her own. Her answer comes later, so code that
-          needs it goes under “when nadia returns:”.
+          <b>Why?</b> An order returns at once and Nadia works on her own. Her answer comes later, so code
+          that needs it goes under “when nadia returns:”.
         </p>
         <div className="orders-facts">
           <span>
@@ -170,6 +208,8 @@ export function OrdersTerminal({ world }: { world: GameWorld }) {
           Close
         </button>
       </div>
+        </>
+      )}
     </aside>
   );
 }
@@ -183,7 +223,8 @@ function ordersTip(world: GameWorld): string {
     return 'I saw scrap but my hands were empty. Before explore, add nadia.bring("scrap").';
   if (!f.has('nadia_when_returns'))
     return 'Add say nadia.found after explore and run it: it says "nothing", because I am still walking! Put it under "when nadia returns:" so it runs when I am back.';
-  if (!f.has('mechanic_unlocked')) return 'Someone is stuck at the old garage. Send me: nadia.explore("garage").';
+  if (!f.has('mechanic_unlocked'))
+    return 'Someone is stuck at the old garage. Send me: nadia.explore("garage").';
   if (!f.has('scout_vehicle'))
     return 'The far valley is too far to walk. Build a Garage, then the Scout Truck, and I will drive.';
   if (!f.has('discovered_poi-far-valley'))

@@ -27,6 +27,10 @@ function smoothstep(edge0: number, edge1: number, x: number): number {
  * and subtle warm earth bounce fill to match REBOOT's locked painterly daylight look.
  * When `getHour` is provided, smoothly interpolates Dawn -> Day -> Golden Sunset -> Readable Moonlit Night.
  */
+/** Sun-height steps across the dawn/dusk dip (fewer steps, fewer shadow re-aims). */
+const SUN_STEPS = 40;
+const WORLD_UP = new THREE.Vector3(0, 1, 0);
+
 export function RebootLightingRig({
   shadowExtent = 26,
   shadowMapSize = 2048,
@@ -48,6 +52,17 @@ export function RebootLightingRig({
   const fillLightRef = useRef<THREE.DirectionalLight | null>(null);
   const dirTarget = useMemo(() => new THREE.Object3D(), []);
   const dirOffset = useMemo(() => new THREE.Vector3(dx * dist, dy * dist, dz * dist), [dx, dy, dz, dist]);
+  const snap = useMemo(
+    () => ({
+      offset: new THREE.Vector3(),
+      fwd: new THREE.Vector3(),
+      right: new THREE.Vector3(),
+      up: new THREE.Vector3(),
+      center: new THREE.Vector3(),
+      lastElev: -1,
+    }),
+    [],
+  );
 
   // Pre-allocated token-derived palette colors for zero-GC frame updates
   const cycleColors = useMemo(() => {
@@ -108,24 +123,38 @@ export function RebootLightingRig({
       const duskWarm = Math.sin(smoothstep(16.5, 19.5, h) * Math.PI);
       const warmFactor = Math.max(dawnWarm, duskWarm);
 
-      elevScale = 1 - warmFactor * 0.32;
+      // Sun height moves in coarse steps: re-aiming the shadow map every frame makes every
+      // shadow edge crawl while the hour changes (dawn, dusk, the opening film).
+      elevScale = Math.round((1 - warmFactor * 0.32) * SUN_STEPS) / SUN_STEPS;
 
       const c = cycleColors;
       if (bgRef.current) {
-        c.tmp.copy(c.nightBg).lerp(c.dayBg, dayFactor).lerp(c.duskBg, warmFactor * 0.55);
+        c.tmp
+          .copy(c.nightBg)
+          .lerp(c.dayBg, dayFactor)
+          .lerp(c.duskBg, warmFactor * 0.55);
         bgRef.current.copy(c.tmp);
         if (fogRef.current) fogRef.current.color.copy(c.tmp);
       }
       if (light) {
-        light.color.copy(c.nightKey).lerp(c.dayKey, dayFactor).lerp(c.duskKey, warmFactor * 0.65);
+        light.color
+          .copy(c.nightKey)
+          .lerp(c.dayKey, dayFactor)
+          .lerp(c.duskKey, warmFactor * 0.65);
         light.intensity = lighting.key.intensity * (0.58 + 0.42 * dayFactor) * (1 - warmFactor * 0.1);
       }
       if (ambRef.current) {
-        ambRef.current.color.copy(c.nightAmb).lerp(c.dayAmb, dayFactor).lerp(c.duskAmb, warmFactor * 0.4);
+        ambRef.current.color
+          .copy(c.nightAmb)
+          .lerp(c.dayAmb, dayFactor)
+          .lerp(c.duskAmb, warmFactor * 0.4);
         ambRef.current.intensity = lighting.ambient.intensity * (0.68 + 0.32 * dayFactor);
       }
       if (hemiRef.current) {
-        hemiRef.current.color.copy(c.nightSky).lerp(c.daySky, dayFactor).lerp(c.duskSky, warmFactor * 0.5);
+        hemiRef.current.color
+          .copy(c.nightSky)
+          .lerp(c.daySky, dayFactor)
+          .lerp(c.duskSky, warmFactor * 0.5);
         hemiRef.current.groundColor.copy(c.nightGround).lerp(c.dayGround, dayFactor);
         hemiRef.current.intensity = lighting.hemisphere.intensity * (0.62 + 0.38 * dayFactor);
       }
@@ -135,20 +164,24 @@ export function RebootLightingRig({
       }
     }
 
-    // 2. Texel-snapped directional shadow frustum tracking
+    // 2. Shadow frustum follows the focus, snapped to whole shadow-map texels in the light's own
+    //    view space so shadow edges stay still while the camera or hero moves.
     if (!light || !shadowFocusRef) return;
     const texel = (shadowExtent * 2) / Math.max(256, shadowMapSize);
-    const sx = Math.round(shadowFocusRef.current.x / texel) * texel;
-    const sz = Math.round(shadowFocusRef.current.z / texel) * texel;
-    const targetY = dirOffset.y * elevScale;
-    if (
-      Math.abs(dirTarget.position.x - sx) > 0.01 ||
-      Math.abs(dirTarget.position.z - sz) > 0.01 ||
-      Math.abs(light.position.y - targetY) > 0.05
-    ) {
-      dirTarget.position.set(sx, 0, sz);
+    const off = snap.offset.set(dirOffset.x, dirOffset.y * elevScale, dirOffset.z);
+    const fwd = snap.fwd.copy(off).negate().normalize();
+    const right = snap.right.crossVectors(fwd, WORLD_UP).normalize();
+    const up = snap.up.crossVectors(right, fwd);
+    const f = shadowFocusRef.current;
+    const r = Math.round(f.dot(right) / texel) * texel;
+    const u = Math.round(f.dot(up) / texel) * texel;
+    const d = f.dot(fwd);
+    const center = snap.center.copy(right).multiplyScalar(r).addScaledVector(up, u).addScaledVector(fwd, d);
+    if (dirTarget.position.distanceToSquared(center) > 1e-6 || Math.abs(snap.lastElev - elevScale) > 1e-6) {
+      snap.lastElev = elevScale;
+      dirTarget.position.copy(center);
       dirTarget.updateMatrixWorld();
-      light.position.set(sx + dirOffset.x, targetY, sz + dirOffset.z);
+      light.position.copy(center).add(off);
     }
   });
 
@@ -182,7 +215,12 @@ export function RebootLightingRig({
         shadow-radius={2.4}
       />
       {/* Subtle warm earth bounce fill on shadowed rock & canopy undersides */}
-      <directionalLight ref={fillLightRef} position={fillPos} color={lighting.hemisphere.ground} intensity={0.28} />
+      <directionalLight
+        ref={fillLightRef}
+        position={fillPos}
+        color={lighting.hemisphere.ground}
+        intensity={0.28}
+      />
     </>
   );
 }

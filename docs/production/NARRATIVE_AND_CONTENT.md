@@ -6,12 +6,12 @@
 
 | Element | Definition |
 | --- | --- |
-| Setting | A temperate-dry valley region **three weeks after** MERIDIAN's faulty update |
+| Setting | A city and the temperate-dry valley above it. The city ran on MERIDIAN and emptied after the faulty update; the game takes place in the valley **three weeks after** the update, at MERIDIAN's regional data center (now the Central Hub). The city appears only in the opening film ([OPENING_CUTSCENE_PLAN](OPENING_CUTSCENE_PLAN.md)) |
 | MERIDIAN | Regional automation network (power, water, logistics, buildings), run from regional data centers |
-| The fault | An **unhandled edge case** in the update; programs fail under untested conditions and cascade |
+| The fault | An **unhandled edge case** in the update: MERIDIAN's server program had no error handling for an empty message from a machine. The update went to all six servers at once. One broken water pump sent an empty message and Server 1 crashed; its machines moved to Server 2 and resent the same message, and so on until every server was down. Without the servers the city lost power, water and logistics. Machines that lost their servers kept repeating their last program. The opening film shows all of this; the hero's sign-off and the fact that they once flagged this case stay hidden until 4.3 |
 | The Cascade | The buggy MERIDIAN code still running: the antagonist. It is not a person |
 | Protagonist | Fixed character, **name deferred**. A systems engineer who **signed off on the update**; later learns they once flagged the edge case and let it go |
-| HUB | Uncorrupted local maintenance assistant in the Central Hub; tutor and Library keeper; text only |
+| HUB | Uncorrupted local maintenance assistant; tutor and Library keeper; text only. It is with the hero from the first minute, running on the hero's wrist terminal, and moves back into the Central Hub when the Hub boots (Chapter 1). The in-game AI assistant speaks as HUB |
 | Mara | Foreman, practical leader; gives building and logistics goals |
 | Teo | Technician; repairs by hand; skeptical of machines, then won over; teaches machine internals |
 | Ruth | Elder; the settlement's conscience; knows the hero's role in the update |
@@ -29,7 +29,7 @@ These match design §11 (Revision 5). The early and middle game stays in the **H
 
 | | P: *Three Weeks Later* |
 | --- | --- |
-| Beat | The hero walks into the dark valley; a hauler drives back and forth endlessly, blocking the road |
+| Beat | Opening film (75 s): the city running on MERIDIAN → the update with no error handling → an empty message crashes the servers one after another → the Cascade empties the city → three weeks later the hero climbs to the valley data center. Then the hero is in the dark valley; a hauler drives back and forth endlessly, blocking the road |
 | Objectives | Reach the road → observe the hauler (a hint that it repeats the same two moves) → shut it down at its panel → repair it with salvaged parts |
 | Mechanics | Hero movement, camera, interact, shut down, repair by hand |
 | Learning | Seeing a program run (the hauler's code is shown read-only: an infinite loop). No editing yet |

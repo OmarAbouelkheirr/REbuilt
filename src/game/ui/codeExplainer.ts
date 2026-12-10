@@ -146,3 +146,183 @@ export const SECOND_EXAMPLES: Record<string, { label: string; code: string }> = 
     code: 'set trips to 0\nrepeat 3 times:\n    set trips to trips + 1\n    say trips\n    wait 1 seconds',
   },
 };
+
+export interface BuildOnExample {
+  /** Short title naming what previous code this builds on. */
+  fromLabel: string;
+  /** The earlier script the player already had. */
+  before: string;
+  /** The upgraded script with newly added / changed lines marked. */
+  after: Array<{ code: string; added?: boolean }>;
+  /** Plain-English rule for where the new lines go & how indentation changes. */
+  tip: string;
+  /** Optional common nesting mistake to avoid. */
+  watchOut?: string;
+}
+
+/**
+ * Optional "Building on Previous Code" (Before → After) guides shown right after
+ * Code Breakdown for concepts that wrap or upgrade an existing script.
+ */
+export const BUILD_ON_EXAMPLES: Record<string, BuildOnExample> = {
+  loops: {
+    fromLabel: 'Upgrading a single haul trip with a Loop',
+    before: 'go to scrap pile\npick up materials\ngo to hub\ndrop all',
+    after: [
+      { code: 'repeat 3 times:', added: true },
+      { code: '    go to scrap pile' },
+      { code: '    pick up materials' },
+      { code: '    go to hub' },
+      { code: '    drop all' },
+    ],
+    tip: 'Put "repeat ... times:" on the line ABOVE your old commands, then indent every old line by 4 spaces so they sit inside the loop.',
+  },
+  variables: {
+    fromLabel: 'Replacing fixed numbers/names inside a Loop',
+    before: 'repeat 3 times:\n    go to scrap pile\n    pick up materials\n    go to hub\n    drop all',
+    after: [
+      { code: 'set trips to 3', added: true },
+      { code: 'set target to "scrap pile"', added: true },
+      { code: 'repeat trips times:', added: true },
+      { code: '    go to target', added: true },
+      { code: '    pick up materials' },
+      { code: '    go to hub' },
+      { code: '    drop all' },
+    ],
+    tip: 'Always put "set ..." lines at the TOP (before the loop uses them), then swap the hardcoded number or place name for the variable name.',
+  },
+  conditionals: {
+    fromLabel: 'Adding if / else inside an existing Loop',
+    before: 'repeat 4 times:\n    go to scrap pile\n    pick up materials\n    go to hub\n    drop all',
+    after: [
+      { code: 'repeat 4 times:' },
+      { code: '    go to scrap pile' },
+      { code: '    pick up materials' },
+      { code: '    if hub is full:', added: true },
+      { code: '        go to warehouse', added: true },
+      { code: '    else:', added: true },
+      { code: '        go to hub' },
+      { code: '    drop all' },
+    ],
+    tip: 'Keep "if" indented INSIDE the loop (4 spaces), and indent the lines under "if" and "else" one level deeper (8 spaces).',
+    watchOut: 'Keep "drop all" at 4 spaces so it runs after either branch!',
+  },
+  functions: {
+    fromLabel: 'Wrapping your haul steps into a Function',
+    before: 'go to scrap pile\npick up materials\ngo to warehouse\ndrop all',
+    after: [
+      { code: 'function bring_scrap():', added: true },
+      { code: '    go to scrap pile' },
+      { code: '    pick up materials' },
+      { code: '    go to warehouse' },
+      { code: '    drop all' },
+      { code: '' },
+      { code: 'bring_scrap()', added: true },
+      { code: 'bring_scrap()', added: true },
+    ],
+    tip: 'Define "function name():" at the TOP with your old lines indented 4 spaces inside it. Then call "name()" at the BOTTOM (0 spaces) to run it.',
+    watchOut: 'Defining a function alone does nothing until you call it below!',
+  },
+  parameters: {
+    fromLabel: 'Upgrading bring_scrap() to take (source, dest)',
+    before:
+      'function bring_scrap():\n    go to scrap pile\n    pick up materials\n    go to warehouse\n    drop all\n\nbring_scrap()',
+    after: [
+      { code: 'function haul(source, dest):', added: true },
+      { code: '    go to source', added: true },
+      { code: '    pick up materials' },
+      { code: '    go to dest', added: true },
+      { code: '    drop all' },
+      { code: '' },
+      { code: 'haul("scrap pile", "warehouse")', added: true },
+      { code: 'haul("east scrap pile", "warehouse")', added: true },
+    ],
+    tip: 'Keep the same function body — just add parameter names in parentheses, replace the fixed places inside with those names, and pass real quoted names when calling it.',
+  },
+  'return-values': {
+    fromLabel: 'Connecting pick_dest() into your existing haul() calls',
+    before:
+      'function haul(source, dest):\n    go to source\n    pick up materials\n    go to dest\n    drop all\n\nhaul("scrap pile", "warehouse")',
+    after: [
+      { code: 'function haul(source, dest):' },
+      { code: '    go to source' },
+      { code: '    pick up materials' },
+      { code: '    go to dest' },
+      { code: '    drop all' },
+      { code: '' },
+      { code: 'function pick_dest():', added: true },
+      { code: '    if warehouse is full:', added: true },
+      { code: '        return "hub"', added: true },
+      { code: '    return "warehouse"', added: true },
+      { code: '' },
+      { code: 'set dest to pick_dest()', added: true },
+      { code: 'haul("scrap pile", dest)', added: true },
+    ],
+    tip: 'Keep your existing haul() function untouched! Add pick_dest() below it, store its returned answer in a variable ("set dest to pick_dest()"), and pass that variable into haul().',
+  },
+  lists: {
+    fromLabel: 'Replacing repeated haul() calls with a List + for each (full script)',
+    before:
+      'function haul(source, dest):\n    go to source\n    pick up materials\n    go to dest\n    drop all\n\nfunction pick_dest():\n    if warehouse is full:\n        return "hub"\n    return "warehouse"\n\nset dest to pick_dest()\nhaul("scrap pile", dest)\nhaul("east scrap pile", dest)',
+    after: [
+      { code: 'function haul(source, dest):' },
+      { code: '    go to source' },
+      { code: '    pick up materials' },
+      { code: '    go to dest' },
+      { code: '    drop all' },
+      { code: '' },
+      { code: 'function pick_dest():' },
+      { code: '    if warehouse is full:' },
+      { code: '        return "hub"' },
+      { code: '    return "warehouse"' },
+      { code: '' },
+      { code: 'set dest to pick_dest()' },
+      { code: 'set piles to ["scrap pile", "east scrap pile"]', added: true },
+      { code: 'for each pile in piles:', added: true },
+      { code: '    haul(pile, dest)', added: true },
+    ],
+    tip: 'Keep both functions at the top of your script untouched! Only replace the repeated haul() calls at the bottom with a list and a "for each" loop.',
+  },
+  errors: {
+    fromLabel: 'Adding try / on error inside your full Autonomous Hauler script',
+    before:
+      'function haul(source, dest):\n    go to source\n    pick up materials\n    go to dest\n    drop all\n\nfunction pick_dest():\n    if warehouse is full:\n        return "hub"\n    return "warehouse"\n\nset dest to pick_dest()\nset piles to ["scrap pile", "east scrap pile"]\nfor each pile in piles:\n    haul(pile, dest)',
+    after: [
+      { code: 'function haul(source, dest):' },
+      { code: '    go to source' },
+      { code: '    pick up materials' },
+      { code: '    go to dest' },
+      { code: '    drop all' },
+      { code: '' },
+      { code: 'function pick_dest():' },
+      { code: '    if warehouse is full:' },
+      { code: '        return "hub"' },
+      { code: '    return "warehouse"' },
+      { code: '' },
+      { code: 'set dest to pick_dest()' },
+      { code: 'set piles to ["roadside scrap", "scrap pile", "east scrap pile"]', added: true },
+      { code: 'for each pile in piles:' },
+      { code: '    try:', added: true },
+      { code: '        haul(pile, dest)' },
+      { code: '    on error:', added: true },
+      { code: '        say "Skipping empty pile"', added: true },
+    ],
+    tip: 'Keep your functions at the top! Put "try:" and "on error:" INSIDE the "for each" loop (4 spaces), and indent haul(pile, dest) one level deeper (8 spaces).',
+    watchOut: 'Never put "try:" OUTSIDE "for each" — otherwise the first empty pile will exit the entire loop!',
+  },
+  messages: {
+    fromLabel: 'Triggering an existing function from a Radio Message',
+    before: 'function bring_scrap():\n    go to scrap pile\n    pick up materials\n    go to hub\n    drop all',
+    after: [
+      { code: 'function bring_scrap():' },
+      { code: '    go to scrap pile' },
+      { code: '    pick up materials' },
+      { code: '    go to hub' },
+      { code: '    drop all' },
+      { code: '' },
+      { code: 'when message "need_materials":', added: true },
+      { code: '    bring_scrap()', added: true },
+    ],
+    tip: 'Leave your function defined at the top, and place "when message ...:" at the bottom with the function call indented inside it.',
+  },
+};

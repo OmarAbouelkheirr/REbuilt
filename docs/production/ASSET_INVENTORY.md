@@ -163,7 +163,8 @@ The map is **deferred until needed** (design §9). Environment assets are review
 | --- | --- | --- | --- |
 | **Expansion-zone kit** (home map surroundings): salvage yard with a small MERIDIAN office, scrap piles and salvage nodes; fields and irrigation; river pump station; old depot; outer gate; power-line pylons; one-lane river bridge; comm tower | Acts 3–5 | **ADAPT + CREATE**: Kenney Industrial/Factory and Quaternius kits already in use, plus a few Downtown City MegaKit pieces (CC0, now local) for the depot and office shells, restyled to palette; MERIDIAN office, bridge and comm tower authored in Kiln | P1 (Act 3) |
 | **Relay Station kit** (small map) | Act 5 (5.3–5.4) | **CREATE**: relay mast, equipment huts, hillside terrain, access road; reuse valley kits for the rest | P2 |
-| ~~Old City kit~~ | **Out of v1** (Revision 5, D-18) | — | — |
+| ~~Old City kit~~ (playable) | **Out of v1** (Revision 5, D-18) | — | — |
+| **City set (opening film only)**: 12–20 restyled buildings, streets, traffic lights, cars, a low-detail skyline; districts with on/off looks | Opening cutscene shots 1–8 and 10 | **ADAPT**: Downtown City MegaKit + `kenney_car-kit` (CC0, local), restyled to palette; power station and water tower from existing kits. **Imported 2026-12-10** as `pc-city-downtown-kit` (14 parts) and `pc-city-cars-kit` (8 cars), **Model Approved (Gate 2, 2026-12-10)**. See [OPENING_CUTSCENE_PLAN §6](OPENING_CUTSCENE_PLAN.md) | P1 |
 | **Relay Station kit**: relay nodes, cable runs, hillside site | Act 5 | CREATE (reuses utility-connections and comm-tower language) | P3 |
 | **Road kit** (asphalt, dirt road, junctions) | Home Valley (existing procedural roads may suffice) | Existing procedural ribbon; add only if needed | P2 |
 | **Salvage node** (active/depleted) | Materials gathering | CREATE (medium-prop, 2 states) | P1 |

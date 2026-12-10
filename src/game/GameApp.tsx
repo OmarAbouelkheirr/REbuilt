@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { getAssistantBridge } from './assistant/assistantBridge';
+import { assistantEnabled, getAssistantBridge } from './assistant/assistantBridge';
 import { play, setVolume } from './audio/sfx';
 import { BUILDING_DEFS } from './sim/defs';
 import type { GameWorld } from './sim/world';
@@ -20,18 +20,13 @@ import {
   Toasts,
   TopBar,
 } from './ui/Hud';
-import {
-  BuildMenu,
-  LibraryPanel,
-  PauseMenu,
-  ProgramsPanel,
-  SettingsPanel,
-} from './ui/Panels';
+import { BuildMenu, LibraryPanel, PauseMenu, ProgramsPanel, SettingsPanel } from './ui/Panels';
 import { BuildingCard } from './ui/BuildingCard';
 import { RecipeStrip } from './ui/RecipeStrip';
 import { LogConsole } from './ui/LogConsole';
 import { AssistantPanel } from './ui/AssistantPanel';
 import { Onboarding } from './ui/Onboarding';
+import { FilmOverlay } from './ui/FilmOverlay';
 import { ReportPanel } from './ui/ReportPanel';
 import { BuildingTerminal } from './ui/BuildingTerminal';
 import { OrdersTerminal } from './ui/OrdersTerminal';
@@ -67,18 +62,11 @@ export function GameApp() {
   return (
     <div className={`game-root screen-${screen}`}>
       <div className="canvas-wrap">
-        <GameCanvas key={worldKey(world)} world={world} />
+        <GameCanvas world={world} />
       </div>
       {screen === 'title' ? <TitleScreen /> : <GameHud world={world} />}
     </div>
   );
-}
-
-const keys = new WeakMap<GameWorld, number>();
-let keyCounter = 0;
-function worldKey(w: GameWorld): number {
-  if (!keys.has(w)) keys.set(w, ++keyCounter);
-  return keys.get(w)!;
 }
 
 function GameHud({ world }: { world: GameWorld }) {
@@ -103,11 +91,13 @@ function GameHud({ world }: { world: GameWorld }) {
   const chapterComplete = useGame((s) => s.chapterComplete);
   const offerDeferred = useGame((s) => s.offerDeferred);
   const inOffer = useGame((s) => s.director?.s.phase === 'offer');
-  const briefActive =
-    onboardingOpen || briefOpen || Boolean(chapterComplete) || (inOffer && !offerDeferred);
+  const briefActive = onboardingOpen || briefOpen || Boolean(chapterComplete) || (inOffer && !offerDeferred);
+  const hasBcard = Boolean(!terminal && !panel && !briefActive && selection?.kind === 'building');
   useGame((s) => s.version);
   return (
-    <div className={`hud ${cinematic ? 'is-cinematic' : ''} ${terminal ? 'has-terminal' : ''}`}>
+    <div
+      className={`hud ${cinematic ? 'is-cinematic' : ''} ${terminal ? 'has-terminal' : ''} ${hasBcard ? 'has-bcard' : ''} ${world.paused && panel !== 'pause' ? 'is-paused' : ''}`}
+    >
       <WorldLabels world={world} />
       <Letterbox />
       <TopBar world={world} />
@@ -150,12 +140,13 @@ function GameHud({ world }: { world: GameWorld }) {
       {panel === 'library' && <LibraryPanel world={world} />}
       {panel === 'report' && <ReportPanel world={world} />}
       <LogConsole world={world} />
-      <AssistantPanel world={world} />
+      {assistantEnabled() && <AssistantPanel world={world} />}
       {panel === 'settings' && <SettingsPanel />}
       {panel === 'pause' && <PauseMenu />}
       <MiniGameModal world={world} />
       <ChapterCompleteCard world={world} />
       <Onboarding />
+      <FilmOverlay />
       <ChapterBriefCard world={world} />
       <DiscoveryToast world={world} />
     </div>
@@ -167,7 +158,7 @@ function useGameKeys(world: GameWorld | null) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const st = useGame.getState();
-      if (!world || st.screen !== 'game') return;
+      if (!world || st.screen !== 'game' || st.cinematic?.kind === 'film') return;
       if (e.key === 'Escape') {
         // In the editor or a field, Escape first closes popups (handled there), then leaves the field.
         if (isTypingTarget(e.target)) {

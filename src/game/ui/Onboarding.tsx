@@ -76,7 +76,8 @@ export function Onboarding() {
             }}
           >
             <p className="onboarding-prompt">
-              Signal locked! I’m HUB, the valley’s guide. Before we power up the camp — what should I call you?
+              Signal locked! I’m HUB, the camp’s maintenance helper. I’m running on your wrist terminal until
+              the Central Hub has power again. What should I call you?
             </p>
             <input
               type="text"
@@ -152,9 +153,7 @@ export function Onboarding() {
 
         {step === 2 && (
           <div className="onboarding-body">
-            <p className="onboarding-prompt">
-              Last question — have you written code before?
-            </p>
+            <p className="onboarding-prompt">Last question — have you written code before?</p>
             <div className="onboarding-choices">
               {EXPERIENCE_OPTIONS.map((opt) => (
                 <button

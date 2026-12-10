@@ -384,5 +384,5 @@ These apply to every feature, at every phase.
 | D-15 | Release platforms: web only, or web + desktop wrapper | Phase I |
 | D-16 | Localization languages (if any) for v1 | Phase H |
 | D-17 | UI direction: confirm the "bright workshop" look (soft, colorful glass panels, icon badges) and the new UI-only violet hue for knowledge (see UI_UX_SPEC §1–3, `mockups/ui-direction-test-02.png`) | Phase B (before UI-01…UI-07) |
-| D-18 | Old City: drop from v1 (recommended; the campaign no longer needs it) or keep as optional post-launch expedition content | Phase K |
+| D-18 | Old City: drop from v1 (recommended; the campaign no longer needs it) or keep as optional post-launch expedition content. *Note (2026-12-10):* a cutscene-only city set is approved for the opening film; it is not a playable area and does not change this decision | Phase K |
 | — | Protagonist name (deferred) | Before Phase D dialogue lock |

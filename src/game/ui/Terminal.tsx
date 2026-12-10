@@ -11,8 +11,10 @@ import { sourceToCards } from './cards';
 import { createRebootEditor, setExecLine, syncAssistantLineHighlight } from './editor/rebootEditor';
 import { Icon } from './Icons';
 import { Toolbox } from './Toolbox';
+import { assistantEnabled } from '../assistant/assistantBridge';
 import { isSavedInVault, saveToVault, scheduleVaultAutoSave } from '../content/scriptVault';
 import { closeTerminal, openLibrary } from './actions';
+import { AssistantChatBody } from './AssistantPanel';
 import { pageOpen } from '../content/library';
 import { cardCoach, recordRun, textCoach, type CardCoach } from './lessons';
 
@@ -112,7 +114,8 @@ const CODING_LESSONS: Record<string, CodingLesson> = {
     concept:
       '"return" sends an answer back to whoever called the function. Keep your haul(source, dest) function, add pick_dest(), save its answer ("set dest to pick_dest()"), and pass dest into haul()!',
     goal: 'Keep haul(source, dest), add "function pick_dest():" returning "warehouse" if hub is full else "hub", then run haul("scrap pile", dest).',
-    syntaxTip: 'function pick_dest(): -> return "warehouse"  |  set dest to pick_dest()  |  haul("scrap pile", dest)',
+    syntaxTip:
+      'function pick_dest(): -> return "warehouse"  |  set dest to pick_dest()  |  haul("scrap pile", dest)',
     hints: [
       '# Hint 1: Keep your haul(source, dest) function! Above it, add:  function pick_dest():',
       '# Hint 2: Inside pick_dest():  if hub is full: -> return "warehouse"  else: -> return "hub"  (or "building site"!)',
@@ -127,7 +130,8 @@ const CODING_LESSONS: Record<string, CodingLesson> = {
     concept:
       'A List ["a", "b", "c"] holds multiple piles in one variable. "for each pile in piles:" calls your haul(pile, pick_dest()) once for every pile automatically!',
     goal: 'Keep your haul() & pick_dest() functions, create a List of 2+ piles, and loop with "for each pile in piles:" so Cart-1 visits both piles!',
-    syntaxTip: 'set piles to ["scrap pile", "east scrap pile"]  |  for each pile in piles:  haul(pile, pick_dest())',
+    syntaxTip:
+      'set piles to ["scrap pile", "east scrap pile"]  |  for each pile in piles:  haul(pile, pick_dest())',
     hints: [
       '# Hint 1: Keep your haul(source, dest) and pick_dest() functions at the top — no need to erase them!',
       '# Hint 2: Below them, list your piles:  set piles to ["scrap pile", "east scrap pile"]',
@@ -260,9 +264,17 @@ export function Terminal({ world }: { world: GameWorld }) {
   );
 
   const director = useGame((s) => s.director);
+  const assistantOpen = useGame((s) => s.assistantOpen);
   if (!machine) return null;
+  const missionIdx = director?.s.missionIndex ?? 0;
+  const freePlay = director?.s.phase === 'free';
+  const showCardsTab = !freePlay && missionIdx < 4 && Boolean(cards);
+  const showHubTab = assistantEnabled();
   const objectiveId = director?.view(world).objectives.find((o) => !o.done)?.id;
-  const textMode = !program || program.readOnly || !cards || (textUnlocked && textPref);
+  const textMode = !program || program.readOnly || !showCardsTab || (textUnlocked && textPref);
+  const showModeTabs = Boolean(
+    program && !program.readOnly && ((showCardsTab && textUnlocked) || showHubTab),
+  );
   const coach =
     program && !program.readOnly
       ? textMode
@@ -303,27 +315,54 @@ export function Terminal({ world }: { world: GameWorld }) {
             }}
           />
         )}
-        {program && !program.readOnly && (textUnlocked || !cards) && (
-          <div className="mode-tabs" role="tablist" aria-label="Edit as">
+        {showModeTabs && (
+          <div className="mode-tabs" role="tablist" aria-label="IDE view">
+            {showCardsTab && (
+              <button
+                type="button"
+                role="tab"
+                aria-selected={!assistantOpen && !textMode}
+                className={!assistantOpen && !textMode ? 'on' : ''}
+                onClick={() => {
+                  useGame.setState({ assistantOpen: false });
+                  switchMode(false);
+                }}
+              >
+                <Icon name="programs" size={18} /> Cards
+              </button>
+            )}
             <button
+              type="button"
               role="tab"
-              aria-selected={!textMode}
-              className={!textMode ? 'on' : ''}
-              onClick={() => switchMode(false)}
+              aria-selected={!assistantOpen && (textMode || !showCardsTab)}
+              className={`${!assistantOpen && (textMode || !showCardsTab) ? 'on' : ''} ${!textPref && textUnlocked && showCardsTab ? 'is-new' : ''}`}
+              onClick={() => {
+                useGame.setState({ assistantOpen: false });
+                if (showCardsTab) switchMode(true);
+                else play('click');
+              }}
             >
-              <Icon name="programs" size={18} /> Cards
+              <Icon name="text" size={18} /> {showCardsTab ? 'Edit as text' : 'Code'}
             </button>
-            <button
-              role="tab"
-              aria-selected={textMode}
-              className={`${textMode ? 'on' : ''} ${!textPref && textUnlocked ? 'is-new' : ''}`}
-              onClick={() => switchMode(true)}
-            >
-              <Icon name="text" size={18} /> Edit as text
-            </button>
+            {showHubTab && (
+              <button
+                type="button"
+                role="tab"
+                aria-selected={assistantOpen}
+                className={assistantOpen ? 'on' : ''}
+                onClick={() => {
+                  useGame.setState({ assistantOpen: true });
+                  play('click');
+                }}
+              >
+                <Icon name="hub" size={18} /> Ask HUB
+              </button>
+            )}
           </div>
         )}
-        {program ? (
+        {assistantOpen && showHubTab ? (
+          <AssistantChatBody world={world} embedded />
+        ) : program ? (
           <>
             {textMode || !cards ? (
               <CodePane
@@ -563,7 +602,11 @@ function LessonCoach({
         onClick={() => {
           if (nextHintIdx !== -1) onInsertHint(hints[nextHintIdx]);
         }}
-        title={nextHintIdx === -1 ? 'All hints added to your code' : 'Insert a helpful # comment hint into your code'}
+        title={
+          nextHintIdx === -1
+            ? 'All hints added to your code'
+            : 'Insert a helpful # comment hint into your code'
+        }
       >
         <Icon name="hint" size={16} />
         <span>
@@ -578,7 +621,10 @@ function LessonCoach({
 
   if (coach) {
     return (
-      <div className={`term-coach coach-${coach.focus ?? 'watch'} ${collapsed ? 'is-collapsed' : ''}`} aria-live="polite">
+      <div
+        className={`term-coach coach-${coach.focus ?? 'watch'} ${collapsed ? 'is-collapsed' : ''}`}
+        aria-live="polite"
+      >
         <div className="coach-head-row">
           <small className="coach-badge">{lesson?.badge ?? 'COACH'}</small>
           <button

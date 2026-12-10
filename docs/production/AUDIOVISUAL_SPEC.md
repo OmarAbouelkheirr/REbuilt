@@ -77,7 +77,7 @@ Clips loop without visible pops; foot sliding is under 2 cm at walk speed; machi
 
 | Cinematic | Beats | Priority |
 | --- | --- | --- |
-| Opening (60 s) | Wide shot of the dark valley at dawn → a hauler loops between two points → the hero's footsteps arrive → title | P1 |
+| Opening (75 s) | The city running on MERIDIAN → the update reaches every server → an empty message crashes them one after another and the city goes dark → three weeks later, the hero walks into the dark valley; HUB speaks from the wrist terminal. Full shot list: [OPENING_CUTSCENE_PLAN](OPENING_CUTSCENE_PLAN.md) | P1 |
 | Hub boot (15 s) | Hero at the panel → lights cascade → HUB glyph: "...Hello?" | P1 |
 | Act cards (×4) | Establishing shot + act title | P2 |
 | Travel departure/arrival | Truck leaving and arriving | P2 |
