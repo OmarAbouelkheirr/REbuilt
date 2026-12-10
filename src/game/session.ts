@@ -68,9 +68,18 @@ const RESET = (): Partial<GameStore> => ({
 });
 
 /** World shown behind the title screen (the simulation does not advance there). */
+/** Hour shown behind the title screen: warm late-afternoon light over the dark camp. */
+const TITLE_HOUR = 17.4;
+
+function backdropWorld(): { world: GameWorld; director: CampaignDirector } {
+  const fresh = freshWorld();
+  fresh.world.setClockTo(TITLE_HOUR);
+  return fresh;
+}
+
 export function ensureBackdropWorld(): void {
   if (useGame.getState().world) return;
-  const { world, director } = freshWorld();
+  const { world, director } = backdropWorld();
   useGame.setState({ world, director });
 }
 
@@ -302,6 +311,6 @@ export function loadGame(): boolean {
 }
 
 export function quitToTitle(): void {
-  const { world, director } = freshWorld();
+  const { world, director } = backdropWorld();
   useGame.setState({ ...RESET(), world, director, screen: 'title', cinematic: null });
 }

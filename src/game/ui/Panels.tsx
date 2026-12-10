@@ -1170,9 +1170,9 @@ export function SettingsPanel({ onClose }: { onClose?: () => void }) {
 
 export function ChapterSelectPanel({ onClose }: { onClose: () => void }) {
   return (
-    <PanelFrame title="Jump to Chapter (Testing)" icon="star" onClose={onClose}>
+    <PanelFrame title="Chapter select" icon="star" onClose={onClose}>
       <p className="muted" style={{ margin: '0 0 0.65rem' }}>
-        Pick any chapter to test immediately with its buildings, machines, and concepts pre-configured:
+        Start any chapter with its camp, machines and concepts already set up. Your current save is not touched until the new run saves.
       </p>
       <div className="chapter-grid">
         {CHAPTER_PRESETS.map((c) => (

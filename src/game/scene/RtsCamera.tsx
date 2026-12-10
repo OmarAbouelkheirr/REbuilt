@@ -207,6 +207,17 @@ export function RtsCamera({ focusRef }: { focusRef: React.MutableRefObject<THREE
         azGoal.current = azimuth.current;
       }
     }
+    if (!cine && st.screen === 'title' && st.world) {
+      // Title backdrop: frame the camp right of the menu and drift slowly around it.
+      const hub = st.world.buildings.find((b) => b.type === 'hub');
+      const a = azimuth.current;
+      const hx = hub ? hub.x : -10;
+      const hz = hub ? hub.z : -6;
+      targetGoal.current.set(hx - Math.sin(a) * 11, 0, hz + Math.cos(a) * 11);
+      goal.current = null;
+      zoomGoal.current = 15;
+      if (!st.settings.reducedMotion) azGoal.current += dt * 0.03;
+    }
     const speed = (60 / cam.zoom) * 9 * dt;
     let right = 0;
     let down = 0;
@@ -248,7 +259,7 @@ export function RtsCamera({ focusRef }: { focusRef: React.MutableRefObject<THREE
         st.world.roverInput.boost = false;
       }
     }
-    if (!cine && !driving) {
+    if (!cine && !driving && st.screen === 'game') {
       if (k.has('KeyD') || k.has('ArrowRight')) right += speed;
       if (k.has('KeyA') || k.has('ArrowLeft')) right -= speed;
       if (k.has('KeyS') || k.has('ArrowDown')) down += speed;

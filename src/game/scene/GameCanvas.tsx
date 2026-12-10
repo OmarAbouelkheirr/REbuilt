@@ -227,6 +227,8 @@ function GameEntities({
 export function GameCanvas({ world }: { world: GameWorld }) {
   const quality = useGame((s) => s.settings.quality);
   const reducedMotion = useGame((s) => s.settings.reducedMotion);
+  // The title backdrop shows the valley itself: no fog of war or gameplay markers.
+  const playing = useGame((s) => s.screen === 'game');
   const q = GRAPHICS_PRESETS[quality];
   const focusRef = useRef(new THREE.Vector3(world.hero.x, 0, world.hero.z));
 
@@ -321,12 +323,16 @@ export function GameCanvas({ world }: { world: GameWorld }) {
         />
         <GameEntities world={world} focusRef={focusRef} />
         <SelectionRing world={world} />
-        <ObjectiveMarker world={world} />
-        <OrderMarker />
-        <MachinePath world={world} />
-        <DependencyLinks world={world} />
-        <ExplorationBeacons world={world} />
-        <FogOfWar world={world} />
+        {playing && (
+          <>
+            <ObjectiveMarker world={world} />
+            <OrderMarker />
+            <MachinePath world={world} />
+            <DependencyLinks world={world} />
+            <ExplorationBeacons world={world} />
+            <FogOfWar world={world} />
+          </>
+        )}
         <PlacementGhost world={world} />
         <RewindGhost world={world} />
         <LabelTap />

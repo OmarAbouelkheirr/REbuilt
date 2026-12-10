@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { play, setVolume } from './audio/sfx';
 import { BUILDING_DEFS } from './sim/defs';
 import type { GameWorld } from './sim/world';
-import { ensureBackdropWorld, loadGame, newGame, saveInfo } from './session';
+import { ensureBackdropWorld } from './session';
 import { GameCanvas } from './scene/GameCanvas';
 import { isTypingTarget } from './scene/sceneUtils';
 import { preloadGameModels } from './scene/models';
@@ -21,7 +21,6 @@ import {
 } from './ui/Hud';
 import {
   BuildMenu,
-  ChapterSelectPanel,
   LibraryPanel,
   PauseMenu,
   ProgramsPanel,
@@ -37,6 +36,7 @@ import { DiscoveryToast } from './ui/LearnedPopup';
 import { MiniGameModal } from './ui/MiniGame';
 import { Terminal } from './ui/Terminal';
 import { WorldLabels } from './ui/WorldLabels';
+import { TitleScreen } from './ui/TitleScreen';
 import './ui/game.css';
 
 preloadGameModels();
@@ -60,7 +60,7 @@ export function GameApp() {
 
   useGameKeys(world);
 
-  if (!world) return <div className="boot">Loading the valley…</div>;
+  if (!world) return <div className="boot">REBOOT</div>;
   return (
     <div className={`game-root screen-${screen}`}>
       <div className="canvas-wrap">
@@ -151,59 +151,6 @@ function GameHud({ world }: { world: GameWorld }) {
       <ChapterCompleteCard world={world} />
       <ChapterBriefCard world={world} />
       <DiscoveryToast world={world} />
-    </div>
-  );
-}
-
-function TitleScreen() {
-  const [sub, setSub] = useState<'none' | 'settings' | 'chapters'>('none');
-  const info = saveInfo();
-  if (sub === 'settings') {
-    return (
-      <div className="title-screen">
-        <SettingsPanel onClose={() => setSub('none')} />
-      </div>
-    );
-  }
-  if (sub === 'chapters') {
-    return (
-      <div className="title-screen">
-        <ChapterSelectPanel onClose={() => setSub('none')} />
-      </div>
-    );
-  }
-  return (
-    <div className="title-screen">
-      <div className="title-card card">
-        <h1>
-          REBOOT<span>Home Valley</span>
-        </h1>
-        <p>
-          The power is out and the machines run old code. Fix the camp, build a home, and teach the machines
-          new jobs, with real code.
-        </p>
-        <div className="title-actions">
-          <button
-            className="kit kit-amber kit-lg"
-            onClick={() => {
-              play('boot');
-              newGame();
-            }}
-          >
-            New game
-          </button>
-          <button className="kit kit-teal kit-lg" onClick={() => setSub('chapters')}>
-            Jump to Chapter (1–9)
-          </button>
-          <button className="kit kit-cream kit-lg" disabled={!info} onClick={() => loadGame()}>
-            Continue{info ? ` · ${info.label}` : ''}
-          </button>
-          <button className="kit kit-steel kit-lg" onClick={() => setSub('settings')}>
-            Settings
-          </button>
-        </div>
-        <small className="muted">Vertical slice · prototype art · placeholder sound</small>
-      </div>
     </div>
   );
 }
