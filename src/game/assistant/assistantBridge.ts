@@ -79,6 +79,18 @@ function defaultGetState(): AssistantGameState | null {
   };
 }
 
+/**
+ * Whether this build talks to an assistant server at all: always in development, and in a
+ * published build only when one is configured (VITE_ASSISTANT_WS_URL or ?assistantWs=). Players of
+ * a published build without a server never see a dead "HUB Offline" button or socket errors.
+ */
+export function assistantEnabled(): boolean {
+  if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('assistantWs'))
+    return true;
+  const env = (import.meta as unknown as { env?: Record<string, string | boolean | undefined> }).env;
+  return Boolean(env?.VITE_ASSISTANT_WS_URL) || env?.DEV === true;
+}
+
 export function resolveAssistantWsUrl(): string {
   if (typeof window !== 'undefined') {
     const param = new URLSearchParams(window.location.search).get('assistantWs');
@@ -119,8 +131,7 @@ export class AssistantBridge {
     this.getState = opts.getState ?? defaultGetState;
     this.getProfile = opts.getProfile ?? (() => useGame.getState().profile);
     this.getPlayerId = opts.getPlayerId ?? (() => getOrCreatePlayerId());
-    this.createSocket =
-      opts.createSocket ?? ((url) => new WebSocket(url) as unknown as WebSocketLike);
+    this.createSocket = opts.createSocket ?? ((url) => new WebSocket(url) as unknown as WebSocketLike);
     this.reconnectBaseMs = opts.reconnectBaseMs ?? 1500;
     this.reconnectMaxMs = opts.reconnectMaxMs ?? 15000;
   }
@@ -378,15 +389,9 @@ export class AssistantBridge {
   private appendDelta(chunk: string): void {
     const last = this.messages[this.messages.length - 1];
     if (last && last.role === 'assistant' && last.streaming) {
-      this.messages = [
-        ...this.messages.slice(0, -1),
-        { ...last, text: last.text + chunk },
-      ];
+      this.messages = [...this.messages.slice(0, -1), { ...last, text: last.text + chunk }];
     } else {
-      this.messages = [
-        ...this.messages,
-        { id: makeId(), role: 'assistant', text: chunk, streaming: true },
-      ];
+      this.messages = [...this.messages, { id: makeId(), role: 'assistant', text: chunk, streaming: true }];
       this.streaming = true;
     }
   }
@@ -421,10 +426,7 @@ export class AssistantBridge {
 
   private scheduleReconnect(): void {
     this.clearReconnectTimer();
-    const delay = Math.min(
-      this.reconnectMaxMs,
-      this.reconnectBaseMs * Math.pow(2, this.reconnectAttempts),
-    );
+    const delay = Math.min(this.reconnectMaxMs, this.reconnectBaseMs * Math.pow(2, this.reconnectAttempts));
     this.reconnectAttempts += 1;
     this.reconnectTimer = setTimeout(() => {
       this.reconnectTimer = null;

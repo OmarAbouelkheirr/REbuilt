@@ -5,11 +5,7 @@
  * and dev-only eval snapshot export.
  */
 import { Fragment, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import {
-  getAssistantBridge,
-  type AssistantIntent,
-  type ChatMessage,
-} from '../assistant/assistantBridge';
+import { getAssistantBridge, type AssistantIntent, type ChatMessage } from '../assistant/assistantBridge';
 import { captureEvalSnapshot } from '../assistant/toolHandlers';
 import { play } from '../audio/sfx';
 import type { GameWorld } from '../sim/world';
@@ -115,13 +111,160 @@ function downloadEvalSnapshot(world: GameWorld): void {
   URL.revokeObjectURL(url);
 }
 
+/** Reusable chat body for both the floating AI drawer and the embedded IDE "Ask HUB" tab. */
+export function AssistantChatBody({ world, embedded = false }: { world: GameWorld; embedded?: boolean }) {
+  const bridge = getAssistantBridge();
+  const snap = useSyncExternalStore(bridge.subscribe, bridge.getSnapshot, bridge.getSnapshot);
+  const [input, setInput] = useState('');
+  const listRef = useRef<HTMLDivElement | null>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const connected = snap.status === 'connected';
+
+  useEffect(() => {
+    bridge.connect();
+  }, [bridge]);
+
+  useEffect(() => {
+    const el = listRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [snap.messages]);
+
+  useEffect(() => {
+    if (connected) inputRef.current?.focus();
+  }, [connected]);
+
+  const send = (text: string, intent?: AssistantIntent) => {
+    if (!connected || snap.streaming) return;
+    if (bridge.sendMessage(text, intent)) {
+      play('click');
+    }
+  };
+
+  const onSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!input.trim()) return;
+    send(input);
+    setInput('');
+  };
+
+  const onQuickExplainMore = () => {
+    const st = useGame.getState();
+    st.director?.requestHint();
+    st.bump();
+    send('Can you explain more?', 'explain_more');
+  };
+
+  if (!connected) {
+    return (
+      <div className={`asst-embedded-offline ${embedded ? 'is-embedded' : ''}`}>
+        <Badge speaker="hub" />
+        <strong>HUB Assistant is offline</strong>
+        <p className="muted">Start the local AI server to chat with HUB directly inside the IDE.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className={embedded ? 'asst-embedded' : 'asst-body-wrap'}>
+      {embedded && import.meta.env.DEV && (
+        <div className="asst-embedded-bar">
+          <small className="muted">Ask in English or العربية</small>
+          <button
+            type="button"
+            className="kit kit-steel asst-head-btn"
+            data-testid="assistant-snapshot"
+            title="Export eval snapshot JSON (dev only)"
+            onClick={() => downloadEvalSnapshot(world)}
+          >
+            Snap
+          </button>
+        </div>
+      )}
+
+      <div className="asst-quick" role="group" aria-label="Quick questions">
+        <button
+          type="button"
+          className="kit kit-cream asst-quick-btn"
+          data-testid="assistant-quick-what-now"
+          disabled={snap.streaming}
+          onClick={() => send('What should I do right now?', 'what_now')}
+        >
+          What now?
+        </button>
+        <button
+          type="button"
+          className="kit kit-cream asst-quick-btn"
+          data-testid="assistant-quick-explain-more"
+          disabled={snap.streaming}
+          onClick={onQuickExplainMore}
+        >
+          Explain more
+        </button>
+        <button
+          type="button"
+          className="kit kit-cream asst-quick-btn"
+          data-testid="assistant-quick-concept"
+          disabled={snap.streaming}
+          onClick={() => send('Explain the programming concept here.', 'explain_concept')}
+        >
+          Explain concept
+        </button>
+      </div>
+
+      <div className="asst-messages" ref={listRef} data-testid="assistant-messages">
+        {snap.messages.length === 0 && (
+          <p className="asst-empty muted">
+            Ask HUB what to do next, why a machine stopped, or how a coding concept works.
+          </p>
+        )}
+        {snap.messages.map((m) => (
+          <MessageBody key={m.id} message={m} />
+        ))}
+      </div>
+
+      {snap.lastError && (
+        <div className="asst-error-bar" role="alert">
+          {snap.lastError}
+        </div>
+      )}
+
+      <form className="asst-form" onSubmit={onSubmit}>
+        <input
+          ref={inputRef}
+          type="text"
+          className="asst-input"
+          data-testid="assistant-input"
+          dir="auto"
+          placeholder="Ask HUB… / اسأل HUB…"
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          disabled={snap.streaming}
+          maxLength={2000}
+        />
+        {snap.streaming ? (
+          <button type="button" className="kit kit-rust asst-send-btn" onClick={() => bridge.cancel()}>
+            Stop
+          </button>
+        ) : (
+          <button
+            type="submit"
+            className="kit kit-amber asst-send-btn"
+            data-testid="assistant-send"
+            disabled={!input.trim()}
+          >
+            Send
+          </button>
+        )}
+      </form>
+    </div>
+  );
+}
+
 export function AssistantPanel({ world }: { world: GameWorld }) {
   const bridge = getAssistantBridge();
   const snap = useSyncExternalStore(bridge.subscribe, bridge.getSnapshot, bridge.getSnapshot);
   const open = useGame((s) => s.assistantOpen);
-  const [input, setInput] = useState('');
-  const listRef = useRef<HTMLDivElement | null>(null);
-  const inputRef = useRef<HTMLInputElement | null>(null);
+  const inTerminal = useGame((s) => Boolean(s.terminalMachineId || s.terminalBuildingId || s.ordersOpen));
 
   useEffect(() => {
     bridge.connect();
@@ -149,46 +292,17 @@ export function AssistantPanel({ world }: { world: GameWorld }) {
     };
   }, [world]);
 
-  // Close drawer automatically if the server disconnects.
+  // Close floating drawer automatically if the server disconnects.
   useEffect(() => {
-    if (snap.status !== 'connected' && open) {
+    if (snap.status !== 'connected' && open && !inTerminal) {
       useGame.setState({ assistantOpen: false });
     }
-  }, [snap.status, open]);
+  }, [snap.status, open, inTerminal]);
 
-  // Auto-scroll chat log on new messages / deltas.
-  useEffect(() => {
-    const el = listRef.current;
-    if (el) el.scrollTop = el.scrollHeight;
-  }, [snap.messages, open]);
-
-  // Focus input when opened.
-  useEffect(() => {
-    if (open) inputRef.current?.focus();
-  }, [open]);
+  // When an IDE terminal is open, HUB lives inside the IDE's "Ask HUB" tab instead of floating.
+  if (inTerminal) return null;
 
   const connected = snap.status === 'connected';
-
-  const send = (text: string, intent?: AssistantIntent) => {
-    if (!connected || snap.streaming) return;
-    if (bridge.sendMessage(text, intent)) {
-      play('click');
-    }
-  };
-
-  const onSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!input.trim()) return;
-    send(input);
-    setInput('');
-  };
-
-  const onQuickExplainMore = () => {
-    const st = useGame.getState();
-    st.director?.requestHint();
-    st.bump();
-    send('Can you explain more?', 'explain_more');
-  };
 
   return (
     <>
@@ -199,11 +313,7 @@ export function AssistantPanel({ world }: { world: GameWorld }) {
         disabled={!connected}
         aria-expanded={open}
         aria-label={connected ? 'Ask HUB (?)' : 'HUB Assistant offline'}
-        title={
-          connected
-            ? 'Ask HUB (?)'
-            : 'Assistant offline — start local ai-server to chat'
-        }
+        title={connected ? 'Ask HUB (?)' : 'Assistant offline — start local ai-server to chat'}
         onClick={() => {
           useGame.setState((s) => ({ assistantOpen: !s.assistantOpen }));
           play('click');
@@ -215,11 +325,7 @@ export function AssistantPanel({ world }: { world: GameWorld }) {
       </button>
 
       {open && connected && (
-        <section
-          className="asst-panel card"
-          data-testid="assistant-panel"
-          aria-label="HUB Assistant"
-        >
+        <section className="asst-panel card" data-testid="assistant-panel" aria-label="HUB Assistant">
           <header className="asst-head">
             <Badge speaker="hub" small />
             <div className="asst-head-title">
@@ -250,85 +356,7 @@ export function AssistantPanel({ world }: { world: GameWorld }) {
             </button>
           </header>
 
-          <div className="asst-quick" role="group" aria-label="Quick questions">
-            <button
-              type="button"
-              className="kit kit-cream asst-quick-btn"
-              data-testid="assistant-quick-what-now"
-              disabled={snap.streaming}
-              onClick={() => send('What should I do right now?', 'what_now')}
-            >
-              What now?
-            </button>
-            <button
-              type="button"
-              className="kit kit-cream asst-quick-btn"
-              data-testid="assistant-quick-explain-more"
-              disabled={snap.streaming}
-              onClick={onQuickExplainMore}
-            >
-              Explain more
-            </button>
-            <button
-              type="button"
-              className="kit kit-cream asst-quick-btn"
-              data-testid="assistant-quick-concept"
-              disabled={snap.streaming}
-              onClick={() => send('Explain the programming concept here.', 'explain_concept')}
-            >
-              Explain concept
-            </button>
-          </div>
-
-          <div className="asst-messages" ref={listRef} data-testid="assistant-messages">
-            {snap.messages.length === 0 && (
-              <p className="asst-empty muted">
-                Ask HUB what to do next, why a machine stopped, or how a coding concept works.
-              </p>
-            )}
-            {snap.messages.map((m) => (
-              <MessageBody key={m.id} message={m} />
-            ))}
-          </div>
-
-          {snap.lastError && (
-            <div className="asst-error-bar" role="alert">
-              {snap.lastError}
-            </div>
-          )}
-
-          <form className="asst-form" onSubmit={onSubmit}>
-            <input
-              ref={inputRef}
-              type="text"
-              className="asst-input"
-              data-testid="assistant-input"
-              dir="auto"
-              placeholder="Ask HUB… / اسأل HUB…"
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              disabled={snap.streaming}
-              maxLength={2000}
-            />
-            {snap.streaming ? (
-              <button
-                type="button"
-                className="kit kit-rust asst-send-btn"
-                onClick={() => bridge.cancel()}
-              >
-                Stop
-              </button>
-            ) : (
-              <button
-                type="submit"
-                className="kit kit-amber asst-send-btn"
-                data-testid="assistant-send"
-                disabled={!input.trim()}
-              >
-                Send
-              </button>
-            )}
-          </form>
+          <AssistantChatBody world={world} />
         </section>
       )}
     </>

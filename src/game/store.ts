@@ -61,7 +61,7 @@ function loadSettings(): Settings {
 }
 
 export interface Cinematic {
-  kind: 'opening' | 'hub-boot';
+  kind: 'film' | 'opening' | 'hub-boot';
   started: number;
   duration: number;
 }

@@ -61,9 +61,7 @@ function SkipTimeButton({ world }: { world: GameWorld }) {
   const director = useGame((s) => s.director);
   const night = world.isNightNow();
   const target: 'night' | 'morning' = night ? 'morning' : 'night';
-  const wanted = director
-    ?.view(world)
-    .objectives.some((o) => o.current && !o.done && o.waitFor === target);
+  const wanted = director?.view(world).objectives.some((o) => o.current && !o.done && o.waitFor === target);
   if (skipTo) {
     return (
       <button
@@ -102,13 +100,19 @@ function CrewChips({ world }: { world: GameWorld }) {
   const working = world.settlers.filter((s) => s.canWork);
   if (working.length === 0) {
     return (
-      <Stat icon="people" value={world.settlers.length} label="Crew" title={`${world.settlers.length} settlers`} />
+      <Stat
+        icon="people"
+        value={world.settlers.length}
+        label="Crew"
+        title={`${world.settlers.length} settlers`}
+      />
     );
   }
   const needed = (p: Profession) =>
     world.logisticsEnabled() &&
     (p === 'worker' ||
-      (p === 'engineer' && world.buildings.some((b) => b.state === 'construction' || b.type === 'workshop')) ||
+      (p === 'engineer' &&
+        world.buildings.some((b) => b.state === 'construction' || b.type === 'workshop')) ||
       (p === 'farmer' && world.buildings.some((b) => b.type === 'farm' || b.type === 'water')));
   const visible = jobs
     .map((p) => ({ p, n: working.filter((s) => s.profession === p).length }))
@@ -212,34 +216,35 @@ export function TopBar({ world }: { world: GameWorld }) {
             </span>
           </span>
         </div>
-        {power.batteryCap > 0 && (() => {
-          const pct = Math.round((power.batteryStored / power.batteryCap) * 100);
-          const arrow = power.batteryFlowKw > 0.5 ? ' ↑' : power.batteryFlowKw < -0.5 ? ' ↓' : '';
-          return (
-            <div
-              className={`stat stat-power ${pct < 20 ? 'is-warn' : ''}`}
-              title={`Battery Bank: ${Math.round(power.batteryStored)}/${Math.round(power.batteryCap)} kWh (${pct}%)${
-                power.batteryFlowKw > 0.5
-                  ? ` · Charging +${Math.round(power.batteryFlowKw)} kW`
-                  : power.batteryFlowKw < -0.5
-                    ? ` · Discharging ${Math.round(power.batteryFlowKw)} kW`
-                    : ' · Standby'
-              }`}
-            >
-              <span className="stat-icon">
-                <Icon name="power" size={24} />
-              </span>
-              <span className="stat-body">
-                <b>
-                  {pct}%{arrow}
-                </b>
-                <span className="power-bar">
-                  <i style={{ width: `${pct}%` }} />
+        {power.batteryCap > 0 &&
+          (() => {
+            const pct = Math.round((power.batteryStored / power.batteryCap) * 100);
+            const arrow = power.batteryFlowKw > 0.5 ? ' ↑' : power.batteryFlowKw < -0.5 ? ' ↓' : '';
+            return (
+              <div
+                className={`stat stat-power ${pct < 20 ? 'is-warn' : ''}`}
+                title={`Battery Bank: ${Math.round(power.batteryStored)}/${Math.round(power.batteryCap)} kWh (${pct}%)${
+                  power.batteryFlowKw > 0.5
+                    ? ` · Charging +${Math.round(power.batteryFlowKw)} kW`
+                    : power.batteryFlowKw < -0.5
+                      ? ` · Discharging ${Math.round(power.batteryFlowKw)} kW`
+                      : ' · Standby'
+                }`}
+              >
+                <span className="stat-icon">
+                  <Icon name="power" size={24} />
                 </span>
-              </span>
-            </div>
-          );
-        })()}
+                <span className="stat-body">
+                  <b>
+                    {pct}%{arrow}
+                  </b>
+                  <span className="power-bar">
+                    <i style={{ width: `${pct}%` }} />
+                  </span>
+                </span>
+              </div>
+            );
+          })()}
         <div
           className={`stat stat-water ${waterShort ? 'is-warn' : ''}`}
           title={`Water used / capacity (${Math.round(water.pressure * 100)}% pressure)`}
@@ -511,76 +516,78 @@ export function ChapterCompleteCard({ world }: { world: GameWorld }) {
   return (
     <div className="chapter-scrim">
       <section className="chapter-complete-card card" role="dialog" aria-label={`${notice.act} Complete`}>
-      <div className="cc-header">
-        <span className="cc-check" aria-hidden>
-          <Icon name="check" size={22} />
-        </span>
-        <div className="cc-title">
-          <small>{notice.act} · Complete</small>
-          <h3>{notice.title}</h3>
+        <div className="cc-header">
+          <span className="cc-check" aria-hidden>
+            <Icon name="check" size={22} />
+          </span>
+          <div className="cc-title">
+            <small>{notice.act} · Complete</small>
+            <h3>{notice.title}</h3>
+          </div>
         </div>
-      </div>
 
-      {notice.outro.length > 0 && (
-        <div className="cc-outro">
-          {notice.outro.map((line, i) => {
-            const c = CAST[line.speaker];
-            const profile = useGame.getState().profile;
-            const speakerLabel = castName(line.speaker, profile);
-            return (
-              <div key={i} className="cc-quote">
-                <Badge speaker={line.speaker} small />
-                <div>
-                  <b style={{ color: `var(--ui-${c.color === 'cyan' ? 'blue' : c.color})` }}>{speakerLabel}</b>
-                  <p>{interpolateHero(line.text, profile)}</p>
+        {notice.outro.length > 0 && (
+          <div className="cc-outro">
+            {notice.outro.map((line, i) => {
+              const c = CAST[line.speaker];
+              const profile = useGame.getState().profile;
+              const speakerLabel = castName(line.speaker, profile);
+              return (
+                <div key={i} className="cc-quote">
+                  <Badge speaker={line.speaker} small />
+                  <div>
+                    <b style={{ color: `var(--ui-${c.color === 'cyan' ? 'blue' : c.color})` }}>
+                      {speakerLabel}
+                    </b>
+                    <p>{interpolateHero(line.text, profile)}</p>
+                  </div>
                 </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
-
-      <div className="cc-learn">
-        <span className="brief-label">What You Mastered</span>
-        <p>{notice.learn}</p>
-      </div>
-
-      {notice.objectives.length > 0 && (
-        <ul className="cc-list">
-          {notice.objectives.map((text, i) => (
-            <li key={i}>
-              <Icon name="check" size={14} />
-              <span>{text}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-
-      <div className="cc-next-preview">
-        {notice.next ? (
-          <>
-            <small>Up Next</small>
-            <b>
-              Chapter {notice.next.number}: {notice.next.title}
-            </b>
-          </>
-        ) : (
-          <>
-            <small>Campaign Complete</small>
-            <b>Free Play unlocked — the valley is yours!</b>
-          </>
+              );
+            })}
+          </div>
         )}
-      </div>
 
-      <div className="cc-actions">
-        <button type="button" className="kit kit-cream" onClick={stayInValley}>
-          Stay in Valley
-        </button>
-        <button type="button" className="kit kit-amber" onClick={goNext}>
-          {notice.next ? `Next: Chapter ${notice.next.number} →` : 'Continue to Free Play →'}
-        </button>
-      </div>
-    </section>
+        <div className="cc-learn">
+          <span className="brief-label">What You Mastered</span>
+          <p>{notice.learn}</p>
+        </div>
+
+        {notice.objectives.length > 0 && (
+          <ul className="cc-list">
+            {notice.objectives.map((text, i) => (
+              <li key={i}>
+                <Icon name="check" size={14} />
+                <span>{text}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        <div className="cc-next-preview">
+          {notice.next ? (
+            <>
+              <small>Up Next</small>
+              <b>
+                Chapter {notice.next.number}: {notice.next.title}
+              </b>
+            </>
+          ) : (
+            <>
+              <small>Campaign Complete</small>
+              <b>Free Play unlocked — the valley is yours!</b>
+            </>
+          )}
+        </div>
+
+        <div className="cc-actions">
+          <button type="button" className="kit kit-cream" onClick={stayInValley}>
+            Stay in Valley
+          </button>
+          <button type="button" className="kit kit-amber" onClick={goNext}>
+            {notice.next ? `Next: Chapter ${notice.next.number} →` : 'Continue to Free Play →'}
+          </button>
+        </div>
+      </section>
     </div>
   );
 }
@@ -597,23 +604,24 @@ export function ChapterBriefCard({ world }: { world: GameWorld }) {
 
   const v = director.view(world);
   const showOffer = Boolean(v.offer && (!offerDeferred || briefOpen));
-  const data = showOffer && v.offer
-    ? {
-        act: v.offer.act,
-        title: v.offer.title,
-        giver: v.offer.giver,
-        brief: v.offer.brief,
-        isOffer: true,
-      }
-    : briefOpen && v.mission
+  const data =
+    showOffer && v.offer
       ? {
-          act: v.mission.act,
-          title: v.mission.title,
-          giver: 'hub' as const,
-          brief: v.mission.brief,
-          isOffer: false,
+          act: v.offer.act,
+          title: v.offer.title,
+          giver: v.offer.giver,
+          brief: v.offer.brief,
+          isOffer: true,
         }
-      : null;
+      : briefOpen && v.mission
+        ? {
+            act: v.mission.act,
+            title: v.mission.title,
+            giver: 'hub' as const,
+            brief: v.mission.brief,
+            isOffer: false,
+          }
+        : null;
 
   if (!data) return null;
 
@@ -631,31 +639,31 @@ export function ChapterBriefCard({ world }: { world: GameWorld }) {
   return (
     <div className="chapter-scrim">
       <section className="brief-card card" role="dialog" aria-label={`${data.act} Brief`}>
-      <div className="brief-head">
-        <Badge speaker={data.giver} />
-        <div>
-          <small>{data.act} · Brief</small>
-          <h3>{data.title}</h3>
+        <div className="brief-head">
+          <Badge speaker={data.giver} />
+          <div>
+            <small>{data.act} · Brief</small>
+            <h3>{data.title}</h3>
+          </div>
         </div>
-      </div>
-      <div className="brief-rows">
-        <div className="brief-row">
-          <span className="brief-label">The Problem</span>
-          <p>{data.brief.problem}</p>
+        <div className="brief-rows">
+          <div className="brief-row">
+            <span className="brief-label">The Problem</span>
+            <p>{data.brief.problem}</p>
+          </div>
+          <div className="brief-row">
+            <span className="brief-label">Chapter Goal</span>
+            <p>{data.brief.goal}</p>
+          </div>
+          <div className="brief-row">
+            <span className="brief-label">What You’ll Learn</span>
+            <p>{data.brief.learn}</p>
+          </div>
         </div>
-        <div className="brief-row">
-          <span className="brief-label">Chapter Goal</span>
-          <p>{data.brief.goal}</p>
-        </div>
-        <div className="brief-row">
-          <span className="brief-label">What You’ll Learn</span>
-          <p>{data.brief.learn}</p>
-        </div>
-      </div>
-      <button type="button" className="kit kit-amber kit-wide" onClick={onClose}>
-        {data.isOffer ? 'Start Chapter' : 'Got it'}
-      </button>
-    </section>
+        <button type="button" className="kit kit-amber kit-wide" onClick={onClose}>
+          {data.isOffer ? 'Start Chapter' : 'Got it'}
+        </button>
+      </section>
     </div>
   );
 }
@@ -688,9 +696,13 @@ function GoalList({ world, v }: { world: GameWorld; v: DirectorView }) {
                 {o.current && o.progress && (
                   <span className="bar">
                     <i
-                      style={{ width: `${Math.min(100, (o.progress[0] / Math.max(1, o.progress[1])) * 100)}%` }}
+                      style={{
+                        width: `${Math.min(100, (o.progress[0] / Math.max(1, o.progress[1])) * 100)}%`,
+                      }}
                     />
-                    <em>{o.progress[1] === 100 ? `${o.progress[0]}%` : `${o.progress[0]}/${o.progress[1]}`}</em>
+                    <em>
+                      {o.progress[1] === 100 ? `${o.progress[0]}%` : `${o.progress[0]}/${o.progress[1]}`}
+                    </em>
                   </span>
                 )}
               </div>
@@ -727,7 +739,9 @@ function GoalList({ world, v }: { world: GameWorld; v: DirectorView }) {
         {v.target && (
           <button
             className="kit-sq kit-cream"
-            onClick={() => showObjectiveOnMap(world, v.target, v.objectives.find((x) => x.current)?.howTo ?? '')}
+            onClick={() =>
+              showObjectiveOnMap(world, v.target, v.objectives.find((x) => x.current)?.howTo ?? '')
+            }
             title="Show on Map"
             aria-label="Show on Map"
           >
@@ -757,7 +771,7 @@ export function Badge({ speaker, small }: { speaker: DialogueLine['speaker']; sm
   const profile = useGame((s) => s.profile);
   const c = CAST[speaker];
   const label = castName(speaker, profile);
-  const initials = speaker === 'hub' ? 'HUB' : Array.from(label)[0] ?? c.name.slice(0, 1);
+  const initials = speaker === 'hub' ? 'HUB' : (Array.from(label)[0] ?? c.name.slice(0, 1));
   return (
     <span
       className={`badge ${small ? 'badge-sm' : ''}`}
@@ -883,10 +897,7 @@ function InspectorBody({ world, sel }: { world: GameWorld; sel: EntityRef }) {
           >
             Lights ({r.headlights})
           </button>
-          <button
-            className="kit kit-cream kit-sm"
-            onClick={() => play('horn')}
-          >
+          <button className="kit kit-cream kit-sm" onClick={() => play('horn')}>
             Horn
           </button>
         </div>
@@ -1109,7 +1120,7 @@ export function CommandBar({ world }: { world: GameWorld }) {
   ];
   return (
     <>
-      {world.rover.mounted && (
+      {world.rover.mounted && !panel && (
         <div
           className="rover-bar"
           role="region"
@@ -1173,65 +1184,65 @@ export function CommandBar({ world }: { world: GameWorld }) {
         </div>
       )}
       <nav className="commandbar" aria-label="Commands">
-      <button
-        className="cmd"
-        onClick={() => focusOn(world, { kind: 'hero', id: 'hero' })}
-        title="Find yourself (F)"
-      >
-        <span className="cmd-tile kit-sq kit-cream">
-          <Icon name="hero" size={34} />
-        </span>
-        <span className="cmd-label" data-testid="hero-cmd-label">
-          {castName('hero', profile)}
-        </span>
-        <kbd>F</kbd>
-      </button>
-      {items
-        .filter((i) => i.show)
-        .map((i) => {
-          const coached = i.coach !== undefined && coach === i.coach;
-          return (
-            <button
-              key={i.id}
-              className={`cmd ${panel === i.id ? 'on' : ''} ${coached ? 'is-coached' : ''}`}
-              onClick={() => {
-                if (i.id === 'programs' && coached) {
-                  const m = world.machines.find((x) => x.name === 'Cart-1');
-                  if (m) {
-                    openCode(world, m.id);
-                    return;
-                  }
-                }
-                if (i.id === 'library') openLibrary();
-                else openPanel(i.id);
-              }}
-            >
-              {coached && <span className="coach-arrow" aria-hidden />}
-              <span className={`cmd-tile kit-sq ${panel === i.id ? 'kit-amber' : 'kit-cream'}`}>
-                <Icon name={i.icon} size={34} />
-              </span>
-              <span className="cmd-label">{i.label}</span>
-              <kbd>{i.key}</kbd>
-            </button>
-          );
-        })}
-      {hasLogs && (
         <button
-          className={`cmd ${useGame.getState().consoleOpen ? 'on' : ''}`}
-          onClick={() => {
-            useGame.setState((s) => ({ consoleOpen: !s.consoleOpen }));
-            play('click');
-          }}
-          title="Toggle Log Console (K)"
+          className="cmd"
+          onClick={() => focusOn(world, { kind: 'hero', id: 'hero' })}
+          title="Find yourself (F)"
         >
-          <span className={`cmd-tile kit-sq ${useGame.getState().consoleOpen ? 'kit-amber' : 'kit-cream'}`}>
-            <Icon name="text" size={32} />
+          <span className="cmd-tile kit-sq kit-cream">
+            <Icon name="hero" size={34} />
           </span>
-          <span className="cmd-label">Logs{world.logs.length > 0 ? ` (${world.logs.length})` : ''}</span>
-          <kbd>K</kbd>
+          <span className="cmd-label" data-testid="hero-cmd-label">
+            {castName('hero', profile)}
+          </span>
+          <kbd>F</kbd>
         </button>
-      )}
-    </nav>
+        {items
+          .filter((i) => i.show)
+          .map((i) => {
+            const coached = i.coach !== undefined && coach === i.coach;
+            return (
+              <button
+                key={i.id}
+                className={`cmd ${panel === i.id ? 'on' : ''} ${coached ? 'is-coached' : ''}`}
+                onClick={() => {
+                  if (i.id === 'programs' && coached) {
+                    const m = world.machines.find((x) => x.name === 'Cart-1');
+                    if (m) {
+                      openCode(world, m.id);
+                      return;
+                    }
+                  }
+                  if (i.id === 'library') openLibrary();
+                  else openPanel(i.id);
+                }}
+              >
+                {coached && <span className="coach-arrow" aria-hidden />}
+                <span className={`cmd-tile kit-sq ${panel === i.id ? 'kit-amber' : 'kit-cream'}`}>
+                  <Icon name={i.icon} size={34} />
+                </span>
+                <span className="cmd-label">{i.label}</span>
+                <kbd>{i.key}</kbd>
+              </button>
+            );
+          })}
+        {hasLogs && (
+          <button
+            className={`cmd ${useGame.getState().consoleOpen ? 'on' : ''}`}
+            onClick={() => {
+              useGame.setState((s) => ({ consoleOpen: !s.consoleOpen }));
+              play('click');
+            }}
+            title="Toggle Log Console (K)"
+          >
+            <span className={`cmd-tile kit-sq ${useGame.getState().consoleOpen ? 'kit-amber' : 'kit-cream'}`}>
+              <Icon name="text" size={32} />
+            </span>
+            <span className="cmd-label">Logs{world.logs.length > 0 ? ` (${world.logs.length})` : ''}</span>
+            <kbd>K</kbd>
+          </button>
+        )}
+      </nav>
     </>
   );
 }

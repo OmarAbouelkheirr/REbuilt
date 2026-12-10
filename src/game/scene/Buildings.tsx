@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
-import { applyRebootSurfaceStyle } from '../../render/outlines';
+import { SHARED_SILHOUETTE_MAT } from '../../render/outlines';
 import { FEEDBACK_COLORS } from '../../style/feedbackColors';
 import { getPaletteHex, STYLE_TOKENS } from '../../style/tokens';
 import { sampleWorldHeight } from '../../world/mapTerrain';
@@ -12,6 +12,8 @@ import { buildFloodlightScene } from './floodlightMesh';
 import { buildGarageScene } from './garageMesh';
 import { buildHydroFarmScene } from './hydroFarmMesh';
 import { ASSETS, boundsOf, buildingUrl, cloneScene, useModel } from './models';
+import { PooledLight, type LightHandle } from './lightPool';
+import { mergedGltf, mergedTemplate, setOutlinesVisible } from './mergedModel';
 
 /** Smooth 0..1 night-light factor: fades in across sunset (16:45..18:45), fades out at dawn (05:30..07:30). */
 function nightLightFactor(hour: number): number {
@@ -75,6 +77,15 @@ function padGroundY(x: number, z: number, hw: number, hd: number): number {
   );
 }
 
+const BODY_SURFACE = { outlineThickness: 0.09, shadowMinRadius: 0.4 };
+const SITE_SURFACE = { outlineThickness: 0.06, shadowMinRadius: 0.4 };
+/** Stable cache keys and builders for the code-built building models. */
+const PROCEDURAL_KEYS = { farm: {}, lamp: {}, garage: {} } as const;
+const PROCEDURAL_BUILD = {
+  farm: buildHydroFarmScene,
+  lamp: buildFloodlightScene,
+  garage: buildGarageScene,
+} as const;
 const DAMAGED_TINT = new THREE.Color(FEEDBACK_COLORS.damagedTint);
 const SKIRT_MAT = new THREE.MeshStandardMaterial({ color: FEEDBACK_COLORS.padSkirt, roughness: 0.95 });
 const UNIT_BOX = new THREE.BoxGeometry(1, 1, 1);
@@ -113,19 +124,19 @@ export function BuildingView({
 
   const clipPlane = useMemo(() => new THREE.Plane(new THREE.Vector3(0, -1, 0), 0), []);
   const model = useMemo(() => {
-    const scene =
-      b.type === 'farm'
-        ? buildHydroFarmScene()
-        : b.type === 'lamp'
-          ? buildFloodlightScene()
-          : b.type === 'garage'
-            ? buildGarageScene()
-            : cloneScene(gltf.scene);
+    // Merged once per building type (same look, a few dozen draw calls instead of hundreds).
+    const template =
+      b.type === 'farm' || b.type === 'lamp' || b.type === 'garage'
+        ? mergedTemplate(PROCEDURAL_KEYS[b.type], PROCEDURAL_BUILD[b.type], [], BODY_SURFACE)
+        : mergedGltf(gltf.scene, gltf.animations, BODY_SURFACE);
+    const scene = cloneScene(template);
     const originals = new Map<THREE.Material, THREE.Color>();
     const lampLenses: THREE.MeshStandardMaterial[] = [];
     scene.traverse((o) => {
       if (o instanceof THREE.Mesh) {
         const mats = (Array.isArray(o.material) ? o.material : [o.material]).map((m: THREE.Material) => {
+          // Outline shells share one material and are never clipped.
+          if (m === SHARED_SILHOUETTE_MAT) return m;
           const c = m.clone();
           c.clippingPlanes = [clipPlane];
           if ('color' in c && c.color instanceof THREE.Color) originals.set(c, c.color.clone());
@@ -145,35 +156,21 @@ export function BuildingView({
     const skirtW = Math.min(def.padW, Math.max(2.2, (bb.max.x - bb.min.x) * 0.98));
     const skirtD = Math.min(def.padD, Math.max(2.2, (bb.max.z - bb.min.z) * 0.98));
     return { scene, originals, lampLenses, height, skirtW, skirtD };
-  }, [b.type, gltf.scene, clipPlane, def.padW, def.padD]);
+  }, [b.type, gltf.scene, gltf.animations, clipPlane, def.padW, def.padD]);
 
   const siteModel = useMemo(() => {
-    const s = cloneScene(site.scene);
+    const s = cloneScene(mergedGltf(site.scene, site.animations, SITE_SURFACE));
     const bb = boundsOf(site.scene);
     const sx = (def.padW * 0.95) / Math.max(1, bb.max.x - bb.min.x);
     const sz = (def.padD * 0.95) / Math.max(1, bb.max.z - bb.min.z);
     s.scale.set(sx, Math.min(sx, sz, 1.2), sz);
     return s;
-  }, [site.scene, def.padW, def.padD]);
+  }, [site.scene, site.animations, def.padW, def.padD]);
 
   // Outlines are not clipped, so they appear once the building is finished.
   const showOutline = outline && b.state !== 'construction';
-  useEffect(
-    () =>
-      applyRebootSurfaceStyle(model.scene, showOutline, {
-        outlineThickness: 0.09,
-        shadowMinRadius: 0.4,
-      }),
-    [model, showOutline],
-  );
-  useEffect(
-    () =>
-      applyRebootSurfaceStyle(siteModel, outline, {
-        outlineThickness: 0.06,
-        shadowMinRadius: 0.4,
-      }),
-    [siteModel, outline],
-  );
+  useEffect(() => setOutlinesVisible(model.scene, showOutline), [model, showOutline]);
+  useEffect(() => setOutlinesVisible(siteModel, outline), [siteModel, outline]);
 
   // Created in an effect so StrictMode's remount gets a playing mixer, not a stopped one.
   const mixerRef = useRef<THREE.AnimationMixer | null>(null);
@@ -199,6 +196,7 @@ export function BuildingView({
   const lastPos = useRef<string>(`${b.x},${b.z},${b.rotDeg}`);
   const popTimer = useRef(1);
   const hovered = useRef(false);
+  const hoverAmt = useRef(0);
   const bodyRef = useRef<THREE.Group>(null);
   const beaconMat = useMemo(
     () =>
@@ -211,7 +209,7 @@ export function BuildingView({
     [],
   );
   const beaconMesh = useRef<THREE.Mesh>(null);
-  const nightLightRef = useRef<THREE.PointLight | null>(null);
+  const nightLightRef = useRef<LightHandle | null>(null);
   const glowMeshRef = useRef<THREE.Mesh | null>(null);
   const glowSpec = useMemo(() => {
     const color =
@@ -221,15 +219,7 @@ export function BuildingView({
           ? LIGHT_CYAN
           : LIGHT_WARM;
     const maxIntensity =
-      b.type === 'lamp'
-        ? 95
-        : b.type === 'hub'
-          ? 75
-          : b.type === 'solar'
-            ? 0
-            : b.type === 'farm'
-              ? 48
-              : 44;
+      b.type === 'lamp' ? 95 : b.type === 'hub' ? 75 : b.type === 'solar' ? 0 : b.type === 'farm' ? 48 : 44;
     const distance = b.type === 'lamp' ? 38 : b.type === 'hub' ? 32 : 22;
     const poolSize =
       b.type === 'lamp'
@@ -291,7 +281,9 @@ export function BuildingView({
     if (g) {
       const t = popTimer.current;
       const bounce = t < 1 ? Math.sin(t * Math.PI * 2.5) * Math.exp(-t * 3.8) * 0.14 : 0;
-      const hoverBoost = hovered.current ? 1.022 : 1;
+      // Eased, so hovering never snaps the building's size from one frame to the next.
+      hoverAmt.current += ((hovered.current ? 1 : 0) - hoverAmt.current) * Math.min(1, dt * 12);
+      const hoverBoost = 1 + hoverAmt.current * 0.022;
       const sy = (1 + bounce) * hoverBoost;
       const sxz = (1 - bounce * 0.45) * hoverBoost;
       g.scale.set(sxz, sy, sxz);
@@ -344,8 +336,7 @@ export function BuildingView({
       for (const lm of model.lampLenses) lm.emissiveIntensity = lensIntensity;
     }
 
-    if (b.state === 'operational' && (b.powered || def.powerKw < 0))
-      mixerRef.current?.update(dt);
+    if (b.state === 'operational' && (b.powered || def.powerKw < 0)) mixerRef.current?.update(dt);
   });
 
   return (
@@ -383,7 +374,7 @@ export function BuildingView({
         />
       )}
       {glowSpec.maxIntensity > 0 && (
-        <pointLight
+        <PooledLight
           ref={nightLightRef}
           position={[b.x, groundY + Math.min(model.height + 1.2, 6.4), b.z]}
           color={glowSpec.color}
@@ -392,7 +383,11 @@ export function BuildingView({
           decay={1.45}
         />
       )}
-      <group ref={bodyRef} position={[b.x, groundY + 0.04, b.z]} rotation={[0, (b.rotDeg * Math.PI) / 180, 0]}>
+      <group
+        ref={bodyRef}
+        position={[b.x, groundY + 0.04, b.z]}
+        rotation={[0, (b.rotDeg * Math.PI) / 180, 0]}
+      >
         <primitive object={model.scene} />
         <primitive object={siteModel} />
         {hasBeacon && (

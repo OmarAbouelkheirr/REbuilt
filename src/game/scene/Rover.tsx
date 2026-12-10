@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
-import { applyRebootSurfaceStyle } from '../../render/outlines';
 import { getPaletteHex, STYLE_TOKENS } from '../../style/tokens';
 import { sampleWorldHeight } from '../../world/mapTerrain';
 import type { GameWorld } from '../sim/world';
 import { buildScoutBuggyScene } from './scoutBuggyMesh';
 import { burst } from './vfxQueue';
+import { PooledLight, type LightHandle } from './lightPool';
+import { mergeInPlace, setOutlinesVisible } from './mergedModel';
 
 const HEADLIGHT_COLOR = new THREE.Color(STYLE_TOKENS.lighting.key.color).lerp(
   new THREE.Color(getPaletteHex('safety-amber')),
@@ -58,6 +59,8 @@ function lerpAngle(a: number, b: number, t: number): number {
  * 100% distinct silhouette from cargo pickup trucks, buttery 60fps interpolated movement,
  * Shift turbo boost glow, spinning cyan Field Radar Dish, soft night headlights, and dust trail VFX.
  */
+const ROVER_SURFACE = { outlineThickness: 0.055, shadowMinRadius: 0.22 };
+
 export function RoverView({
   world,
   outline,
@@ -73,13 +76,19 @@ export function RoverView({
   const radarRef = useRef<THREE.Group>(null);
   const ringRef = useRef<THREE.Mesh>(null);
   const scanRingRef = useRef<THREE.Mesh>(null);
-  const headLightRef = useRef<THREE.PointLight | null>(null);
+  const headLightRef = useRef<LightHandle | null>(null);
   const hovered = useRef(false);
   const lastOdo = useRef(world.rover.odometer);
   const dustTimer = useRef(0);
   const visPos = useRef({ x: world.rover.x, z: world.rover.z, yaw: world.rover.yaw });
 
-  const rig = useMemo(() => buildScoutBuggyScene(), []);
+  // Merged once (same look, a handful of draw calls); the wheels stay separate so they can spin.
+  const rig = useMemo(() => {
+    const r = buildScoutBuggyScene();
+    const wheels = new Set(r.wheels);
+    mergeInPlace(r.scene, ROVER_SURFACE, (o) => wheels.has(o));
+    return r;
+  }, []);
 
   const headLampMat = useMemo(
     () =>
@@ -115,14 +124,7 @@ export function RoverView({
     [],
   );
 
-  useEffect(
-    () =>
-      applyRebootSurfaceStyle(rig.scene, outline, {
-        outlineThickness: 0.055,
-        shadowMinRadius: 0.22,
-      }),
-    [rig, outline],
-  );
+  useEffect(() => setOutlinesVisible(rig.scene, outline), [rig, outline]);
 
   useFrame(({ clock }, rawDelta) => {
     const g = group.current;
@@ -176,11 +178,7 @@ export function RoverView({
 
     // Dual high-beam headlights (auto at night, or forced ON/OFF)
     const lampLevel =
-      r.headlights === 'on'
-        ? 1
-        : r.headlights === 'off'
-          ? 0
-          : roverNightFactor(world.clockHours);
+      r.headlights === 'on' ? 1 : r.headlights === 'off' ? 0 : roverNightFactor(world.clockHours);
     const activeLamp = r.mounted ? lampLevel : lampLevel * 0.3;
     headLampMat.emissiveIntensity = 0.2 + activeLamp * 3.2;
     beamMat.opacity = activeLamp * 0.38;
@@ -240,10 +238,15 @@ export function RoverView({
       <mesh position={[0.48, 0.88, 1.56]} material={headLampMat}>
         <boxGeometry args={[0.24, 0.14, 0.08]} />
       </mesh>
-      <mesh position={[0, 0.16, 5.2]} rotation={[-Math.PI / 2, 0, 0]} material={beamMat} raycast={() => undefined}>
+      <mesh
+        position={[0, 0.16, 5.2]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        material={beamMat}
+        raycast={() => undefined}
+      >
         <planeGeometry args={[8.2, 9.2]} />
       </mesh>
-      <pointLight
+      <PooledLight
         ref={headLightRef}
         position={[0, 1.5, 4.2]}
         color={HEADLIGHT_COLOR}
@@ -252,12 +255,25 @@ export function RoverView({
         decay={1.45}
       />
       {/* Mounted amber locator ring */}
-      <mesh ref={ringRef} visible={false} position={[0, 0.08, 0]} rotation={[-Math.PI / 2, 0, 0]} raycast={() => undefined}>
+      <mesh
+        ref={ringRef}
+        visible={false}
+        position={[0, 0.08, 0]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        raycast={() => undefined}
+      >
         <ringGeometry args={[1.75, 2.1, 32]} />
         <meshBasicMaterial color={RING_AMBER} transparent opacity={0.88} depthWrite={false} />
       </mesh>
       {/* Expanding Field Scanner pulse ring */}
-      <mesh ref={scanRingRef} visible={false} position={[0, 0.18, 0]} rotation={[-Math.PI / 2, 0, 0]} material={scanMat} raycast={() => undefined}>
+      <mesh
+        ref={scanRingRef}
+        visible={false}
+        position={[0, 0.18, 0]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        material={scanMat}
+        raycast={() => undefined}
+      >
         <ringGeometry args={[0.88, 1.0, 48]} />
       </mesh>
       {/* Clickable bounding box */}
@@ -268,7 +284,6 @@ export function RoverView({
     </group>
   );
 }
-
 
 const TRUCK_TEAL = new THREE.Color(getPaletteHex('accent-teal'));
 const AMBER_HEX = new THREE.Color(getPaletteHex('safety-amber')).getHex();

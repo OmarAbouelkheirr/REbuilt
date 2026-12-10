@@ -1,12 +1,14 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useMemo, useRef } from 'react';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
-import { applyRebootSurfaceStyle } from '../../render/outlines';
 import { getPaletteHex, STYLE_TOKENS } from '../../style/tokens';
 import { sampleWorldHeight } from '../../world/mapTerrain';
 import type { Machine } from '../sim/types';
 import { ASSETS, clonePart, cloneScene, useModel } from './models';
 import { burst } from './vfxQueue';
+import { PooledLight, type LightHandle } from './lightPool';
+import { mergedTemplate } from './mergedModel';
+import { applyRebootSurfaceStyle } from '../../render/outlines';
 
 const STATE_COLORS: Record<Machine['state'], THREE.Color> = {
   running: new THREE.Color(getPaletteHex('tech-cyan')),
@@ -31,6 +33,8 @@ function truckNightFactor(hour: number): number {
 }
 
 /** A programmable utility pickup truck: rolling wheels, visible cargo bed, headlights at night and cab roof beacon. */
+const MACHINE_SURFACE = { outlineThickness: 0.065, shadowMinRadius: 0.2 };
+
 export function MachineView({
   m,
   getHour,
@@ -58,8 +62,20 @@ export function MachineView({
   );
 
   const rig = useMemo(() => {
-    const scene = cloneScene(gltf.scene);
-    scene.scale.setScalar(0.9);
+    // Merged once per model (same look, far fewer draw calls); wheels and cargo sockets stay
+    // separate because the game moves and fills them.
+    const template = mergedTemplate(
+      gltf.scene,
+      () => {
+        const s = cloneScene(gltf.scene);
+        s.scale.setScalar(0.9);
+        return s;
+      },
+      [],
+      MACHINE_SURFACE,
+      (o) => /^wheel_(fl|fr|bl|br)$/.test(o.name) || o.name.startsWith('socket_cargo'),
+    );
+    const scene = cloneScene(template);
     const wheels: THREE.Object3D[] = [];
     scene.traverse((o) => {
       if (/^wheel_(fl|fr|bl|br)$/.test(o.name)) wheels.push(o);
@@ -77,25 +93,18 @@ export function MachineView({
       for (const o of Object.values(slot)) {
         o.visible = false;
         s.add(o);
+        // Cargo is not part of the merged body: give it the same outline and shadow style.
+        applyRebootSurfaceStyle(o, true, MACHINE_SURFACE);
       }
       cargo.push(slot);
     }
     return { scene, wheels, cargo };
   }, [gltf.scene, res.scene]);
 
-  useEffect(
-    () =>
-      applyRebootSurfaceStyle(rig.scene, true, {
-        outlineThickness: 0.065,
-        shadowMinRadius: 0.2,
-      }),
-    [rig],
-  );
-
   const lastOdo = useRef(m.odometer);
   const dustTimer = useRef(0);
   const hovered = useRef(false);
-  const headLightRef = useRef<THREE.PointLight | null>(null);
+  const headLightRef = useRef<LightHandle | null>(null);
   const headLampMat = useMemo(
     () =>
       new THREE.MeshStandardMaterial({
@@ -183,10 +192,15 @@ export function MachineView({
       <mesh position={[0.62, 0.92, 1.88]} material={headLampMat}>
         <boxGeometry args={[0.24, 0.16, 0.08]} />
       </mesh>
-      <mesh position={[0, 0.12, 4.1]} rotation={[-Math.PI / 2, 0, 0]} material={beamMat} raycast={() => undefined}>
+      <mesh
+        position={[0, 0.12, 4.1]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        material={beamMat}
+        raycast={() => undefined}
+      >
         <circleGeometry args={[2.6, 16]} />
       </mesh>
-      <pointLight
+      <PooledLight
         ref={headLightRef}
         position={[0, 1.25, 3.2]}
         color={HEADLIGHT_COLOR}

@@ -8,7 +8,7 @@ import type { GameWorld } from '../sim/world';
 import { useGame } from '../store';
 import { describeBuilding } from './buildingInfo';
 import { PROFESSION_ICON } from './iconMaps';
-import { Icon } from './Icons';
+import { Icon, type IconName } from './Icons';
 
 /** A DOM element kept over a moving world point; positions update in the canvas frame loop. */
 function Anchored({
@@ -67,7 +67,11 @@ export function WorldLabels({ world }: { world: GameWorld }) {
   const heroLabel = castName('hero', profile);
   return (
     <div className="world-labels" aria-hidden>
-      <Anchored key="hero-you" get={() => (world.rover.mounted ? world.rover : world.hero)} height={world.rover.mounted ? 2.75 : 3.25}>
+      <Anchored
+        key="hero-you"
+        get={() => (world.rover.mounted ? world.rover : world.hero)}
+        height={world.rover.mounted ? 2.75 : 3.25}
+      >
         <div className="wl-pill wl-hero">
           <span className="wl-dot" />
           {world.rover.mounted ? `${heroLabel} · Buggy` : heroLabel}
@@ -90,7 +94,10 @@ export function WorldLabels({ world }: { world: GameWorld }) {
           return (
             <Anchored key={s.id} get={() => s} height={2.45}>
               <div className={`wl-pill ${s.hungry ? 'wl-error' : 'wl-idle'}`}>
-                <Icon name={s.hungry ? 'food' : s.canWork ? PROFESSION_ICON[s.profession] : 'home'} size={15} />
+                <Icon
+                  name={s.hungry ? 'food' : s.canWork ? PROFESSION_ICON[s.profession] : 'home'}
+                  size={15}
+                />
                 {sel ? `${s.name} · ${s.canWork ? meta.label : 'Resident'}` : 'Hungry'}
               </div>
             </Anchored>
@@ -114,59 +121,113 @@ export function WorldLabels({ world }: { world: GameWorld }) {
       {world.buildings
         .map((b) => {
           const why = b.state === 'operational' ? describeBuilding(world, b).why : undefined;
-          const waitingFood = world.logisticsEnabled() && b.type === 'farm' && b.stock.supplies >= 6 ? b.stock.supplies : 0;
-          const waitingKit = world.logisticsEnabled() && b.type === 'workshop' && b.stock.repairKits >= 2 ? b.stock.repairKits : 0;
+          const waitingFood =
+            world.logisticsEnabled() && b.type === 'farm' && b.stock.supplies >= 6 ? b.stock.supplies : 0;
+          const waitingKit =
+            world.logisticsEnabled() && b.type === 'workshop' && b.stock.repairKits >= 2
+              ? b.stock.repairKits
+              : 0;
           return { b, why, waitingFood, waitingKit };
         })
-        .filter(({ b, why, waitingFood, waitingKit }) => b.state !== 'operational' || why || waitingFood > 0 || waitingKit > 0 || selection?.id === b.id)
-        .map(({ b, why, waitingFood, waitingKit }) => (
-          <Anchored key={b.id} get={() => b} height={b.state === 'construction' ? 3 : 7}>
-            <div className="wl-build">
-              <div className="wl-build-title">
-                {b.state === 'construction'
-                  ? `${BUILDING_DEFS[b.type].label} site`
-                  : BUILDING_DEFS[b.type].label}
-              </div>
-              {selection?.kind === 'building' && selection.id === b.id && (
-                <div className="wl-build-sub">
-                  code: <b>{b.name}</b>
+        .filter(
+          ({ b, why, waitingFood, waitingKit }) =>
+            b.state !== 'operational' || why || waitingFood > 0 || waitingKit > 0 || selection?.id === b.id,
+        )
+        .map(({ b, why, waitingFood, waitingKit }) => {
+          const isSelected = selection?.kind === 'building' && selection.id === b.id;
+          const showFullCard = isSelected || b.state === 'construction';
+
+          // Compact, unmistakable pulsing alert pin when stopped/damaged/waiting haul (never blocks buildings behind!)
+          if (!showFullCard) {
+            const alertIcon: IconName =
+              b.state === 'damaged'
+                ? 'repairKits'
+                : why
+                  ? why.icon
+                  : waitingFood > 0
+                    ? 'food'
+                    : 'repairKits';
+            const alertTone = b.state === 'damaged' || why ? 'is-urgent' : 'is-haul';
+            const alertText =
+              b.state === 'damaged'
+                ? b.type === 'hub'
+                  ? 'Offline'
+                  : 'Broken'
+                : why
+                  ? why.short
+                  : waitingFood > 0
+                    ? `Haul ${waitingFood}`
+                    : `Haul ${waitingKit}`;
+            const pinHeight =
+              b.type === 'comms'
+                ? 11
+                : b.type === 'hub' || b.type === 'water'
+                  ? 8.8
+                  : b.type === 'lamp'
+                    ? 7.8
+                    : 7.2;
+            return (
+              <Anchored key={b.id} get={() => b} height={pinHeight}>
+                <div className={`wl-alert-pin ${alertTone}`} title={`${BUILDING_DEFS[b.type].label}: ${alertText}`}>
+                  <span className="wl-alert-ring" aria-hidden />
+                  <Icon name={alertIcon} size={18} />
+                  <span className="wl-alert-bang" aria-hidden>
+                    {alertTone === 'is-urgent' ? '!' : waitingFood || waitingKit}
+                  </span>
                 </div>
-              )}
-              {waitingFood > 0 && (
-                <div className="wl-build-sub wl-why">
-                  <Icon name="food" size={13} /> {waitingFood}/14 · needs haul
+              </Anchored>
+            );
+          }
+
+          return (
+            <Anchored key={b.id} get={() => b} height={b.state === 'construction' ? 3 : 7}>
+              <div className="wl-build">
+                <div className="wl-build-title">
+                  {b.state === 'construction'
+                    ? `${BUILDING_DEFS[b.type].label} site`
+                    : BUILDING_DEFS[b.type].label}
                 </div>
-              )}
-              {waitingKit > 0 && (
-                <div className="wl-build-sub wl-why">
-                  <Icon name="repairKits" size={13} /> {waitingKit}/14 · waiting haul
-                </div>
-              )}
-              {b.state === 'damaged' && (
-                <div className="wl-build-sub wl-warn">{b.type === 'hub' ? 'Offline' : 'Broken'}</div>
-              )}
-              {b.state === 'construction' && (
-                <>
-                  <div className="wl-bar">
-                    <i
-                      style={{ width: `${Math.round((b.delivered / Math.max(1, b.required)) * 100)}%` }}
-                      className="wl-bar-mat"
-                    />
-                  </div>
+                {isSelected && (
                   <div className="wl-build-sub">
-                    {b.delivered}/{b.required} Materials
-                    {` · ${Math.round(b.progress * 100)}% built`}
+                    code: <b>{b.name}</b>
                   </div>
-                </>
-              )}
-              {why && (
-                <div className="wl-build-sub wl-warn wl-why">
-                  <Icon name={why.icon} size={14} /> {why.short}
-                </div>
-              )}
-            </div>
-          </Anchored>
-        ))}
+                )}
+                {waitingFood > 0 && (
+                  <div className="wl-build-sub wl-why">
+                    <Icon name="food" size={13} /> {waitingFood}/14 · needs haul
+                  </div>
+                )}
+                {waitingKit > 0 && (
+                  <div className="wl-build-sub wl-why">
+                    <Icon name="repairKits" size={13} /> {waitingKit}/14 · waiting haul
+                  </div>
+                )}
+                {b.state === 'damaged' && (
+                  <div className="wl-build-sub wl-warn">{b.type === 'hub' ? 'Offline' : 'Broken'}</div>
+                )}
+                {b.state === 'construction' && (
+                  <>
+                    <div className="wl-bar">
+                      <i
+                        style={{ width: `${Math.round((b.delivered / Math.max(1, b.required)) * 100)}%` }}
+                        className="wl-bar-mat"
+                      />
+                    </div>
+                    <div className="wl-build-sub">
+                      {b.delivered}/{b.required} Materials
+                      {` · ${Math.round(b.progress * 100)}% built`}
+                    </div>
+                  </>
+                )}
+                {why && (
+                  <div className="wl-build-sub wl-warn wl-why">
+                    <Icon name={why.icon} size={14} /> {why.short}
+                  </div>
+                )}
+              </div>
+            </Anchored>
+          );
+        })}
       {objectiveTarget && (
         <Anchored
           key={`obj-${objectiveTarget.kind}-${objectiveTarget.id}`}

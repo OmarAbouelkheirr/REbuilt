@@ -7,9 +7,24 @@ function attachErrorCollector(page: Page): string[] {
     if (response.status() >= 400) errors.push(`http ${response.status()} ${response.url()}`);
   });
   page.on('console', (msg) => {
-    if (msg.type() === 'error') errors.push(`console.error: ${msg.text()}`);
+    // No assistant server runs in these tests; its offline state is covered by assistant.spec.ts.
+    if (msg.type() === 'error' && !msg.text().includes("WebSocket connection to 'ws://127.0.0.1:8787")) {
+      errors.push(`console.error: ${msg.text()}`);
+    }
   });
   return errors;
+}
+
+/** Holds Space to skip the opening film when it plays (New game and Chapter 1). */
+async function skipOpening(page: Page): Promise<void> {
+  const film = page.getByTestId('opening-film');
+  // Wait for whichever comes first: the film, or the game HUD (chapters that skip the film).
+  await expect(film.or(page.locator('.topbar')).first()).toBeVisible({ timeout: 60_000 });
+  if (!(await film.isVisible())) return;
+  await page.keyboard.down('Space');
+  await page.waitForTimeout(1_100);
+  await page.keyboard.up('Space');
+  await expect(film).toHaveCount(0, { timeout: 5_000 });
 }
 
 async function jumpFromTitle(page: Page, chapterLabel: RegExp): Promise<void> {
@@ -18,11 +33,12 @@ async function jumpFromTitle(page: Page, chapterLabel: RegExp): Promise<void> {
   // Open chapter selector on title screen (if collapsed behind a toggle, click it)
   const chapterBtn = page.getByRole('button', { name: chapterLabel }).first();
   if (!(await chapterBtn.isVisible().catch(() => false))) {
-    const toggle = page.getByRole('button', { name: /Jump to Chapter|Chapters/i }).first();
+    const toggle = page.getByRole('button', { name: /Chapter select|Jump to Chapter|Chapters/i }).first();
     if (await toggle.isVisible().catch(() => false)) await toggle.click();
   }
   await expect(chapterBtn).toBeVisible({ timeout: 10_000 });
   await chapterBtn.click();
+  await skipOpening(page);
   // Dismiss brief modal if shown
   const startBtn = page.getByRole('button', { name: /Start Chapter|Got it|Begin/i }).first();
   if (await startBtn.isVisible({ timeout: 2_500 }).catch(() => false)) {
@@ -31,15 +47,19 @@ async function jumpFromTitle(page: Page, chapterLabel: RegExp): Promise<void> {
 }
 
 test.describe('REBOOT Full Game E2E Suite', () => {
-  test.setTimeout(120_000);
+  // Every test cold-loads the full 3D scene in headless software WebGL.
+  test.setTimeout(300_000);
 
-  test('Ch 1 New Game boots cleanly with Hero label, HUD, and zero scrollbars or errors', async ({ page }) => {
+  test('Ch 1 New Game boots cleanly with Hero label, HUD, and zero scrollbars or errors', async ({
+    page,
+  }) => {
     const errors = attachErrorCollector(page);
     await page.goto('/game.html');
     await expect(page).toHaveTitle(/REBOOT/);
     await expect(page.locator('canvas')).toBeVisible({ timeout: 15_000 });
 
     await page.getByRole('button', { name: /New Game/i }).click();
+    await skipOpening(page);
     const startBtn = page.getByRole('button', { name: /Start Chapter|Got it|Begin/i }).first();
     if (await startBtn.isVisible({ timeout: 3_000 }).catch(() => false)) {
       await startBtn.click();
@@ -104,7 +124,10 @@ test.describe('REBOOT Full Game E2E Suite', () => {
     const repoDialog = page.getByRole('dialog', { name: /Code Repository/i });
     await expect(repoDialog).toBeVisible({ timeout: 8_000 });
     await repoDialog.getByRole('tab', { name: /Active Devices/i }).click();
-    await repoDialog.getByRole('button', { name: /Open|Code|Program/i }).first().click();
+    await repoDialog
+      .getByRole('button', { name: /Open|Code|Program/i })
+      .first()
+      .click();
     const term = page.locator('.terminal');
     await expect(term).toBeVisible({ timeout: 8_000 });
 
@@ -121,7 +144,10 @@ test.describe('REBOOT Full Game E2E Suite', () => {
     const editor = term.locator('textarea, .cm-content').first();
     await expect(editor).toBeVisible();
     await editor.fill('say "E2E log test"\n');
-    await term.getByRole('button', { name: /^Run|Restart/i }).first().click();
+    await term
+      .getByRole('button', { name: /^Run|Restart/i })
+      .first()
+      .click();
 
     // Verify the live message appears in the Global Log Console!
     await expect(logConsole.getByText(/E2E log test/i)).toBeVisible({ timeout: 8_000 });
@@ -137,11 +163,11 @@ test.describe('REBOOT Full Game E2E Suite', () => {
 
     // 1. Build menu (B) has Battery Bank & Floodlight
     await page.keyboard.press('KeyB');
-    const buildDialog = page.getByRole('dialog', { name: /Build/i });
+    const buildDialog = page.getByRole('dialog', { name: /Camp Shop|Build/i });
     await expect(buildDialog).toBeVisible();
-    await expect(buildDialog.getByText(/Battery Bank/i)).toBeVisible();
-    await expect(buildDialog.getByText(/Floodlight/i)).toBeVisible();
-    await expect(buildDialog.getByText(/Solar Array/i)).toBeVisible();
+    await expect(buildDialog.getByText(/Battery Bank/i).first()).toBeVisible();
+    await expect(buildDialog.getByText(/Floodlight/i).first()).toBeVisible();
+    await expect(buildDialog.getByText(/Solar Array/i).first()).toBeVisible();
     await buildDialog.getByRole('button', { name: /Close/i }).click();
 
     // 2. Library (L) has Camp visual docs
@@ -152,11 +178,13 @@ test.describe('REBOOT Full Game E2E Suite', () => {
     await expect(libDialog.getByText(/200 kWh/i).first()).toBeVisible();
     await libDialog.getByRole('button', { name: /Close/i }).click();
 
-    // 3. People (O)
-    await page.keyboard.press('KeyO');
-    const peopleDialog = page.getByRole('dialog', { name: /People/i });
-    await expect(peopleDialog).toBeVisible();
-    await peopleDialog.getByRole('button', { name: /Close/i }).click();
+    // 3. People: a tab of the Camp Shop (B)
+    await page.keyboard.press('KeyB');
+    const shopDialog = page.getByRole('dialog', { name: /Camp Shop/i });
+    await expect(shopDialog).toBeVisible();
+    await shopDialog.getByRole('tab', { name: /People/i }).click();
+    await expect(shopDialog.getByRole('tab', { name: /People/i })).toHaveAttribute('aria-selected', 'true');
+    await shopDialog.getByRole('button', { name: /Close/i }).click();
 
     // 4. Pause Menu -> Save -> Reload -> Continue
     await page.keyboard.press('Escape');
@@ -169,20 +197,26 @@ test.describe('REBOOT Full Game E2E Suite', () => {
     const continueBtn = page.getByRole('button', { name: /Continue/i });
     await expect(continueBtn).toBeVisible({ timeout: 10_000 });
     await continueBtn.click();
-    await expect(page.locator('.topbar')).toBeVisible();
+    await expect(page.locator('.topbar')).toBeVisible({ timeout: 30_000 });
 
     expect(errors).toEqual([]);
   });
 
-  test('Chapter Jump smoke sweep across Ch 2, Ch 4, Ch 5, Ch 6, Ch 7, Ch 8 with zero errors', async ({
-    page,
-  }) => {
-    const errors = attachErrorCollector(page);
-    for (const label of [/Ch 2/i, /Ch 4/i, /Ch 5/i, /Ch 6 ·/i, /Ch 7/i, /Ch 8/i]) {
+  // One test per chapter: each cold-loads the full scene, so each gets its own time budget.
+  for (const [name, label] of [
+    ['Ch 2', /Ch 2/i],
+    ['Ch 4', /Ch 4/i],
+    ['Ch 5', /Ch 5/i],
+    ['Ch 6', /Ch 6 ·/i],
+    ['Ch 7', /Ch 7/i],
+    ['Ch 8', /Ch 8/i],
+  ] as const) {
+    test(`Chapter Jump smoke: ${name} loads with zero errors`, async ({ page }) => {
+      const errors = attachErrorCollector(page);
       await jumpFromTitle(page, label);
-      await expect(page.locator('.topbar')).toBeVisible({ timeout: 10_000 });
+      await expect(page.locator('.topbar')).toBeVisible({ timeout: 30_000 });
       await expect(page.locator('.cmd').first()).toBeVisible({ timeout: 10_000 });
-    }
-    expect(errors).toEqual([]);
-  });
+      expect(errors).toEqual([]);
+    });
+  }
 });

@@ -215,13 +215,18 @@ export const MISSIONS: MissionDef[] = [
         speaker: 'hero',
         text: 'Nobody is here yet, and the Central Hub is dark. Let’s gather scrap and bring it to the Hub.',
       },
+      {
+        speaker: 'hub',
+        text: 'I’m still here on your wrist terminal. Bring 3 Materials to the Central Hub and I can move back in.',
+      },
     ],
     objectives: [
       {
         id: 'gather-hub',
         target: (w) => (w.hero.carrying ? buildingRef('hub')(w) : scrapNodeRef(w)),
         text: 'Gather scrap and carry it to the Central Hub',
-        howTo: 'Right-click the scrap pile to gather Materials, then right-click the Central Hub to deliver them.',
+        howTo:
+          'Right-click the scrap pile to gather Materials, then right-click the Central Hub to deliver them.',
         action: { kind: 'gather-deliver', building: 'hub', label: 'Gather / Deliver' },
         done: (w) => deliveredEnough(w, 'hub'),
         progress: deliverProgress('hub'),
@@ -242,11 +247,16 @@ export const MISSIONS: MissionDef[] = [
         ],
         onDone: (w) => {
           w.flags.add('library_open');
-          w.toast('HUB online! Next, let’s power up the Generator.', 'good');
+          w.toast('HUB moved back into the Central Hub! Next, let’s power up the Generator.', 'good');
         },
       },
     ],
-    outro: [{ speaker: 'hub', text: 'Backup battery is holding, but we need the Generator for full power.' }],
+    outro: [
+      {
+        speaker: 'hub',
+        text: 'I’m back in the Central Hub, and the Library is open. Backup battery is holding, but we need the Generator for full power.',
+      },
+    ],
   },
   {
     id: '2',
@@ -256,7 +266,8 @@ export const MISSIONS: MissionDef[] = [
     giver: 'hub',
     pitch: '',
     brief: {
-      problem: "The Hub's backup battery won't last — the Generator is damaged and needs 60 kW brought online.",
+      problem:
+        "The Hub's backup battery won't last — the Generator is damaged and needs 60 kW brought online.",
       goal: 'Carry 3 Materials to the Generator and pass its startup check so survivors can join.',
       learn: 'Power Grid & Logic Gates (bringing power online before building the camp).',
     },
@@ -271,7 +282,8 @@ export const MISSIONS: MissionDef[] = [
         id: 'gather-gen',
         target: (w) => (w.hero.carrying ? buildingRef('generator')(w) : scrapNodeRef(w)),
         text: 'Carry scrap to the Generator',
-        howTo: 'Right-click the scrap pile to gather Materials, then right-click the Generator to deliver them.',
+        howTo:
+          'Right-click the scrap pile to gather Materials, then right-click the Generator to deliver them.',
         action: { kind: 'gather-deliver', building: 'generator', label: 'Gather / Deliver' },
         done: (w) => deliveredEnough(w, 'generator'),
         progress: deliverProgress('generator'),
@@ -366,7 +378,8 @@ export const MISSIONS: MissionDef[] = [
         id: 'order',
         target: cartRef,
         text: 'Get Cart-1 to bring Materials to the Hub',
-        howTo: 'Click Cart-1, press Program, reorder its cards (Scrap → Pick up → Hub → Drop), and press Run.',
+        howTo:
+          'Click Cart-1, press Program, reorder its cards (Scrap → Pick up → Hub → Drop), and press Run.',
         highlight: 'code',
         action: { kind: 'open-code', label: 'Open Cards' },
         done: (w) => w.flags.has('machine_delivered_hub'),
@@ -394,7 +407,8 @@ export const MISSIONS: MissionDef[] = [
     giver: 'hub',
     pitch: '',
     brief: {
-      problem: 'Cart-1 only carries 4 Materials per trip, loses count of trips, and crashes when the Hub is full.',
+      problem:
+        'Cart-1 only carries 4 Materials per trip, loses count of trips, and crashes when the Hub is full.',
       goal: 'Deliver 16 Materials, count trips out loud, and guard against a full Hub.',
       learn: 'Loops, Variables & Conditionals (repeat, set, and if / else in real code).',
     },
@@ -471,7 +485,8 @@ export const MISSIONS: MissionDef[] = [
     giver: 'mara',
     pitch: 'Food is running low, storage is filling up, and the camp needs power and repair kits.',
     brief: {
-      problem: 'Settlers are getting hungry, the Hub fills up at 80 items, and power is nearing its 60 kW limit.',
+      problem:
+        'Settlers are getting hungry, the Hub fills up at 80 items, and power is nearing its 60 kW limit.',
       goal: 'Build Water Pump, Hydro Farm, Warehouse, Shelter, Solar Array, and Workshop.',
       learn: 'Building Dependencies & Logistics (routing Cart-1 to supply building sites).',
     },
@@ -491,7 +506,7 @@ export const MISSIONS: MissionDef[] = [
         done: (w) => operational(w, 'water') >= 1,
         progress: buildProgress('water'),
         hints: [
-          'Press Build (B) and place a Water Pump (18 Materials). Program Cart-1 to "go to scraps" → "pick up materials" → "go to building site" → "drop all" to supply it automatically!',
+          'Open the Shop (B) and place a Water Pump (18 Materials). Program Cart-1 to "go to scraps" → "pick up materials" → "go to building site" → "drop all" to supply it automatically!',
         ],
         onDone: (w) => {
           w.flags.add('bp-farm');
@@ -507,7 +522,7 @@ export const MISSIONS: MissionDef[] = [
         done: (w) => operational(w, 'farm') >= 1,
         progress: buildProgress('farm'),
         hints: [
-          'Press Build (B) and place a Hydro Farm (16 Materials). It depends on your powered Water Pump to grow Food.',
+          'Open the Shop (B) and place a Hydro Farm (16 Materials). It depends on your powered Water Pump to grow Food.',
         ],
         onDone: (w) => {
           w.unlock('dependency');
@@ -541,7 +556,7 @@ export const MISSIONS: MissionDef[] = [
         done: (w) => operational(w, 'shelter') >= 1,
         progress: buildProgress('shelter'),
         hints: [
-          'Press Build (B) and place a Shelter (14 Materials, 8 kW). More beds bring more newcomers — each arrives with a fixed job (👷 Worker, 🌾 Farmer or 🔧 Engineer).',
+          'Open the Shop (B) and place a Shelter (14 Materials, 8 kW). More beds bring more newcomers — each arrives with a fixed job (👷 Worker, 🌾 Farmer or 🔧 Engineer).',
         ],
         onDone: (w) => {
           w.unlock('guide-homes');
@@ -573,9 +588,7 @@ export const MISSIONS: MissionDef[] = [
         action: { kind: 'build', building: 'workshop', label: 'Build' },
         done: (w) => operational(w, 'workshop') >= 1,
         progress: buildProgress('workshop'),
-        hints: [
-          'Build (B) → Workshop.',
-        ],
+        hints: ['Shop (B) → Workshop.'],
       },
       {
         id: 'night-lamp',
@@ -583,9 +596,10 @@ export const MISSIONS: MissionDef[] = [
         text: 'Problem: Night slows dark buildings by 50% → build a Floodlight and program it with if is_night:',
         highlight: 'build',
         action: { kind: 'build', building: 'lamp', label: 'Build Floodlight' },
-        done: (w) => w.buildings.some((b) => b.type === 'lamp' && b.state === 'operational' && w.lampHasNightRule(b)),
+        done: (w) =>
+          w.buildings.some((b) => b.type === 'lamp' && b.state === 'operational' && w.lampHasNightRule(b)),
         hints: [
-          'Build (B) → Floodlight (6 Materials, 6 kW) near your Farm or Workshop.',
+          'Shop (B) → Floodlight (6 Materials, 6 kW) near your Farm or Workshop.',
           'Click the Floodlight → Program. Use the + buttons: "if is_night", "turn on", "else", "turn off", then ▶ Run.',
         ],
       },
@@ -705,7 +719,10 @@ export const MISSIONS: MissionDef[] = [
           w.unlock('return-values');
           w.flags.delete('func_delivery');
           w.flags.delete('return_delivery');
-          w.toast('HUB: Return Values unlocked! Add pick_dest() so Cart-1 chooses where to deliver automatically.', 'info');
+          w.toast(
+            'HUB: Return Values unlocked! Add pick_dest() so Cart-1 chooses where to deliver automatically.',
+            'info',
+          );
         },
       },
       {
@@ -735,9 +752,11 @@ export const MISSIONS: MissionDef[] = [
     act: 'Logs & Monitoring',
     title: 'Logs & Monitoring',
     giver: 'hub',
-    pitch: 'Monitor your camp economy in the Camp Report and stream live logs from trucks and buildings into the Log Console.',
+    pitch:
+      'Monitor your camp economy in the Camp Report and stream live logs from trucks and buildings into the Log Console.',
     brief: {
-      problem: 'Your camp now runs multiple trucks and buildings at once — without monitoring and logs, you cannot spot bottlenecks fast.',
+      problem:
+        'Your camp now runs multiple trucks and buildings at once — without monitoring and logs, you cannot spot bottlenecks fast.',
       goal: 'Inspect the Camp Report (I), stream a live log from Cart-1 into the Log Console (K), and log from the Workshop.',
       learn: 'Monitoring & Logging (Camp Report dashboards + live say/print logs).',
     },
@@ -752,7 +771,12 @@ export const MISSIONS: MissionDef[] = [
       w.flags.delete('opened_report');
       w.flags.delete('logged_machine');
       w.flags.delete('logged_building');
-      w.addLog('HUB', 'system', 'System Log Console online — use say "..." or print "..." in any script.', 'info');
+      w.addLog(
+        'HUB',
+        'system',
+        'System Log Console online — use say "..." or print "..." in any script.',
+        'info',
+      );
     },
     objectives: [
       {
@@ -760,7 +784,9 @@ export const MISSIONS: MissionDef[] = [
         text: 'Problem 1: Food keeps disappearing → open the Report (I) and see where it goes (Goods Movement)',
         action: { kind: 'open-report', label: 'Open Report' },
         done: (w) => w.flags.has('opened_report'),
-        hints: ['Click Report in the bottom bar (or press I) to see every building’s IN → OUT and economy status.'],
+        hints: [
+          'Click Report in the bottom bar (or press I) to see every building’s IN → OUT and economy status.',
+        ],
       },
       {
         id: 'log-machine',
@@ -851,7 +877,9 @@ export const MISSIONS: MissionDef[] = [
         action: { kind: 'open-code', label: 'Edit Code' },
         done: (w) =>
           w.flags.has('picked_north_scrap_pile') &&
-          w.programs.some((p) => !p.readOnly && /north scrap pile/.test(p.source) && /for each/.test(p.source)),
+          w.programs.some(
+            (p) => !p.readOnly && /north scrap pile/.test(p.source) && /for each/.test(p.source),
+          ),
         hints: [
           'Only the list changes: set piles to ["scrap pile", "east scrap pile", "north scrap pile"]. The loop stays the same!',
         ],
@@ -885,7 +913,8 @@ export const MISSIONS: MissionDef[] = [
     pitch:
       'Upgrade your evolving Cart-1 script with "try / on error" so it skips empty piles and serves every building automatically forever.',
     brief: {
-      problem: 'Roadside scrap just ran dry! If any pile in your list runs empty or a store fills up, an unprotected hauler crashes and stops serving the camp.',
+      problem:
+        'Roadside scrap just ran dry! If any pile in your list runs empty or a store fills up, an unprotected hauler crashes and stops serving the camp.',
       goal: 'Keep your haul() + pick_dest() + piles list, include "roadside scrap", and wrap haul() in "try / on error" so Cart-1 recovers and keeps delivering.',
       learn: 'Error Handling (try / on error) — finishing your self-sufficient Autonomous Camp Hauler!',
     },
@@ -957,7 +986,7 @@ export const MISSIONS: MissionDef[] = [
         done: (w) => operational(w, 'comms') >= 1 && w.buildings.some((b) => b.type === 'comms' && b.powered),
         progress: buildProgress('comms'),
         hints: [
-          'Press Build (B) → Comm Tower (26 Materials, 15 kW). Make sure your power grid can supply it.',
+          'Open the Shop (B) → Comm Tower (26 Materials, 15 kW). Make sure your power grid can supply it.',
         ],
       },
       {
@@ -994,7 +1023,8 @@ export const MISSIONS: MissionDef[] = [
     giver: 'mara',
     pitch: 'Give Nadia orders in code. She works on her own while your code goes on.',
     brief: {
-      problem: 'Five places beyond camp are unknown. Nadia can search them, but she only does what her orders say.',
+      problem:
+        'Five places beyond camp are unknown. Nadia can search them, but she only does what her orders say.',
       goal: 'Write orders for Nadia, get the results back when she returns, and reach the far valley.',
       learn: 'Delegation: give an order, keep going, and handle the answer later ("when nadia returns:").',
     },

@@ -344,7 +344,19 @@ export interface WorldPlacement {
  * - Roadside: Near-modern post-collapse retaining walls, W-beam guardrails, twin-pipe culvert, leaning utility poles, jersey barriers & junction signs
  * - Micro: Restrained ecological accents strictly hugging groves, rocks & canyon banks
  */
+let cachedPlacements: WorldPlacement[] | null = null;
+
+/**
+ * All terrain props (rocks, trees, landmarks, roadside, vegetation). Deterministic, so it is
+ * computed once and shared (about 50 ms, and several systems ask for it at startup).
+ * Callers must treat the result as read-only.
+ */
 export function generateWorldPlacements(): WorldPlacement[] {
+  cachedPlacements ??= computeWorldPlacements();
+  return cachedPlacements;
+}
+
+function computeWorldPlacements(): WorldPlacement[] {
   const out: WorldPlacement[] = [];
   const anchors: Array<{ x: number; z: number; r: number; kind: 'rock' | 'tree' }> = [];
 

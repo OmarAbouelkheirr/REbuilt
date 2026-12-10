@@ -28,15 +28,11 @@ function startFakeAiServer(port: number): ChildProcess {
     ASSISTANT_MEMORY_DB_PATH: join(tmpdir(), `reboot-assistant-e2e-${port}.sqlite3`),
   };
   const cmd = process.platform === 'win32' ? 'uv.exe' : 'uv';
-  return spawn(
-    cmd,
-    ['run', 'uvicorn', 'app.main:app', '--host', '127.0.0.1', '--port', String(port)],
-    {
-      cwd: AI_SERVER_DIR,
-      env,
-      stdio: 'pipe',
-    },
-  );
+  return spawn(cmd, ['run', 'uvicorn', 'app.main:app', '--host', '127.0.0.1', '--port', String(port)], {
+    cwd: AI_SERVER_DIR,
+    env,
+    stdio: 'pipe',
+  });
 }
 
 async function startNewGame(
@@ -47,6 +43,13 @@ async function startNewGame(
   await page.goto(`/game.html?assistantWs=${encodeURIComponent(wsUrl)}`);
   await expect(page.locator('canvas')).toBeVisible({ timeout: 15_000 });
   await page.getByRole('button', { name: /New game/i }).click();
+
+  // Hold Space to skip the opening film.
+  await expect(page.getByTestId('opening-film')).toBeVisible({ timeout: 60_000 });
+  await page.keyboard.down('Space');
+  await page.waitForTimeout(1_100);
+  await page.keyboard.up('Space');
+  await expect(page.getByTestId('opening-film')).toHaveCount(0, { timeout: 5_000 });
 
   // Onboarding appears first (before ChapterBriefCard) after the opening cinematic
   const onboarding = page.getByTestId('onboarding-modal');
@@ -79,7 +82,8 @@ async function startNewGame(
 }
 
 test.describe('AI Assistant E2E (GAME-1, GAME-2 & GAME-4)', () => {
-  test.setTimeout(60_000);
+  // Each test cold-loads the full 3D scene in headless software WebGL.
+  test.setTimeout(240_000);
 
   test('onboarding sets hero name, connects to ai-server (ASSISTANT_MODEL=fake), runs get_current_objective, and streams reply', async ({
     page,
@@ -118,9 +122,7 @@ test.describe('AI Assistant E2E (GAME-1, GAME-2 & GAME-4)', () => {
     }
   });
 
-  test('keeps game playable with disabled assistant button when ai-server is offline', async ({
-    page,
-  }) => {
+  test('keeps game playable with disabled assistant button when ai-server is offline', async ({ page }) => {
     await startNewGame(page, 'ws://127.0.0.1:18789/ws');
 
     const toggle = page.getByTestId('assistant-toggle');
@@ -142,7 +144,13 @@ test.describe('AI Assistant E2E (GAME-1, GAME-2 & GAME-4)', () => {
       for (let i = 0; i < 6; i += 1) {
         const gotIt = page.getByRole('button', { name: 'Got it' });
         if ((await gotIt.count()) === 0) break;
-        if (!(await gotIt.first().isVisible().catch(() => false))) break;
+        if (
+          !(await gotIt
+            .first()
+            .isVisible()
+            .catch(() => false))
+        )
+          break;
         await gotIt.first().click();
       }
 

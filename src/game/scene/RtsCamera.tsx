@@ -7,11 +7,15 @@ import { useGame } from '../store';
 import { isTypingTarget } from './sceneUtils';
 import { cameraShake } from './vfxQueue';
 
-const MIN_ZOOM = 7;
-const MAX_ZOOM = 60;
+const MIN_ZOOM = 9;
+const MAX_ZOOM = 44;
+/** Unified gameplay zoom (pixels per metre): sweet spot showing buildings & crew clearly with room to pan. */
+const DEFAULT_ZOOM = 18;
+const DEFAULT_AZIMUTH = (STYLE_TOKENS.camera.azimuthDeg * Math.PI) / 180;
 const DRAG_THRESHOLD = 6;
 const ELEV = (STYLE_TOKENS.camera.elevationDeg * Math.PI) / 180;
 const DIST = 160;
+const MAP_PAN_LIMIT = 245;
 
 interface DragState {
   button: number;
@@ -33,10 +37,12 @@ export function RtsCamera({ focusRef }: { focusRef: React.MutableRefObject<THREE
   const targetGoal = useRef(new THREE.Vector3(-50, 0, 14));
   const goal = useRef<THREE.Vector3 | null>(null);
   const goalTs = useRef(0);
-  const zoom = useRef(20);
-  const zoomGoal = useRef(20);
-  const azimuth = useRef((STYLE_TOKENS.camera.azimuthDeg * Math.PI) / 180);
-  const azGoal = useRef((STYLE_TOKENS.camera.azimuthDeg * Math.PI) / 180);
+  const lastWorld = useRef<unknown>(null);
+  const prevCineKind = useRef<string | null>(null);
+  const zoom = useRef(DEFAULT_ZOOM);
+  const zoomGoal = useRef(DEFAULT_ZOOM);
+  const azimuth = useRef(DEFAULT_AZIMUTH);
+  const azGoal = useRef(DEFAULT_AZIMUTH);
   const keys = useRef(new Set<string>());
   const drag = useRef<DragState | null>(null);
   const mouse = useRef({ x: 0.5, y: 0.5, inside: false });
@@ -60,6 +66,9 @@ export function RtsCamera({ focusRef }: { focusRef: React.MutableRefObject<THREE
       keys.current.add(e.code);
       if (e.code === 'KeyQ') azGoal.current += Math.PI / 2;
       if (e.code === 'KeyE' && !e.ctrlKey) azGoal.current -= Math.PI / 2;
+      if ((e.code === 'Digit0' || e.code === 'Numpad0') && !e.ctrlKey) {
+        zoomGoal.current = DEFAULT_ZOOM;
+      }
     };
     const up = (e: KeyboardEvent) => keys.current.delete(e.code);
     const blur = () => {
@@ -71,12 +80,9 @@ export function RtsCamera({ focusRef }: { focusRef: React.MutableRefObject<THREE
       e.preventDefault();
       if (useGame.getState().cinematic) return;
       const cam = camera as THREE.OrthographicCamera;
+      if (!cam.isOrthographicCamera) return;
       const oldZoom = zoomGoal.current;
-      const nextZoom = THREE.MathUtils.clamp(
-        oldZoom * (e.deltaY > 0 ? 0.88 : 1.14),
-        MIN_ZOOM,
-        MAX_ZOOM,
-      );
+      const nextZoom = THREE.MathUtils.clamp(oldZoom * (e.deltaY > 0 ? 0.88 : 1.14), MIN_ZOOM, MAX_ZOOM);
       if (nextZoom !== oldZoom) {
         const r = el.getBoundingClientRect();
         const ndcX = ((e.clientX - r.left) / r.width) * 2 - 1;
@@ -176,49 +182,62 @@ export function RtsCamera({ focusRef }: { focusRef: React.MutableRefObject<THREE
     // panBy only reads refs.
   }, [gl, camera]);
 
-  useFrame((_, rawDelta) => {
+  useFrame((state, rawDelta) => {
     const dt = Math.min(rawDelta, 0.05);
     const st = useGame.getState();
-    const cam = camera as THREE.OrthographicCamera;
+    // The opening film and the title backdrop drive their own perspective cameras.
+    if (st.cinematic?.kind === 'film') return;
+    if (st.screen === 'title' && !st.cinematic) return;
+    // Read the live camera: for a frame after a hand-off the default can still be a perspective
+    // camera, and writing ortho zoom/framing into it produced NaN matrices.
+    if (!(state.camera as THREE.OrthographicCamera).isOrthographicCamera) return;
+    const cam = state.camera as THREE.OrthographicCamera;
+    // Whenever a new session starts (New Game, Chapter Select, or Load Game), unify zoom, angle & framing.
+    if (st.world && st.world !== lastWorld.current) {
+      lastWorld.current = st.world;
+      const hub = st.world.buildings.find((b) => b.type === 'hub');
+      const cx = hub ? (st.world.hero.x + hub.x) * 0.5 : st.world.hero.x;
+      const cz = hub ? (st.world.hero.z + hub.z) * 0.5 : st.world.hero.z;
+      target.current.set(cx, 0, cz);
+      targetGoal.current.set(cx, 0, cz);
+      goal.current = null;
+      zoom.current = DEFAULT_ZOOM;
+      zoomGoal.current = DEFAULT_ZOOM;
+      azimuth.current = DEFAULT_AZIMUTH;
+      azGoal.current = DEFAULT_AZIMUTH;
+      cam.zoom = DEFAULT_ZOOM;
+      cam.updateProjectionMatrix();
+    }
     const focus = st.cameraFocus;
     if (focus && goalTs.current !== focus.ts) {
       goal.current = new THREE.Vector3(focus.x, 0, focus.z);
       goalTs.current = focus.ts;
     }
     const cine = st.cinematic;
+    const cineKind = cine?.kind ?? null;
+    // When a cutscene finishes, smoothly return to the unified gameplay zoom.
+    if (prevCineKind.current && !cineKind) {
+      zoomGoal.current = DEFAULT_ZOOM;
+    }
+    prevCineKind.current = cineKind;
     if (cine) {
       const t = (performance.now() - cine.started) / 1000;
       const world = st.world;
       if (cine.kind === 'opening' && world) {
         const k = Math.min(1, t / cine.duration);
         const e = k * k * (3 - 2 * k);
-        targetGoal.current.set(
-          THREE.MathUtils.lerp(-10, world.hero.x, e),
-          0,
-          THREE.MathUtils.lerp(-6, world.hero.z, e),
-        );
+        targetGoal.current.set(world.hero.x, 0, world.hero.z);
         target.current.copy(targetGoal.current);
-        zoomGoal.current = THREE.MathUtils.lerp(9, 20, e);
-        azGoal.current = azimuth.current;
+        zoomGoal.current = THREE.MathUtils.lerp(11, DEFAULT_ZOOM, e);
+        azGoal.current = DEFAULT_AZIMUTH;
       } else if (cine.kind === 'hub-boot' && world) {
         const hub = world.buildings.find((b) => b.type === 'hub');
         if (hub) goal.current = new THREE.Vector3(hub.x, 0, hub.z);
-        zoomGoal.current = 24;
+        zoomGoal.current = 21;
         azGoal.current = azimuth.current;
       }
     }
-    if (!cine && st.screen === 'title' && st.world) {
-      // Title backdrop: frame the camp right of the menu and drift slowly around it.
-      const hub = st.world.buildings.find((b) => b.type === 'hub');
-      const a = azimuth.current;
-      const hx = hub ? hub.x : -10;
-      const hz = hub ? hub.z : -6;
-      targetGoal.current.set(hx - Math.sin(a) * 11, 0, hz + Math.cos(a) * 11);
-      goal.current = null;
-      zoomGoal.current = 15;
-      if (!st.settings.reducedMotion) azGoal.current += dt * 0.03;
-    }
-    const speed = (60 / cam.zoom) * 9 * dt;
+    const speed = (48 / cam.zoom) * 10 * dt;
     let right = 0;
     let down = 0;
     const k = keys.current;
@@ -259,6 +278,17 @@ export function RtsCamera({ focusRef }: { focusRef: React.MutableRefObject<THREE
         st.world.roverInput.boost = false;
       }
     }
+    if (!cine && st.screen === 'game') {
+      const zoomIn = k.has('Equal') || k.has('NumpadAdd') || k.has('KeyZ') || k.has('PageUp');
+      const zoomOut =
+        k.has('Minus') || k.has('NumpadSubtract') || (!driving && k.has('KeyX')) || k.has('PageDown');
+      if (zoomIn) {
+        zoomGoal.current = THREE.MathUtils.clamp(zoomGoal.current * Math.pow(2.2, dt), MIN_ZOOM, MAX_ZOOM);
+      }
+      if (zoomOut) {
+        zoomGoal.current = THREE.MathUtils.clamp(zoomGoal.current * Math.pow(0.45, dt), MIN_ZOOM, MAX_ZOOM);
+      }
+    }
     if (!cine && !driving && st.screen === 'game') {
       if (k.has('KeyD') || k.has('ArrowRight')) right += speed;
       if (k.has('KeyA') || k.has('ArrowLeft')) right -= speed;
@@ -272,7 +302,7 @@ export function RtsCamera({ focusRef }: { focusRef: React.MutableRefObject<THREE
         if (mouse.current.y > 1 - m) down += speed;
       }
     }
-    if (right !== 0 || down !== 0) panBy(right, down * 1.4);
+    if (right !== 0 || down !== 0) panBy(right, down / Math.sin(ELEV));
     if (goal.current) {
       const g = goal.current;
       const f = st.settings.reducedMotion ? 1 : Math.min(1, dt * 6);
@@ -280,9 +310,9 @@ export function RtsCamera({ focusRef }: { focusRef: React.MutableRefObject<THREE
       targetGoal.current.z += (g.z - targetGoal.current.z) * f;
       if (Math.hypot(g.x - targetGoal.current.x, g.z - targetGoal.current.z) < 0.05) goal.current = null;
     }
-    targetGoal.current.x = THREE.MathUtils.clamp(targetGoal.current.x, -170, 170);
-    targetGoal.current.z = THREE.MathUtils.clamp(targetGoal.current.z, -170, 170);
-    const panDamp = st.settings.reducedMotion ? 1 : Math.min(1, dt * 14);
+    targetGoal.current.x = THREE.MathUtils.clamp(targetGoal.current.x, -MAP_PAN_LIMIT, MAP_PAN_LIMIT);
+    targetGoal.current.z = THREE.MathUtils.clamp(targetGoal.current.z, -MAP_PAN_LIMIT, MAP_PAN_LIMIT);
+    const panDamp = st.settings.reducedMotion ? 1 : Math.min(1, dt * 12);
     target.current.x += (targetGoal.current.x - target.current.x) * panDamp;
     target.current.z += (targetGoal.current.z - target.current.z) * panDamp;
     zoom.current += (zoomGoal.current - zoom.current) * Math.min(1, dt * 10);

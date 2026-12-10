@@ -69,7 +69,10 @@ export function BuildingCard({ world, id }: { world: GameWorld; id: string }) {
         <div>
           <h3>{def.label}</h3>
           <span className={`bcard-pill pill-${info.status}`}>{info.statusLabel}</span>
-          <div className="bcard-code" style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '4px' }}>
+          <div
+            className="bcard-code"
+            style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '4px' }}
+          >
             <span>
               Name: <code>{b.name}</code>
             </span>
@@ -84,7 +87,10 @@ export function BuildingCard({ world, id }: { world: GameWorld; id: string }) {
                   const res = world.renameBuilding(b.id, next);
                   useGame
                     .getState()
-                    .toast(res.ok ? `Renamed to "${res.name}"` : (res.reason ?? 'Invalid name'), res.ok ? 'good' : 'warn');
+                    .toast(
+                      res.ok ? `Renamed to "${res.name}"` : (res.reason ?? 'Invalid name'),
+                      res.ok ? 'good' : 'warn',
+                    );
                   play(res.ok ? 'click' : 'error');
                   bump();
                 }}
@@ -233,7 +239,10 @@ export function BuildingCard({ world, id }: { world: GameWorld; id: string }) {
                     const ok = world.buyRoverUpgrade(key);
                     useGame
                       .getState()
-                      .toast(ok ? `Installed ${label}!` : 'Need 12 Materials in storage.', ok ? 'good' : 'warn');
+                      .toast(
+                        ok ? `Installed ${label}!` : 'Need 12 Materials in storage.',
+                        ok ? 'good' : 'warn',
+                      );
                     play(ok ? 'complete' : 'error');
                     bump();
                   }}
@@ -253,8 +262,10 @@ export function BuildingCard({ world, id }: { world: GameWorld; id: string }) {
       )}
 
       <div className="actions">
-        {b.state === 'operational' && b.type === 'comms' && b.powered && (
-          world.radioSignalReady() ? (
+        {b.state === 'operational' &&
+          b.type === 'comms' &&
+          b.powered &&
+          (world.radioSignalReady() ? (
             <button
               className="kit kit-amber bt-pulse"
               onClick={() => {
@@ -289,8 +300,7 @@ export function BuildingCard({ world, id }: { world: GameWorld; id: string }) {
             >
               ⏭ 🌙 Skip to night
             </button>
-          )
-        )}
+          ))}
         {b.state === 'operational' && def.programmable && (
           <button
             className="kit kit-teal"

@@ -34,7 +34,7 @@ import { useGame } from '../store';
 import { focusOn, openCode, openLibrary } from './actions';
 import { describeBuilding } from './buildingInfo';
 import { BuildingThumbnail, ModelThumb } from './BuildingThumbnail';
-import { explainCodeLine, SECOND_EXAMPLES } from './codeExplainer';
+import { BUILD_ON_EXAMPLES, explainCodeLine, SECOND_EXAMPLES, type BuildOnExample } from './codeExplainer';
 import { ConceptDiagram } from './ConceptDiagram';
 import { BUILDING_ICON, PROFESSION_ICON } from './iconMaps';
 import { RecipeStrip } from './RecipeStrip';
@@ -117,7 +117,9 @@ export function BuildMenu({ world }: { world: GameWorld }) {
   const [flipped, setFlipped] = useState<Record<string, boolean>>({});
   const freePlay = useGame((s) => s.director?.s.phase === 'free');
   const materials = world.totalStock('materials');
-  const allBuildable = (Object.keys(BUILDING_DEFS) as BuildingType[]).filter((t) => BUILDING_DEFS[t].buildable);
+  const allBuildable = (Object.keys(BUILDING_DEFS) as BuildingType[]).filter(
+    (t) => BUILDING_DEFS[t].buildable,
+  );
   const isUnlocked = (t: BuildingType) => {
     const d = BUILDING_DEFS[t];
     return freePlay || !d.requires || world.flags.has(d.requires) || world.library.has(d.requires);
@@ -262,7 +264,9 @@ export function BuildMenu({ world }: { world: GameWorld }) {
               const locked = !isUnlocked(t);
               const short = !locked && materials < d.cost;
               const isFlipped = Boolean(flipped[t]);
-              const builtCount = world.buildings.filter((b) => b.type === t && b.state === 'operational').length;
+              const builtCount = world.buildings.filter(
+                (b) => b.type === t && b.state === 'operational',
+              ).length;
               const reqProf = BUILDING_PROFESSION[t];
               const docPage = campPageId(t);
               return (
@@ -334,7 +338,8 @@ export function BuildMenu({ world }: { world: GameWorld }) {
                           {d.housing > 0 && <span className="bstore-chip is-good">+{d.housing} Beds</span>}
                           {reqProf && (
                             <span className="bstore-chip">
-                              <Icon name={PROFESSION_ICON[reqProf]} size={13} /> {PROFESSION_META[reqProf].label}
+                              <Icon name={PROFESSION_ICON[reqProf]} size={13} />{' '}
+                              {PROFESSION_META[reqProf].label}
                             </span>
                           )}
                           {d.programmable && <span className="bstore-chip is-code">&lt;/&gt; Code</span>}
@@ -428,7 +433,7 @@ const PROGRAMMABLE_BUILDINGS: BuildingType[] = ['workshop', 'farm', 'water'];
 
 export function ProgramsPanel({ world }: { world: GameWorld }) {
   useGame((s) => s.version);
-  const [tab, setTab] = useState<'scripts' | 'devices'>('scripts');
+  const [tab, setTab] = useState<'scripts' | 'devices'>('devices');
   const [filter, setFilter] = useState<'all' | ScriptScope>('all');
   const [query, setQuery] = useState('');
   const [renamingId, setRenamingId] = useState<string | null>(null);
@@ -466,10 +471,9 @@ export function ProgramsPanel({ world }: { world: GameWorld }) {
       if (b) {
         b.codeDraft = script.source;
         const res = world.runBuildingCode(b.id, script.source);
-        useGame.getState().toast(
-          res.ok ? `Assigned "${script.name}" to ${b.name}` : res.status,
-          res.ok ? 'good' : 'warn',
-        );
+        useGame
+          .getState()
+          .toast(res.ok ? `Assigned "${script.name}" to ${b.name}` : res.status, res.ok ? 'good' : 'warn');
         useGame.getState().bump();
         play(res.ok ? 'click' : 'error');
       }
@@ -480,7 +484,10 @@ export function ProgramsPanel({ world }: { world: GameWorld }) {
     const scope: ScriptScope = filter === 'building' ? 'building' : 'machine';
     const created = saveToVault({
       name: `New ${scope} script`,
-      source: scope === 'building' ? 'craft repair kit\n' : 'go to scrap pile\npick up materials\ngo to hub\ndrop all\n',
+      source:
+        scope === 'building'
+          ? 'craft repair kit\n'
+          : 'go to scrap pile\npick up materials\ngo to hub\ndrop all\n',
       scope,
     });
     setVaultVersion((v) => v + 1);
@@ -546,8 +553,8 @@ export function ProgramsPanel({ world }: { world: GameWorld }) {
 
           {scripts.length === 0 ? (
             <p className="repo-empty">
-              No saved scripts yet. Click <b>Save</b> in any terminal or <b>+ New</b> above to store scripts across
-              chapters.
+              No saved scripts yet. Click <b>Save</b> in any terminal or <b>+ New</b> above to store scripts
+              across chapters.
             </p>
           ) : (
             <ul className="list repo-list">
@@ -582,7 +589,10 @@ export function ProgramsPanel({ world }: { world: GameWorld }) {
                         </b>
                         <small>
                           {s.scope === 'building' ? 'Building' : 'Machine'} ·{' '}
-                          {new Date(s.updatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                          {new Date(s.updatedAt).toLocaleTimeString([], {
+                            hour: '2-digit',
+                            minute: '2-digit',
+                          })}
                         </small>
                       </div>
                     )}
@@ -706,7 +716,8 @@ export function ProgramsPanel({ world }: { world: GameWorld }) {
               <div className="grow">
                 <b>{b.name}</b>
                 <small>
-                  Building · {b.codeSource ? 'Custom script' : 'Default'} · {b.codeStatus ?? (b.powered ? 'Online' : 'No power')}
+                  Building · {b.codeSource ? 'Custom script' : 'Default'} ·{' '}
+                  {b.codeStatus ?? (b.powered ? 'Online' : 'No power')}
                 </small>
               </div>
               <button
@@ -851,7 +862,8 @@ function ManualPage({
               )}
               {def.powerKw !== 0 && (
                 <span className={`lib-stat ${def.powerKw < 0 ? 'is-good' : ''}`}>
-                  <Icon name="power" size={14} /> {def.powerKw < 0 ? `+${-def.powerKw} kW` : `${def.powerKw} kW`}
+                  <Icon name="power" size={14} />{' '}
+                  {def.powerKw < 0 ? `+${-def.powerKw} kW` : `${def.powerKw} kW`}
                 </span>
               )}
               {def.storage > 0 && (
@@ -917,6 +929,7 @@ function ManualPage({
   }
 
   const primaryExample = entry.examples[0] ?? null;
+  const buildOn = BUILD_ON_EXAMPLES[entry.id] ?? null;
   const secondaryExamples =
     entry.examples.length > 1
       ? entry.examples.slice(1)
@@ -924,6 +937,7 @@ function ManualPage({
         ? [SECOND_EXAMPLES[entry.id]]
         : [];
   const isCodeDoc = entry.category === 'concept' || entry.category === 'commands';
+  const offset = buildOn ? 1 : 0;
 
   return (
     <article className="lib-entry">
@@ -941,31 +955,53 @@ function ManualPage({
       {/* 1. Full Code First */}
       {primaryExample && (
         <section className="doc-sec">
-          {isCodeDoc && <div className="doc-sec-head"><span>1</span> Full Code</div>}
+          {isCodeDoc && (
+            <div className="doc-sec-head">
+              <span>1</span> Full Code
+            </div>
+          )}
           <Example label={primaryExample.label} code={primaryExample.code} insert={insert} />
         </section>
       )}
 
-      {/* 2. Sequential Game Visual Walkthrough */}
+      {/* Optional 2. Adding to Previous Code (Before → After) — right at the top */}
+      {buildOn && isCodeDoc && (
+        <section className="doc-sec">
+          <div className="doc-sec-head">
+            <span>2</span> Adding to Previous Code
+          </div>
+          <BuildOnDiff guide={buildOn} insert={insert} />
+        </section>
+      )}
+
+      {/* 2 or 3. Sequential Game Visual Walkthrough */}
       {isCodeDoc && (
         <section className="doc-sec">
-          <div className="doc-sec-head"><span>2</span> Step-by-Step in the Valley</div>
+          <div className="doc-sec-head">
+            <span>{2 + offset}</span> Step-by-Step in the Valley
+          </div>
           <ConceptDiagram id={entry.id} />
         </section>
       )}
 
-      {/* 3. Piece-by-Piece Code Breakdown */}
+      {/* 3 or 4. Piece-by-Piece Code Breakdown */}
       {primaryExample && isCodeDoc && (
         <section className="doc-sec">
-          <div className="doc-sec-head"><span>3</span> Code Breakdown (Line by Line)</div>
+          <div className="doc-sec-head">
+            <span>{3 + offset}</span> Code Breakdown (Line by Line)
+          </div>
           <CodeBreakdown code={primaryExample.code} label={primaryExample.label} />
         </section>
       )}
 
-      {/* 4. Second Practical Example */}
+      {/* 4 or 5. Second Practical Example */}
       {secondaryExamples.length > 0 && (
         <section className="doc-sec">
-          {isCodeDoc && <div className="doc-sec-head"><span>4</span> Another Example</div>}
+          {isCodeDoc && (
+            <div className="doc-sec-head">
+              <span>{4 + offset}</span> Another Example
+            </div>
+          )}
           {secondaryExamples.map((ex) => (
             <Example key={ex.label} label={ex.label} code={ex.code} insert={insert} />
           ))}
@@ -1003,6 +1039,70 @@ function ManualPage({
       )}
       <small className="lib-source">Found: {entry.source}</small>
     </article>
+  );
+}
+
+function BuildOnDiff({
+  guide,
+  insert,
+}: {
+  guide: BuildOnExample;
+  insert: ((t: string) => void) | null;
+}) {
+  const [copied, setCopied] = useState(false);
+  const afterCode = guide.after.map((l) => l.code).join('\n');
+  const copyAfter = () => {
+    void navigator.clipboard?.writeText(afterCode).catch(() => undefined);
+    setCopied(true);
+    play('click');
+    window.setTimeout(() => setCopied(false), 1600);
+  };
+  return (
+    <div className="doc-buildon">
+      <div className="doc-buildon-title">{guide.fromLabel}</div>
+      <div className="doc-buildon-col">
+        <div className="doc-buildon-col-head is-after">
+          <span>
+            Full upgraded code <em className="doc-diff-legend">(+ green = added)</em>
+          </span>
+          <span className="doc-buildon-actions">
+            {insert && (
+              <button
+                type="button"
+                className="doc-diff-btn"
+                onClick={() => {
+                  insert(afterCode);
+                  play('click');
+                }}
+              >
+                Insert
+              </button>
+            )}
+            <button type="button" className="doc-diff-btn" onClick={copyAfter}>
+              {copied ? 'Copied!' : 'Copy'}
+            </button>
+          </span>
+        </div>
+        <pre className="doc-buildon-code">
+          {guide.after.map((line, i) => (
+            <span key={i} className={`doc-diff-line ${line.added ? 'is-added' : ''}`}>
+              <span className="doc-diff-mark" aria-hidden>
+                {line.added ? '+' : ' '}
+              </span>
+              <span>{line.code || ' '}</span>
+            </span>
+          ))}
+        </pre>
+      </div>
+      <p className="doc-buildon-tip">
+        <b>Where it goes:</b> {guide.tip}
+      </p>
+      {guide.watchOut && (
+        <p className="doc-buildon-warn">
+          <b>Watch out:</b> {guide.watchOut}
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -1211,8 +1311,8 @@ export function SettingsPanel({ onClose }: { onClose?: () => void }) {
             </select>
           </label>
           <p className="muted profile-memory-note">
-            HUB remembers a short summary of how you play across sessions, so it can pick up your pace next time.
-            This is not a transcript of your chat or your code.
+            HUB remembers a short summary of how you play across sessions, so it can pick up your pace next
+            time. This is not a transcript of your chat or your code.
           </p>
           <button
             type="button"
@@ -1244,14 +1344,18 @@ export function SettingsPanel({ onClose }: { onClose?: () => void }) {
           <dd>Select</dd>
           <dt>Left-drag / Middle-drag / WASD</dt>
           <dd>Move camera</dd>
-          <dt>Wheel · Shift+drag / Q / E</dt>
-          <dd>Zoom to cursor · rotate</dd>
+          <dt>Wheel · + / - · Z / X · 0</dt>
+          <dd>Zoom · reset zoom</dd>
+          <dt>Shift+drag / Q / E</dt>
+          <dd>Rotate camera</dd>
           <dt>Space · 1 2 3</dt>
           <dd>Pause · speed</dd>
-          <dt>B P L O</dt>
-          <dd>Build · Programs · Library · People</dd>
-          <dt>C · F · H</dt>
-          <dd>Open code · find yourself · hint</dd>
+          <dt>B P L I K</dt>
+          <dd>Camp Shop · Machines · Library · Report · Logs</dd>
+          <dt>V · Shift · G · N · X</dt>
+          <dd>Scout Buggy · boost · scan · lights · horn</dd>
+          <dt>C · F · H · ?</dt>
+          <dd>Open code · find yourself · hint · Ask HUB</dd>
         </dl>
       </details>
     </PanelFrame>
@@ -1264,7 +1368,8 @@ export function ChapterSelectPanel({ onClose }: { onClose: () => void }) {
   return (
     <PanelFrame title="Chapter select" icon="star" onClose={onClose}>
       <p className="muted" style={{ margin: '0 0 0.65rem' }}>
-        Start any chapter with its camp, machines and concepts already set up. Your current save is not touched until the new run saves.
+        Start any chapter with its camp, machines and concepts already set up. Your current save is not
+        touched until the new run saves.
       </p>
       <div className="chapter-grid">
         {CHAPTER_PRESETS.map((c) => (
@@ -1300,7 +1405,7 @@ export function PauseMenu() {
           Resume
         </button>
         <button className="kit kit-teal kit-wide" onClick={() => setSub('chapters')}>
-          Jump to Chapter (1–9)
+          Chapter select
         </button>
         <button className="kit kit-cream kit-wide" onClick={() => saveGame()}>
           Save game

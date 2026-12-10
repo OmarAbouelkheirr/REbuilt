@@ -6502,6 +6502,210 @@
       "updatedAt": "2026-12-07T11:59:38.755Z"
     },
     {
+      "id": "pc-city-cars-kit",
+      "name": "Opening Film Car Kit",
+      "category": "vehicle",
+      "phase": "cinematic",
+      "disposable": false,
+      "status": "Game Ready",
+      "brief": "assets/briefs/pc-city-cars-kit.md",
+      "references": {
+        "active": null,
+        "history": []
+      },
+      "approvals": {
+        "reference": {
+          "approved": false,
+          "refPath": null,
+          "refSha256": null,
+          "approvedAt": null,
+          "notes": "Third-party local pack import"
+        },
+        "model": {
+          "approved": true,
+          "revisionId": "import_acab2175-39f3-4e75-9300-f746cb82817d",
+          "artifactHashes": {
+            "public/models/review/pc-city-cars-kit/import_acab2175-39f3-4e75-9300-f746cb82817d.glb": "sha256:c91459b55773d21a83701fe23aa37dddcce58cb2a46eb397fd03cab6c2e9db6c",
+            "assets/imports/pc-city-cars-kit/import_acab2175-39f3-4e75-9300-f746cb82817d/city-cars-kit.glb": "sha256:ffb4f1fb2db93cf159fac14481431d06c9757b877c1b69647f64d162a2811562"
+          },
+          "renderPaths": [],
+          "approvedAt": "2026-12-10T09:06:52.884Z",
+          "notes": "Approved by user 2026-12-10 after opening-film review (restyled Kenney Car Kit)"
+        }
+      },
+      "kiln": {
+        "projectId": "reboot",
+        "collection": "import",
+        "assetId": null,
+        "activeRevisionId": "import_acab2175-39f3-4e75-9300-f746cb82817d",
+        "sourcePath": null
+      },
+      "revisions": [
+        {
+          "revisionId": "import_acab2175-39f3-4e75-9300-f746cb82817d",
+          "kilnAssetId": null,
+          "sourcePath": "assets/imports/pc-city-cars-kit/import_acab2175-39f3-4e75-9300-f746cb82817d/city-cars-kit.glb",
+          "modelPath": "public/models/review/pc-city-cars-kit/import_acab2175-39f3-4e75-9300-f746cb82817d.glb",
+          "renderPaths": [],
+          "createdAt": "2026-12-10T02:45:03.216Z",
+          "status": "approved",
+          "notes": "Imported from Kenney Car Kit 3.1 (city-cars-kit.glb)"
+        }
+      ],
+      "export": {
+        "rawGlbPath": "assets/imports/pc-city-cars-kit/import_acab2175-39f3-4e75-9300-f746cb82817d/city-cars-kit.glb",
+        "optimizedGlbPath": "public/models/review/pc-city-cars-kit/import_acab2175-39f3-4e75-9300-f746cb82817d.glb",
+        "publicUrl": "/models/review/pc-city-cars-kit/import_acab2175-39f3-4e75-9300-f746cb82817d.glb",
+        "bytesRaw": 570920,
+        "bytesOptimized": 146552,
+        "triangles": 9886,
+        "dimensions": {
+          "width": 1.6,
+          "height": 1.65,
+          "depth": 3.45
+        },
+        "materials": [
+          "colormap"
+        ],
+        "namedNodes": [],
+        "animations": [],
+        "collider": "none"
+      },
+      "thirdParty": {
+        "isThirdParty": true,
+        "sourcePack": "Kenney Car Kit 3.1",
+        "originalFile": "city-cars-kit.glb",
+        "author": "Kenney",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "adaptations": "Combined 8 cars, Meshopt."
+      },
+      "createdAt": "2026-12-10T02:45:03.216Z",
+      "updatedAt": "2026-12-10T09:07:57.309Z",
+      "runtime": {
+        "id": "pc-city-cars-kit",
+        "revisionId": "import_acab2175-39f3-4e75-9300-f746cb82817d",
+        "publicUrl": "/models/runtime/pc-city-cars-kit/import_acab2175-39f3-4e75-9300-f746cb82817d.glb"
+      }
+    },
+    {
+      "id": "pc-city-downtown-kit",
+      "name": "Opening Film City Kit",
+      "category": "hero-building",
+      "phase": "cinematic",
+      "disposable": false,
+      "status": "Game Ready",
+      "brief": "assets/briefs/pc-city-downtown-kit.md",
+      "references": {
+        "active": null,
+        "history": []
+      },
+      "approvals": {
+        "reference": {
+          "approved": false,
+          "refPath": null,
+          "refSha256": null,
+          "approvedAt": null,
+          "notes": "Third-party local pack import"
+        },
+        "model": {
+          "approved": true,
+          "revisionId": "import_e6a9d208-866c-42cf-84e7-57268330e1c4",
+          "artifactHashes": {
+            "public/models/review/pc-city-downtown-kit/import_e6a9d208-866c-42cf-84e7-57268330e1c4.glb": "sha256:08e97dbe62899e2b16fccbc3f1a75e9abad2a6f1464de57c5c16c2d3445e82fc",
+            "assets/imports/pc-city-downtown-kit/import_e6a9d208-866c-42cf-84e7-57268330e1c4/city-downtown-kit.glb": "sha256:b6bfe9fe291245980b1ed8fe03a8b29e9f3c8e3b1d76fe8a63310c5b79e81ade"
+          },
+          "renderPaths": [],
+          "approvedAt": "2026-12-10T09:06:51.746Z",
+          "notes": "Approved by user 2026-12-10 after opening-film review (restyled Downtown City MegaKit)"
+        }
+      },
+      "kiln": {
+        "projectId": "reboot",
+        "collection": "import",
+        "assetId": null,
+        "activeRevisionId": "import_e6a9d208-866c-42cf-84e7-57268330e1c4",
+        "sourcePath": null
+      },
+      "revisions": [
+        {
+          "revisionId": "import_d54249ff-8cc8-46d6-bf12-70f77647b705",
+          "kilnAssetId": null,
+          "sourcePath": "assets/imports/pc-city-downtown-kit/import_d54249ff-8cc8-46d6-bf12-70f77647b705/city-downtown-kit.glb",
+          "modelPath": "public/models/review/pc-city-downtown-kit/import_d54249ff-8cc8-46d6-bf12-70f77647b705.glb",
+          "renderPaths": [],
+          "createdAt": "2026-12-10T02:45:01.628Z",
+          "status": "superseded",
+          "notes": "Imported from Quaternius Downtown City MegaKit (Standard) (city-downtown-kit.glb)"
+        },
+        {
+          "revisionId": "import_e6a9d208-866c-42cf-84e7-57268330e1c4",
+          "kilnAssetId": null,
+          "sourcePath": "assets/imports/pc-city-downtown-kit/import_e6a9d208-866c-42cf-84e7-57268330e1c4/city-downtown-kit.glb",
+          "modelPath": "public/models/review/pc-city-downtown-kit/import_e6a9d208-866c-42cf-84e7-57268330e1c4.glb",
+          "renderPaths": [],
+          "createdAt": "2026-12-10T02:55:27.571Z",
+          "status": "approved",
+          "notes": "Imported from Quaternius Downtown City MegaKit (Standard) (city-downtown-kit.glb)"
+        }
+      ],
+      "export": {
+        "rawGlbPath": "assets/imports/pc-city-downtown-kit/import_e6a9d208-866c-42cf-84e7-57268330e1c4/city-downtown-kit.glb",
+        "optimizedGlbPath": "public/models/review/pc-city-downtown-kit/import_e6a9d208-866c-42cf-84e7-57268330e1c4.glb",
+        "publicUrl": "/models/review/pc-city-downtown-kit/import_e6a9d208-866c-42cf-84e7-57268330e1c4.glb",
+        "bytesRaw": 11347608,
+        "bytesOptimized": 8319272,
+        "triangles": 92101,
+        "dimensions": {
+          "width": 24.666,
+          "height": 28.15,
+          "depth": 28.655
+        },
+        "materials": [
+          "MI_InteriorFloor",
+          "MI_Trim_Dark",
+          "MI_Trim_MetalConcrete",
+          "MI_InteriorWall",
+          "MI_Glass",
+          "MI_FakeInterior_2",
+          "MI_FakeInterior_3",
+          "MI_RedBrick",
+          "MI_FakeInterior_4",
+          "MI_Trim",
+          "MI_Asphalt",
+          "MI_Trim_Green",
+          "MI_Concrete",
+          "MI_StreetDecals",
+          "MI_Ornaments",
+          "MI_Dirt"
+        ],
+        "namedNodes": [
+          "Prop_ACUnit",
+          "Prop_Bollard",
+          "Prop_Planter_Single",
+          "Prop_ManholeCover"
+        ],
+        "animations": [],
+        "collider": "none"
+      },
+      "thirdParty": {
+        "isThirdParty": true,
+        "sourcePack": "Quaternius Downtown City MegaKit (Standard)",
+        "originalFile": "city-downtown-kit.glb",
+        "author": "Quaternius",
+        "license": "CC0",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "adaptations": "Combined 14 parts, palette restyle, vertex-colour masks removed, 512px textures, Meshopt."
+      },
+      "createdAt": "2026-12-10T02:45:01.628Z",
+      "updatedAt": "2026-12-10T09:07:55.851Z",
+      "runtime": {
+        "id": "pc-city-downtown-kit",
+        "revisionId": "import_e6a9d208-866c-42cf-84e7-57268330e1c4",
+        "publicUrl": "/models/runtime/pc-city-downtown-kit/import_e6a9d208-866c-42cf-84e7-57268330e1c4.glb"
+      }
+    },
+    {
       "id": "test-validation-crate",
       "name": "Test Validation Crate",
       "category": "small-prop",

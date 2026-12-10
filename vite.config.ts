@@ -14,6 +14,7 @@ function unapprovedGameAssets(): string[] {
     ...Object.values(gameAssets.props),
     ...Object.values(gameAssets.characters),
     ...Object.values(gameAssets.environment),
+    ...Object.values(gameAssets.film),
   ];
   return urls.filter((u) => u.includes('/models/review/') || /\/wip-/.test(u));
 }
@@ -41,6 +42,7 @@ function copyGameAssets(outDir: string): Plugin {
         ...Object.values(gameAssets.props),
         ...Object.values(gameAssets.characters),
         ...Object.values(gameAssets.environment),
+        ...Object.values(gameAssets.film),
       ];
       for (const url of urls) {
         const dest = resolve(outDir, `.${url}`);
