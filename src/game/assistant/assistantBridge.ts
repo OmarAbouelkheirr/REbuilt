@@ -4,6 +4,7 @@
  * execution, streaming deltas, assistant_reset, cancel, forget_me / memory_cleared, and offline mode.
  */
 import { useGame } from '../store';
+import { inferAssistantTopic, noteAssistantQuestion } from '../report/learningJournal';
 import { getOrCreatePlayerId, toProtocolProfile, type LearnerProfile } from './profile';
 import { buildTurnContext, type AssistantGameState } from './summarize';
 import { executeAssistantTool } from './toolHandlers';
@@ -284,6 +285,13 @@ export class AssistantBridge {
     };
     if (intent) payload.intent = intent;
     if (context) payload.context = context;
+    noteAssistantQuestion(
+      inferAssistantTopic({
+        intent,
+        objective: context?.objective,
+        diagnosticMessages: context?.diagnostics.map((d) => d.message),
+      }),
+    );
     this.sendRaw(payload);
     return true;
   }

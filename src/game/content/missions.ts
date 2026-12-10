@@ -1,4 +1,5 @@
 import { parseProgram } from '../../script';
+import { noteHintUsed } from '../report/learningJournal';
 import { BUILDING_DEFS } from '../sim/defs';
 import type { DialogueLine, EntityRef, GameEvent, Profession } from '../sim/types';
 import type { Director, GameWorld } from '../sim/world';
@@ -1290,7 +1291,11 @@ export class CampaignDirector implements Director {
   /** Reveals the next hint for the current objective. */
   requestHint(): void {
     const obj = this.currentObjectives()[0];
-    if (obj && this.s.hintLevel < obj.hints.length) this.s.hintLevel += 1;
+    if (obj && this.s.hintLevel < obj.hints.length) {
+      this.s.hintLevel += 1;
+      const missionId = this.mission?.id;
+      if (missionId) noteHintUsed(missionId);
+    }
   }
 
   private currentObjectives(): ObjectiveDef[] {

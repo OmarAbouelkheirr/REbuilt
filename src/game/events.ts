@@ -3,6 +3,7 @@ import { play } from './audio/sfx';
 import { libraryEntry } from './content/library';
 import { MISSIONS } from './content/missions';
 import { burst, pulseRing, shakeCamera } from './scene/vfxQueue';
+import { noteMissionCompleted, noteMissionStarted, noteRuntimeError } from './report/learningJournal';
 import { saveGame } from './session';
 import { BUILDING_DEFS, PROFESSION_META, RESOURCE_LABEL } from './sim/defs';
 import type { GameEvent } from './sim/types';
@@ -54,6 +55,7 @@ export function handleGameEvents(world: GameWorld, events: GameEvent[]): void {
         st.toast(`${e.label} repaired`, 'good');
         break;
       case 'machine-error': {
+        noteRuntimeError(e.message);
         const m = world.machine(e.machineId);
         play('error');
         // With its code panel open, the panel already shows the stuck card and explains it.
@@ -99,6 +101,7 @@ export function handleGameEvents(world: GameWorld, events: GameEvent[]): void {
         saveGame(true);
         break;
       case 'mission-done': {
+        noteMissionCompleted(e.missionId);
         play('complete');
         saveGame(true);
         const hub = world.buildings.find((b) => b.type === 'hub');
@@ -130,6 +133,7 @@ export function handleGameEvents(world: GameWorld, events: GameEvent[]): void {
         break;
       }
       case 'mission-started':
+        noteMissionStarted(e.missionId);
         break;
       case 'tier':
         play('complete');

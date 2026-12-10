@@ -10,6 +10,7 @@ import { CART1_SHUFFLED, createCampaignWorld } from './content/scenario';
 import type { SaveData } from './sim/world';
 import type { GameWorld } from './sim/world';
 import { useGame, type GameStore } from './store';
+import { maybeClearJournalForNewGame } from './report/learningJournal';
 import { buildTerrainOracle } from './terrain';
 
 export type ChapterId = '1' | '2' | '3' | '4' | '5' | '6' | 'logs' | '7' | '8' | 'radio' | 'explore' | 'free';
@@ -94,6 +95,7 @@ export function ensureBackdropWorld(): void {
 }
 
 export function newGame(): void {
+  maybeClearJournalForNewGame();
   const { world, director } = freshWorld();
   useGame.setState({
     ...RESET(),

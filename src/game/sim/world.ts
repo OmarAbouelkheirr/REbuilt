@@ -13,6 +13,7 @@ import {
   type Value,
 } from '../../script';
 import { GridPathfinder, type WalkableGridData } from '../../sim/pathfinding';
+import { noteCodeAttempt, noteRuntimeError } from '../report/learningJournal';
 import { BALANCE, BUILDING_DEFS, RESOURCES, type BuildingType } from './defs';
 import type {
   Building,
@@ -1747,11 +1748,25 @@ export class GameWorld {
   }
 
   /** Starts (or restarts) the program on every machine assigned to it. */
-  runProgram(programId: string): { ok: boolean; diagnostics: Diagnostic[] } {
+  runProgram(
+    programId: string,
+    opts?: { recordLearning?: boolean },
+  ): { ok: boolean; diagnostics: Diagnostic[] } {
     const p = this.program(programId);
     if (!p) return { ok: false, diagnostics: [] };
     const res = analyzeProgram(p.source, { places: this.scriptPlaces(), orders: false });
-    if (hasErrors(res.diagnostics)) return { ok: false, diagnostics: res.diagnostics };
+    const recordLearning = opts?.recordLearning !== false;
+    if (hasErrors(res.diagnostics)) {
+      if (recordLearning) {
+        noteCodeAttempt({
+          ok: false,
+          diagnostics: res.diagnostics,
+          concepts: res.program.concepts,
+          kind: 'machine',
+        });
+      }
+      return { ok: false, diagnostics: res.diagnostics };
+    }
     for (const id of p.machineIds) {
       const m = this.machine(id);
       if (!m || m.state === 'broken' || m.state === 'malfunction') continue;
@@ -1763,6 +1778,14 @@ export class GameWorld {
       for (const c of res.program.concepts) this.flags.add(`used_${c}`);
     }
     this.flags.add('program_run');
+    if (recordLearning) {
+      noteCodeAttempt({
+        ok: true,
+        diagnostics: res.diagnostics,
+        concepts: res.program.concepts,
+        kind: 'machine',
+      });
+    }
     return { ok: true, diagnostics: res.diagnostics };
   }
 
@@ -2321,6 +2344,7 @@ export class GameWorld {
     const diags = this.analyze(source);
     if (hasErrors(diags)) {
       b.codeStatus = `Fix ${diags.filter((d) => d.severity === 'error').length} error(s) first.`;
+      noteCodeAttempt({ ok: false, diagnostics: diags, concepts: res.program.concepts, kind: 'building' });
       return { ok: false, diagnostics: diags, status: b.codeStatus };
     }
     const rt = new ScriptRuntime(res.program);
@@ -2411,11 +2435,18 @@ export class GameWorld {
     for (let i = 0; i < 40 && !rt.finished; i++) rt.tick(host);
     if (rt.error) {
       b.codeStatus = `Line ${rt.error.line}: ${rt.error.message}`;
+      noteRuntimeError(rt.error.message, true);
       return { ok: false, diagnostics: diags, status: b.codeStatus };
     }
     for (const c of res.program.concepts) this.flags.add(`used_${c}`);
     this.flags.add('programmed_building');
     this.flags.add(`programmed_${b.type}`);
+    noteCodeAttempt({
+      ok: true,
+      diagnostics: diags,
+      concepts: res.program.concepts,
+      kind: 'building',
+    });
     const parts: string[] = [];
     if (b.type === 'workshop' && !ordered) {
       b.codeStatus = 'No orders: the Workshop makes nothing. Add "craft repair kit".';
@@ -3934,7 +3965,7 @@ export class GameWorld {
     this.updatePower();
     // Machines that were running restart their programs from line 1 (design §6.4: saves are not per-statement).
     for (const sm of data.machines) {
-      if (sm.wasRunning && sm.programId) this.runProgram(sm.programId);
+      if (sm.wasRunning && sm.programId) this.runProgram(sm.programId, { recordLearning: false });
     }
   }
 }

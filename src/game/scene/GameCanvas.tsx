@@ -69,7 +69,11 @@ function SimDriver({ world }: { world: GameWorld }) {
   useFrame((_, rawDelta) => {
     const st = useGame.getState();
     const delta = Math.min(rawDelta, 0.1);
-    const blocking = st.panel === 'pause' || st.screen !== 'game' || st.cinematic?.kind === 'film';
+    const blocking =
+      st.panel === 'pause' ||
+      st.panel === 'parent-report' ||
+      st.screen !== 'game' ||
+      st.cinematic?.kind === 'film';
     let events: ReturnType<GameWorld['drainEvents']> = [];
     if (!blocking && !world.paused) {
       // "Skip to night / morning" runs the camp fast (everything keeps eating, growing and hauling) instead of jumping.
