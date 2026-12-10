@@ -9,12 +9,14 @@ import logging
 import uuid
 from typing import Any
 
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
-from pydantic import TypeAdapter, ValidationError
+from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError
 
 from app.agent.guard import ReplyGuard
 from app.agent.loop import Agent
 from app.agent.memory import MemoryStore
+from app.agent.parent_report import write_parent_paragraph
 from app.agent.session import Session, SessionStore
 from app.agent.summarizer import Summarizer
 from app.config import Settings, get_settings
@@ -42,6 +44,12 @@ if not _app_logger.handlers:
     _app_logger.addHandler(_handler)
     _app_logger.setLevel(logging.INFO)
 _client_message = TypeAdapter(ClientMessage)
+
+
+class ParentReportIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    player_id: str = Field(min_length=1, max_length=128)
+    summary: dict[str, Any]
 
 
 class Connection:
@@ -250,10 +258,45 @@ def create_app(
     app.state.sessions = SessionStore()
     app.state.memory_store = memory_store or MemoryStore(app.state.settings.memory_db_path)
     app.state.summary_tasks: dict[str, asyncio.Task[Any]] = {}
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origin_regex=r"https?://(localhost|127\.0\.0\.1)(:\d+)?$",
+        allow_methods=["GET", "POST", "OPTIONS"],
+        allow_headers=["*"],
+    )
 
     @app.get("/health")
     async def health() -> dict[str, object]:
         return {"ok": True, "protocol_version": PROTOCOL_VERSION, "model_configured": bool(app.state.settings.model)}
+
+    @app.post("/api/parent-report")
+    async def parent_report(body: ParentReportIn) -> dict[str, object]:
+        """Structured stats in, a short Arabic note out. Chat text is rejected by the schema."""
+        player_id = body.player_id.strip()
+        if not player_id:
+            raise HTTPException(status_code=422, detail="player_id required")
+        memory = app.state.memory_store.get(player_id)
+        provider = app.state.provider
+        if provider is None:
+            model_name = app.state.settings.model
+            if not model_name:
+                raise HTTPException(status_code=503, detail="no model configured")
+            try:
+                provider = make_provider(model_name, app.state.settings.fallback_list())
+            except ValueError as exc:
+                raise HTTPException(status_code=503, detail=str(exc)) from exc
+        try:
+            paragraph = await write_parent_paragraph(provider, body.summary, memory)
+        except ValueError as exc:
+            raise HTTPException(status_code=413, detail=str(exc)) from exc
+        except Exception as exc:
+            log.warning("parent report paragraph failed: %s", exc)
+            raise HTTPException(status_code=503, detail="parent report unavailable") from exc
+        return {
+            "paragraph_ar": paragraph,
+            "recurring_mistakes": list(memory.recurring_mistakes) if memory else [],
+            "understood_concepts": list(memory.understood_concepts) if memory else [],
+        }
 
     @app.websocket("/ws")
     async def ws_endpoint(ws: WebSocket) -> None:
