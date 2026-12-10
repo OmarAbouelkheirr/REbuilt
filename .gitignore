@@ -1,6 +1,7 @@
 node_modules/
 dist/
 dist-game/
+.wrangler/
 .kiln/programs/
 .kiln/render-service/
 .kiln/tmp/

@@ -52,6 +52,12 @@ function copyGameAssets(outDir: string): Plugin {
       cpSync(resolve('public', `.${gameAssets.textures}`), resolve(outDir, `.${gameAssets.textures}`), {
         recursive: true,
       });
+      // Game builds disable publicDir, so runtime audio and VFX must be copied explicitly.
+      cpSync(resolve('public', 'assets', 'audio'), resolve(outDir, 'assets', 'audio'), { recursive: true });
+      cpSync(resolve('public', 'assets', 'vfx'), resolve(outDir, 'assets', 'vfx'), { recursive: true });
+      // Hosts serve index.html at /. The game entry is emitted as game.html.
+      cpSync(resolve(outDir, 'game.html'), resolve(outDir, 'index.html'));
+      cpSync(resolve('public', '_headers'), resolve(outDir, '_headers'));
     },
   };
 }
