@@ -260,7 +260,10 @@ def create_app(
     app.state.summary_tasks: dict[str, asyncio.Task[Any]] = {}
     app.add_middleware(
         CORSMiddleware,
-        allow_origin_regex=r"https?://(localhost|127\.0\.0\.1)(:\d+)?$",
+        allow_origin_regex=(
+            r"https?://(localhost|127\.0\.0\.1)(:\d+)?$"
+            r"|^https://reboot-game\.3mora-tech\.workers\.dev$"
+        ),
         allow_methods=["GET", "POST", "OPTIONS"],
         allow_headers=["*"],
     )

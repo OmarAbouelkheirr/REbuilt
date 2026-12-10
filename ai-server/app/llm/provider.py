@@ -50,11 +50,41 @@ class LiteLLMProvider:
         self.model = model
 
     async def stream(self, messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> AsyncIterator[Chunk]:
+        if self.model.startswith("groq/"):
+            from app.llm.keys import groq_key_order
+
+            keys: list[str | None] = list(groq_key_order())
+        else:
+            keys = [None]
+        last_error: Exception | None = None
+        for index, key in enumerate(keys):
+            emitted = False
+            try:
+                async for chunk in self._stream_one(messages, tools, key):
+                    emitted = True
+                    yield chunk
+                return
+            except Exception as exc:
+                last_error = exc
+                if emitted or index + 1 == len(keys):
+                    raise
+                log.warning("groq key failed (%s); trying the other key", type(exc).__name__)
+        if last_error is not None:
+            raise last_error
+
+    async def _stream_one(
+        self,
+        messages: list[dict[str, Any]],
+        tools: list[dict[str, Any]],
+        api_key: str | None,
+    ) -> AsyncIterator[Chunk]:
         # Use LiteLLM's bundled price table instead of fetching it from GitHub on import (slow, can hang).
         os.environ.setdefault("LITELLM_LOCAL_MODEL_COST_MAP", "True")
         import litellm  # slow import; only load it when a real model is used
 
         kwargs: dict[str, Any] = {"model": self.model, "messages": messages, "stream": True}
+        if api_key:
+            kwargs["api_key"] = api_key
         if tools:
             kwargs["tools"] = tools
 
@@ -166,7 +196,8 @@ class FallbackProvider:
                     msg = f"provider rate-limited: model={name} cooldown={cd:.0f}s"
                 else:
                     self._cooldown_until[name] = self._clock() + 15.0
-                    msg = f"provider failed: model={name} err={type(exc).__name__}"
+                    detail = str(exc).replace("\n", " ")[:180]
+                    msg = f"provider failed: model={name} err={type(exc).__name__}: {detail}"
                 if idx + 1 < len(candidates):
                     next_name = candidates[idx + 1][0]
                     log.warning("%s -> falling back to %s", msg, next_name)
@@ -175,6 +206,16 @@ class FallbackProvider:
                 raise
         if last_exc is not None:
             raise last_exc
+
+
+def _provider_for(model: str) -> Provider:
+    try:
+        import litellm  # noqa: F401
+    except ImportError:
+        from app.llm.http_provider import make_http_provider
+
+        return make_http_provider(model)
+    return LiteLLMProvider(model)
 
 
 def make_provider(model: str, fallbacks: Sequence[str] = ()) -> Provider:
@@ -190,5 +231,5 @@ def make_provider(model: str, fallbacks: Sequence[str] = ()) -> Provider:
         if fb and fb != "fake" and fb not in chain:
             chain.append(fb)
     if len(chain) == 1:
-        return LiteLLMProvider(chain[0])
-    return FallbackProvider([(name, LiteLLMProvider(name)) for name in chain])
+        return _provider_for(chain[0])
+    return FallbackProvider([(name, _provider_for(name)) for name in chain])

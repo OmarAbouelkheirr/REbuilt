@@ -94,9 +94,15 @@ class MemoryStore:
         self._lock = threading.Lock()
         if self.db_path != ":memory:":
             Path(self.db_path).parent.mkdir(parents=True, exist_ok=True)
-        self._conn = sqlite3.connect(self.db_path, check_same_thread=False)
-        self._conn.row_factory = sqlite3.Row
-        self._init_schema()
+        self._rows: dict[str, LearnerMemory] | None = None
+        try:
+            self._conn = sqlite3.connect(self.db_path, check_same_thread=False)
+            self._conn.row_factory = sqlite3.Row
+            self._init_schema()
+        except sqlite3.Error:
+            # Cloudflare Python Workers cannot open SQLite files during validation.
+            self._conn = None
+            self._rows = {}
 
     def _init_schema(self) -> None:
         with self._lock:
@@ -117,6 +123,9 @@ class MemoryStore:
             self._conn.commit()
 
     def get(self, player_id: str) -> LearnerMemory | None:
+        if self._rows is not None:
+            found = self._rows.get(player_id)
+            return found.normalized() if found else None
         with self._lock:
             row = self._conn.execute(
                 """
@@ -141,6 +150,9 @@ class MemoryStore:
         clean = memory.normalized()
         now = datetime.now(timezone.utc).isoformat()
         clean.updated_at = now
+        if self._rows is not None:
+            self._rows[clean.player_id] = clean
+            return clean
         with self._lock:
             self._conn.execute(
                 """
@@ -168,6 +180,8 @@ class MemoryStore:
         return clean
 
     def delete(self, player_id: str) -> bool:
+        if self._rows is not None:
+            return self._rows.pop(player_id, None) is not None
         with self._lock:
             cur = self._conn.execute(
                 "DELETE FROM learner_memory WHERE player_id = ?",
@@ -177,6 +191,8 @@ class MemoryStore:
             return cur.rowcount > 0
 
     def close(self) -> None:
+        if self._conn is None:
+            return
         with self._lock:
             self._conn.close()
 

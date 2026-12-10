@@ -6,12 +6,19 @@ from pathlib import Path
 from typing import Any
 
 # ai-server/app/agent/tools.py -> repo root is parents[3]
-CONTRACT_PATH = Path(__file__).resolve().parents[3] / "shared" / "assistant-tools.json"
+_SHARED_CONTRACT = Path(__file__).resolve().parents[3] / "shared" / "assistant-tools.json"
+# Copied next to the package for the Cloudflare Worker bundle, where shared/ is absent.
+_BUNDLED_CONTRACT = Path(__file__).resolve().parents[1] / "assistant-tools.json"
+CONTRACT_PATH = _SHARED_CONTRACT if _SHARED_CONTRACT.is_file() else _BUNDLED_CONTRACT
 
 
 @lru_cache
 def load_contract() -> dict[str, Any]:
-    return json.loads(CONTRACT_PATH.read_text(encoding="utf-8"))
+    if CONTRACT_PATH.is_file():
+        return json.loads(CONTRACT_PATH.read_text(encoding="utf-8"))
+    from app.bundled import bundled_contract
+
+    return bundled_contract()
 
 
 def tool_definitions() -> list[dict[str, Any]]:

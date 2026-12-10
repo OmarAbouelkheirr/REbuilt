@@ -28,7 +28,9 @@ MAX_TURN_CHARS = 400
 
 @lru_cache
 def summarizer_prompt() -> str:
-    return SUMMARIZER_PROMPT_FILE.read_text(encoding="utf-8").strip()
+    from app.bundled import prompt_text
+
+    return prompt_text(SUMMARIZER_PROMPT_FILE, "summarizer.md")
 
 
 def format_transcript(history: list[dict[str, Any]]) -> str:

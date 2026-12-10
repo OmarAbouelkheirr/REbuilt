@@ -6,6 +6,7 @@ import re
 from functools import lru_cache
 from pathlib import Path
 
+from app.bundled import prompt_text
 from app.protocol import UserMessage
 
 PROMPTS_DIR = Path(__file__).resolve().parents[1] / "prompts"
@@ -14,7 +15,7 @@ PROMPT_FILES = ("persona.md", "teaching_rules.md", "syntax.md", "format.md")
 
 @lru_cache
 def system_prompt() -> str:
-    return "\n\n".join((PROMPTS_DIR / name).read_text(encoding="utf-8").strip() for name in PROMPT_FILES)
+    return "\n\n".join(prompt_text(PROMPTS_DIR / name, name) for name in PROMPT_FILES)
 
 
 def render_user_message(message: UserMessage) -> str:

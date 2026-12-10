@@ -5,6 +5,8 @@ from typing import Any
 
 import pytest
 
+from app.llm import keys
+from app.llm.http_provider import GroqProvider, ProviderHttpError
 from app.llm.provider import Chunk, FallbackProvider, TextChunk
 
 
@@ -53,3 +55,33 @@ async def test_fallback_switches_on_rate_limit_and_respects_cooldown():
     chunks3 = [c async for c in fb.stream([], [])]
     assert chunks3 == [TextChunk("primary recovered")]
     assert p1.calls == 2
+
+
+def test_groq_keys_alternate_each_call(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("GROQ_API_KEY", "key-a")
+    monkeypatch.setenv("GROQ_API_KEY_2", "key-b")
+    keys._turn = 0
+    assert keys.groq_key_order() == ["key-a", "key-b"]
+    assert keys.groq_key_order() == ["key-b", "key-a"]
+    assert keys.groq_key_order() == ["key-a", "key-b"]
+
+
+@pytest.mark.asyncio
+async def test_groq_uses_the_other_key_when_the_first_fails(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("GROQ_API_KEY", "key-a")
+    monkeypatch.setenv("GROQ_API_KEY_2", "key-b")
+    keys._turn = 0
+    seen: list[str] = []
+
+    async def fake_post(url: str, payload: dict[str, Any], headers: dict[str, str]) -> dict[str, Any]:
+        del url, payload
+        auth = headers["Authorization"]
+        seen.append(auth)
+        if auth.endswith("key-a"):
+            raise ProviderHttpError(429, "rate limit")
+        return {"choices": [{"message": {"content": "ok"}}]}
+
+    monkeypatch.setattr("app.llm.http_provider._post_json", fake_post)
+    chunks = [chunk async for chunk in GroqProvider("groq/test-model").stream([], [])]
+    assert seen == ["Bearer key-a", "Bearer key-b"]
+    assert chunks == [TextChunk("ok")]

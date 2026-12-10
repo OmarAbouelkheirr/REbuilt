@@ -14,7 +14,12 @@ import time
 from collections.abc import Awaitable, Callable
 from typing import Any, Literal, TypedDict
 
-from langgraph.graph import END, START, StateGraph
+try:
+    from langgraph.graph import END, START, StateGraph
+except ImportError:  # Cloudflare Python Workers cannot install langgraph's native deps.
+    END = "__end__"
+    START = "__start__"
+    StateGraph = None
 
 from app.agent.code_guard import CodeBlockFilter, CodeTooLong, player_code_lines
 from app.agent.guard import ReplyGuard
@@ -274,20 +279,6 @@ class Agent:
         def route_after_guard(state: TurnState) -> str:
             return "agent" if state["outcome"] == "retry_agent" else END
 
-        graph = StateGraph(TurnState)
-        graph.add_node("agent", agent_node)
-        graph.add_node("tools", tools_node)
-        graph.add_node("guard", guard_node)
-        graph.add_edge(START, "agent")
-        graph.add_conditional_edges(
-            "agent",
-            route_after_agent,
-            {"tools": "tools", "guard": "guard", "agent": "agent", END: END},
-        )
-        graph.add_edge("tools", "agent")
-        graph.add_conditional_edges("guard", route_after_guard, {"agent": "agent", END: END})
-        compiled = graph.compile()
-
         initial: TurnState = {
             "draft_text": "",
             "pending_calls": [],
@@ -302,7 +293,38 @@ class Agent:
             "rounds": 0,
             "outcome": "continue",
         }
-        final = await compiled.ainvoke(initial, config={"recursion_limit": max_rounds * 3 + 10})
+        if StateGraph is None:
+            state: dict[str, Any] = dict(initial)
+            node = "agent"
+            for _ in range(max_rounds * 3 + 10):
+                if node == "agent":
+                    state.update(await agent_node(state))  # type: ignore[arg-type]
+                    nxt = route_after_agent(state)  # type: ignore[arg-type]
+                elif node == "tools":
+                    state.update(await tools_node(state))  # type: ignore[arg-type]
+                    nxt = "agent"
+                else:
+                    state.update(await guard_node(state))  # type: ignore[arg-type]
+                    nxt = route_after_guard(state)  # type: ignore[arg-type]
+                if nxt == END:
+                    break
+                node = nxt
+            final = state
+        else:
+            graph = StateGraph(TurnState)
+            graph.add_node("agent", agent_node)
+            graph.add_node("tools", tools_node)
+            graph.add_node("guard", guard_node)
+            graph.add_edge(START, "agent")
+            graph.add_conditional_edges(
+                "agent",
+                route_after_agent,
+                {"tools": "tools", "guard": "guard", "agent": "agent", END: END},
+            )
+            graph.add_edge("tools", "agent")
+            graph.add_conditional_edges("guard", route_after_guard, {"agent": "agent", END: END})
+            compiled = graph.compile()
+            final = await compiled.ainvoke(initial, config={"recursion_limit": max_rounds * 3 + 10})
         if final["outcome"] == "done":
             summary = (
                 f"turn done: session={session.id[:8]} llm_calls={final['llm_calls']} "

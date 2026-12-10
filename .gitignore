@@ -2,6 +2,9 @@ node_modules/
 dist/
 dist-game/
 .wrangler/
+ai-server/app/assistant-tools.json
+.dev.vars
+ai-server/.dev.vars
 .kiln/programs/
 .kiln/render-service/
 .kiln/tmp/

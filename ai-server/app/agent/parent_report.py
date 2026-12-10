@@ -18,7 +18,9 @@ MAX_PARAGRAPH_CHARS = 800
 
 @lru_cache
 def parent_report_prompt() -> str:
-    return PROMPT_PATH.read_text(encoding="utf-8").strip()
+    from app.bundled import prompt_text
+
+    return prompt_text(PROMPT_PATH, "parent_report.md")
 
 
 def parent_report_messages(summary: dict[str, Any], memory: LearnerMemory | None) -> list[dict[str, str]]:

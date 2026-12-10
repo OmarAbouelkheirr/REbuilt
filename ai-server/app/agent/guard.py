@@ -24,7 +24,9 @@ _PROMPT_PATH = Path(__file__).resolve().parents[1] / "prompts" / "guard.md"
 
 @lru_cache
 def guard_system_prompt() -> str:
-    return _PROMPT_PATH.read_text(encoding="utf-8").strip()
+    from app.bundled import prompt_text
+
+    return prompt_text(_PROMPT_PATH, "guard.md")
 
 
 @dataclass(frozen=True)

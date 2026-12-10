@@ -5,19 +5,26 @@ description = "AI assistant server for REBOOT (agent loop over WebSocket)"
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.115",
-    "uvicorn[standard]>=0.30",
+    "uvicorn>=0.30",
     "pydantic>=2.7",
     "pydantic-settings>=2.3",
-    "litellm>=1.50",
-    "langgraph>=1.3.0",
+    "python-dotenv>=1.2.4",
 ]
 
 [dependency-groups]
+local = [
+    "litellm>=1.50",
+    "langgraph>=1.3.0",
+]
 dev = [
     "pytest>=8.2",
     "pytest-asyncio>=0.23",
     "httpx>=0.27",
+    "workers-py>=1.17.10",
 ]
+
+[tool.uv]
+default-groups = ["dev", "local"]
 
 [build-system]
 requires = ["hatchling"]
