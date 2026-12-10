@@ -1,0 +1,242 @@
+/* Parent report: a light school-certificate sheet, separate from the field-kit HUD.
+   Hex values live here on purpose — this page is not the game palette. */
+
+@page {
+  size: A4 portrait;
+  margin: 10mm;
+}
+
+.parent-report-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  overflow: auto;
+  background: #1c1915;
+  color: #2c2416;
+  font-family: 'Segoe UI', Tahoma, 'Noto Naskh Arabic', 'Arial', sans-serif;
+}
+
+.parent-report-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding: 0.7rem 1rem;
+  background: #1c1915;
+}
+
+.parent-report-toolbar button {
+  font: inherit;
+  font-size: 0.95rem;
+  border: 0;
+  border-radius: 999px;
+  padding: 0.45rem 0.9rem;
+  cursor: pointer;
+  background: #fdfbf7;
+  color: #2c2416;
+}
+
+.parent-report-toolbar button:hover {
+  background: #fff;
+}
+
+.parent-report-sheet {
+  width: 190mm;
+  max-width: calc(100% - 1.5rem);
+  min-height: 0;
+  margin: 0 auto 1.5rem;
+  padding: 9mm 10mm 8mm;
+  background: #fdfbf7;
+  color: #2c2416;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+  direction: rtl;
+  line-height: 1.35;
+  font-size: 11px;
+}
+
+.parent-report-sheet header h1 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.parent-report-kicker {
+  margin: 0 0 2px;
+  color: #6d6256;
+  font-size: 10px;
+}
+
+.parent-report-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  color: #3f362c;
+}
+
+.parent-report-meta strong {
+  font-weight: 700;
+}
+
+.parent-report-sheet h2 {
+  margin: 8px 0 4px;
+  font-size: 12px;
+  font-weight: 700;
+  border-bottom: 1px solid #e4d9c8;
+  padding-bottom: 2px;
+}
+
+.parent-report-sheet p {
+  margin: 0 0 4px;
+}
+
+.skill-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.skill-grid li {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+}
+
+.skill-grid b {
+  display: block;
+  font-size: 11px;
+}
+
+.skill-grid span {
+  display: block;
+  color: #5c5346;
+  font-size: 10px;
+}
+
+.level-dot {
+  width: 8px;
+  height: 8px;
+  margin-top: 4px;
+  border-radius: 50%;
+  flex: none;
+  background: #8a8175;
+}
+
+.level-learned {
+  background: #a67c2d;
+}
+
+.level-independent {
+  background: #2f6b4f;
+}
+
+.hint-chart {
+  width: 100%;
+  height: 72px;
+  direction: ltr;
+}
+
+.hint-bar {
+  fill: #c4a574;
+}
+
+.hint-label {
+  fill: #5c5346;
+  font-size: 8px;
+  font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+}
+
+.report-code {
+  margin: 4px 0;
+  padding: 6px 8px;
+  background: #f4efe6;
+  border: 1px solid #e4d9c8;
+  direction: ltr;
+  text-align: left;
+  white-space: pre-wrap;
+  font-family: 'Cascadia Mono', Consolas, monospace;
+  font-size: 9px;
+  line-height: 1.35;
+  max-height: 72px;
+  overflow: hidden;
+}
+
+.report-gloss {
+  margin: 0;
+  padding: 0 1rem 0 0;
+  color: #3f362c;
+}
+
+.report-gloss li {
+  margin: 0;
+}
+
+.report-marks {
+  margin: 2px 0 0;
+  padding: 0 1rem 0 0;
+}
+
+.hub-paragraph {
+  margin: 0;
+}
+
+.report-privacy {
+  margin-top: 8px;
+  padding-top: 4px;
+  border-top: 1px solid #e4d9c8;
+  color: #6d6256;
+  font-size: 10px;
+}
+
+@media print {
+  html,
+  body,
+  #root,
+  .game-root {
+    position: static !important;
+    inset: auto !important;
+    overflow: visible !important;
+    height: auto !important;
+    background: #fdfbf7 !important;
+  }
+
+  .canvas-wrap,
+  .hud,
+  .boot,
+  .parent-report-toolbar {
+    display: none !important;
+  }
+
+  .parent-report-overlay {
+    position: static;
+    overflow: visible;
+    background: #fdfbf7;
+  }
+
+  .parent-report-sheet {
+    width: auto;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    box-shadow: none;
+    max-height: 277mm;
+    overflow: hidden;
+    page-break-after: avoid;
+    page-break-inside: avoid;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .parent-report-sheet * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

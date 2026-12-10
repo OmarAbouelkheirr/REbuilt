@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { assistantEnabled, getAssistantBridge } from './assistant/assistantBridge';
 import { play, setVolume } from './audio/sfx';
+import { addPlaySeconds } from './report/learningJournal';
 import { BUILDING_DEFS } from './sim/defs';
 import type { GameWorld } from './sim/world';
 import { ensureBackdropWorld } from './session';
@@ -28,6 +29,7 @@ import { AssistantPanel } from './ui/AssistantPanel';
 import { Onboarding } from './ui/Onboarding';
 import { FilmOverlay } from './ui/FilmOverlay';
 import { ReportPanel } from './ui/ReportPanel';
+import { ParentReportModal } from './ui/ParentReportModal';
 import { BuildingTerminal } from './ui/BuildingTerminal';
 import { OrdersTerminal } from './ui/OrdersTerminal';
 import { DiscoveryToast } from './ui/LearnedPopup';
@@ -42,6 +44,7 @@ preloadGameModels();
 export function GameApp() {
   const world = useGame((s) => s.world);
   const screen = useGame((s) => s.screen);
+  const panel = useGame((s) => s.panel);
   const settings = useGame((s) => s.settings);
 
   useEffect(() => {
@@ -56,6 +59,16 @@ export function GameApp() {
     setVolume(settings.volume);
   }, [settings]);
 
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      const st = useGame.getState();
+      if (st.screen !== 'game' || !st.world || st.world.paused) return;
+      if (st.panel === 'pause' || st.panel === 'parent-report') return;
+      addPlaySeconds(15);
+    }, 15_000);
+    return () => window.clearInterval(id);
+  }, []);
+
   useGameKeys(world);
 
   if (!world) return <div className="boot">REBOOT</div>;
@@ -65,6 +78,7 @@ export function GameApp() {
         <GameCanvas world={world} />
       </div>
       {screen === 'title' ? <TitleScreen /> : <GameHud world={world} />}
+      {panel === 'parent-report' && <ParentReportModal world={world} />}
     </div>
   );
 }
@@ -184,7 +198,7 @@ function useGameKeys(world: GameWorld | null) {
         return;
       }
       if (isTypingTarget(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
-      if (st.panel === 'pause') return;
+      if (st.panel === 'pause' || st.panel === 'parent-report') return;
       const key = e.key.toLowerCase();
       if ((key === 'enter' || key === ' ') && world.dialogue.length > 0) {
         e.preventDefault();

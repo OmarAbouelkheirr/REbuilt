@@ -27,6 +27,11 @@ import {
   type VaultScript,
 } from '../content/scriptVault';
 import { CHAPTER_PRESETS, jumpToChapter, loadGame, quitToTitle, saveGame, saveInfo } from '../session';
+import {
+  clearJournalOnNewGameEnabled,
+  clearLearningJournal,
+  setClearJournalOnNewGame,
+} from '../report/learningJournal';
 import { BUILDING_DEFS, BUILDING_PROFESSION, PROFESSION_META, type BuildingType } from '../sim/defs';
 import type { Profession } from '../sim/types';
 import type { GameWorld } from '../sim/world';
@@ -1179,6 +1184,8 @@ export function SettingsPanel({ onClose }: { onClose?: () => void }) {
   const profile = useGame((s) => s.profile);
   const updateProfile = useGame((s) => s.updateProfile);
   const [nameDraft, setNameDraft] = useState(profile.name ?? '');
+  const [journalCleared, setJournalCleared] = useState(false);
+  const [clearOnNew, setClearOnNew] = useState(() => clearJournalOnNewGameEnabled());
   const bridge = getAssistantBridge();
   const assistant = useSyncExternalStore(bridge.subscribe, bridge.getSnapshot, bridge.getSnapshot);
 
@@ -1333,6 +1340,35 @@ export function SettingsPanel({ onClose }: { onClose?: () => void }) {
               Assistant memory cleared.
             </p>
           )}
+          <button
+            type="button"
+            className="kit kit-cream"
+            onClick={() => useGame.setState({ panel: 'parent-report' })}
+          >
+            تقرير ولي الأمر · Parent Report
+          </button>
+          <label className="toggle">
+            <input
+              type="checkbox"
+              checked={clearOnNew}
+              onChange={(e) => {
+                setClearOnNew(e.target.checked);
+                setClearJournalOnNewGame(e.target.checked);
+              }}
+            />
+            <span>Clear the learning journal when starting a new game</span>
+          </label>
+          <button
+            type="button"
+            className="kit kit-cream"
+            onClick={() => {
+              clearLearningJournal();
+              setJournalCleared(true);
+            }}
+          >
+            Clear learning journal · مسح سجل التعلّم
+          </button>
+          {journalCleared && <p className="profile-memory-cleared">Learning journal cleared on this device.</p>}
         </div>
       </div>
       <details className="keys">
@@ -1420,6 +1456,14 @@ export function PauseMenu() {
         </button>
         <button className="kit kit-cream kit-wide" onClick={() => setSub('settings')}>
           Settings
+        </button>
+        <button
+          type="button"
+          className="kit kit-teal kit-wide"
+          data-testid="open-parent-report"
+          onClick={() => useGame.setState({ panel: 'parent-report' })}
+        >
+          تقرير ولي الأمر · Parent Report
         </button>
         <button
           className="kit kit-rust kit-wide"
