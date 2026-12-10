@@ -1,0 +1,9 @@
+# Generated media: frames, clips, renders and audio stay local
+frames/
+clips/
+review/
+ref_frames/
+*.mp4
+*.webm
+*.wav
+*.m4a

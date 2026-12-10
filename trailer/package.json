@@ -1,0 +1,19 @@
+{
+  "name": "reboot-trailer",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "render": "remotion render src/index.ts Trailer out/reboot-trailer.mp4",
+    "still": "remotion still src/index.ts Trailer"
+  },
+  "dependencies": {
+    "@remotion/cli": "^4.0.549",
+    "@remotion/transitions": "^4.0.549",
+    "@types/react": "^19.3.3",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "remotion": "^4.0.549",
+    "typescript": "^5.8.3"
+  }
+}

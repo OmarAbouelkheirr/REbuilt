@@ -1,0 +1,605 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>REBOOT Trailer Compositor</title>
+    <style>
+      @font-face {
+        font-family: 'Fredoka';
+        src: url('../src/game/ui/fonts/fredoka-latin.woff2') format('woff2');
+        font-weight: 400 700;
+        font-style: normal;
+      }
+      @font-face {
+        font-family: 'Nunito';
+        src: url('../src/game/ui/fonts/nunito-latin.woff2') format('woff2');
+        font-weight: 400 800;
+        font-style: normal;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: #0d1117;
+        font-family: 'Nunito', sans-serif;
+        color: #fff;
+      }
+      #stage {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: #0d1117;
+      }
+      .layer-img {
+        position: absolute;
+        inset: 0;
+        width: 1920px;
+        height: 1080px;
+        object-fit: cover;
+        transform-origin: center center;
+        will-change: transform, filter, clip-path, opacity;
+      }
+      #layerB {
+        display: none;
+      }
+      #vignette {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 42%, rgba(9, 13, 18, 0.72) 100%);
+      }
+      #bottomGrad {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 360px;
+        pointer-events: none;
+        background: linear-gradient(180deg, rgba(10, 14, 20, 0) 0%, rgba(10, 14, 20, 0.86) 100%);
+      }
+      /* Diagonal Split-Screen Divider */
+      #splitLine {
+        display: none;
+        position: absolute;
+        top: -120px;
+        left: 954px;
+        width: 12px;
+        height: 1320px;
+        background: linear-gradient(180deg, #ffd166, #f5a623, #ffd166);
+        box-shadow: 0 0 28px rgba(245, 166, 35, 0.9), 0 0 0 3px #14191f;
+        transform: rotate(9deg);
+        z-index: 12;
+      }
+      #splitBadge {
+        display: none;
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: 96px;
+        height: 96px;
+        border-radius: 999px;
+        background: linear-gradient(180deg, #ffd166, #f5a623);
+        border: 5px solid #14191f;
+        box-shadow: 0 8px 0 #14191f, 0 0 36px rgba(245, 166, 35, 0.8);
+        color: #14191f;
+        font: 700 34px 'Fredoka', sans-serif;
+        align-items: center;
+        justify-content: center;
+        z-index: 13;
+      }
+      .split-tag {
+        display: none;
+        position: absolute;
+        top: 64px;
+        padding: 14px 28px;
+        border-radius: 999px;
+        border: 3.5px solid #14191f;
+        box-shadow: 0 6px 0 #14191f, 0 12px 28px rgba(0, 0, 0, 0.45);
+        font: 700 28px 'Fredoka', sans-serif;
+        letter-spacing: 0.04em;
+        z-index: 14;
+      }
+      #splitTagL {
+        left: 80px;
+        background: #f5f0e1;
+        color: #14191f;
+      }
+      #splitTagR {
+        right: 80px;
+        background: #1b2838;
+        color: #ffd166;
+      }
+      /* Kinetic Typography Overlay */
+      #titleWrap {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        pointer-events: none;
+        z-index: 20;
+        text-align: center;
+        padding: 0 90px;
+      }
+      #kicker {
+        font: 800 32px 'Nunito', sans-serif;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #f5f0e1;
+        text-shadow: 0 4px 16px rgba(0, 0, 0, 0.9), 0 2px 0 #14191f;
+        margin-bottom: 12px;
+      }
+      #headline {
+        font: 700 108px/1.02 'Fredoka', sans-serif;
+        letter-spacing: 0.02em;
+        text-transform: uppercase;
+        color: #ffffff;
+        text-shadow:
+          0 6px 0 #14191f,
+          0 14px 36px rgba(0, 0, 0, 0.85);
+      }
+      #headline .amber {
+        color: #f5a623;
+      }
+      #headline .teal {
+        color: #4ecdc4;
+      }
+      #headline.is-hollow {
+        color: transparent;
+        -webkit-text-stroke: 4.5px #f5a623;
+        text-shadow: none;
+        filter: drop-shadow(0 0 26px rgba(245, 166, 35, 0.7));
+      }
+      #subtitle {
+        margin-top: 18px;
+        padding: 10px 26px;
+        border-radius: 999px;
+        background: rgba(20, 25, 31, 0.84);
+        border: 2.5px solid rgba(245, 166, 35, 0.75);
+        font: 800 28px 'Nunito', sans-serif;
+        letter-spacing: 0.06em;
+        color: #f5f0e1;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+      }
+      #footer {
+        position: absolute;
+        bottom: 34px;
+        left: 0;
+        right: 0;
+        text-align: center;
+        font: 800 20px 'Nunito', sans-serif;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: rgba(245, 240, 225, 0.72);
+        z-index: 21;
+        display: none;
+      }
+      /* Flash & Fade Layers */
+      #flash {
+        position: absolute;
+        inset: 0;
+        background: #ffffff;
+        opacity: 0;
+        pointer-events: none;
+        z-index: 30;
+      }
+      #blackFade {
+        position: absolute;
+        inset: 0;
+        background: #080b10;
+        opacity: 0;
+        pointer-events: none;
+        z-index: 35;
+      }
+      /* Subtle Cinema Letterbox Bars (thin sleek 36px bars) */
+      .bar {
+        position: absolute;
+        left: 0;
+        right: 0;
+        height: 36px;
+        background: #080b10;
+        z-index: 25;
+      }
+      .bar-top {
+        top: 0;
+      }
+      .bar-bot {
+        bottom: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="stage">
+      <img id="layerA" class="layer-img" alt="" />
+      <img id="layerB" class="layer-img" alt="" />
+      <div id="vignette"></div>
+      <div id="bottomGrad"></div>
+      <div id="splitLine"></div>
+      <div id="splitBadge">VS</div>
+      <div id="splitTagL" class="split-tag">☀ DAY · SOLAR POWER</div>
+      <div id="splitTagR" class="split-tag">🌙 NIGHT · CODE THE LIGHTS</div>
+      <div id="titleWrap">
+        <div id="kicker"></div>
+        <div id="headline"></div>
+        <div id="subtitle"></div>
+      </div>
+      <div id="footer">REBOOT · PROGRAMMABLE COLONY RTS · 2026</div>
+      <div class="bar bar-top"></div>
+      <div class="bar bar-bot"></div>
+      <div id="flash"></div>
+      <div id="blackFade"></div>
+    </div>
+
+    <script>
+      const $ = (id) => document.getElementById(id);
+      const layerA = $('layerA');
+      const layerB = $('layerB');
+      const titleWrap = $('titleWrap');
+      const kickerEl = $('kicker');
+      const headlineEl = $('headline');
+      const subtitleEl = $('subtitle');
+      const footerEl = $('footer');
+      const splitLine = $('splitLine');
+      const splitBadge = $('splitBadge');
+      const splitTagL = $('splitTagL');
+      const splitTagR = $('splitTagR');
+      const flashEl = $('flash');
+      const blackFadeEl = $('blackFade');
+      const bottomGrad = $('bottomGrad');
+
+      const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+      const lerp = (a, b, k) => a + (b - a) * k;
+      const easeOut = (k) => 1 - Math.pow(1 - clamp(k, 0, 1), 3);
+      const easeIn = (k) => Math.pow(clamp(k, 0, 1), 3);
+      const easeInOut = (k) => {
+        const c = clamp(k, 0, 1);
+        return c < 0.5 ? 4 * c * c * c : 1 - Math.pow(-2 * c + 2, 3) / 2;
+      };
+
+      const imgCache = new Map();
+      async function setImg(el, src) {
+        if (el.dataset.src === src) return;
+        el.dataset.src = src;
+        if (imgCache.has(src)) {
+          el.src = src;
+          return;
+        }
+        await new Promise((resolve) => {
+          el.onload = () => {
+            imgCache.set(src, true);
+            resolve();
+          };
+          el.onerror = resolve;
+          el.src = src;
+        });
+      }
+
+      function tailUrl(manifest, clip, secFromEnd, localT, speed = 1) {
+        const info = manifest[clip];
+        if (!info || info.count <= 0) return '';
+        const totalS = info.count / 30;
+        const srcT = clamp(totalS - secFromEnd + localT * speed, 0.05, totalS - 0.04);
+        const idx = clamp(Math.floor(srcT * 30), 1, info.count);
+        return `frames/${clip}/${String(idx).padStart(4, '0')}.jpg`;
+      }
+
+      function showTitle({ pos = 'bottom', kicker = '', html = '', sub = '', hollow = false, scale = 1, opacity = 1, blur = 0, ty = 0 }) {
+        titleWrap.style.justifyContent = pos === 'center' ? 'center' : 'flex-end';
+        titleWrap.style.paddingBottom = pos === 'bottom' ? '82px' : '0px';
+        titleWrap.style.opacity = String(opacity);
+        titleWrap.style.transform = `translateY(${ty}px) scale(${scale})`;
+        titleWrap.style.filter = blur > 0.1 ? `blur(${blur.toFixed(1)}px)` : 'none';
+        kickerEl.textContent = kicker;
+        kickerEl.style.display = kicker ? 'block' : 'none';
+        headlineEl.innerHTML = html;
+        headlineEl.className = hollow ? 'is-hollow' : '';
+        headlineEl.style.fontSize = pos === 'center' ? '122px' : '82px';
+        subtitleEl.textContent = sub;
+        subtitleEl.style.display = sub ? 'inline-block' : 'none';
+      }
+
+      window.renderTrailerFrame = async function (t, manifest) {
+        // Reset per-frame overlays
+        layerB.style.display = 'none';
+        layerA.style.clipPath = 'none';
+        layerB.style.clipPath = 'none';
+        layerA.style.filter = 'none';
+        layerB.style.filter = 'none';
+        splitLine.style.display = 'none';
+        splitBadge.style.display = 'none';
+        splitTagL.style.display = 'none';
+        splitTagR.style.display = 'none';
+        footerEl.style.display = 'none';
+        bottomGrad.style.opacity = '0.85';
+        flashEl.style.opacity = '0';
+        blackFadeEl.style.opacity = '0';
+
+        // Beat-synced flash pulses at major drops (4.5, 30.5, 36.5, 47.0)
+        for (const ft of [4.5, 30.5, 36.5, 47.0]) {
+          const d = Math.abs(t - ft);
+          if (d < 0.22) {
+            flashEl.style.opacity = String(Math.pow(1 - d / 0.22, 2) * 0.92);
+          }
+        }
+
+        // Intro fade in (0..0.35s) & outro fade out (52.6..54.0s)
+        if (t < 0.35) blackFadeEl.style.opacity = String(1 - t / 0.35);
+        if (t > 52.6) blackFadeEl.style.opacity = String(clamp((t - 52.6) / 1.4, 0, 1));
+
+        // ── SCENE 1 (0.0 – 4.5s): Dark Night Colony Hook + Kinetic Slam + Hollow Text Zoom-Through ──
+        if (t < 4.5) {
+          const lt = t;
+          await setImg(layerA, tailUrl(manifest, '07_night_camp', 5.2, lt, 1.1));
+          const shake = lt < 0.45 ? Math.sin(lt * 75) * (1 - lt / 0.45) * 14 : 0;
+          const sc = lerp(1.08, 1.28, lt / 4.5);
+          layerA.style.transform = `translate(${shake}px, ${shake * 0.5}px) scale(${sc})`;
+          layerA.style.filter = `contrast(1.24) saturate(1.15) brightness(${lt > 2.4 ? lerp(0.72, 0.46, (lt - 2.4) / 2.1) : 0.78})`;
+
+          if (lt < 2.35) {
+            const k = easeOut(lt / 0.32);
+            showTitle({
+              pos: 'center',
+              kicker: 'THE GRID FAILED',
+              html: `THE WORLD <span class="amber">SHUT DOWN</span>`,
+              scale: lerp(1.55, 1.0, k),
+              blur: lerp(12, 0, k),
+              opacity: lt > 2.05 ? 1 - (lt - 2.05) / 0.3 : 1,
+            });
+          } else {
+            const zk = clamp((lt - 2.35) / 2.15, 0, 1);
+            const zScale = zk < 0.55 ? lerp(0.92, 1.08, easeOut(zk / 0.55)) : lerp(1.08, 12.5, easeIn((zk - 0.55) / 0.45));
+            showTitle({
+              pos: 'center',
+              kicker: zk < 0.62 ? 'ONE VALLEY LEFT' : '',
+              html: 'REBOOT IT?',
+              hollow: true,
+              scale: zScale,
+              blur: zk > 0.65 ? lerp(0, 10, (zk - 0.65) / 0.35) : 0,
+              opacity: zk > 0.85 ? 1 - (zk - 0.85) / 0.15 : 1,
+            });
+          }
+          return;
+        }
+
+        // ── SCENE 2 (4.5 – 9.0s): Home Valley Colony Overview + Whip-Pan Out ──
+        if (t < 9.0) {
+          const lt = t - 4.5;
+          await setImg(layerA, tailUrl(manifest, '02_valley_colony', 7.5, lt, 1.15));
+          const whipOut = lt > 4.25 ? easeIn((lt - 4.25) / 0.25) : 0;
+          const sc = lerp(1.24, 1.04, easeOut(lt / 4.2));
+          layerA.style.transform = `translateX(${-whipOut * 420}px) scale(${sc})`;
+          layerA.style.filter = whipOut > 0.05 ? `blur(${whipOut * 18}px) saturate(1.12)` : 'saturate(1.12) contrast(1.05)';
+          const tk = easeOut(lt / 0.35);
+          showTitle({
+            pos: 'bottom',
+            kicker: 'HOME VALLEY',
+            html: `BUILD YOUR <span class="amber">COLONY</span>`,
+            sub: 'A LIVING POST-COLLAPSE INDUSTRIAL RTS',
+            scale: lerp(1.25, 1.0, tk),
+            blur: lerp(8, 0, tk),
+            opacity: 1 - whipOut,
+          });
+          return;
+        }
+
+        // ── SCENE 3 (9.0 – 14.5s): Dynamic Camera Punch-In on IDE Code → Pan Left to Live Haulers ──
+        if (t < 14.5) {
+          const lt = t - 9.0;
+          await setImg(layerA, tailUrl(manifest, '03_ide_coding', 7.2, lt, 0.72));
+          const whipIn = lt < 0.2 ? 1 - easeOut(lt / 0.2) : 0;
+          const panK = lt < 2.6 ? 0 : easeInOut((lt - 2.6) / 2.2);
+          const sc = lerp(1.56, 1.06, panK);
+          const tx = lerp(-330, 0, panK) + whipIn * 360;
+          const ty = lerp(-35, 0, panK);
+          layerA.style.transform = `translate(${tx}px, ${ty}px) scale(${sc})`;
+          layerA.style.filter = whipIn > 0.05 ? `blur(${whipIn * 16}px)` : 'contrast(1.06) saturate(1.08)';
+          const tk = easeOut(lt / 0.3);
+          showTitle({
+            pos: 'bottom',
+            kicker: lt < 2.8 ? 'REAL PROGRAMMING' : 'INSTANT FEEDBACK',
+            html: lt < 2.8 ? `WRITE <span class="amber">REAL CODE</span>` : `CODE <span class="teal">MOVES THE WORLD</span>`,
+            sub: lt < 2.8 ? 'LOOPS · FUNCTIONS · LISTS · TRY / ON ERROR' : 'PROGRAM HAULERS & BUILDINGS TO AUTOMATE EVERYTHING',
+            scale: lerp(1.2, 1.0, tk),
+            blur: lerp(6, 0, tk),
+          });
+          return;
+        }
+
+        // ── SCENE 4 (14.5 – 19.5s): Visual Docs (Adding to Previous Code Diff) + Ask HUB AI Tab ──
+        if (t < 19.5) {
+          const lt = t - 14.5;
+          if (lt < 2.7) {
+            await setImg(layerA, tailUrl(manifest, '04_docs_diff', 3.6, lt, 0.8));
+            const sc = lerp(1.16, 1.28, lt / 2.7);
+            layerA.style.transform = `translate(-20px, ${lerp(15, -25, lt / 2.7)}px) scale(${sc})`;
+            showTitle({
+              pos: 'bottom',
+              kicker: 'INTERACTIVE FIELD MANUAL',
+              html: `LEARN <span class="amber">STEP BY STEP</span>`,
+              sub: 'VISUAL FLOWCHARTS · LINE-BY-LINE DIFFS',
+              scale: lerp(1.18, 1.0, easeOut(lt / 0.28)),
+            });
+          } else {
+            const st = lt - 2.7;
+            await setImg(layerA, tailUrl(manifest, '03_ide_coding', 2.8, st, 0.85));
+            const sc = lerp(1.52, 1.38, easeOut(st / 2.2));
+            layerA.style.transform = `translate(-310px, -20px) scale(${sc})`;
+            showTitle({
+              pos: 'bottom',
+              kicker: 'AI TUTOR BUILT INTO THE IDE',
+              html: `ASK <span class="teal">HUB AI</span>`,
+              sub: 'ENGLISH & العربية · GUIDES WITHOUT SPOILING',
+              scale: lerp(1.22, 1.0, easeOut(st / 0.26)),
+            });
+          }
+          return;
+        }
+
+        // ── SCENE 5 (19.5 – 25.0s): Camp Shop 3D Buildings + 3D People Roles ──
+        if (t < 25.0) {
+          const lt = t - 19.5;
+          const isPeople = lt >= 2.7;
+          await setImg(
+            layerA,
+            isPeople
+              ? tailUrl(manifest, '05_camp_shop', 3.8, lt - 2.7, 0.8)
+              : tailUrl(manifest, '05_camp_shop', 8.2, lt, 0.8),
+          );
+          const rotY = isPeople ? lerp(4, -2, (lt - 2.7) / 2.8) : lerp(-4, 2, lt / 2.7);
+          const sc = lerp(1.12, 1.2, (lt % 2.75) / 2.75);
+          layerA.style.transform = `perspective(1400px) rotateY(${rotY.toFixed(2)}deg) scale(${sc})`;
+          showTitle({
+            pos: 'bottom',
+            kicker: isPeople ? 'SPECIALIZED CREW' : 'CAMP SHOP',
+            html: isPeople ? `RECRUIT <span class="amber">EVERY ROLE</span>` : `BUILD &amp; <span class="amber">EXPAND</span>`,
+            sub: isPeople
+              ? 'WORKER · ENGINEER · FARMER · SCOUT · MECHANIC'
+              : 'SOLAR · HYDRO FARMS · WORKSHOPS · VEHICLE GARAGE',
+            scale: lerp(1.16, 1.0, easeOut((lt % 2.7) / 0.25)),
+          });
+          return;
+        }
+
+        // ── SCENE 6 (25.0 – 30.5s): Economy Camp Report + Live Log Console ──
+        if (t < 30.5) {
+          const lt = t - 25.0;
+          const isLogs = lt >= 3.0;
+          await setImg(
+            layerA,
+            isLogs
+              ? tailUrl(manifest, '06_report_logs', 2.4, lt - 3.0, 0.7)
+              : tailUrl(manifest, '06_report_logs', 6.8, lt, 0.8),
+          );
+          const sc = isLogs ? lerp(1.22, 1.32, (lt - 3.0) / 2.5) : lerp(1.12, 1.22, lt / 3.0);
+          layerA.style.transform = `scale(${sc})`;
+          showTitle({
+            pos: 'bottom',
+            kicker: isLogs ? 'REAL-TIME MONITORING' : 'LIVING ECONOMY',
+            html: isLogs ? `TRACK <span class="teal">EVERY METRIC</span>` : `MASTER THE <span class="amber">ECONOMY</span>`,
+            sub: isLogs ? 'LIVE CAMP REPORT · GLOBAL LOG CONSOLE' : 'BALANCE FOOD · WATER · POWER · STORAGE',
+            scale: lerp(1.18, 1.0, easeOut((isLogs ? lt - 3.0 : lt) / 0.25)),
+          });
+          return;
+        }
+
+        // ── SCENE 7 (30.5 – 36.5s): SIGNATURE DIAGONAL SPLIT-SCREEN (DAY SOLAR vs NIGHT FLOODLIGHTS!) ──
+        if (t < 36.5) {
+          const lt = t - 30.5;
+          const nightClip = manifest['07_night_camp'] ? '07_night_camp' : '07_day_night';
+          await setImg(layerA, tailUrl(manifest, '02_valley_colony', 6.2, lt, 0.5));
+          await setImg(layerB, tailUrl(manifest, nightClip, 4.5, lt, 0.65));
+          const reveal = easeOut(lt / 0.45);
+          layerB.style.display = 'block';
+          const sc = lerp(1.08, 1.18, lt / 6.0);
+          layerA.style.transform = `translateX(${-60 * (1 - reveal)}px) scale(${sc})`;
+          layerB.style.transform = `translateX(${60 * (1 - reveal)}px) scale(${sc})`;
+          layerA.style.clipPath = 'polygon(0 0, 54% 0, 46% 100%, 0 100%)';
+          layerB.style.clipPath = 'polygon(54% 0, 100% 0, 100% 100%, 46% 100%)';
+          layerA.style.filter = 'saturate(1.18) brightness(1.06)';
+          layerB.style.filter = 'contrast(1.15) saturate(1.15)';
+
+          splitLine.style.display = 'block';
+          splitBadge.style.display = 'flex';
+          splitBadge.style.transform = `translate(-50%, -50%) scale(${lerp(0.2, 1.0, reveal)})`;
+          splitTagL.style.display = 'block';
+          splitTagR.style.display = 'block';
+          splitTagL.style.opacity = String(reveal);
+          splitTagR.style.opacity = String(reveal);
+
+          showTitle({
+            pos: 'bottom',
+            kicker: 'DYNAMIC DAY & NIGHT CYCLE',
+            html: `CODE <span class="amber">THE NIGHT</span>`,
+            sub: 'IF IS_NIGHT: TURN ON FLOODLIGHTS · ELSE: SAVE POWER',
+            scale: lerp(1.22, 1.0, reveal),
+          });
+          return;
+        }
+
+        // ── SCENE 8 (36.5 – 42.5s): Scout Buggy Driving + Shift Boost + Radar Scan + Fog of War ──
+        if (t < 42.5) {
+          const lt = t - 36.5;
+          await setImg(layerA, tailUrl(manifest, '08_scout_buggy', 6.4, lt, 1.0));
+          const pulse = Math.sin(lt * 3.5) * 0.025;
+          const sc = lerp(1.12, 1.24, lt / 6.0) + pulse;
+          const shake = lt < 0.35 ? Math.sin(lt * 65) * (1 - lt / 0.35) * 10 : 0;
+          layerA.style.transform = `translate(${shake}px, ${shake * 0.4}px) scale(${sc})`;
+          layerA.style.filter = 'contrast(1.08) saturate(1.14)';
+          showTitle({
+            pos: 'bottom',
+            kicker: 'SCOUT BUGGY 4×4',
+            html: `DRIVE · <span class="teal">SCAN</span> · <span class="amber">EXPLORE</span>`,
+            sub: 'PIERCE THE FOG OF WAR · UNCOVER HIDDEN SECTORS',
+            scale: lerp(1.24, 1.0, easeOut(lt / 0.28)),
+          });
+          return;
+        }
+
+        // ── SCENE 9 (42.5 – 47.0s): Fast Beat-Synced Climax Montage (1.5s Cuts!) ──
+        if (t < 47.0) {
+          const lt = t - 42.5;
+          if (lt < 1.5) {
+            await setImg(layerA, tailUrl(manifest, '09_radio_tower', 3.5, lt, 1.1));
+            layerA.style.transform = `scale(${lerp(1.14, 1.26, lt / 1.5)})`;
+            showTitle({
+              pos: 'bottom',
+              html: `DECODE <span class="teal">SIGNALS</span>`,
+              scale: lerp(1.28, 1.0, easeOut(lt / 0.22)),
+            });
+          } else if (lt < 3.0) {
+            const st = lt - 1.5;
+            await setImg(layerA, tailUrl(manifest, '02_valley_colony', 4.0, st, 1.3));
+            layerA.style.transform = `scale(${lerp(1.22, 1.08, st / 1.5)})`;
+            showTitle({
+              pos: 'bottom',
+              html: `AUTOMATE <span class="amber">EVERYTHING</span>`,
+              scale: lerp(1.28, 1.0, easeOut(st / 0.22)),
+            });
+          } else {
+            const st = lt - 3.0;
+            await setImg(layerA, tailUrl(manifest, '07_night_camp', 2.8, st, 1.2));
+            layerA.style.transform = `scale(${lerp(1.14, 1.34, st / 1.5)})`;
+            layerA.style.filter = 'contrast(1.22) brightness(0.76)';
+            showTitle({
+              pos: 'center',
+              html: `EVERY LINE <span class="amber">COUNTS</span>`,
+              scale: lerp(1.3, 1.0, easeOut(st / 0.22)),
+            });
+          }
+          return;
+        }
+
+        // ── SCENE 10 (47.0 – 54.0s): Grand Finale Colony + REBOOT Logo Slam ──
+        const lt = t - 47.0;
+        await setImg(layerA, tailUrl(manifest, '02_valley_colony', 6.5, lt, 0.8));
+        const sc = lerp(1.22, 1.02, easeOut(lt / 6.5));
+        layerA.style.transform = `scale(${sc})`;
+        layerA.style.filter = 'brightness(0.65) contrast(1.12) saturate(1.15)';
+        bottomGrad.style.opacity = '0.5';
+
+        const slam = easeOut(lt / 0.35);
+        const shake = lt < 0.3 ? Math.sin(lt * 90) * (1 - lt / 0.3) * 12 : 0;
+        showTitle({
+          pos: 'center',
+          kicker: 'HOME VALLEY',
+          html: `<span class="amber" style="font-size:172px;letter-spacing:0.06em;">REBOOT</span>`,
+          sub: 'Rebuild the world. One line of code at a time.',
+          scale: lerp(2.1, 1.0, slam),
+          blur: lerp(16, 0, slam),
+          ty: shake,
+        });
+        footerEl.style.display = 'block';
+        footerEl.style.opacity = String(clamp((lt - 0.8) / 0.8, 0, 1));
+      };
+    </script>
+  </body>
+</html>
