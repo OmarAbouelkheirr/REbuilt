@@ -3,9 +3,9 @@
  * from ai-server/.env as Worker secrets. Secret values are never printed.
  */
 import { spawnSync } from 'node:child_process';
-import { cpSync, copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
-import { dirname, resolve } from 'node:path';
+import { delimiter, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -21,7 +21,9 @@ function deployRoot() {
   cpSync(resolve(root, 'shared', 'assistant-tools.json'), resolve(staged, 'shared', 'assistant-tools.json'));
   cpSync(resolve(root, 'ai-server', 'app'), resolve(staged, 'ai-server', 'app'), { recursive: true });
   for (const name of ['pyproject.toml', 'uv.lock', 'wrangler.jsonc', '.env', 'worker.py']) {
-    cpSync(resolve(root, 'ai-server', name), resolve(staged, 'ai-server', name));
+    const source = resolve(root, 'ai-server', name);
+    if (name === '.env' && !existsSync(source)) continue;
+    cpSync(source, resolve(staged, 'ai-server', name));
   }
   cpSync(resolve(root, 'node_modules', 'wrangler'), resolve(staged, 'node_modules', 'wrangler'), {
     recursive: true,
@@ -82,10 +84,26 @@ function writeBundledText() {
 
 writeBundledText();
 
+if (spawnSync('uv', ['--version'], { shell: true, stdio: 'ignore' }).status !== 0) {
+  if (process.platform === 'win32') {
+    console.error('uv is not installed.');
+    process.exit(1);
+  }
+  run('sh', ['-c', 'curl -LsSf https://astral.sh/uv/install.sh | sh']);
+  process.env.PATH = `${resolve(homedir(), '.local', 'bin')}${delimiter}${process.env.PATH ?? ''}`;
+}
+
 run('uv', ['sync', '--no-group', 'local'], serverDir);
 run('uv', ['run', 'pywrangler', 'deploy'], serverDir);
 
-const envValues = readEnvFile(resolve(serverDir, '.env'));
+const envPath = resolve(serverDir, '.env');
+if (!existsSync(envPath)) {
+  console.log('No ai-server/.env; Worker secrets were left unchanged.');
+  console.log('HUB assistant deployed.');
+  process.exit(0);
+}
+
+const envValues = readEnvFile(envPath);
 const secrets = {};
 for (const name of secretNames) {
   if (envValues[name]) secrets[name] = envValues[name];

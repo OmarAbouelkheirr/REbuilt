@@ -71,7 +71,7 @@ npm run dev:game          # Play the vertical slice (http://localhost:5173/game.
 | `npm run dev:game` | Play the REBOOT vertical slice (opening Chapters 1–4) in the dev server |
 | `npm run build:game` | Build the standalone game into `dist-game/` with only the assets it uses. Prototype builds warn about unapproved assets; `REBOOT_RELEASE=1` makes the build accept only Game Ready assets |
 | `npm run deploy:game` | Build the game against the hosted HUB assistant and publish `dist-game/` to Cloudflare Workers Static Assets (`reboot-game`). Requires `npx wrangler login` once |
-| `npm run deploy:ai` | Deploy the HUB assistant Python Worker (`reboot-hub`) and upload provider keys from `ai-server/.env` as Worker secrets |
+| `npm run deploy:ai` | Deploy the HUB assistant Python Worker (`reboot-hub`). When `ai-server/.env` is present, its provider keys are uploaded as Worker secrets; otherwise the secrets already on Cloudflare stay as they are |
 | `npm run kiln -- <args>` | Run workspace-pinned Kiln CLI |
 | `npm run kiln:status` | Check Kiln capabilities and local GPU render service |
 | `npm run kiln:view` | Open Kiln's local Live Review / Library dashboard |
