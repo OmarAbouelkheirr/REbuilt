@@ -236,7 +236,7 @@ async def test_cloudflare_rest_embedder_posts_to_workers_ai(monkeypatch: Any) ->
         captured.append((url, payload, headers))
         return {"success": True, "result": {"shape": [1, 2], "data": [[0.6, 0.8]]}}
 
-    monkeypatch.setattr("app.agent.router._post_json", fake_post)
+    monkeypatch.setattr("app.llm.http_provider._post_json", fake_post)
     embedder = CloudflareRESTEmbedder("acct-123", "tok-abc", model="@cf/baai/bge-m3")
     vectors = await embedder.embed(["test"])
 

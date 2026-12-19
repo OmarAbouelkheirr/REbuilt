@@ -5,9 +5,9 @@ import random
 import threading
 
 _lock = threading.Lock()
-# Each server copy starts on a random key, then alternates. A fresh Cloudflare
-# isolate would otherwise send its first calls to the same key.
-_turn = random.randrange(2)
+# Each server copy starts on a random key, then alternates. Initialized lazily
+# on the first request because Cloudflare Workers forbid randomness at startup.
+_turn: int | None = None
 
 
 def groq_keys() -> list[str]:
@@ -26,6 +26,8 @@ def groq_key_order() -> list[str]:
         raise RuntimeError("GROQ_API_KEY is not set")
     global _turn
     with _lock:
+        if _turn is None:
+            _turn = random.randrange(len(keys))
         start = _turn % len(keys)
         _turn += 1
     return keys[start:] + keys[:start]

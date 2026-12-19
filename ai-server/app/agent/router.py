@@ -15,7 +15,6 @@ import logging
 import math
 from typing import Any, Literal, Protocol
 
-from app.llm.http_provider import _post_json
 from app.protocol import UserMessage
 
 log = logging.getLogger(__name__)
@@ -198,6 +197,8 @@ class CloudflareRESTEmbedder:
         self.model = model
 
     async def embed(self, texts: list[str]) -> list[list[float]]:
+        from app.llm.http_provider import _post_json
+
         url = f"https://api.cloudflare.com/client/v4/accounts/{self.account_id}/ai/run/{self.model}"
         data = await _post_json(
             url,
