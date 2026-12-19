@@ -8,6 +8,13 @@
   "ai": {
     "binding": "AI"
   },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "reboot-hub-memory",
+      "database_id": "5728d9e7-05f2-493b-9549-bcab45d92822"
+    }
+  ],
   "vars": {
     "ASSISTANT_MODEL": "gemini/gemini-3.8-flash",
     "ASSISTANT_FAST_MODEL": "gemini/gemini-3.5-flash-lite",

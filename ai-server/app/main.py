@@ -97,7 +97,11 @@ class Connection:
             pass
         finally:
             await self.cancel_turn()
-            self._schedule_summary()
+            task = self._schedule_summary()
+            if task is not None and self.app.state.memory_store.has_d1:
+                # On Cloudflare Workers, finish persisting the summary to D1 before the disconnected WS request exits.
+                with contextlib.suppress(asyncio.TimeoutError, asyncio.CancelledError, Exception):
+                    await asyncio.wait_for(task, timeout=10.0)
 
     async def handle(self, msg: Any) -> bool:
         """Returns False when the socket should close."""
@@ -107,7 +111,7 @@ class Connection:
                 await self.ws.close()
                 return False
             memory = (
-                self.app.state.memory_store.get(msg.player_id)
+                await self.app.state.memory_store.aget(msg.player_id)
                 if msg.player_id
                 else None
             )
@@ -138,24 +142,24 @@ class Connection:
         player_id = self.session.player_id
         if player_id:
             await cancel_summary_task(self.app, player_id)
-            self.app.state.memory_store.delete(player_id)
+            await self.app.state.memory_store.adelete(player_id)
         self.session.memory = None
         self.session.history.clear()
         self.session.player_code.clear()
         self.session.needs_summary = False
         await self.send(MemoryCleared())
 
-    def _schedule_summary(self) -> None:
+    def _schedule_summary(self) -> asyncio.Task[Any] | None:
         session = self.session
         if session is None or not session.player_id or not session.needs_summary or not session.history:
-            return
+            return None
         summarizer = get_summarizer(self.app)
         if summarizer is None:
-            return
+            return None
         player_id = session.player_id
         history_snapshot = [dict(m) for m in session.history]
         session.needs_summary = False
-        schedule_summary_task(self.app, player_id, history_snapshot, summarizer)
+        return schedule_summary_task(self.app, player_id, history_snapshot, summarizer)
 
     async def start_turn(self, msg: UserMessage) -> None:
         if self.session is None:
@@ -316,11 +320,14 @@ def create_app(
 
     @app.get("/health")
     async def health() -> dict[str, object]:
+        store: MemoryStore = app.state.memory_store
+        memory_backend = "d1" if store.has_d1 else ("memory" if store.db_path == ":memory:" else "sqlite")
         return {
             "ok": True,
             "protocol_version": PROTOCOL_VERSION,
             "model_configured": bool(app.state.settings.model),
             "router_enabled": bool(app.state.settings.router_enabled),
+            "memory_backend": memory_backend,
         }
 
     @app.post("/api/parent-report")
@@ -329,7 +336,7 @@ def create_app(
         player_id = body.player_id.strip()
         if not player_id:
             raise HTTPException(status_code=422, detail="player_id required")
-        memory = app.state.memory_store.get(player_id)
+        memory = await app.state.memory_store.aget(player_id)
         provider = app.state.provider
         if provider is None:
             model_name = app.state.settings.model

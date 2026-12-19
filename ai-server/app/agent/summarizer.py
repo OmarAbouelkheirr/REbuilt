@@ -138,7 +138,7 @@ class Summarizer:
         if not transcript:
             return None
 
-        existing = self.store.get(player_id)
+        existing = await self.store.aget(player_id)
         existing_json = json.dumps(
             existing.to_summary_dict()
             if existing is not None
@@ -172,4 +172,4 @@ class Summarizer:
         parsed = parse_summary_json("".join(chunks), player_id)
         if parsed is None:
             return None
-        return self.store.upsert(parsed)
+        return await self.store.aupsert(parsed)

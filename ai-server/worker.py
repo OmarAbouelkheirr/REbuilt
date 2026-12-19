@@ -62,6 +62,11 @@ class _EnvASGI:
         if env is not None:
             changed = _bind_env(env)
             state = getattr(self.app, "state", None)
+            db_binding = getattr(env, "DB", None)
+            if state is not None and db_binding is not None:
+                memory_store = getattr(state, "memory_store", None)
+                if memory_store is not None and hasattr(memory_store, "set_d1"):
+                    memory_store.set_d1(db_binding)
             ai_binding = getattr(env, "AI", None)
             if state is not None and ai_binding is not None:
                 existing_router = getattr(state, "router", None)
