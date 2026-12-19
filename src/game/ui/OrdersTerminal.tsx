@@ -3,6 +3,7 @@ import type { EditorView } from '@codemirror/view';
 import type { Diagnostic } from '../../script';
 import { assistantEnabled } from '../assistant/assistantBridge';
 import { play } from '../audio/sfx';
+import { notifyProactiveRun } from '../assistant/proactiveHooks';
 import { AssistantChatBody } from './AssistantPanel';
 import type { GameWorld } from '../sim/world';
 import { useGame } from '../store';
@@ -80,6 +81,7 @@ export function OrdersTerminal({ world }: { world: GameWorld }) {
   };
   const run = () => {
     const res = world.runOrders();
+    notifyProactiveRun(world, "Nadia's orders", world.ordersSource, res.diagnostics);
     if (!res.ok) {
       const e = res.diagnostics.find((d) => d.severity === 'error');
       setDiag(e ?? null);

@@ -6,6 +6,8 @@
  */
 import { Fragment, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { getAssistantBridge, type AssistantIntent, type ChatMessage } from '../assistant/assistantBridge';
+import { getProactiveCoach, type ProactiveNudge } from '../assistant/proactiveCoach';
+import { getObjectiveSnapshot } from '../assistant/proactiveHooks';
 import { captureEvalSnapshot } from '../assistant/toolHandlers';
 import { play } from '../audio/sfx';
 import type { GameWorld } from '../sim/world';
@@ -177,6 +179,7 @@ export function AssistantChatBody({ world, embedded = false }: { world: GameWorl
 
   const send = (text: string, intent?: AssistantIntent) => {
     if (!connected || snap.streaming) return;
+    getProactiveCoach().markChatUsed();
     if (bridge.sendMessage(text, intent)) {
       play('click');
     }
@@ -323,15 +326,88 @@ export function AssistantChatBody({ world, embedded = false }: { world: GameWorl
   );
 }
 
+function ProactiveNudgeBubble({
+  nudge,
+  arabic,
+  inTerminal,
+  onAccept,
+  onDismiss,
+}: {
+  nudge: ProactiveNudge;
+  arabic: boolean;
+  inTerminal: boolean;
+  onAccept: () => void;
+  onDismiss: () => void;
+}) {
+  return (
+    <aside
+      className={`asst-nudge card ${inTerminal ? 'is-in-terminal' : ''}`}
+      data-testid="assistant-proactive-nudge"
+      dir={arabic ? 'rtl' : 'ltr'}
+      role="status"
+      aria-live="polite"
+    >
+      <div className="asst-nudge-top">
+        <Badge speaker="hub" small />
+        <p className="asst-nudge-text">{arabic ? nudge.messageAr : nudge.messageEn}</p>
+        <button
+          type="button"
+          className="asst-nudge-close"
+          data-testid="assistant-nudge-dismiss"
+          aria-label={arabic ? 'إغلاق الاقتراح' : 'Dismiss suggestion'}
+          onClick={onDismiss}
+        >
+          ✕
+        </button>
+      </div>
+      <div className="asst-nudge-actions">
+        <button
+          type="button"
+          className="kit kit-teal asst-nudge-accept"
+          data-testid="assistant-nudge-accept"
+          onClick={onAccept}
+        >
+          {arabic ? 'أيوه، ساعدني' : 'Yes, help me'}
+        </button>
+      </div>
+    </aside>
+  );
+}
+
 export function AssistantPanel({ world }: { world: GameWorld }) {
   const bridge = getAssistantBridge();
+  const coach = getProactiveCoach();
   const snap = useSyncExternalStore(bridge.subscribe, bridge.getSnapshot, bridge.getSnapshot);
+  const nudge = useSyncExternalStore(coach.subscribe, coach.getSnapshot, coach.getSnapshot);
   const open = useGame((s) => s.assistantOpen);
   const inTerminal = useGame((s) => Boolean(s.terminalMachineId || s.terminalBuildingId || s.ordersOpen));
+  const profileName = useGame((s) => s.profile?.name ?? '');
 
   useEffect(() => {
     bridge.connect();
   }, [bridge]);
+
+  // Clear active nudge whenever the player opens HUB chat.
+  useEffect(() => {
+    if (open) coach.markChatUsed();
+  }, [open, coach]);
+
+  // Gently poll for idle pauses inside active coding lessons (0 API calls).
+  useEffect(() => {
+    const check = () => {
+      const { objectiveKey, inCodeLesson } = getObjectiveSnapshot(world);
+      const st = useGame.getState();
+      coach.checkIdle({
+        objectiveKey,
+        inCodeLesson,
+        hasOpenEditor: Boolean(st.terminalMachineId || st.terminalBuildingId || st.ordersOpen),
+        assistantOpen: st.assistantOpen,
+      });
+    };
+    check();
+    const id = window.setInterval(check, 5000);
+    return () => window.clearInterval(id);
+  }, [world, coach]);
 
   // Dev-only helper on window for scripting eval snapshots.
   useEffect(() => {
@@ -362,13 +438,40 @@ export function AssistantPanel({ world }: { world: GameWorld }) {
     }
   }, [snap.status, open, inTerminal]);
 
-  // When an IDE terminal is open, HUB lives inside the IDE's "Ask HUB" tab instead of floating.
-  if (inTerminal) return null;
-
   const connected = snap.status === 'connected';
+  const preferArabic = (() => {
+    for (let i = snap.messages.length - 1; i >= 0; i--) {
+      if (snap.messages[i].role === 'user') return hasArabic(snap.messages[i].text);
+    }
+    return hasArabic(profileName);
+  })();
+
+  const nudgeEl =
+    nudge && connected && !open ? (
+      <ProactiveNudgeBubble
+        nudge={nudge}
+        arabic={preferArabic}
+        inTerminal={inTerminal}
+        onAccept={() => {
+          const accepted = coach.accept();
+          if (!accepted) return;
+          useGame.setState({ assistantOpen: true });
+          bridge.sendMessage(preferArabic ? accepted.promptAr : accepted.promptEn);
+          play('click');
+        }}
+        onDismiss={() => {
+          coach.dismiss();
+          play('click');
+        }}
+      />
+    ) : null;
+
+  // When an IDE terminal is open, HUB lives inside the IDE's "Ask HUB" tab instead of floating.
+  if (inTerminal) return nudgeEl;
 
   return (
     <>
+      {nudgeEl}
       <button
         type="button"
         className={`asst-fab kit ${connected ? (open ? 'kit-amber' : 'kit-teal') : 'kit-steel is-offline'}`}

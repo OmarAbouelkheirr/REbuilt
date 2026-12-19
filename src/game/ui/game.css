@@ -8138,3 +8138,78 @@ textarea::-webkit-scrollbar-thumb:hover,
   line-height: 1.35;
   margin-bottom: 0.25rem;
 }
+
+/* ── Proactive HUB Nudge Bubble ── */
+.asst-nudge {
+  position: fixed;
+  right: 1rem;
+  bottom: 4.4rem;
+  z-index: 65;
+  width: min(320px, calc(100vw - 2rem));
+  padding: 0.7rem 0.8rem;
+  background: var(--ui-paper);
+  border: 2.5px solid var(--ui-ink);
+  border-radius: 14px;
+  box-shadow: 0 6px 0 var(--ui-ink);
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  animation: asst-nudge-in 0.24s ease-out;
+}
+.asst-nudge.is-in-terminal {
+  bottom: 1.15rem;
+}
+.asst-nudge-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+}
+.asst-nudge-text {
+  margin: 0;
+  flex: 1;
+  font-size: 0.84rem;
+  line-height: 1.4;
+  font-weight: 700;
+  color: var(--ui-ink);
+}
+.asst-nudge-close {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  border: 1.5px solid color-mix(in srgb, var(--ui-ink) 35%, transparent);
+  background: transparent;
+  color: var(--ui-ink);
+  font-size: 0.75rem;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.asst-nudge-close:hover {
+  background: color-mix(in srgb, var(--ui-ink) 10%, transparent);
+}
+.asst-nudge-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+.asst-nudge-accept {
+  padding: 0.32rem 0.75rem;
+  font-size: 0.8rem;
+}
+@keyframes asst-nudge-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .asst-nudge {
+    animation: none;
+  }
+}

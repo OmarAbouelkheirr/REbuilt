@@ -14,6 +14,7 @@ import { Toolbox } from './Toolbox';
 import { assistantEnabled } from '../assistant/assistantBridge';
 import { isSavedInVault, saveToVault, scheduleVaultAutoSave } from '../content/scriptVault';
 import { closeTerminal, openLibrary } from './actions';
+import { notifyProactiveRun } from '../assistant/proactiveHooks';
 import { AssistantChatBody } from './AssistantPanel';
 import { pageOpen } from '../content/library';
 import { cardCoach, recordRun, textCoach, type CardCoach } from './lessons';
@@ -967,6 +968,7 @@ function Controls({
   const paused = world.paused;
   const run = () => {
     const res = world.runProgram(program.id);
+    notifyProactiveRun(world, machine.name, program.source, res.diagnostics);
     if (!res.ok) {
       useGame
         .getState()

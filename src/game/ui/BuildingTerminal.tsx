@@ -3,6 +3,7 @@ import type { EditorView } from '@codemirror/view';
 import type { Diagnostic } from '../../script';
 import { assistantEnabled } from '../assistant/assistantBridge';
 import { play } from '../audio/sfx';
+import { notifyProactiveRun } from '../assistant/proactiveHooks';
 import { AssistantChatBody } from './AssistantPanel';
 import { BUILDING_DEFS, type BuildingType } from '../sim/defs';
 import type { Building } from '../sim/types';
@@ -196,6 +197,7 @@ export function BuildingTerminal({ world }: { world: GameWorld }) {
   const runCode = () => {
     const src = view.current?.state.doc.toString() ?? b.codeDraft ?? initialSource;
     const res = world.runBuildingCode(b.id, src);
+    notifyProactiveRun(world, b.name, src, res.diagnostics);
     if (res.ok) b.codeDraft = undefined;
     setRunMsg(res.status);
     setDiag(res.diagnostics.find((d) => d.severity === 'error') ?? null);
