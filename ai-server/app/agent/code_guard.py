@@ -5,9 +5,11 @@ CodeTooLong (the loop regenerates), or, in replace mode, sends a short note in i
 """
 
 from collections.abc import Awaitable, Callable
+import re
 
 FENCE = "```"
 REPLACED_NOTE = "\n(HUB removed a long code example. Try writing that part yourself!)\n"
+_INLINE_CODE_LIST_LINE_RE = re.compile(r"^\s*(?:(?:\d+|[\u0660-\u0669]+)[.)]|[-*•])\s*`([^`\n]+)`\s*$")
 
 
 class CodeTooLong(Exception):
@@ -29,6 +31,7 @@ class CodeBlockFilter:
         self._allowed = allowed_lines or set()
         # The limit is per reply, not per block: three 1-line blocks are still a 3-line program.
         self._used_lines = 0
+        self._prose_parts: list[str] = []
         self._buffer = ""
         self._inside = False
 
@@ -38,6 +41,11 @@ class CodeBlockFilter:
 
     async def close(self) -> None:
         await self._drain(final=True)
+        if self._max_lines is not None and not self._replace and self._prose_parts:
+            inline_cmds = inline_code_list_lines("".join(self._prose_parts))
+            new_cmds = [cmd for cmd in inline_cmds if normalize_line(cmd) not in self._allowed]
+            if self._used_lines + len(new_cmds) > self._max_lines:
+                raise CodeTooLong
 
     async def _drain(self, final: bool) -> None:
         while self._buffer:
@@ -48,11 +56,16 @@ class CodeBlockFilter:
                     keep = 0 if final else _trailing_backticks(self._buffer)
                     out = self._buffer[: len(self._buffer) - keep]
                     if out:
+                        if self._max_lines is not None:
+                            self._prose_parts.append(out)
                         await self._emit(out)
                     self._buffer = self._buffer[len(out) :]
                     return
                 if start > 0:
-                    await self._emit(self._buffer[:start])
+                    prose = self._buffer[:start]
+                    if self._max_lines is not None:
+                        self._prose_parts.append(prose)
+                    await self._emit(prose)
                 self._buffer = self._buffer[start:]
                 self._inside = True
             else:
@@ -99,6 +112,16 @@ def count_code_lines(block: str) -> int:
 def normalize_line(line: str) -> str:
     """Ignore indentation, repeated spaces, case and comments when comparing code lines."""
     return " ".join(line.split("#", 1)[0].split()).lower()
+
+
+def inline_code_list_lines(text: str) -> list[str]:
+    """Extract commands written as numbered/bulleted inline-code list items (e.g. '1. `go to hub`')."""
+    out: list[str] = []
+    for line in text.splitlines():
+        m = _INLINE_CODE_LIST_LINE_RE.match(line)
+        if m:
+            out.append(m.group(1))
+    return out
 
 
 def player_code_lines(source: str) -> set[str]:

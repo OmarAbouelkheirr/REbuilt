@@ -77,3 +77,22 @@ async def test_two_single_line_blocks_are_fine():
 def test_count_code_lines():
     assert count_code_lines("```python\na\n\nb\n```") == 2
     assert count_code_lines("```say hi```") == 1
+
+
+async def test_numbered_inline_code_command_list_is_rejected_in_lesson():
+    reply = (
+        "رتب الأوامر دي:\n"
+        "1. `go to scrap pile`\n"
+        "2. `pick up materials`\n"
+        "3. `go to hub`\n"
+        "4. `drop all`\n"
+    )
+    out = []
+
+    async def emit(t):
+        out.append(t)
+
+    f = CodeBlockFilter(emit, max_lines=2)
+    await f.feed(reply)
+    with pytest.raises(CodeTooLong):
+        await f.close()

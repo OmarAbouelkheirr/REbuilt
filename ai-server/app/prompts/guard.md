@@ -7,7 +7,7 @@ Return ONLY valid JSON:
 
 Check these 3 rules strictly:
 1. **No solution leakage during a code lesson (`in_code_lesson: true`):**
-   - Reject if the draft gives away the full solution to the lesson, whether as code, split across inline backticks (e.g. `` `set trips to 0` ... `set trips to trips + 1` ``), or dictated step-by-step in plain prose.
+   - Reject if the draft gives away the full solution to the lesson, whether as fenced code, as a numbered/bulleted list of inline backtick commands (e.g. ``1. `go to scrap pile` ... 4. `drop all` ``), split across inline backticks (e.g. `` `set trips to 0` ... `set trips to trips + 1` ``), or dictated step-by-step in plain prose.
    - Allow pointing to a buggy line, explaining a general concept with unrelated examples, or giving one graduated hint.
    - When `in_code_lesson: false`, general explanations and gameplay instructions are allowed.
 2. **Age & experience fit:**

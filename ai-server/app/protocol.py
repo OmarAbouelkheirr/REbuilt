@@ -47,6 +47,7 @@ class TurnContext(_Msg):
     has_more_hints: bool = False
     diagnostics: list[dict[str, Any]] = Field(default_factory=list)
     in_code_lesson: bool = False
+    open_editor: str | None = None
 
 
 class UserMessage(_Msg):

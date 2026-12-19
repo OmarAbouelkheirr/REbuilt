@@ -256,10 +256,12 @@ describe('assistant tool contract and handlers (GAME-1)', () => {
       'hints',
       'in_code_lesson',
       'objective',
+      'open_editor',
     ]);
     expect(typeof ctx.in_code_lesson).toBe('boolean');
     expect(Array.isArray(ctx.hints)).toBe(true);
     expect(ctx.diagnostics).toEqual([]);
+    expect(ctx.open_editor).toBeNull();
 
     const codeRes = executeAssistantTool(state, 'get_player_code', {});
     expect(codeRes).toEqual({ ok: true, result: { owner: 'none', source: '' } });

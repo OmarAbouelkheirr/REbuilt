@@ -189,11 +189,18 @@ export function AssistantChatBody({ world, embedded = false }: { world: GameWorl
     setInput('');
   };
 
+  const lastUserArabic = (() => {
+    for (let i = snap.messages.length - 1; i >= 0; i--) {
+      if (snap.messages[i].role === 'user') return hasArabic(snap.messages[i].text);
+    }
+    return hasArabic(input);
+  })();
+
   const onQuickExplainMore = () => {
     const st = useGame.getState();
     st.director?.requestHint();
     st.bump();
-    send('Can you explain more?', 'explain_more');
+    send(lastUserArabic ? 'ممكن توضحلي أكتر؟' : 'Can you explain more?', 'explain_more');
   };
 
   if (!connected) {
@@ -229,7 +236,7 @@ export function AssistantChatBody({ world, embedded = false }: { world: GameWorl
           className="kit kit-cream asst-quick-btn"
           data-testid="assistant-quick-what-now"
           disabled={snap.streaming}
-          onClick={() => send('What should I do right now?', 'what_now')}
+          onClick={() => send(lastUserArabic ? 'المفروض أعمل إيه دلوقتي؟' : 'What should I do right now?', 'what_now')}
         >
           What now?
         </button>
@@ -247,7 +254,12 @@ export function AssistantChatBody({ world, embedded = false }: { world: GameWorl
           className="kit kit-cream asst-quick-btn"
           data-testid="assistant-quick-concept"
           disabled={snap.streaming}
-          onClick={() => send('Explain the programming concept here.', 'explain_concept')}
+          onClick={() =>
+            send(
+              lastUserArabic ? 'اشرحلي الفكرة البرمجية هنا.' : 'Explain the programming concept here.',
+              'explain_concept',
+            )
+          }
         >
           Explain concept
         </button>

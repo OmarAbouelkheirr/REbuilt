@@ -26,6 +26,7 @@ export interface TurnContext {
   has_more_hints: boolean;
   diagnostics: CompactDiagnostic[];
   in_code_lesson: boolean;
+  open_editor?: string | null;
 }
 
 export interface CompactDiagnostic {
@@ -340,11 +341,23 @@ export function buildTurnContext(state: AssistantGameState): TurnContext {
     ? summarizeDiagnostics(state)
     : { ok: true as const, diagnostics: [] };
 
+  let openEditor: string | null = null;
+  if (state.terminalMachineId) {
+    const m = world.machine(state.terminalMachineId);
+    openEditor = m ? `machine:${m.name}` : `machine:${state.terminalMachineId}`;
+  } else if (state.terminalBuildingId) {
+    const b = world.building(state.terminalBuildingId);
+    openEditor = b ? `building:${b.name}` : `building:${state.terminalBuildingId}`;
+  } else if (state.ordersOpen) {
+    openEditor = 'orders';
+  }
+
   return {
     objective,
     hints: view ? [...view.hints] : [],
     has_more_hints: view ? view.hasMoreHints : false,
     diagnostics: diagRes.ok ? diagRes.diagnostics : [],
     in_code_lesson: inCodeLesson,
+    open_editor: openEditor,
   };
 }
