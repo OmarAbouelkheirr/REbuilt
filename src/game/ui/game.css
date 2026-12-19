@@ -8142,21 +8142,24 @@ textarea::-webkit-scrollbar-thumb:hover,
 /* ── Proactive HUB Nudge Bubble ── */
 .asst-nudge {
   position: fixed;
-  right: 1rem;
-  bottom: 4.4rem;
+  right: 0.9rem;
+  bottom: 4.5rem;
   z-index: 65;
   width: min(320px, calc(100vw - 2rem));
   padding: 0.7rem 0.8rem;
-  background: var(--ui-paper);
-  border: 2.5px solid var(--ui-ink);
+  background: var(--ui-card);
+  border: var(--outline);
   border-radius: 14px;
-  box-shadow: 0 6px 0 var(--ui-ink);
+  box-shadow: var(--depth), var(--lift);
+  color: var(--ui-text);
+  pointer-events: auto;
   display: flex;
   flex-direction: column;
   gap: 0.55rem;
   animation: asst-nudge-in 0.24s ease-out;
 }
 .asst-nudge.is-in-terminal {
+  right: calc(min(32rem, 42vw) + 1.6rem);
   bottom: 1.15rem;
 }
 .asst-nudge-top {
