@@ -52,106 +52,63 @@ const concept = (len: number, i: number, c: { concept: string; game: string; lif
 const SEGMENTS: Seg[] = [
   { name: 'trailer', len: TRAILER_SECONDS, node: <Trailer />, raw: true },
 
-  // ── 1. Problem & vision ──
-  {
-    name: 'problem',
-    len: 9,
-    node: (
-      <>
-        <Backdrop src="code_type" from={6} />
-        <Bullets
-          heading="The problem"
-          items={[
-            { title: 'Code feels abstract', text: 'Beginners learn syntax, but never see what a program actually does.' },
-            { title: 'Tools, not ideas', text: 'Tutorials teach a language. They rarely teach the thinking behind it.' },
-            { title: 'No reason to care', text: 'Exercises have no stakes, so motivation fades fast.' },
-            { title: 'Hard to debug', text: 'When code fails, beginners cannot see why.' },
-          ]}
-        />
-      </>
-    ),
-  },
+  // ── 1. Vision ──
   {
     name: 'vision',
-    len: 8,
+    len: 7,
     node: (
       <>
         <Backdrop src="camp_big" from={2} />
         <SectionTitle
           n="OUR VISION"
           title="Learn to code by rebuilding a world"
-          sub="A software failure broke the machines that ran the city. You fix it by reading, writing and debugging their code."
+          sub="Programming is not a list of tools. It is a way of thinking — so we teach it inside a world that needs it."
         />
       </>
     ),
   },
+
+  // ── 2. Core loop: problem → code → the camp changes ──
+  section('loop head', 3, '01', 'Gameplay', 'Find a problem. Write code. Watch the camp change.', 'carts_auto', 2),
+  beat('brief', 5, 'g_brief', 2, 'A REAL PROBLEM', 'Every mission is a problem in the camp — not an exercise.', { cam: { x: 0.5, y: 0.5, zoom: 1.25 } }),
+  beat('cards', 5, 'cards', 2, 'STEP 1 · CODE BLOCKS', 'Beginners snap instruction cards together. No syntax errors.', { cam: CODE }),
+  beat('text', 4, 'code_t1', 0.8, 'STEP 2 · TEXT CODE', 'The same program as real text. The cards were code all along.', { cam: CODE }),
+  beat('run', 10, 'g_run', 4, 'STEP 3 · RUN & DEBUG', 'Run it in the world, then step line by line: the highlighted line is what the cart does right now.', { cam: { x: 0.7, y: 0.5, zoom: 1.25 }, speed: 1.2 }),
+  beat('auto', 5, 'carts_auto', 1, 'THE WORLD RUNS YOUR CODE', 'Fix the program and the whole supply chain fixes itself.', { cam: { x: 0.5, y: 0.5, zoom: 1.15 }, speed: 1.5 }),
+  beat('buildings', 5, 'building_type', 1.5, 'BUILDINGS ARE PROGRAMMABLE', 'The workshop decides what to craft and where to send it.', { cam: { x: 0.75, y: 0.45, zoom: 1.35 }, speed: 1.2 }),
+  beat('docs', 6, 'docs_diagram', 1.5, 'KNOWLEDGE LIBRARY', 'Every concept has a page with an illustrated step-by-step in the valley.', { cam: { x: 0.5, y: 0.45, zoom: 1.3 } }),
+
+  // ── 3. AI ──
+  section('ai head', 3, '02', 'HUB · the AI agent', 'It sees your game and coaches you — it never hands you the answer.', 'hub_en', 8),
+  beat('hub en', 10, 'hub_en', 3.2, 'ASK ANYTHING', 'HUB reads the real game state — your code, its errors, the world — and explains what went wrong.', { cam: { x: 0.8, y: 0.4, zoom: 1.6 } }),
+  beat('hub ar', 7, 'hub_ar', 3.3, 'IN ARABIC TOO', 'Players can ask in Arabic. HUB adapts its tone to the player’s age and experience.', { cam: { x: 0.8, y: 0.42, zoom: 1.6 } }),
   {
-    name: 'pillars',
+    name: 'architecture',
     len: 10,
     node: (
       <>
-        <Backdrop src="free_orbit" from={3} />
-        <Bullets
-          heading="Design pillars"
-          cols={3}
-          items={[
-            { title: 'Real bugs, real stakes', text: 'Every challenge is a faulty program you can watch fail in the world.' },
-            { title: 'One concept at a time', text: 'Each idea starts in its simplest form and grows with the settlement.' },
-            { title: 'Plain, real code', text: 'Reads like English, uses real programming words that carry over.' },
-            { title: 'See, step, rewind', text: 'Programs run visibly. Pause, step line by line, fix, run again.' },
-            { title: 'Automate, don’t micromanage', text: 'Every building and machine is programmable. People never are.' },
-            { title: 'Fun first', text: 'Building and growing the camp is fun on its own. Code is your superpower.' },
-          ]}
-        />
+        <AbsoluteFill style={{ background: INK }} />
+        <Architecture />
       </>
     ),
   },
+  beat('parent report', 7, 'parent_report', 4, 'PARENT REPORT', 'A local learning journal becomes a printable report in Arabic, with an AI-written summary of progress.', { cam: { x: 0.38, y: 0.27, zoom: 2.0 } }),
 
-  // ── 2. Story ──
-  section('story head', 3.5, '01', 'The story', 'One city. One server. One bad update.', 'title_reel', 17.4),
-  beat('story city', 7, 'film', 3, 'THE CITY', 'Everything in the city ran on MERIDIAN — one central server.', { cam: { x: 0.5, y: 0.5, zoom: 1.05 } }),
-  beat('story blackout', 7, 'film', 38.5, 'THE FAILURE', 'An update failed. With a single point of failure, the whole city went dark at once.', { cam: { x: 0.5, y: 0.5, zoom: 1.05 } }),
-  beat('story valley', 6, 'film', 55, 'THREE WEEKS LATER', 'You were the engineer who signed off on that update. Now you rebuild — one program at a time.', { cam: { x: 0.5, y: 0.5, zoom: 1.05 } }),
+  // ── 4. Concepts in real life ──
+  section('concepts head', 3, '03', 'Not just code', 'Every concept is an idea you use everywhere — not a tool to memorize.', 'free_zoomout', 2),
+  concept(4.5, 1, { concept: 'Functions', game: 'haul(pile, store) — write once, reuse for every pile.', life: 'A recipe or a checklist you follow again and again.', src: 'code_type', from: 9, cam: { x: 0.8, y: 0.45, zoom: 1.5 } }),
+  concept(4.5, 2, { concept: 'Error handling', game: 'try / on error: the cart recovers when a road is blocked.', life: 'A plan B: apps that retry when the network drops.', src: 'code_type', from: 12, cam: { x: 0.8, y: 0.5, zoom: 1.5 } }),
+  concept(4.5, 3, { concept: 'Monitoring', game: 'Logs show what every machine did, and when it failed.', life: 'How engineers keep servers, hospitals and banks running.', src: 'logs', from: 2, cam: { x: 0.5, y: 0.5, zoom: 1.2 } }),
+  concept(4.5, 4, { concept: 'No single point of failure', game: 'One server ran the whole city — and took it down.', life: 'Why real systems keep backups and spread the load.', src: 'film', from: 40, cam: { x: 0.5, y: 0.5, zoom: 1.1 } }),
 
-  // ── 3. Core loop ──
-  section('loop head', 3.5, '02', 'Gameplay', 'Find a problem. Write code. Watch the camp change.', 'carts_auto', 2),
-  beat('brief', 6, 'g_brief', 2, 'A REAL PROBLEM', 'Every mission is a problem in the camp: a hub that overflows, a cart that never stops, a generator out of power.', { cam: { x: 0.5, y: 0.5, zoom: 1.25 } }),
-  beat('cards', 7, 'cards', 1.5, 'STEP 1 · CODE BLOCKS', 'Beginners start by snapping instruction cards together. No typing, no syntax errors.', { cam: CODE }),
-  beat('text', 5.5, 'code_t1', 0.6, 'STEP 2 · TEXT CODE', 'The same program as real text. The cards were code all along.', { cam: CODE }),
-  beat('run', 14, 'g_run', 3, 'STEP 3 · RUN, STEP, DEBUG', 'Run it in the world. Pause and step line by line: the highlighted line is what the cart is doing right now.', { cam: { x: 0.7, y: 0.5, zoom: 1.25 } }),
-  beat('auto', 7, 'carts_auto', 1, 'THE WORLD RUNS YOUR CODE', 'Carts follow your program on their own. Fix the code, and the whole supply chain fixes itself.', { cam: { x: 0.5, y: 0.5, zoom: 1.15 }, speed: 1.5 }),
-  beat('buildings', 7, 'building_type', 1, 'BUILDINGS ARE PROGRAMMABLE', 'The workshop decides what to craft and where to send it — with conditions you write.', { cam: { x: 0.75, y: 0.45, zoom: 1.35 } }),
-
-  // ── 4. Learning ──
-  section('learn head', 3.5, '03', 'Learning', 'Every concept is earned inside the game.', 'docs_diagram', 3),
-  beat('docs', 8, 'docs_diagram', 1, 'KNOWLEDGE LIBRARY', 'Each concept gets a page: plain explanation, code that builds on what you know, and an illustrated step-by-step in the valley.', { cam: { x: 0.5, y: 0.45, zoom: 1.3 } }),
-  beat('radio', 7, 'mg_radio', 1, 'PUZZLE · ENCODING', 'Decode the radio tower signal: how numbers and text become bits.', { cam: { x: 0.5, y: 0.5, zoom: 1.4 } }),
-  beat('gates', 7, 'mg_gates', 1, 'PUZZLE · LOGIC GATES', 'Wire the generator circuit with AND, OR and NOT — the logic inside every chip.', { cam: { x: 0.5, y: 0.5, zoom: 1.4 } }),
-
-  // ── 5. Concepts in real life ──
-  section('concepts head', 4, '04', 'Not just code', 'Every concept is an idea you can use anywhere — not a tool to memorize.', 'free_zoomout', 2),
-  concept(5.5, 1, { concept: 'Loops', game: 'A cart repeats its supply route forever.', life: 'Bus routes, factory lines, a washing-machine cycle.', src: 'carts_auto', from: 3, speed: 1.5 }),
-  concept(5.5, 2, { concept: 'Conditions', game: '“if hub is full: go to warehouse”', life: 'Traffic lights, thermostats, every decision you plan ahead.', src: 'code_t2', from: 7, cam: { x: 0.8, y: 0.42, zoom: 1.6 } }),
-  concept(5.5, 3, { concept: 'Functions', game: 'haul(pile, store) — write once, reuse for every pile.', life: 'A recipe or a checklist you follow again and again.', src: 'code_type', from: 9, cam: { x: 0.8, y: 0.45, zoom: 1.5 } }),
-  concept(5.5, 4, { concept: 'Error handling', game: 'try / on error: the cart recovers when a road is blocked.', life: 'A plan B: apps that retry when the network drops.', src: 'code_type', from: 12, cam: { x: 0.8, y: 0.5, zoom: 1.5 } }),
-  concept(5.5, 5, { concept: 'Encoding', game: 'Decode the radio signal bit by bit.', life: 'QR codes, Wi-Fi, Morse code, every photo on your phone.', src: 'mg_radio', from: 3, cam: { x: 0.5, y: 0.5, zoom: 1.6 } }),
-  concept(5.5, 6, { concept: 'Logic gates', game: 'Wire the generator circuit.', life: 'Every chip in every computer is built from them.', src: 'mg_gates', from: 3, cam: { x: 0.5, y: 0.5, zoom: 1.6 } }),
-  concept(5.5, 7, { concept: 'Monitoring', game: 'Logs show what every machine did, and when it failed.', life: 'How real engineers keep servers, hospitals and banks running.', src: 'logs', from: 2, cam: { x: 0.5, y: 0.5, zoom: 1.2 } }),
-  concept(5.5, 8, { concept: 'No single point of failure', game: 'One server ran the whole city — and took it down.', life: 'Why real systems keep backups and spread the load.', src: 'film', from: 40, cam: { x: 0.5, y: 0.5, zoom: 1.1 } }),
-
-  // ── 6. Settlement & world ──
-  section('world head', 3.5, '05', 'A living settlement', 'Build, run the economy, explore.', 'camp_big', 1),
-  beat('shop', 6, 'shop', 1.5, 'BUILD', 'Place buildings with real requirements: power, storage, roads.', { cam: { x: 0.5, y: 0.55, zoom: 1.15 } }),
-  beat('report', 6, 'report', 1.5, 'ECONOMY', 'Materials, power and storage flow between buildings. Better code means a stronger economy.', { cam: { x: 0.5, y: 0.5, zoom: 1.05 } }),
-  beat('logs', 6, 'logs', 1.5, 'MONITORING', 'The log console shows every machine’s output, warnings and errors.', { cam: { x: 0.5, y: 0.5, zoom: 1.1 } }),
-  beat('explore', 7, 'buggy_close', 2.5, 'EXPLORE', 'Drive the rover out into the valley to find salvage and new zones.', { cam: { x: 0.5, y: 0.5, zoom: 1.2 } }),
+  // ── 5. Growth, tech, close ──
   {
     name: 'growth',
-    len: 6,
+    len: 5,
     node: (
       <>
         <Wipe
-          at={s(2.6)}
+          at={s(2.2)}
           frames={14}
           before={<Clip src="camp_small" from={1.5} camFrom={{ x: 0.5, y: 0.5, zoom: 1.1 }} camTo={{ x: 0.5, y: 0.5, zoom: 1.0 }} />}
           after={<Clip src="camp_big" from={1.5} camFrom={{ x: 0.5, y: 0.5, zoom: 1.05 }} camTo={{ x: 0.5, y: 0.5, zoom: 0.98 }} />}
@@ -160,22 +117,9 @@ const SEGMENTS: Seg[] = [
       </>
     ),
   },
-
-  // ── 7. AI & tech ──
-  section('ai head', 3.5, '06', 'HUB · the AI tutor', 'An agent that sees your game and guides you — without giving away the answer.', 'code_type', 8),
-  {
-    name: 'architecture',
-    len: 13,
-    node: (
-      <>
-        <AbsoluteFill style={{ background: INK }} />
-        <Architecture />
-      </>
-    ),
-  },
   {
     name: 'tech',
-    len: 9,
+    len: 7,
     node: (
       <>
         <Backdrop src="free_orbit" from={6} />
@@ -183,32 +127,12 @@ const SEGMENTS: Seg[] = [
           heading="How it’s built"
           cols={3}
           items={[
-            { title: 'Own language', text: 'REBOOT Script: our parser, interpreter and diagnostics, in TypeScript.' },
-            { title: '3D in the browser', text: 'React Three Fiber + Three.js. No install, runs on a laptop.' },
-            { title: 'Code editor', text: 'CodeMirror with highlighting, hints and live error checks.' },
+            { title: 'Own language', text: 'REBOOT Script: our parser, interpreter and diagnostics.' },
+            { title: '3D in the browser', text: 'React Three Fiber + Three.js. Nothing to install.' },
+            { title: 'AI agent server', text: 'Python, FastAPI, LangGraph, LiteLLM — live online.' },
             { title: 'Deterministic sim', text: 'Fixed-step world simulation with A* pathfinding.' },
-            { title: 'AI agent server', text: 'Python, FastAPI, LiteLLM; tool-calling loop with memory.' },
-            { title: 'AI-authored 3D assets', text: 'Models authored with Kiln through a 2-gate review pipeline.' },
-          ]}
-        />
-      </>
-    ),
-  },
-
-  // ── 8. Impact & close ──
-  {
-    name: 'impact',
-    len: 9,
-    node: (
-      <>
-        <Backdrop src="camp_big" from={3} />
-        <Bullets
-          heading="Impact & what’s next"
-          items={[
-            { title: 'For beginners', text: 'Learn the ideas behind programming, not just a syntax — and see them work.' },
-            { title: 'For schools', text: 'Missions map to concepts, so teachers can follow each student’s progress.' },
-            { title: 'Scales by content', text: 'New concepts are new missions, library pages and puzzles on the same engine.' },
-            { title: 'Next', text: 'Host HUB online, more chapters, Arabic interface, classroom dashboard.' },
+            { title: 'Code editor', text: 'CodeMirror with hints and live error checks.' },
+            { title: 'AI-authored 3D assets', text: 'Models authored with Kiln through a 2-gate review.' },
           ]}
         />
       </>
@@ -228,7 +152,7 @@ const SEGMENTS: Seg[] = [
           outFrames={1}
           lines={[
             { text: 'REBOOT', size: 240, amber: true, mode: 'letters', delay: 4 },
-            { text: 'CODE THE CITY BACK TO LIFE.', size: 52, mode: 'words', delay: 24 },
+            { text: 'PLAY IT NOW · reboot-game.3mora-tech.workers.dev', size: 40, mode: 'words', delay: 24 },
           ]}
         />
       </>

@@ -13,9 +13,13 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=ENV_FILE, env_prefix="ASSISTANT_", extra="ignore")
 
     model: str = ""
+    fast_model: str = ""
     fallback_models: str = ""
     summarizer_model: str = ""
     guard_model: str = ""
+    router_enabled: bool = True
+    router_model: str = "@cf/baai/bge-m3"
+    router_threshold: float = 0.58
     memory_db_path: str = str(Path(__file__).resolve().parents[1] / "memory.sqlite3")
     max_tool_calls: int = 6
     tool_timeout_s: float = 3.0

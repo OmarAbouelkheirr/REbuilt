@@ -25,7 +25,8 @@ from app.agent.code_guard import CodeBlockFilter, CodeTooLong, player_code_lines
 from app.agent.guard import ReplyGuard
 from app.agent.memory import render_memory
 from app.agent.profile import render_profile
-from app.agent.prompt import CODE_RETRY_NOTE, render_user_message, system_prompt
+from app.agent.prompt import CODE_RETRY_NOTE, mode_prompt, render_user_message, reply_language, system_prompt
+from app.agent.router import MODE_CONFIGS, RouteDecision, SemanticRouter
 from app.agent.session import Session
 from app.agent.tools import tool_definitions, tool_names
 from app.llm.provider import Provider, TextChunk, ToolCall
@@ -37,6 +38,14 @@ _uvicorn_log = logging.getLogger("uvicorn.error")
 MAX_LESSON_CODE_LINES = 2
 MAX_CODE_RETRIES = 2
 MAX_GUARD_RETRIES = 1
+GUARD_FALLBACK_EN = (
+    "Let's take it one step at a time without spoiling the solution—check the last line you edited "
+    "or ask me about the specific step that feels stuck."
+)
+GUARD_FALLBACK_AR = (
+    "خلّينا ناخدها خطوة بخطوة من غير ما أحرقلك الحل: جرّب تبص على آخر سطر عدّلته "
+    "أو اسألني عن الجزء المحدد اللي واقف معاك."
+)
 # Seconds to wait before retrying a failed model call (rate limits, dropped streams).
 DEFAULT_RETRY_DELAYS = (2.0, 6.0)
 
@@ -66,8 +75,12 @@ class Agent:
         max_tool_calls: int = 6,
         retry_delays: tuple[float, ...] = DEFAULT_RETRY_DELAYS,
         guard: ReplyGuard | None = None,
+        router: SemanticRouter | None = None,
+        fast_provider: Provider | None = None,
     ) -> None:
         self.provider = provider
+        self.fast_provider = fast_provider
+        self.router = router
         self.max_tool_calls = max_tool_calls
         self.retry_delays = retry_delays
         self.guard = guard
@@ -97,8 +110,27 @@ class Agent:
         started = time.monotonic()
         max_rounds = self.max_tool_calls + MAX_CODE_RETRIES + MAX_GUARD_RETRIES + len(self.retry_delays) + 2
 
-        # Static system prompt first (for prompt caching), followed by dynamic profile and memory.
+        decision: RouteDecision | None = await self.router.route(message) if self.router is not None else None
+        if decision is not None:
+            mode_cfg = MODE_CONFIGS[decision.mode]
+            active_provider = self.fast_provider if (mode_cfg.use_fast_model and self.fast_provider is not None) else self.provider
+            active_tool_names = self.known_tools & mode_cfg.tool_names
+            active_tools = [t for t in self.tools if t["function"]["name"] in active_tool_names]
+        else:
+            active_provider = self.provider
+            active_tool_names = self.known_tools
+            active_tools = self.tools
+
+        # Buffer sensitive turns (code lessons or debugger mode) until ReplyGuard approves so a leaked solution
+        # never flashes on screen before being reset. Non-sensitive guide/tutor turns keep instant streaming.
+        buffer_for_guard = self.guard is not None and (
+            in_lesson or (decision is not None and decision.mode == "debugger")
+        )
+
+        # Static system prompt first (for prompt caching), followed by mode addendum, profile, and memory.
         system_parts = [self.system]
+        if decision is not None:
+            system_parts.append(mode_prompt(decision.mode))
         if session.profile is not None:
             system_parts.append(render_profile(session.profile))
         memory_block = render_memory(session.memory)
@@ -119,7 +151,7 @@ class Agent:
             provider_errors = state["provider_errors"]
             llm_calls = state["llm_calls"] + 1
 
-            tools = self.tools if tool_calls_used < self.max_tool_calls else []
+            tools = active_tools if tool_calls_used < self.max_tool_calls else []
             messages = [{"role": "system", "content": system_content}, *session.history]
             if violations:
                 messages.append({"role": "user", "content": CODE_RETRY_NOTE})
@@ -138,7 +170,8 @@ class Agent:
 
             async def emit(text: str) -> None:
                 emitted.append(text)
-                await send(AssistantDelta(text=text))
+                if not buffer_for_guard:
+                    await send(AssistantDelta(text=text))
 
             code_filter = CodeBlockFilter(
                 emit,
@@ -147,7 +180,7 @@ class Agent:
                 allowed_lines=session.player_code,
             )
             calls: list[ToolCall] = []
-            stream = self.provider.stream(messages, tools)
+            stream = active_provider.stream(messages, tools)
             try:
                 async for chunk in stream:
                     if isinstance(chunk, TextChunk):
@@ -156,7 +189,8 @@ class Agent:
                         calls.append(chunk)
                 await code_filter.close()
             except CodeTooLong:
-                await send(AssistantReset())
+                if not buffer_for_guard:
+                    await send(AssistantReset())
                 return {
                     "rounds": rounds,
                     "llm_calls": llm_calls,
@@ -170,7 +204,7 @@ class Agent:
                     raise
                 delay = max(self.retry_delays[provider_errors], _retry_after(exc))
                 log.warning("model call failed (%s), retry %d in %.0fs", type(exc).__name__, provider_errors + 1, delay)
-                if emitted:  # the player saw part of a reply that will now be redone
+                if emitted and not buffer_for_guard:  # the player saw part of a reply that will now be redone
                     await send(AssistantReset())
                 await asyncio.sleep(delay)
                 return {
@@ -194,7 +228,7 @@ class Agent:
                     "outcome": "tools",
                 }
 
-            if self.guard is not None and state["guard_retries"] < MAX_GUARD_RETRIES and text.strip():
+            if self.guard is not None and text.strip():
                 return {
                     "rounds": rounds,
                     "llm_calls": llm_calls,
@@ -220,7 +254,7 @@ class Agent:
             session.history.append(_assistant_tool_turn(state["draft_text"], calls))
             for call in calls:
                 called_tools.append(call.name)
-                result = await self._run_tool(call, tool_calls_used, call_tool)
+                result = await self._run_tool(call, tool_calls_used, call_tool, allowed_tools=active_tool_names)
                 tool_calls_used += 1
                 if call.name == "get_player_code" and result.get("ok"):
                     source = (result.get("result") or {}).get("source")
@@ -247,6 +281,8 @@ class Agent:
             )
             guard_calls = state["guard_calls"] + 1
             if verdict.ok:
+                if buffer_for_guard and state["draft_text"]:
+                    await send(AssistantDelta(text=state["draft_text"]))
                 session.history.append({"role": "assistant", "content": state["draft_text"]})
                 await send(AssistantDone())
                 return {
@@ -257,13 +293,28 @@ class Agent:
 
             log.info("guard rejected draft (session=%s): %s", session.id[:8], verdict.reason)
             _uvicorn_log.info("guard rejected draft (session=%s): %s", session.id[:8], verdict.reason)
-            await send(AssistantReset())
+            if not buffer_for_guard:
+                await send(AssistantReset())
+            if state["guard_retries"] < MAX_GUARD_RETRIES:
+                return {
+                    "guard_calls": guard_calls,
+                    "guard_retries": state["guard_retries"] + 1,
+                    "guard_feedback": verdict.reason,
+                    "draft_text": "",
+                    "outcome": "retry_agent",
+                }
+
+            fallback = _guard_fallback_reply(message.text)
+            log.warning("guard retries exhausted (session=%s); sending safe fallback", session.id[:8])
+            _uvicorn_log.warning("guard retries exhausted (session=%s); sending safe fallback", session.id[:8])
+            session.history.append({"role": "assistant", "content": fallback})
+            await send(AssistantDelta(text=fallback))
+            await send(AssistantDone())
             return {
                 "guard_calls": guard_calls,
-                "guard_retries": state["guard_retries"] + 1,
-                "guard_feedback": verdict.reason,
-                "draft_text": "",
-                "outcome": "retry_agent",
+                "guard_feedback": "",
+                "draft_text": fallback,
+                "outcome": "done",
             }
 
         def route_after_agent(state: TurnState) -> str:
@@ -326,22 +377,34 @@ class Agent:
             compiled = graph.compile()
             final = await compiled.ainvoke(initial, config={"recursion_limit": max_rounds * 3 + 10})
         if final["outcome"] == "done":
+            route_info = f" route={decision.mode}({decision.source}:{decision.confidence:.2f})" if decision is not None else ""
             summary = (
-                f"turn done: session={session.id[:8]} llm_calls={final['llm_calls']} "
+                f"turn done: session={session.id[:8]}{route_info} llm_calls={final['llm_calls']} "
                 f"guard_calls={final['guard_calls']} tools={final['called_tools'] or 'none'} "
                 f"retries={final['violations'] + final['guard_retries']} elapsed={time.monotonic() - started:.2f}s"
             )
             log.info(summary)
             _uvicorn_log.info(summary)
 
-    async def _run_tool(self, call: ToolCall, used: int, call_tool: CallTool) -> dict[str, Any]:
+    async def _run_tool(
+        self,
+        call: ToolCall,
+        used: int,
+        call_tool: CallTool,
+        allowed_tools: set[str] | None = None,
+    ) -> dict[str, Any]:
         if used >= self.max_tool_calls:
             return {"ok": False, "error": "tool_limit_reached"}
-        if call.name not in self.known_tools:
+        valid_tools = allowed_tools if allowed_tools is not None else self.known_tools
+        if call.name not in valid_tools:
             return {"ok": False, "error": f"unknown_tool: {call.name}"}
         if call.args is None:
             return {"ok": False, "error": "invalid_arguments"}
         return await call_tool(call.name, call.args)
+
+
+def _guard_fallback_reply(player_text: str) -> str:
+    return GUARD_FALLBACK_AR if reply_language(player_text) != "English" else GUARD_FALLBACK_EN
 
 
 def _assistant_tool_turn(text: str, calls: list[ToolCall]) -> dict[str, Any]:

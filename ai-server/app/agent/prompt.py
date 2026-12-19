@@ -18,6 +18,12 @@ def system_prompt() -> str:
     return "\n\n".join(prompt_text(PROMPTS_DIR / name, name) for name in PROMPT_FILES)
 
 
+@lru_cache
+def mode_prompt(mode: str) -> str:
+    filename = f"mode_{mode}.md"
+    return prompt_text(PROMPTS_DIR / filename, filename)
+
+
 def render_user_message(message: UserMessage) -> str:
     parts: list[str] = []
     if message.context is not None:

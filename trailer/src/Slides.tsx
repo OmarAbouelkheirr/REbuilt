@@ -224,8 +224,8 @@ export const Architecture: React.FC = () => {
         {arrow(1170, 1340, 420, 34, 'LiteLLM')}
       </svg>
       {box(110, 250, 420, 380, 'The game', ['Player asks a question', 'Streams the reply', 'Runs HUB’s tools:', '· highlight a code line', '· move the camera', '· open a library page'], 6)}
-      {box(700, 250, 470, 380, 'Agent server', ['Python · FastAPI', 'Tool-calling agent loop', '12 game tools (read + point)', 'Player profile & level', 'Code guard: no full answers'], 20)}
-      {box(1340, 250, 460, 380, 'Language model', ['Any provider via LiteLLM', '(Gemini, OpenAI, Claude…)', 'Swappable per deployment', 'Fake model for tests'], 34)}
+      {box(700, 250, 470, 380, 'Agent server', ['Python · FastAPI', 'LangGraph agent loop', '12 game tools (read + point)', 'ReplyGuard checks every reply', 'Code guard: no full answers'], 20)}
+      {box(1340, 250, 460, 380, 'Language model', ['Any provider via LiteLLM', 'Fallback model on rate limits', 'Swappable per deployment', 'Fake model for tests'], 34)}
       {box(700, 680, 470, 230, 'Memory', ['SQLite + summarizer', 'Remembers each player', 'between sessions'], 48)}
       {box(110, 680, 420, 230, 'Reads the real state', ['objective · code · diagnostics', 'runtime trace · world'], 56)}
       {box(1340, 680, 460, 230, 'Fits each player', ['Tone set by age & experience', 'Arabic (RTL) or English'], 64)}

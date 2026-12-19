@@ -18,9 +18,13 @@ _SECRET_NAMES = (
 )
 _VAR_NAMES = (
     "ASSISTANT_MODEL",
+    "ASSISTANT_FAST_MODEL",
     "ASSISTANT_FALLBACK_MODELS",
     "ASSISTANT_SUMMARIZER_MODEL",
     "ASSISTANT_GUARD_MODEL",
+    "ASSISTANT_ROUTER_ENABLED",
+    "ASSISTANT_ROUTER_MODEL",
+    "ASSISTANT_ROUTER_THRESHOLD",
     "ASSISTANT_MAX_TOOL_CALLS",
     "ASSISTANT_TOOL_TIMEOUT_S",
     "ASSISTANT_MEMORY_DB_PATH",
@@ -57,13 +61,25 @@ class _EnvASGI:
         env = scope.get("env")
         if env is not None:
             changed = _bind_env(env)
-            settings = getattr(self.app, "state", None)
-            current = getattr(settings, "settings", None) if settings is not None else None
+            state = getattr(self.app, "state", None)
+            ai_binding = getattr(env, "AI", None)
+            if state is not None and ai_binding is not None:
+                existing_router = getattr(state, "router", None)
+                existing_embedder = getattr(existing_router, "embedder", None)
+                if getattr(state, "ai_binding", None) is not ai_binding:
+                    state.ai_binding = ai_binding
+                    if existing_embedder is not None and hasattr(existing_embedder, "ai"):
+                        existing_embedder.ai = ai_binding
+                    else:
+                        state.router = None
+                        state.agent = None
+            current = getattr(state, "settings", None) if state is not None else None
             if changed or not getattr(current, "model", ""):
                 from app.config import get_settings
 
                 get_settings.cache_clear()
                 self.app.state.settings = get_settings()  # type: ignore[attr-defined]
+                self.app.state.router = None  # type: ignore[attr-defined]
                 self.app.state.agent = None  # type: ignore[attr-defined]
                 self.app.state.summarizer = None  # type: ignore[attr-defined]
         await self.app(scope, receive, send)  # type: ignore[operator]

@@ -1,109 +1,240 @@
-# REBOOT — 3D Asset Production Pipeline
+<div align="center">
 
-A complete, portable, reusable 3D asset production pipeline for **REBOOT** (post-collapse industrial rebuilding RTS), built with **Kiln** (`@instruktlabs/kiln`), **glTF Transform + Meshopt**, a centralized **2-gate human-approved Asset Catalog**, **Local Asset Pack Import**, and a standalone **Isometric 3D Asset Previewer**.
+<a href="https://youtu.be/527m196pvR4"><img src="docs/media/video-cover.jpg" alt="REBOOT — watch the 3-minute demo" width="100%"></a>
 
-> **Current status.** All 13 Phase 2 core buildings/industrial assets are finalized (`Game Ready` in `src/assets/assetManifest.json`). Phase 1 environment assets remain in catalog review (`9` Awaiting Model Approval, `2` Awaiting Reference Approval), and all 22 Phase 3 assets (Characters & Logistics) are staged in `Awaiting Model Approval` under `public/models/review/`. The previewer includes a procedural world, non-default Phase 2 & Phase 3 settlement preview overlays, and an isolated simulation foundation.
+# REBOOT
 
-## Quick Start
+### Code the city back to life.
 
-Use Node.js 24 for the TypeScript config loader and local tooling.
+**A 3D city-builder where programming is how you rebuild the world.**<br>
+Write code, watch machines run it, and learn ideas you'll use everywhere: with an AI tutor that guides you but never hands you the answer.
+
+[![Play in your browser](https://img.shields.io/badge/▶_PLAY-in_your_browser-E09F2D?style=for-the-badge&labelColor=24272B)](https://reboot-game.3mora-tech.workers.dev/)
+[![Watch the demo](https://img.shields.io/badge/▶_WATCH-3--min_demo-E09F2D?style=for-the-badge&logo=youtube&logoColor=white&labelColor=24272B)](https://youtu.be/527m196pvR4)
+
+![AI Summit 2026 Hackathon](https://img.shields.io/badge/AI_Summit_2026-Hackathon-24272B?style=flat-square)
+![React Three Fiber](https://img.shields.io/badge/React_Three_Fiber-3D-24272B?style=flat-square&logo=threedotjs)
+![LangGraph](https://img.shields.io/badge/LangGraph-AI_agent-24272B?style=flat-square)
+![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-24272B?style=flat-square&logo=cloudflare)
+
+</div>
+
+---
+
+## The story
+
+**MERIDIAN** was one city run by one server. Trucks, power and water all ran on one program, until a single bad message crashed it, and every machine lost its orders.
+
+You wake up in the valley outside the dead city. A few survivors, a broken camp, a pile of scrap and **HUB**, the camp's old maintenance assistant. The machines still work. They just need someone to tell them what to do.
+
+**That someone is you, and the way you tell them is code.**
+
+---
+
+## You write the code. The world runs it.
+
+<img src="docs/media/code-running.gif" alt="A cart running the player's loop: the highlighted line moves as the cart drives to the scrap pile and the shelter" width="100%">
+
+The player's program runs **live in the 3D world**. Watch the highlighted line move as the cart drives, picks up and drops; the panel under the editor shows every step it took, and you can pause, step one line at a time or rewind.
+
+Every mission is a real problem in the camp, not an exercise: a cart that stops halfway, a storehouse that overflows, a camp that goes dark at night. You fix it with code.
+
+---
+
+## From cards to real code
+
+Each chapter adds one programming idea, always because the camp needs it.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/media/code-sequence.jpg" alt="Instruction cards: go to scrap pile, go to hub, pick up materials, drop all"></td>
+    <td width="50%"><img src="docs/media/code-loops.jpg" alt="Cards inside a repeat 4 times block"></td>
+  </tr>
+  <tr>
+    <td><b>1 · Sequence.</b> The cart's cards are jumbled: it drives to the hub before it picks anything up. Put the steps in the right order.<br><sub>Real life: a recipe, or directions to a place.</sub></td>
+    <td><b>2 · Loops.</b> One trip is not enough. Wrap the cards in <code>repeat 4 times</code> and the cart keeps the camp supplied by itself.<br><sub>Real life: delivery routes, a factory line.</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/media/code-variables.jpg" alt="The same program as text code with a trip counter"></td>
+    <td><img src="docs/media/code-conditions.jpg" alt="repeat 3 times with if hub is full inside"></td>
+  </tr>
+  <tr>
+    <td><b>3 · Cards become text.</b> The same program, now as real code, with autocomplete and live error messages, plus a variable that counts the trips.<br><sub>Real life: a step counter, a scoreboard.</sub></td>
+    <td><b>4 · Conditions.</b> The hub is almost full. <code>if hub is full:</code> sends the cart somewhere else instead of piling cargo up.<br><sub>Real life: traffic lights, thermostats.</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/media/code-functions.jpg" alt="function haul(source, dest) and function pick_dest() with return"></td>
+    <td><img src="docs/media/code-lists.jpg" alt="set piles to a list and for each pile in piles: haul(pile, dest)"></td>
+  </tr>
+  <tr>
+    <td><b>5 · Functions.</b> <code>haul(source, dest)</code> is written once and reused; <code>pick_dest()</code> <b>returns</b> where to go.<br><sub>Real life: a checklist you follow every time.</sub></td>
+    <td><b>6 · Lists & for each.</b> One loop visits every scrap pile: <code>for each pile in piles: haul(pile, dest)</code>.<br><sub>Real life: going through a to-do list.</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/media/code-debugging.jpg" alt="The running line highlighted, with the step trace under the editor"></td>
+    <td><img src="docs/media/concept-conditions.jpg" alt="Concept card: conditions in the game and in real life"></td>
+  </tr>
+  <tr>
+    <td><b>7 · Debugging.</b> The cart goes to the wrong place? Step through the program, watch each line light up and read the trace.<br><sub>Real life: finding why something broke.</sub></td>
+    <td><b>Every concept, in real life.</b> Each idea comes with a card that links the code back to the world outside the game.</td>
+  </tr>
+</table>
+
+Later chapters add **logs and monitoring**, **error handling** (`try / error`, so a cart has a plan B), **encoding** and **delegating** work to other people in the camp.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/media/binary.jpg" alt="Binary signal encoder puzzle"></td>
+    <td width="50%"><img src="docs/media/logic-gates.jpg" alt="Logic gates circuit puzzle"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Binary:</b> flip bits to send the right frequency</td>
+    <td align="center"><b>Logic gates:</b> wire AND / OR / NOT chips to power the coils</td>
+  </tr>
+</table>
+
+---
+
+## HUB, the AI tutor
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/media/ask-hub.jpg" alt="HUB explaining why the cart stops"></td>
+    <td width="50%"><img src="docs/media/hub-chat.jpg" alt="HUB answering in Arabic and English next to the player code"></td>
+  </tr>
+</table>
+
+Stuck? **Ask HUB.** It is a real AI agent that lives inside the game:
+
+- **It sees what you see.** HUB reads your code, its errors, the run trace and the current mission before it answers.
+- **It speaks your language.** Ask in Arabic or English, and it answers in the tone that fits your age and experience.
+- **It never gives the answer.** Every reply is checked so HUB points you at the problem, highlights the line, or opens the right library page, and leaves the fix to you.
+- **It reports to parents.** A short Arabic progress report shows what the player learned, where they got stuck and what to practise next.
+
+```mermaid
+flowchart LR
+    P([Player asks]) --> G[Game client<br/>React + Three.js]
+    G <-->|WebSocket| A[Agent server<br/>Python · FastAPI]
+    A --> L[LangGraph agent loop]
+    L <--> M[(Language model<br/>LiteLLM + fallback)]
+    L <--> T[12 game tools<br/>code · errors · trace · world]
+    L --> R{ReplyGuard<br/>+ code guard}
+    R -->|safe hint, no full solution| G
+    A <--> S[(Memory<br/>SQLite + summaries)]
+```
+
+
+---
+
+## 11 chapters
+
+| # | Chapter | # | Chapter |
+|---|---|---|---|
+| 1 | Alone in the Dark | 7 | Logs & Monitoring |
+| 2 | Power the Camp | 8 | Supply Network (Lists) |
+| 3 | Fix the Hauler (Sequence & Cards) | 9 | Autonomous Hauler (Error Handling) |
+| 4 | Cards to Real Code | 10 | Radio Tower (Encoding) |
+| 5 | Solve Camp Problems | 11 | Outer Valley (Delegation) |
+| 6 | Buildings, Inputs & Functions | | |
+
+---
+
+## Built with
+
+| Part | Tech |
+|---|---|
+| **Game** | React, Three.js with React Three Fiber and drei, Zustand, CodeMirror 6 (the in-game code editor), Vite |
+| **AI tutor** | Python, FastAPI, LangGraph, LiteLLM, SQLite memory, ReplyGuard and code guard |
+| **3D assets** | Authored with [Kiln](https://www.npmjs.com/package/@instruktlabs/kiln), optimized with glTF Transform + Meshopt, through a 2-gate human-approved asset catalog. Sky, terrain and the far city are procedural. |
+| **Hosting** | Cloudflare Workers: static game assets plus a Python Worker for HUB |
+| **Testing** | Vitest, Playwright, pytest |
+
+---
+
+## Run it locally
+
+Requires **Node.js 24**, and **Python with [uv](https://docs.astral.sh/uv/)** for the AI tutor.
 
 ```sh
 npm install
-npm run kiln:repair       # Only needed after cloning/moving the repository to a new machine
-npm run style:crops       # Regenerate category crops from the 3 locked REBOOT screenshots
-npm run style:sync        # Sync src/style/tokens.json -> Kiln project "reboot" & style header
-npm run pipeline:validate # Verify style sync, catalog, approvals, GLBs, and portability
-npm run preview:app       # Launch the standalone Isometric 3D Asset Previewer (http://localhost:5173)
-npm run dev:game          # Play the vertical slice (http://localhost:5173/game.html)
+npm run dev:game          # play at http://localhost:5173/game.html
 ```
 
-## Folder Structure
+To run HUB locally as well:
 
-```text
-.
-├── .agents/
-│   ├── mcp_config.json                 # Antigravity MCP config for kiln_workspace
-│   ├── rules/                          # Antigravity rules (inline .cursor/rules/*.mdc)
-│   └── skills/
-│       ├── kiln-*                      # Kiln-managed skills (do not edit)
-│       └── reboot-asset-workflow/      # REBOOT 2-gate approval & pipeline skill
-├── .cursor/
-│   ├── mcp.json                        # Cursor MCP config for kiln_workspace
-│   └── rules/                          # Single source of truth for persistent project rules
-├── .kiln/                              # Kiln workspace metadata & local project "reboot"
-├── assets/
-│   ├── briefs/                         # Per-asset briefs (from ASSET_BRIEF_TEMPLATE.md)
-│   ├── catalog/asset-catalog.json      # Centralized asset catalog (statuses, approvals, provenance)
-│   ├── exports/                        # Raw reproducible Kiln GLB exports (gitignored)
-│   ├── imports/                        # Raw third-party local pack originals (preserved)
-│   ├── kiln/                           # Saved Kiln project revisions (editable source + GLB)
-│   ├── references/                     # Per-asset Gate 1 reference images (active + rejected)
-│   ├── renders/                        # Multi-angle Gate 2 GPU preview renders
-│   ├── source/                         # Editable .kiln.js source files organized by phase
-│   └── style/                          # Generated Kiln project profile & reboot-style.header.kiln.js
-├── docs/
-│   ├── pipeline/                       # ASSET_PIPELINE.md, ASSET_BRIEF_TEMPLATE.md, PRODUCTION_PHASES.md
-│   ├── style/                          # STYLE_GUIDE.md, KILN_STYLE_BRIEF.md, REFERENCE_GENERATION.md, references/
-│   └── tech/                           # kiln.md, agents.md
-├── public/
-│   ├── catalog/                        # Previewer-synced catalog & reference/render media
-│   └── models/                         # Optimized, Meshopt-compressed GLBs
-├── scripts/
-│   ├── asset-catalog.mjs               # Catalog & 2-gate approval CLI
-│   ├── asset-pipeline.mjs              # Export, glTF Transform + Meshopt, ingest, local pack import
-│   ├── crop-references.mjs             # Generates category crops from primary REBOOT screenshots
-│   ├── kiln-mcp-launcher.mjs           # Portable MCP server launcher (zero hardcoded paths)
-│   ├── kiln-style-sync.mjs             # Syncs src/style/tokens.json -> Kiln project "reboot"
-│   └── validate-pipeline.mjs           # Automated end-to-end pipeline validator
-└── src/
-    ├── assets/assetManifest.json       # Runtime GLB manifest for Previewer & future game
-    ├── previewer/                      # Standalone Isometric RTS 3D Asset Previewer
-    └── style/tokens.json               # Single source of truth for REBOOT visual style
+```sh
+cd ai-server
+uv sync
+copy .env.example .env    # set ASSISTANT_MODEL and its provider key (or "fake")
+uv run uvicorn app.main:app --port 8787
 ```
 
-## Available Commands
+The game connects to `ws://127.0.0.1:8787/ws`. Without the server, the game is fully playable and HUB is simply offline.
+
+| Command | What it does |
+|---|---|
+| `npm run dev:game` | Play the game in the dev server |
+| `npm run build:game` | Build the game into `dist-game/` with only the assets it uses |
+| `npm test` / `npm run test:e2e` | Unit tests (Vitest) / browser tests (Playwright) |
+| `npm run deploy:game` | Publish the game to Cloudflare Workers (`npx wrangler login` once) |
+| `npm run deploy:ai` | Deploy the HUB assistant Worker |
+
+<details>
+<summary><b>Asset pipeline commands</b></summary>
+
+<br>
 
 | Command | Purpose |
 | --- | --- |
-| `npm run preview:app` | Start the standalone 3D Asset Previewer (`vite`) |
-| `npm run build` | Typecheck and build the Asset Previewer |
-| `npm run dev:game` | Play the REBOOT vertical slice (opening Chapters 1–4) in the dev server |
-| `npm run build:game` | Build the standalone game into `dist-game/` with only the assets it uses. Prototype builds warn about unapproved assets; `REBOOT_RELEASE=1` makes the build accept only Game Ready assets |
-| `npm run deploy:game` | Build the game against the hosted HUB assistant and publish `dist-game/` to Cloudflare Workers Static Assets (`reboot-game`). Requires `npx wrangler login` once |
-| `npm run deploy:ai` | Deploy the HUB assistant Python Worker (`reboot-hub`). When `ai-server/.env` is present, its provider keys are uploaded as Worker secrets; otherwise the secrets already on Cloudflare stay as they are |
-| `npm run kiln -- <args>` | Run workspace-pinned Kiln CLI |
-| `npm run kiln:status` | Check Kiln capabilities and local GPU render service |
-| `npm run kiln:view` | Open Kiln's local Live Review / Library dashboard |
+| `npm run preview:app` | Standalone isometric 3D asset previewer |
+| `npm run kiln -- <args>` | Run the workspace-pinned Kiln CLI |
+| `npm run kiln:status` / `kiln:view` | Kiln capabilities and GPU render service / Live Review dashboard |
 | `npm run kiln:check` / `kiln:repair` | Check or repair Kiln workspace paths after moving machines |
-| `npm run style:crops` | Regenerate category crops from `docs/style/references/` |
-| `npm run style:sync` | Sync `src/style/tokens.json` into Kiln project `reboot` & header |
-| `npm run catalog:list` | List all cataloged assets, statuses, and Gate 1/2 approvals |
-| `npm run catalog:add -- ...` | Register a new planned asset in the catalog |
-| `npm run catalog:status -- ...` | Update an asset's production status & attach ref/revision |
-| `npm run catalog:approve-ref -- ...` | Record Gate 1 human approval against exact reference SHA-256 |
-| `npm run catalog:reject-ref -- ...` | Record rejected reference (preserved in history) |
-| `npm run catalog:approve-model -- ...` | Record Gate 2 human approval against exact model revision |
-| `npm run asset:list-kiln` | List saved Kiln assets in project `reboot` |
-| `npm run asset:export -- ...` | Export raw GLB from Kiln into `assets/exports/` |
-| `npm run asset:optimize -- <in> <out>` | Optimize any GLB with glTF Transform + Meshopt |
+| `npm run style:crops` / `style:sync` | Regenerate style crops / sync `src/style/tokens.json` into Kiln |
+| `npm run catalog:list` | List cataloged assets, statuses and Gate 1/2 approvals |
+| `npm run catalog:add -- ...` | Register a new planned asset |
+| `npm run catalog:status -- ...` | Update an asset's status and attach a reference or revision |
+| `npm run catalog:approve-ref -- ...` / `catalog:reject-ref -- ...` | Record a Gate 1 decision against an exact reference SHA-256 |
+| `npm run catalog:approve-model -- ...` | Record Gate 2 approval against an exact model revision |
+| `npm run asset:export -- ...` | Export a raw GLB from Kiln into `assets/exports/` |
+| `npm run asset:optimize -- <in> <out>` | Optimize a GLB with glTF Transform + Meshopt |
 | `npm run asset:ingest -- <id>` | Publish an approved revision to the runtime manifest |
 | `npm run asset:import-pack -- ...` | Stage a local asset pack GLB/glTF for Gate 2 review |
-| `npm run asset:list` / `asset:remove` | List or unpublish runtime manifest entries |
-| `npm run asset:inspect -- <glb>` | Inspect a GLB with `gltf-transform inspect` |
-| `npm run pipeline:validate` | Validate tokens, style sync, catalog, approvals, GLBs, portability |
+| `npm run asset:list` / `asset:remove` / `asset:inspect -- <glb>` | Manage and inspect runtime manifest entries |
+| `npm run pipeline:validate` | Validate tokens, style sync, catalog, approvals, GLBs and portability |
 
-For browser checks, run `npm run test:e2e` with Playwright Chromium installed. Set `REBOOT_PLAYWRIGHT_CHANNEL=chrome` to use an installed Google Chrome.
+</details>
 
-## Documentation Index
+---
 
-- **Technology Stack & Optional Systems:** [`docs/tech/TECH_STACK.md`](docs/tech/TECH_STACK.md)
-- **Project Architecture:** [`docs/tech/ARCHITECTURE.md`](docs/tech/ARCHITECTURE.md)
-- **Visual Style Lock (Authority & Hashes):** [`docs/style/VISUAL_STYLE_LOCK.md`](docs/style/VISUAL_STYLE_LOCK.md)
-- **Visual Style Guide:** [`docs/style/STYLE_GUIDE.md`](docs/style/STYLE_GUIDE.md)
-- **Kiln Style Brief:** [`docs/style/KILN_STYLE_BRIEF.md`](docs/style/KILN_STYLE_BRIEF.md)
-- **Reference Generation Guide:** [`docs/style/REFERENCE_GENERATION.md`](docs/style/REFERENCE_GENERATION.md)
-- **Asset Pipeline & Approval Workflow:** [`docs/pipeline/ASSET_PIPELINE.md`](docs/pipeline/ASSET_PIPELINE.md)
-- **Production Phases:** [`docs/pipeline/PRODUCTION_PHASES.md`](docs/pipeline/PRODUCTION_PHASES.md)
-- **Kiln Setup & Limitations:** [`docs/tech/kiln.md`](docs/tech/kiln.md)
-- **Agent Harnesses & MCP Servers:** [`docs/tech/agents.md`](docs/tech/agents.md)
+## Project map
+
+```text
+src/game/        the game: scene, simulation, code runtime, UI, HUB client, chapters and library
+ai-server/       HUB, the AI tutor (FastAPI + LangGraph), deployed as a Python Worker
+shared/          protocol and tool definitions shared by the game and HUB
+src/previewer/   standalone 3D asset previewer
+assets/          asset catalog, briefs, references, Kiln sources and renders
+public/models/   optimized GLBs used by the game
+trailer/         Remotion trailer and the build scripts for the demo video
+docs/            design, production, style and tech documentation
+```
+
+## Documentation
+
+- **Game design:** [`docs/design/GAME_DESIGN_PLAN.md`](docs/design/GAME_DESIGN_PLAN.md)
+- **Architecture:** [`docs/tech/ARCHITECTURE.md`](docs/tech/ARCHITECTURE.md), with the stack in [`docs/tech/TECH_STACK.md`](docs/tech/TECH_STACK.md)
+- **AI tutor plan:** [`docs/tech/ai-assistant`](docs/tech/ai-assistant/README.md)
+- **Visual style:** [`docs/style/VISUAL_STYLE_LOCK.md`](docs/style/VISUAL_STYLE_LOCK.md) and [`docs/style/STYLE_GUIDE.md`](docs/style/STYLE_GUIDE.md)
+- **Asset pipeline & approvals:** [`docs/pipeline/ASSET_PIPELINE.md`](docs/pipeline/ASSET_PIPELINE.md)
+- **Kiln setup:** [`docs/tech/kiln.md`](docs/tech/kiln.md)
+
+---
+
+<div align="center">
+
+**REBOOT**, built for the AI Summit 2026 Hackathon.
+
+[Play it](https://reboot-game.3mora-tech.workers.dev/) · [Watch the demo](https://youtu.be/527m196pvR4)
+
+</div>

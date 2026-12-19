@@ -33,9 +33,12 @@ export const TRAILER_CONCEPTS = [
   { concept: 'Encoding', game: 'Decode the radio tower signal', life: 'QR codes, Wi-Fi, Morse code', src: 'mg_radio', from: 3, cam: { x: 0.5, y: 0.5, zoom: 1.6 } },
   { concept: 'Logic gates', game: 'Wire the generator circuit', life: 'Every chip in your phone', src: 'mg_gates', from: 3, cam: { x: 0.5, y: 0.5, zoom: 1.6 } },
 ];
-const CONCEPT_START = 19.8;
+/** HUB, the AI tutor: question → answer, then the same in Arabic. */
+const AI_START = 19.8;
+const AI_LEN = 5.4;
+const CONCEPT_START = AI_START + AI_LEN;
 const CONCEPT_HEAD = 1.4;
-const CONCEPT_CARD = 1.5;
+const CONCEPT_CARD = 1.8;
 const CONCEPT_LEN = CONCEPT_HEAD + TRAILER_CONCEPTS.length * CONCEPT_CARD;
 
 /** Glitch whose strength ramps up then cuts out, around a footage shot. */
@@ -56,7 +59,7 @@ const GlitchShot: React.FC<{ children: React.ReactNode; peak: number }> = ({ chi
 /** Code panel framing (the terminal sits on the right of the screen). */
 const CODE_CAM = { x: 0.8, y: 0.42, zoom: 1.7 };
 
-export const TRAILER_SECONDS = 50.2 + 4 * 1.5 + 1.4;
+export const TRAILER_SECONDS = 50.2 + AI_LEN + CONCEPT_LEN;
 
 export const Trailer: React.FC = () => {
   return (
@@ -128,6 +131,20 @@ export const Trailer: React.FC = () => {
         <Title place="bottom" lines={[{ text: 'LEARN FROM', size: 60, mode: 'words' }, { text: 'THE DOCS', size: 150, amber: true, mode: 'slam', delay: 5 }]} />
       </At>
 
+      {/* AI — HUB sees your game and coaches you */}
+      <At at={AI_START} len={0.5} name="ai flash">
+        <Flash color="amber" peakAt={3} />
+      </At>
+      <At at={AI_START} len={3.0} name="ai ask">
+        <Clip src="hub_en" from={5.2} speed={1.1} camFrom={{ x: 0.86, y: 0.3, zoom: 2.3 }} camTo={{ x: 0.86, y: 0.32, zoom: 2.05 }} grade="none" />
+        <Pill icon="🤖" label="HUB · AI AGENT" place="top-left" delay={2} />
+        <Title place="bottom-left" lines={[{ text: 'STUCK?', size: 64, mode: 'words' }, { text: 'ASK HUB', size: 170, amber: true, mode: 'slam', delay: 6 }]} />
+      </At>
+      <At at={AI_START + 3.0} len={2.4} name="ai arabic">
+        <Clip src="hub_ar" from={4.3} camFrom={{ x: 0.86, y: 0.4, zoom: 2.2 }} camTo={{ x: 0.86, y: 0.42, zoom: 2.0 }} whipIn={6} grade="none" />
+        <Title place="bottom-left" lines={[{ text: 'SEES YOUR CODE · SPEAKS ARABIC', size: 44, mode: 'words' }, { text: 'NEVER GIVES THE ANSWER', size: 78, amber: true, mode: 'slam', delay: 8 }]} />
+      </At>
+
       {/* CONCEPTS — not just code: ideas you use everywhere */}
       <At at={CONCEPT_START} len={CONCEPT_HEAD} name="concepts head">
         <AbsoluteFill style={{ background: INK }} />
@@ -147,7 +164,7 @@ export const Trailer: React.FC = () => {
         </At>
       ))}
 
-      <Shift by={CONCEPT_LEN}>
+      <Shift by={AI_LEN + CONCEPT_LEN}>
       {/* ACT 3 — code solves the camp's problems */}
       <At at={19.8} len={2.8} name="9 problem → fix">
         <Clip src="code_t2" from={0.9} speed={1.6} camFrom={CODE_CAM} camTo={{ x: 0.8, y: 0.5, zoom: 1.55 }} whipIn={6} grade="none" />

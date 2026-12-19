@@ -17,3 +17,6 @@ Thumbs.db
 
 playwright-report/
 test-results/
+
+# Final videos (too large for GitHub without LFS)
+videos/*.mp4

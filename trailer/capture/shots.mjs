@@ -495,3 +495,60 @@ export const SHOTS5 = [
     },
   },
 ];
+
+// ── HUB AI assistant (live server) ──
+const HUB_WS = '?assistantWs=wss://reboot-hub.3mora-tech.workers.dev/ws';
+
+async function askHub(page, chapterLabel, question) {
+  await chapter(page, chapterLabel);
+  await page.getByRole('button', { name: /^Got it$/ }).click({ timeout: 3000 }).catch(() => {});
+  await page.evaluate(() => {
+    const s = window.__reboot.getState();
+    const id = (s.world?.machines ?? [])[0]?.id;
+    window.__reboot.setState({ briefOpen: false, terminalMachineId: id, assistantOpen: true });
+  });
+  await page.waitForTimeout(800);
+  setTimeout(async () => {
+    const input = page.locator('.asst-input').first();
+    await input.click().catch(() => {});
+    await input.pressSequentially(question, { delay: 45 }).catch(() => {});
+    await input.press('Enter').catch(() => {});
+  }, 900);
+}
+
+export const SHOTS6 = [
+  {
+    name: 'hub_en',
+    seconds: 24,
+    keepHud: true,
+    query: HUB_WS,
+    setup: (page) => askHub(page, 'Fix the Hauler', 'Why does my cart stop before it reaches the hub?'),
+  },
+  {
+    name: 'hub_ar',
+    seconds: 45,
+    keepHud: true,
+    query: HUB_WS,
+    setup: (page) => askHub(page, 'Cards to Code', 'يعني ايه loop؟ واستخدمها هنا ازاي؟'),
+  },
+];
+
+export const SHOTS7 = [
+  {
+    name: 'parent_report',
+    seconds: 14,
+    keepHud: true,
+    query: HUB_WS,
+    setup: async (page) => {
+      await chapter(page, 'Free Play');
+      await page.evaluate(() => window.__reboot.setState({ briefOpen: false, panel: 'parent-report' }));
+      setTimeout(async () => {
+        for (let i = 0; i < 12; i++) {
+          await page.mouse.move(960, 600);
+          await page.mouse.wheel(0, 140);
+          await page.waitForTimeout(500);
+        }
+      }, 5000);
+    },
+  },
+];

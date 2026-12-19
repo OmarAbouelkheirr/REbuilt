@@ -8,8 +8,8 @@ import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { SHOTS as SHOTS1, SHOTS2, SHOTS3, SHOTS4, SHOTS5 } from './shots.mjs';
-const SHOTS = [...SHOTS1, ...SHOTS2, ...SHOTS3, ...SHOTS4, ...SHOTS5];
+import { SHOTS as SHOTS1, SHOTS2, SHOTS3, SHOTS4, SHOTS5, SHOTS6, SHOTS7 } from './shots.mjs';
+const SHOTS = [...SHOTS1, ...SHOTS2, ...SHOTS3, ...SHOTS4, ...SHOTS5, ...SHOTS6, ...SHOTS7];
 
 const here = dirname(fileURLToPath(import.meta.url));
 const OUT = resolve(here, '../public/footage');

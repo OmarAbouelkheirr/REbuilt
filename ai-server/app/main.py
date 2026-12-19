@@ -6,6 +6,7 @@ Run locally from ai-server/:  uv run uvicorn app.main:app --port 8787
 import asyncio
 import contextlib
 import logging
+import os
 import uuid
 from typing import Any
 
@@ -17,6 +18,7 @@ from app.agent.guard import ReplyGuard
 from app.agent.loop import Agent
 from app.agent.memory import MemoryStore
 from app.agent.parent_report import write_parent_paragraph
+from app.agent.router import CloudflareRESTEmbedder, Embedder, SemanticRouter, WorkersAIEmbedder
 from app.agent.session import Session, SessionStore
 from app.agent.summarizer import Summarizer
 from app.config import Settings, get_settings
@@ -178,19 +180,56 @@ class Connection:
         self.pending.clear()
 
 
+def get_router(app: FastAPI) -> SemanticRouter | None:
+    if app.state.router is not None:
+        return app.state.router
+    settings = app.state.settings
+    if not settings.router_enabled:
+        return None
+    embedder: Embedder | None = None
+    ai_binding = getattr(app.state, "ai_binding", None)
+    if ai_binding is not None:
+        embedder = WorkersAIEmbedder(ai_binding, model=settings.router_model)
+    else:
+        account_id = os.environ.get("CLOUDFLARE_ACCOUNT_ID", "").strip()
+        api_token = os.environ.get("CLOUDFLARE_API_TOKEN", "").strip()
+        if account_id and api_token:
+            embedder = CloudflareRESTEmbedder(account_id, api_token, model=settings.router_model)
+    app.state.router = SemanticRouter(
+        embedder=embedder,
+        threshold=settings.router_threshold,
+        prototype_cache=app.state.router_prototype_cache,
+    )
+    return app.state.router
+
+
 def get_agent(app: FastAPI) -> Agent:
     if app.state.agent is None:
         settings = app.state.settings
         fallbacks = settings.fallback_list()
         provider = app.state.provider or make_provider(settings.model, fallbacks)
+        fast_provider = app.state.fast_provider
+        if (
+            fast_provider is None
+            and app.state.provider is None
+            and settings.fast_model
+            and settings.fast_model != settings.model
+            and settings.model != "fake"
+        ):
+            fast_provider = make_provider(settings.fast_model, fallbacks)
         guard = app.state.guard
         if guard is None and app.state.provider is None and settings.guard_model and settings.model != "fake":
             guard_provider = make_provider(settings.guard_model, fallbacks)
             guard = ReplyGuard(guard_provider)
+        router = app.state.router
+        if router is None and app.state.provider is None and settings.router_enabled and settings.model != "fake":
+            router = get_router(app)
         app.state.agent = Agent(
             provider,
             max_tool_calls=settings.max_tool_calls,
             guard=guard,
+            router=router,
+            fast_provider=fast_provider,
         )
     return app.state.agent
 
@@ -247,12 +286,19 @@ def create_app(
     summarizer_provider: Provider | None = None,
     memory_store: MemoryStore | None = None,
     guard: ReplyGuard | None = None,
+    fast_provider: Provider | None = None,
+    router: SemanticRouter | None = None,
+    ai_binding: Any = None,
 ) -> FastAPI:
     app = FastAPI(title="REBOOT AI server")
     app.state.settings = settings or get_settings()
     app.state.provider = provider
+    app.state.fast_provider = fast_provider
     app.state.summarizer_provider = summarizer_provider
     app.state.guard = guard
+    app.state.router = router
+    app.state.router_prototype_cache: dict[str, Any] = {}
+    app.state.ai_binding = ai_binding
     app.state.agent = None
     app.state.summarizer = None
     app.state.sessions = SessionStore()
@@ -270,7 +316,12 @@ def create_app(
 
     @app.get("/health")
     async def health() -> dict[str, object]:
-        return {"ok": True, "protocol_version": PROTOCOL_VERSION, "model_configured": bool(app.state.settings.model)}
+        return {
+            "ok": True,
+            "protocol_version": PROTOCOL_VERSION,
+            "model_configured": bool(app.state.settings.model),
+            "router_enabled": bool(app.state.settings.router_enabled),
+        }
 
     @app.post("/api/parent-report")
     async def parent_report(body: ParentReportIn) -> dict[str, object]:
