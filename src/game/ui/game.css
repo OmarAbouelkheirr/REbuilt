@@ -7277,9 +7277,64 @@ body:has(.terminal) .log-console {
   unicode-bidi: isolate;
 }
 .asst-typing {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--ui-ink);
+  opacity: 0.88;
+}
+.asst-typing-bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2.5px;
+  height: 13px;
+}
+.asst-typing-bars span {
+  width: 3.5px;
+  height: 5px;
+  border-radius: 2px;
+  background: var(--ui-amber);
+  border: 1px solid var(--ui-ink);
+  animation: asst-bar-bounce 0.9s ease-in-out infinite;
+}
+.asst-typing-bars span:nth-child(2) {
+  animation-delay: 0.16s;
+}
+.asst-typing-bars span:nth-child(3) {
+  animation-delay: 0.32s;
+}
+.asst-typing-phrase {
   display: inline-block;
-  letter-spacing: 0.15em;
-  opacity: 0.7;
+  animation: asst-phrase-in 0.28s ease-out;
+}
+@keyframes asst-bar-bounce {
+  0%,
+  100% {
+    height: 4px;
+    opacity: 0.55;
+  }
+  50% {
+    height: 13px;
+    opacity: 1;
+  }
+}
+@keyframes asst-phrase-in {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .asst-typing-bars span,
+  .asst-typing-phrase {
+    animation: none;
+  }
 }
 .asst-error-bar {
   padding: 0.35rem 0.55rem;

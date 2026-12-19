@@ -122,10 +122,9 @@ class Agent:
             active_tools = self.tools
 
         # Buffer sensitive turns (code lessons or debugger mode) until ReplyGuard approves so a leaked solution
-        # never flashes on screen before being reset. Non-sensitive guide/tutor turns keep instant streaming.
-        buffer_for_guard = self.guard is not None and (
-            in_lesson or (decision is not None and decision.mode == "debugger")
-        )
+        # Buffer whenever ReplyGuard is active so a rejected draft never flashes on screen
+        # before being replaced with an approved rewrite or fallback reply.
+        buffer_for_guard = self.guard is not None
 
         # Static system prompt first (for prompt caching), followed by mode addendum, profile, and memory.
         system_parts = [self.system]

@@ -14,8 +14,49 @@ import { Badge } from './Hud';
 
 const ARABIC_RE = /[\u0600-\u06FF]/;
 
+const THINKING_PHRASES_AR = [
+  'همم بفكر…',
+  'استنى هقولك أهو…',
+  'ببص على الوضع…',
+  'ثانية واحدة أظبطلك الإجابة…',
+  'تمام، بجهّزلك الرد…',
+] as const;
+
+const THINKING_PHRASES_EN = [
+  'Hmm, thinking…',
+  'Hold on, checking…',
+  'Looking into it…',
+  'One sec, almost ready…',
+  'Putting it together…',
+] as const;
+
 function hasArabic(text: string): boolean {
   return ARABIC_RE.test(text);
+}
+
+function ThinkingIndicator({ arabic }: { arabic: boolean }) {
+  const phrases = arabic ? THINKING_PHRASES_AR : THINKING_PHRASES_EN;
+  const [index, setIndex] = useState(0);
+
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      setIndex((i) => (i + 1) % phrases.length);
+    }, 1600);
+    return () => window.clearInterval(id);
+  }, [phrases.length]);
+
+  return (
+    <span className="asst-typing" role="status" aria-live="polite">
+      <span className="asst-typing-bars" aria-hidden="true">
+        <span />
+        <span />
+        <span />
+      </span>
+      <span key={index} className="asst-typing-phrase">
+        {phrases[index]}
+      </span>
+    </span>
+  );
 }
 
 interface TextSegment {
@@ -55,8 +96,9 @@ function parseMessageSegments(text: string): TextSegment[] {
   return out;
 }
 
-function MessageBody({ message }: { message: ChatMessage }) {
-  const rtl = hasArabic(message.text);
+function MessageBody({ message, replyArabic }: { message: ChatMessage; replyArabic: boolean }) {
+  const isThinking = message.text.length === 0 && Boolean(message.streaming);
+  const rtl = isThinking ? replyArabic : hasArabic(message.text);
   const segments = parseMessageSegments(message.text);
   return (
     <div
@@ -64,7 +106,7 @@ function MessageBody({ message }: { message: ChatMessage }) {
       dir={rtl ? 'rtl' : 'ltr'}
     >
       {segments.length === 0 && message.streaming ? (
-        <span className="asst-typing">…</span>
+        <ThinkingIndicator arabic={replyArabic} />
       ) : (
         segments.map((seg, idx) => {
           if (seg.kind === 'block') {
@@ -217,9 +259,18 @@ export function AssistantChatBody({ world, embedded = false }: { world: GameWorl
             Ask HUB what to do next, why a machine stopped, or how a coding concept works.
           </p>
         )}
-        {snap.messages.map((m) => (
-          <MessageBody key={m.id} message={m} />
-        ))}
+        {snap.messages.map((m, idx) => {
+          let replyArabic = false;
+          if (m.role === 'assistant') {
+            for (let i = idx - 1; i >= 0; i--) {
+              if (snap.messages[i].role === 'user') {
+                replyArabic = hasArabic(snap.messages[i].text);
+                break;
+              }
+            }
+          }
+          return <MessageBody key={m.id} message={m} replyArabic={replyArabic} />;
+        })}
       </div>
 
       {snap.lastError && (

@@ -143,7 +143,7 @@ async def test_guard_exhausted_retries_sends_safe_fallback_in_player_language(qu
 
 
 @pytest.mark.asyncio
-async def test_guard_streams_outside_lesson_and_resets_when_rejected():
+async def test_guard_buffers_outside_lesson_without_flashing_rejected_draft():
     agent_provider = ScriptedProvider([
         "Go click the Secret Teleport button.",
         "Open the Build menu to place a Solar Array.",
@@ -169,7 +169,10 @@ async def test_guard_streams_outside_lesson_and_resets_when_rejected():
         call_tool,
     )
 
-    assert any(isinstance(m, AssistantReset) for m in sent)
+    emitted_text = "".join(m.text for m in sent if isinstance(m, AssistantDelta))
+    assert "Secret Teleport" not in emitted_text
+    assert emitted_text == "Open the Build menu to place a Solar Array."
+    assert not any(isinstance(m, AssistantReset) for m in sent)
     assert isinstance(sent[-1], AssistantDone)
     assert len(guard_provider.calls) == 2
     assert session.history[-1]["content"] == "Open the Build menu to place a Solar Array."
