@@ -24,7 +24,7 @@ export const SKILLS: readonly SkillDef[] = [
     concept: 'sequence',
     titleAr: 'ترتيب الخطوات',
     detailAr: 'بيرتّب خطوات الماكينة بالترتيب الصح عشان تنجز المهمة',
-    teachMissionId: '3',
+    teachMissionId: '2',
     usedFlag: 'used_sequence',
   },
   {
@@ -32,7 +32,7 @@ export const SKILLS: readonly SkillDef[] = [
     concept: 'loops',
     titleAr: 'التكرار',
     detailAr: 'بيخلي الماكينة تكرر شغلها من غير ما يكتب نفس الخطوة كذا مرة',
-    teachMissionId: '4',
+    teachMissionId: '3',
     usedFlag: 'used_loops',
   },
   {
@@ -40,7 +40,7 @@ export const SKILLS: readonly SkillDef[] = [
     concept: 'variables',
     titleAr: 'المتغيرات',
     detailAr: 'بيحفظ الأرقام والأسماء في مكان مسمّى عشان يستخدمها بعدين',
-    teachMissionId: '4',
+    teachMissionId: '3',
     usedFlag: 'used_variables',
   },
   {
@@ -48,7 +48,7 @@ export const SKILLS: readonly SkillDef[] = [
     concept: 'conditionals',
     titleAr: 'الشروط',
     detailAr: 'بيخلي الماكينة تاخد قرار: لو حصل كذا اعمل كذا',
-    teachMissionId: '4',
+    teachMissionId: '3',
     usedFlag: 'used_conditionals',
   },
   {
@@ -56,7 +56,7 @@ export const SKILLS: readonly SkillDef[] = [
     concept: 'building-code',
     titleAr: 'برمجة المباني',
     detailAr: 'بيبرمج المباني تشتغل وتنتج لوحدها',
-    teachMissionId: '6',
+    teachMissionId: '5',
     usedFlag: 'programmed_building',
   },
   {
@@ -64,7 +64,7 @@ export const SKILLS: readonly SkillDef[] = [
     concept: 'functions',
     titleAr: 'الدوال',
     detailAr: 'بيجمع خطوات متكررة في أمر واحد جديد يعيد استخدامه',
-    teachMissionId: '6',
+    teachMissionId: '5',
     usedFlag: 'used_functions',
   },
   {
@@ -72,7 +72,7 @@ export const SKILLS: readonly SkillDef[] = [
     concept: 'lists',
     titleAr: 'القوائم',
     detailAr: 'بيتعامل مع مجموعة أماكن أو حاجات مرة واحدة في قائمة',
-    teachMissionId: '7',
+    teachMissionId: '6',
     usedFlag: 'used_lists',
   },
   {
@@ -80,7 +80,7 @@ export const SKILLS: readonly SkillDef[] = [
     concept: 'errors',
     titleAr: 'التعامل مع الأخطاء',
     detailAr: 'بيكتب خطة بديلة عشان الماكينة ما تقفش لو حصلت مشكلة',
-    teachMissionId: '8',
+    teachMissionId: '7',
     usedFlag: 'used_errors',
     independentFlags: ['caught_runtime_error', 'recovered_delivery'],
   },
@@ -89,7 +89,7 @@ export const SKILLS: readonly SkillDef[] = [
     concept: 'messages',
     titleAr: 'الرسائل والتنسيق',
     detailAr: 'بيخلي الماكينات تتواصل مع بعض وتشتغل كفريق',
-    teachMissionId: 'radio',
+    teachMissionId: '8',
     usedFlag: 'used_messages',
   },
   {
@@ -97,7 +97,7 @@ export const SKILLS: readonly SkillDef[] = [
     concept: 'debugging',
     titleAr: 'التتبع وحل المشكلات',
     detailAr: 'بيراقب شغل الماكينة ويكتشف مكان الغلط ويصلّحه',
-    teachMissionId: 'logs',
+    teachMissionId: '5',
     usedFlag: 'used_step',
     independentFlags: ['caught_runtime_error', 'recovered_delivery'],
   },

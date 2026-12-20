@@ -14,12 +14,15 @@ interface FlowStep {
 
 interface VisualFlowSpec {
   loopBadge?: string;
+  /** Shows a thick return arrow looping back from the last step to step 1. */
+  loopReturnLabel?: string;
   steps: FlowStep[];
   branch?: {
     yesLabel: string;
     yesNode: FlowNode;
     noLabel: string;
     noNode: FlowNode;
+    noTone?: 'amber' | 'rust';
   };
 }
 
@@ -27,31 +30,33 @@ const FLOWS: Record<string, VisualFlowSpec> = {
   sequence: {
     steps: [
       { node: { kind: 'cart', label: 'Cart-1' }, arrow: 'go to' },
-      { node: { kind: 'scrap', label: 'Scrap Pile', tag: 'pick up', tagTone: 'amber' }, arrow: 'go to' },
+      { node: { kind: 'scrap', label: 'Scrap Pile', tag: 'pick up', tagTone: 'amber' }, arrow: 'deliver' },
       { node: { kind: 'hub', label: 'Central Hub', tag: 'drop all', tagTone: 'teal' } },
     ],
   },
   commands: {
     steps: [
-      { node: { kind: 'cart', label: 'Cart-1', tag: 'go to', tagTone: 'amber' }, arrow: '→' },
-      { node: { kind: 'scrap', label: 'Scrap', tag: 'pick up 4', tagTone: 'amber' }, arrow: '→' },
+      { node: { kind: 'cart', label: 'Cart-1', tag: 'go to', tagTone: 'amber' }, arrow: 'next' },
+      { node: { kind: 'scrap', label: 'Scrap', tag: 'pick up 4', tagTone: 'amber' }, arrow: 'next' },
       { node: { kind: 'warehouse', label: 'Warehouse', tag: 'drop all', tagTone: 'teal' } },
     ],
   },
   loops: {
-    loopBadge: '↺ repeat 4 times',
+    loopBadge: 'LOOP · Repeat ×4',
+    loopReturnLabel: '↺ Back to Step 1 · ×4',
     steps: [
       { node: { kind: 'cart', label: 'Cart-1' }, arrow: 'go to' },
       { node: { kind: 'scrap', label: 'Scrap Pile', tag: '+4', tagTone: 'amber' }, arrow: 'deliver' },
-      { node: { kind: 'hub', label: 'Central Hub', tag: 'drop all', tagTone: 'teal' }, arrow: '↺' },
+      { node: { kind: 'hub', label: 'Central Hub', tag: 'drop all', tagTone: 'teal' } },
     ],
   },
   'infinite-loop': {
-    loopBadge: '↺ repeat forever',
+    loopBadge: 'LOOP · Repeat Forever',
+    loopReturnLabel: '↺ Back to Step 1 · ∞',
     steps: [
       { node: { kind: 'cart', label: 'Cart-1' }, arrow: 'go to' },
       { node: { kind: 'scrap', label: 'Scrap Pile' }, arrow: 'deliver' },
-      { node: { kind: 'warehouse', label: 'Warehouse' }, arrow: '∞ ↺' },
+      { node: { kind: 'warehouse', label: 'Warehouse' } },
     ],
   },
   variables: {
@@ -67,25 +72,26 @@ const FLOWS: Record<string, VisualFlowSpec> = {
       { node: { kind: 'hub', label: 'Hub Full?', tag: 'if hub is full', tagTone: 'amber' } },
     ],
     branch: {
-      yesLabel: 'YES →',
+      yesLabel: 'YES',
       yesNode: { kind: 'warehouse', label: 'Warehouse', tag: 'drop all', tagTone: 'teal' },
-      noLabel: 'NO →',
+      noLabel: 'NO',
       noNode: { kind: 'hub', label: 'Central Hub', tag: 'drop all', tagTone: 'amber' },
+      noTone: 'amber',
     },
   },
   functions: {
-    loopBadge: 'haul() = 1 reusable trip',
+    loopBadge: 'FUNCTION · haul() = 1 reusable trip',
     steps: [
-      { node: { kind: 'cart', label: 'Cart-1', tag: 'haul()', tagTone: 'teal' }, arrow: '→' },
-      { node: { kind: 'scrap', label: 'Scrap Pile' }, arrow: '→' },
+      { node: { kind: 'cart', label: 'Cart-1', tag: 'haul()', tagTone: 'teal' }, arrow: 'go to' },
+      { node: { kind: 'scrap', label: 'Scrap Pile' }, arrow: 'deliver' },
       { node: { kind: 'hub', label: 'Central Hub' } },
     ],
   },
   parameters: {
-    loopBadge: 'haul(pile, store)',
+    loopBadge: 'PARAMETERS · haul(pile, store)',
     steps: [
-      { node: { kind: 'scrap', label: 'pile', tag: 'Input 1', tagTone: 'amber' }, arrow: '+' },
-      { node: { kind: 'cart', label: 'Cart-1', tag: 'haul()', tagTone: 'teal' }, arrow: '→' },
+      { node: { kind: 'scrap', label: 'pile', tag: 'Input 1', tagTone: 'amber' }, arrow: 'into' },
+      { node: { kind: 'cart', label: 'Cart-1', tag: 'haul()', tagTone: 'teal' }, arrow: 'to' },
       { node: { kind: 'warehouse', label: 'store', tag: 'Input 2', tagTone: 'teal' } },
     ],
   },
@@ -97,7 +103,8 @@ const FLOWS: Record<string, VisualFlowSpec> = {
     ],
   },
   lists: {
-    loopBadge: 'for each pile in [ ... ]',
+    loopBadge: 'LIST · for each pile in [ ... ]',
+    loopReturnLabel: '↺ Next item in list',
     steps: [
       { node: { kind: 'cart', label: 'Cart-1' }, arrow: '1st' },
       { node: { kind: 'scrap', label: 'Scrap #1', tag: 'Item 1', tagTone: 'amber' }, arrow: '2nd' },
@@ -108,49 +115,63 @@ const FLOWS: Record<string, VisualFlowSpec> = {
   errors: {
     steps: [
       { node: { kind: 'cart', label: 'Cart-1' }, arrow: 'try:' },
-      { node: { kind: 'scrap', label: 'Empty Pile', tag: '✕ Error', tagTone: 'rust' } },
+      { node: { kind: 'scrap', label: 'Empty Pile', tag: 'Error!', tagTone: 'rust' } },
     ],
     branch: {
-      yesLabel: 'on error: →',
+      yesLabel: 'ON ERROR',
       yesNode: { kind: 'scrap', label: 'Main Scrap', tag: 'Backup ✓', tagTone: 'teal' },
-      noLabel: 'then →',
+      noLabel: 'SAFE',
       noNode: { kind: 'hub', label: 'Central Hub', tag: 'No crash!', tagTone: 'amber' },
+      noTone: 'amber',
     },
   },
   messages: {
     steps: [
-      { node: { kind: 'cart', label: 'Cart-1', tag: 'send "full"', tagTone: 'amber' }, arrow: '📡' },
-      { node: { kind: 'comms', label: 'Comm Tower' }, arrow: '📡' },
+      { node: { kind: 'cart', label: 'Cart-1', tag: 'send "full"', tagTone: 'amber' }, arrow: 'signal' },
+      { node: { kind: 'comms', label: 'Comm Tower' }, arrow: 'relay' },
       { node: { kind: 'cart', label: 'Cart-2', tag: 'when message', tagTone: 'teal' } },
     ],
   },
   'building-code': {
     steps: [
-      { node: { kind: 'scrap', label: '2 Materials' }, arrow: '→' },
-      { node: { kind: 'workshop', label: 'Workshop', tag: 'craft kit', tagTone: 'amber' }, arrow: '→' },
-      { node: { kind: 'kit', label: 'Repair Kit', tag: 'Output', tagTone: 'teal' } },
+      { node: { kind: 'scrap', label: '2 Materials' }, arrow: 'input' },
+      { node: { kind: 'workshop', label: 'Workshop', tag: 'craft kit', tagTone: 'amber' }, arrow: 'output' },
+      { node: { kind: 'kit', label: 'Repair Kit', tag: 'Ready', tagTone: 'teal' } },
     ],
   },
   dependency: {
     steps: [
-      { node: { kind: 'generator', label: 'Generator', tag: '⚡ Power', tagTone: 'amber' }, arrow: '→' },
-      { node: { kind: 'water', label: 'Water Pump', tag: '💧 Water', tagTone: 'teal' }, arrow: '→' },
-      { node: { kind: 'farm', label: 'Hydro Farm', tag: '🌾 Food', tagTone: 'teal' } },
+      { node: { kind: 'generator', label: 'Generator', tag: 'Power', tagTone: 'amber' }, arrow: 'powers' },
+      { node: { kind: 'water', label: 'Water Pump', tag: 'Water', tagTone: 'teal' }, arrow: 'feeds' },
+      { node: { kind: 'farm', label: 'Hydro Farm', tag: 'Food', tagTone: 'teal' } },
     ],
   },
   debugging: {
     steps: [
-      { node: { kind: 'cart', label: 'Step 1 Line', tag: 'Step', tagTone: 'amber' }, arrow: '→' },
-      { node: { kind: 'hub', label: 'Watch State', tag: 'Rewind', tagTone: 'teal' }, arrow: '→' },
+      { node: { kind: 'cart', label: 'Step 1 Line', tag: 'Step', tagTone: 'amber' }, arrow: 'check' },
+      { node: { kind: 'hub', label: 'Watch State', tag: 'Rewind', tagTone: 'teal' }, arrow: 'read' },
       { node: { kind: 'warehouse', label: 'Log Console', tag: 'say "..."', tagTone: 'teal' } },
     ],
   },
 };
 
-function FlowItem({ node }: { node: FlowNode }) {
+function ThickArrow({ label }: { label?: string }) {
+  return (
+    <div className="vf-arrow-col" aria-hidden>
+      {label && <span className="vf-arrow-txt">{label}</span>}
+      <svg className="vf-arrow-svg" viewBox="0 0 48 20" width="44" height="18">
+        <path d="M2 10 H36" stroke="currentColor" strokeWidth="4.5" strokeLinecap="round" />
+        <path d="M31 3 L45 10 L31 17 Z" fill="currentColor" />
+      </svg>
+    </div>
+  );
+}
+
+function FlowItem({ node, stepNum }: { node: FlowNode; stepNum?: number }) {
   return (
     <div className="vf-item">
       <div className="vf-model">
+        {stepNum !== undefined && <span className="vf-step-num">{stepNum}</span>}
         <ModelThumb kind={node.kind} label={node.label} />
       </div>
       <span className="vf-label">{node.label}</span>
@@ -160,41 +181,79 @@ function FlowItem({ node }: { node: FlowNode }) {
 }
 
 /**
- * Pure visual 3D model sequence diagram — zero cards, zero text walls.
- * Shows real 3D game models connected by bold directional arrows so players grasp the flow at a glance.
+ * Pure visual 3D model sequence diagram used by both ConceptCard and the Docs Library.
+ * Shows larger 3D game models, numbered steps, thick directional arrows, a prominent loop-back arrow,
+ * and clear YES/NO branch forks so players grasp the core structure at a glance.
  */
 export function ConceptDiagram({ id }: { id: string }) {
   const flow = FLOWS[id];
   if (!flow) return null;
 
+  const branchBase = flow.steps.length;
+
   return (
-    <div className={`vf-strip ${flow.loopBadge ? 'is-loop' : ''}`} aria-label={`Visual 3D flow for ${id}`}>
+    <div
+      className={`vf-strip ${flow.loopReturnLabel ? 'is-loop' : ''} ${flow.branch ? 'is-branch' : ''}`}
+      aria-label={`Visual 3D flow for ${id}`}
+    >
       {flow.loopBadge && <div className="vf-loop-pill">{flow.loopBadge}</div>}
       <div className="vf-row">
         {flow.steps.map((s, i) => (
           <div key={`${s.node.label}-${i}`} className="vf-seg">
-            <FlowItem node={s.node} />
-            {s.arrow && (
-              <div className="vf-arrow-col" aria-hidden>
-                {s.arrow !== '→' && <span className="vf-arrow-txt">{s.arrow}</span>}
-                <span className="vf-arrow-line">━━▶</span>
-              </div>
-            )}
+            <FlowItem node={s.node} stepNum={i + 1} />
+            {s.arrow && <ThickArrow label={s.arrow} />}
           </div>
         ))}
         {flow.branch && (
           <div className="vf-branch">
-            <div className="vf-branch-row">
-              <span className="vf-branch-lbl is-teal">{flow.branch.yesLabel}</span>
-              <FlowItem node={flow.branch.yesNode} />
-            </div>
-            <div className="vf-branch-row">
-              <span className="vf-branch-lbl is-amber">{flow.branch.noLabel}</span>
-              <FlowItem node={flow.branch.noNode} />
+            <svg className="vf-fork-svg" viewBox="0 0 28 160" width="26" height="150" aria-hidden>
+              <path
+                d="M2 80 H14 V38 H26"
+                fill="none"
+                stroke="var(--ui-teal-dark)"
+                strokeWidth="4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M2 80 H14 V122 H26"
+                fill="none"
+                stroke="var(--ui-amber-dark)"
+                strokeWidth="4"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+            <div className="vf-branch-lanes">
+              <div className="vf-branch-row is-yes">
+                <span className="vf-branch-lbl is-teal">{flow.branch.yesLabel}</span>
+                <FlowItem node={flow.branch.yesNode} stepNum={branchBase + 1} />
+              </div>
+              <div className="vf-branch-row is-no">
+                <span className={`vf-branch-lbl is-${flow.branch.noTone ?? 'amber'}`}>
+                  {flow.branch.noLabel}
+                </span>
+                <FlowItem node={flow.branch.noNode} stepNum={branchBase + 2} />
+              </div>
             </div>
           </div>
         )}
       </div>
+      {flow.loopReturnLabel && (
+        <div className="vf-loop-return" aria-hidden>
+          <svg className="vf-loop-svg" viewBox="0 0 420 34" preserveAspectRatio="none">
+            <path
+              d="M396 2 V18 Q396 26 388 26 H34 Q26 26 26 18 V9"
+              fill="none"
+              stroke="var(--ui-amber-dark)"
+              strokeWidth="4"
+              strokeLinecap="round"
+            />
+            <path d="M18 13 L26 2 L34 13 Z" fill="var(--ui-amber-dark)" />
+          </svg>
+          <span className="vf-loop-return-pill">{flow.loopReturnLabel}</span>
+        </div>
+      )}
     </div>
   );
 }

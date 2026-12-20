@@ -11,7 +11,17 @@ import { ASSETS, buildingUrl, characterUrl, clonePart, cloneScene } from '../sce
 import { BUILDING_ICON, PROFESSION_ICON } from './iconMaps';
 import { Icon, type IconName } from './Icons';
 
-export type RoleThumbKind = 'role_worker' | 'role_engineer' | 'role_farmer' | 'role_scout' | 'role_mechanic';
+export type RoleThumbKind =
+  | 'role_worker'
+  | 'role_engineer'
+  | 'role_farmer'
+  | 'role_scout'
+  | 'role_mechanic'
+  | 'char_mara'
+  | 'char_teo'
+  | 'char_ruth'
+  | 'char_nadia'
+  | 'char_hero';
 
 export type ThumbKind = BuildingType | 'cart' | 'scrap' | 'supply' | 'kit' | RoleThumbKind;
 
@@ -21,6 +31,11 @@ const ROLE_CHARACTER_MODEL: Record<RoleThumbKind, string> = {
   role_farmer: 'p3-survivor-female',
   role_scout: 'p3-scout-female',
   role_mechanic: 'p3-mechanic-punk',
+  char_mara: 'p3-worker-builder-female',
+  char_teo: 'p3-worker-technician',
+  char_ruth: 'p3-survivor-elder',
+  char_nadia: 'p3-scout-female',
+  char_hero: 'p3-programmer-hero',
 };
 
 function isRoleKind(kind: ThumbKind): kind is RoleThumbKind {
@@ -137,23 +152,31 @@ async function renderModelThumb(kind: ThumbKind): Promise<string | null> {
   const maxSpan = Math.max(size.x, size.y, size.z, 0.25);
 
   const aspect = 320 / 220;
+  const isHeadshot = isCharacter && kind.startsWith('char_');
   const isTall = size.y > Math.max(size.x, size.z) * 0.9;
-  // Proportional framing: characters get a clean 3/4 full-body portrait; buildings get isometric framing
-  const scaleFactor = isCharacter
-    ? 0.56
-    : kind === 'scrap'
-      ? 0.72
-      : kind === 'supply' || kind === 'kit'
-        ? 0.86
-        : kind === 'cart'
-          ? 0.74
-          : isTall
-            ? 0.76
-            : 0.66;
+  // Proportional framing: char_* gets a tight charming face/shoulders headshot; role_* gets 3/4 full-body; buildings get isometric.
+  const scaleFactor = isHeadshot
+    ? 0.21
+    : isCharacter
+      ? 0.56
+      : kind === 'scrap'
+        ? 0.72
+        : kind === 'supply' || kind === 'kit'
+          ? 0.86
+          : kind === 'cart'
+            ? 0.74
+            : isTall
+              ? 0.76
+              : 0.66;
   const frustum = maxSpan * scaleFactor;
   const cam = new THREE.OrthographicCamera(-frustum * aspect, frustum * aspect, frustum, -frustum, 0.1, 300);
   const dist = maxSpan * 3.2;
-  if (isCharacter) {
+  if (isHeadshot) {
+    // Tight, friendly front-3/4 headshot centered on the character's face & shoulders
+    const faceY = box.min.y + size.y * 0.8;
+    cam.position.set(center.x + dist * 0.24, faceY + dist * 0.08, center.z + dist * 0.96);
+    cam.lookAt(center.x, faceY, center.z);
+  } else if (isCharacter) {
     // Front 3/4 portrait angle so face, gear, and full silhouette read clearly
     cam.position.set(center.x + dist * 0.42, center.y + dist * 0.24, center.z + dist * 0.88);
     cam.lookAt(center.x, center.y + size.y * 0.02, center.z);
@@ -181,6 +204,11 @@ const FALLBACK_ICON: Record<string, IconName> = {
   role_farmer: PROFESSION_ICON.farmer,
   role_scout: PROFESSION_ICON.scout,
   role_mechanic: PROFESSION_ICON.mechanic,
+  char_mara: PROFESSION_ICON.engineer,
+  char_teo: PROFESSION_ICON.farmer,
+  char_ruth: PROFESSION_ICON.worker,
+  char_nadia: PROFESSION_ICON.scout,
+  char_hero: 'hero',
 };
 
 /** Frameless cached 3D isometric model image for diagrams & storyboards. */

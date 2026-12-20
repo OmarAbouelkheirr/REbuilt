@@ -22,6 +22,9 @@ class Session:
     history: list[dict[str, Any]] = field(default_factory=list)
     # Normalised lines from get_player_code results; the guard lets the model quote these.
     player_code: set[str] = field(default_factory=set)
+    # Highest help rung already given per objective (see hint_ladder). Reset with the session.
+    help_rungs: dict[str, int] = field(default_factory=dict)
+    help_requests: dict[str, int] = field(default_factory=dict)
 
     def trim(self, limit: int = MAX_HISTORY_MESSAGES) -> None:
         """Keep the newest messages, cutting only at a user turn so tool calls stay paired."""

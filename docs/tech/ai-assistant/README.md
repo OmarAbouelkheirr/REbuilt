@@ -77,7 +77,7 @@
 | من → إلى | الرسالة |
 |---|---|
 | اللعبة → السيرفر | `hello {session_id, locale, protocol_version, profile?, player_id?}` و`user_message {text, intent?, context?}` و`tool_result {id, ok, result \| error}` و`cancel` و`forget_me` |
-| السيرفر → اللعبة | `assistant_delta {text}` و`tool_request {id, name, args}` و`assistant_reset` و`assistant_done` و`memory_cleared` و`error {code, message}` |
+| السيرفر → اللعبة | `assistant_delta {text}` و`tool_request {id, name, args}` و`assistant_reset` و`assistant_done {help_rung?}` و`memory_cleared` و`error {code, message}` |
 
 `assistant_reset`: امسح نص الرد الحالي اللي ظهر لحد دلوقتي، ونسخة جديدة جاية. بيتبعت لما المساعد يكتب كود أطول من سطرين وقت درس، فالسيرفر بيرفضه ويخليه يكتب الرد تاني.
 

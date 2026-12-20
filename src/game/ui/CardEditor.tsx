@@ -36,12 +36,14 @@ export function CardEditor({
   machine,
   program,
   initial,
+  preview = true,
   coach,
 }: {
   world: GameWorld;
   machine: Machine;
   program: Program;
   initial: CardProgram;
+  preview?: boolean;
   coach?: CardCoach | null;
 }) {
   useGame((s) => s.version);
@@ -239,19 +241,21 @@ export function CardEditor({
           </button>
         ))}
       </div>
-      <details className="code-peek">
-        <summary>
-          <Icon name="text" size={18} /> See it as code
-        </summary>
-        <pre>
-          {codeLines.map((l, i) => (
-            <span key={i} className={live && rt.currentLine === i + 1 ? 'is-on' : ''}>
-              {l}
-              {'\n'}
-            </span>
-          ))}
-        </pre>
-      </details>
+      {preview && (
+        <details className="code-peek">
+          <summary>
+            <Icon name="text" size={18} /> See it as code
+          </summary>
+          <pre>
+            {codeLines.map((l, i) => (
+              <span key={i} className={live && rt.currentLine === i + 1 ? 'is-on' : ''}>
+                {l}
+                {'\n'}
+              </span>
+            ))}
+          </pre>
+        </details>
+      )}
     </div>
   );
 }

@@ -23,6 +23,21 @@ export type Sfx =
 
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
+let background: GainNode | null = null;
+const voices = new Set<object>();
+const DUCK_GAIN = 0.32;
+
+/** Keep the player volume independent of speech and overlapping voice sources. */
+export function setSpeechActive(owner: object, active: boolean): void {
+  const wasDucked = voices.size > 0;
+  if (active) voices.add(owner);
+  else voices.delete(owner);
+  const duck = voices.size > 0;
+  if (wasDucked === duck || !background || !ctx) return;
+  // A fast attack clears the first syllable. Release gradually across short pauses.
+  background.gain.setTargetAtTime(duck ? DUCK_GAIN : 1, ctx.currentTime, duck ? 0.025 : 0.16);
+}
+
 let volume = 0.7;
 let ambience: {
   stop: () => void;
@@ -35,7 +50,10 @@ function audio(): { ctx: AudioContext; out: GainNode } | null {
     ctx = new AudioContext();
     master = ctx.createGain();
     master.gain.value = volume;
-    master.connect(ctx.destination);
+    background = ctx.createGain();
+    background.gain.value = voices.size ? DUCK_GAIN : 1;
+    master.connect(background);
+    background.connect(ctx.destination);
   }
   if (ctx.state === 'suspended') void ctx.resume();
   return { ctx, out: master! };

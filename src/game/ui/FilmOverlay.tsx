@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { voiceIdForText } from '../audio/hubVoice';
+import { useHubSpeech } from '../audio/useHubSpeech';
 import { OPENING_FILM } from '../cinematic/opening';
 import { filmElapsed, finishOpeningFilm, openingSeen } from '../cinematic/runtime';
 import { sampleCutscene } from '../cinematic/sample';
@@ -80,6 +82,8 @@ function FilmLayer({ started }: { started: number }) {
 
   const t = filmElapsed(started, now);
   const f = sampleCutscene(OPENING_FILM, t);
+  const hubCaption = f.captions.find((c) => c.speaker === 'hub')?.text ?? null;
+  useHubSpeech([hubCaption && voiceIdForText(hubCaption)], hubCaption);
   const skipVisible = showSkip || t > 2;
 
   // Dusty, desaturated look for "three weeks later"; it fades out before the handover.

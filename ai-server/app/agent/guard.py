@@ -29,6 +29,16 @@ def guard_system_prompt() -> str:
     return prompt_text(_PROMPT_PATH, "guard.md")
 
 
+def needs_review(context: TurnContext | None, profile: LearnerProfile | None, help_rung: int | None) -> bool:
+    """The guard's strict rules (solution leaks, help rungs, under-10 fit) only bite in these turns.
+    Elsewhere a review costs a model call and mostly produced false rejections, so it is skipped."""
+    if context is not None and context.in_code_lesson:
+        return True
+    if help_rung is not None:
+        return True
+    return profile is not None and profile.age_band == "under_10"
+
+
 @dataclass(frozen=True)
 class GuardVerdict:
     ok: bool
@@ -48,6 +58,7 @@ class ReplyGuard:
         player_message: str,
         context: TurnContext | None,
         profile: LearnerProfile | None,
+        help_rung: int | None = None,
     ) -> GuardVerdict:
         if not draft.strip():
             return GuardVerdict(ok=True)
@@ -55,7 +66,12 @@ class ReplyGuard:
         payload: dict[str, Any] = {
             "in_code_lesson": bool(context and context.in_code_lesson),
             "objective": context.objective if context else None,
+            # Controls the game itself teaches: replies that follow them are not hallucinations.
+            "unlocked_hints": list(context.hints) if context else [],
+            "open_editor": context.open_editor if context else None,
+            "available": context.available.model_dump() if context and context.available else None,
             "profile": profile.model_dump() if profile else None,
+            "help_rung": help_rung,
             "player_message": player_message,
             "draft_reply": draft,
         }

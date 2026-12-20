@@ -19,6 +19,8 @@ import { allPages, LIBRARY, pageOpen } from '../../src/game/content/library';
 import { CampaignDirector, MISSIONS } from '../../src/game/content/missions';
 import { createCampaignWorld } from '../../src/game/content/scenario';
 import { buildTerrainOracle } from '../../src/game/terrain';
+import { commandBarAvailability } from '../../src/game/commandBar';
+import { BUILDING_DEFS } from '../../src/game/sim/defs';
 
 interface ToolContract {
   protocol_version: number;
@@ -212,19 +214,19 @@ describe('assistant tool contract and handlers (GAME-1)', () => {
     expect(typeof res.has_more_hints).toBe('boolean');
   });
 
-  it('parses chapter 6B (logs) as integer 6 in get_player_progress', () => {
+  it('parses chapter 5 (functions + logs) as integer 5 in get_player_progress', () => {
     const state = setupState();
-    const logsIdx = MISSIONS.findIndex((m) => m.id === 'logs');
-    expect(logsIdx).toBeGreaterThanOrEqual(0);
-    state.director!.s.missionIndex = logsIdx;
+    const ch5Idx = MISSIONS.findIndex((m) => m.id === '5');
+    expect(ch5Idx).toBeGreaterThanOrEqual(0);
+    state.director!.s.missionIndex = ch5Idx;
     state.director!.s.phase = 'active';
 
     const res = executeAssistantTool(state, 'get_player_progress', {});
     expect(res.ok).toBe(true);
     const data = res.result as { chapter: number; completed_missions: string[] };
     expect(Number.isInteger(data.chapter)).toBe(true);
-    expect(data.chapter).toBe(6);
-    expect(data.completed_missions).toHaveLength(logsIdx);
+    expect(data.chapter).toBe(5);
+    expect(data.completed_missions).toHaveLength(ch5Idx);
   });
 
   it('returns diagnostics for broken player code', () => {
@@ -251,6 +253,7 @@ describe('assistant tool contract and handlers (GAME-1)', () => {
     const state = setupState();
     const ctx = buildTurnContext(state);
     expect(Object.keys(ctx).sort()).toEqual([
+      'available',
       'diagnostics',
       'has_more_hints',
       'hints',
@@ -258,6 +261,8 @@ describe('assistant tool contract and handlers (GAME-1)', () => {
       'objective',
       'open_editor',
     ]);
+    // Same keys as ai-server AvailableNow (extra="forbid").
+    expect(Object.keys(ctx.available ?? {}).sort()).toEqual(['buildings', 'chapter', 'hud']);
     expect(typeof ctx.in_code_lesson).toBe('boolean');
     expect(Array.isArray(ctx.hints)).toBe(true);
     expect(ctx.diagnostics).toEqual([]);
@@ -265,6 +270,21 @@ describe('assistant tool contract and handlers (GAME-1)', () => {
 
     const codeRes = executeAssistantTool(state, 'get_player_code', {});
     expect(codeRes).toEqual({ ok: true, result: { owner: 'none', source: '' } });
+  });
+
+  it('available matches the command bar: only unlocked buttons and buildings, goal always', () => {
+    const state = setupState();
+    const before = buildTurnContext(state).available!;
+    const bar = commandBarAvailability(state.world, state.director);
+    expect(before.chapter).toBe(1);
+    expect(before.hud[0]).toBe('goal');
+    expect(before.hud.includes('build')).toBe(bar.build);
+    expect(before.hud.includes('library')).toBe(bar.library);
+    expect(before.hud.includes('code')).toBe(bar.programs);
+    expect(before.buildings).toEqual(bar.unlockedBuildings.map((t) => BUILDING_DEFS[t].label));
+
+    state.world.flags.add('library_open');
+    expect(buildTurnContext(state).available!.hud).toContain('library');
   });
 
   it('captureEvalSnapshot produces context and all 7 parameterless read tools', () => {

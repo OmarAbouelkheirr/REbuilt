@@ -1,4 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { editorPath, pilotTask, profileRule, respond, supportsCards, type Offer } from '../learningPath';
+import { PilotEditor } from './PilotEditor';
+import { canStructure, lessonGoal, lessonTip, instructions, visibleEditor, type Mode } from './pilot';
+import { cardsToSource } from './cards';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import type { EditorView } from '@codemirror/view';
 import { formatValue, hasErrors, type Diagnostic } from '../../script';
 import { play } from '../audio/sfx';
@@ -18,6 +22,8 @@ import { notifyProactiveRun } from '../assistant/proactiveHooks';
 import { AssistantChatBody } from './AssistantPanel';
 import { pageOpen } from '../content/library';
 import { cardCoach, recordRun, textCoach, type CardCoach } from './lessons';
+
+const BlockWorkspace = lazy(() => import('./BlockWorkspace'));
 
 interface CodingLesson {
   badge: string;
@@ -247,6 +253,60 @@ function learnedCompletions(world: GameWorld) {
   return { commands, keywords, places: [...new Set(places)], conditions, resources };
 }
 
+function offerPrompt(offer: Offer): string {
+  if (offer.direction === 'down') {
+    if (offer.label === 'Cards')
+      return 'Want to try Cards for this step? Your program stays safe and you can switch back anytime.';
+    if (offer.label === 'Blocks')
+      return 'Want to snap this together with Blocks for a bit? Your work stays safe and you can switch back anytime.';
+    if (offer.label === 'Preview')
+      return 'Want to use Blocks with live code preview for a bit? Your work stays safe and you can switch back anytime.';
+    return 'Want to try Guided choices for this step? Your work stays safe and you can switch back anytime.';
+  }
+  if (offer.label === 'Blocks')
+    return 'You are cruising through these routes! Want to try building with blocks?';
+  if (offer.label === 'Preview') return 'Nice work! Want to see the live code behind your blocks?';
+  if (offer.label === 'Guided')
+    return 'You are solving these smoothly! Want to try filling in parts of the code?';
+  return 'Ready to edit the whole program yourself?';
+}
+
+/** Synchronously determines whether the terminal should render text Code mode (prevents any Cards/Blocks flash for programmers). */
+export function isExpertProfile(profile: { age_band?: string | null; experience?: string | null }): boolean {
+  return profileRule(profile as Parameters<typeof profileRule>[0]).freeSwitch;
+}
+
+export function resolveShowCardsTab(
+  profile: { age_band?: string | null; experience?: string | null },
+  freePlay: boolean,
+  missionIdx: number,
+  hasCards: boolean,
+): boolean {
+  if (isExpertProfile(profile)) return false;
+  return !freePlay && missionIdx < 4 && hasCards;
+}
+
+export function resolveTextMode(params: {
+  profile: { age_band?: string | null; experience?: string | null };
+  incompatible: boolean;
+  mode: Mode | null;
+  hasProgram: boolean;
+  readOnly: boolean;
+  showCardsTab: boolean;
+  textUnlocked: boolean;
+  textPref: boolean;
+}): boolean {
+  if (params.incompatible) return false;
+  if (isExpertProfile(params.profile)) return true;
+  if (params.mode) return params.mode === 'Code';
+  return (
+    !params.hasProgram ||
+    params.readOnly ||
+    !params.showCardsTab ||
+    (params.textUnlocked && params.textPref)
+  );
+}
+
 export function Terminal({ world }: { world: GameWorld }) {
   const machineId = useGame((s) => s.terminalMachineId);
   const version = useGame((s) => s.version);
@@ -257,22 +317,85 @@ export function Terminal({ world }: { world: GameWorld }) {
   const machine = machineId ? world.machine(machineId) : undefined;
   const program = machine?.programId ? world.program(machine.programId) : undefined;
   const textUnlocked = world.flags.has('text_editing');
-  // Cards are read from the source when the program opens or the mode changes.
-  const cards = useMemo(
-    () => (program && !program.readOnly ? sourceToCards(program.source) : null),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [program?.id, textPref],
-  );
-
   const director = useGame((s) => s.director);
   const assistantOpen = useGame((s) => s.assistantOpen);
+  const profile = useGame((s) => s.profile);
+  const objectiveId = director?.view(world).objectives.find((o) => o.current)?.id;
+  const task =
+    machine?.name === 'Cart-1' && program && !program.readOnly
+      ? pilotTask(director?.mission?.id, objectiveId)
+      : null;
+  const key = [task, program?.id, profile.age_band, profile.experience].join('/');
+  const [choice, choose] = useState<{ key: string; mode: Mode; world: GameWorld } | null>(null);
+  const editableSource = program && !program.readOnly ? program.source : null;
+  const cards = editableSource === null ? null : sourceToCards(editableSource);
+  const simple = !!task && supportsCards(task);
+  const allowCards = !!cards && simple && cardsToSource(cards) === program?.source.trimEnd();
+  const structured = !!program && canStructure(program.source);
+  const path = director?.s.learningPath;
+  const route = task && path ? editorPath(profile, task, path) : null;
+  const unlocked = route?.available ?? [];
+  const fits = (m: Mode) => m === 'Code' || (m === 'Cards' ? allowCards : structured);
+  const allowed = unlocked.filter(fits);
+  // Only the learner's current editor is shown. If the program can no longer be shown as cards
+  // (e.g. edited elsewhere), fall back to Blocks rather than leaving no editor.
+  const choices: Mode[] = allowed.length > 0 || !unlocked.includes('Cards') || !structured ? allowed : ['Blocks'];
+  const preview = !task || !!route?.preview;
+  const wanted = task ? (choice?.key === key && choice.world === world ? choice.mode : route?.start) : null;
+  const mode = wanted && choices.includes(wanted) ? wanted : (choices[0] ?? null);
+  const incompatible = task && !mode;
+  useEffect(() => {
+    if (!task || !mode || !machine) return;
+    visibleEditor.set(world, { machine: machine.id, task, mode });
+    return () => {
+      visibleEditor.delete(world);
+    };
+  }, [world, machine, mode, task]);
   if (!machine) return null;
   const missionIdx = director?.s.missionIndex ?? 0;
   const freePlay = director?.s.phase === 'free';
-  const showCardsTab = !freePlay && missionIdx < 4 && Boolean(cards);
+  const showCardsTab = resolveShowCardsTab(profile, freePlay, missionIdx, Boolean(cards));
   const showHubTab = assistantEnabled();
-  const objectiveId = director?.view(world).objectives.find((o) => !o.done)?.id;
-  const textMode = !program || program.readOnly || !showCardsTab || (textUnlocked && textPref);
+  const textMode = resolveTextMode({
+    profile,
+    incompatible: Boolean(incompatible),
+    mode,
+    hasProgram: Boolean(program),
+    readOnly: Boolean(program?.readOnly),
+    showCardsTab,
+    textUnlocked,
+    textPref,
+  });
+  const select = (m: Mode) => {
+    if (!choices.includes(m)) return;
+    choose({ world, key, mode: m });
+    useGame.setState({ assistantOpen: false, toolboxOpen: false });
+    play('click');
+  };
+  const attempts = task ? (path?.evidence[task]?.runs ?? 0) : 0;
+  const needsHelp = attempts >= 3 || !!machine.runtime?.error;
+  const suggestion = needsHelp ? (mode === 'Guided' ? 'Blocks' : mode === 'Code' ? 'Guided' : null) : null;
+  const rawOffer = route?.offer;
+  const offer =
+    rawOffer &&
+    !director?.s.pendingLesson &&
+    (rawOffer.mode === 'Code' || (rawOffer.mode === 'Cards' ? allowCards : structured))
+      ? rawOffer
+      : undefined;
+  const canReopen = Boolean(!offer && route?.canReopen && !director?.s.pendingLesson);
+  const answer = (action: 'accept' | 'later' | 'reopen') => {
+    if (!task || !path) return;
+    if (action === 'reopen') {
+      if (!canReopen) return;
+      respond(path, profile, task, 'reopen');
+    } else {
+      if (!offer) return;
+      respond(path, profile, task, action);
+      if (action === 'accept') choose({ world, key, mode: offer.mode });
+    }
+    useGame.getState().bump();
+    play('click');
+  };
   const showModeTabs = Boolean(
     program && !program.readOnly && ((showCardsTab && textUnlocked) || showHubTab),
   );
@@ -300,7 +423,35 @@ export function Terminal({ world }: { world: GameWorld }) {
       )}
       <aside className="terminal" aria-label={`${machine.name} code`}>
         <TerminalHeader world={world} machine={machine} program={program} />
-        {program && !program.readOnly && (
+        {task && mode && !assistantOpen && (mode !== 'Code' || offer || canReopen || suggestion || wanted !== mode) && (
+          <div className="pilot-coach">
+            {mode !== 'Code' && (
+              <>
+                <strong>{lessonGoal(task, mode)}</strong>{' '}
+                {needsHelp || director?.s.hintLevel ? lessonTip(task) : instructions[mode]}
+              </>
+            )}
+            {suggestion && choices.includes(suggestion) && (
+              <button onClick={() => select(suggestion)}>Get more help &middot; {suggestion}</button>
+            )}
+            {offer ? (
+              <div className="pilot-invite" role="group" aria-label="HUB suggestion">
+                <strong>HUB{profile.name ? '  /  ' + profile.name : ''}</strong>
+                {offerPrompt(offer)}
+                <div>
+                  <button onClick={() => answer('accept')}>Try it</button>
+                  <button onClick={() => answer('later')}>Maybe later</button>
+                </div>
+              </div>
+            ) : canReopen ? (
+              <button onClick={() => answer('reopen')}>Review HUB suggestion</button>
+            ) : null}
+            {mode === 'Code' && wanted !== mode && (
+              <small> This script needs Code. Your work is preserved.</small>
+            )}
+          </div>
+        )}
+        {program && !program.readOnly && (!task || mode === 'Code') && (
           <LessonCoach
             world={world}
             program={program}
@@ -316,35 +467,53 @@ export function Terminal({ world }: { world: GameWorld }) {
             }}
           />
         )}
-        {showModeTabs && (
-          <div className="mode-tabs" role="tablist" aria-label="IDE view">
-            {showCardsTab && (
-              <button
-                type="button"
-                role="tab"
-                aria-selected={!assistantOpen && !textMode}
-                className={!assistantOpen && !textMode ? 'on' : ''}
-                onClick={() => {
-                  useGame.setState({ assistantOpen: false });
-                  switchMode(false);
-                }}
-              >
-                <Icon name="programs" size={18} /> Cards
-              </button>
-            )}
-            <button
-              type="button"
-              role="tab"
-              aria-selected={!assistantOpen && (textMode || !showCardsTab)}
-              className={`${!assistantOpen && (textMode || !showCardsTab) ? 'on' : ''} ${!textPref && textUnlocked && showCardsTab ? 'is-new' : ''}`}
-              onClick={() => {
-                useGame.setState({ assistantOpen: false });
-                if (showCardsTab) switchMode(true);
-                else play('click');
-              }}
-            >
-              <Icon name="text" size={18} /> {showCardsTab ? 'Edit as text' : 'Code'}
-            </button>
+        {!incompatible && (mode || showModeTabs) && (
+          <div className={mode ? 'mode-tabs pilot-tabs' : 'mode-tabs'} role="tablist" aria-label="IDE view">
+            {mode ? (
+              choices.map((m) => (
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={!assistantOpen && mode === m}
+                  key={m}
+                  title={instructions[m]}
+                  className={!assistantOpen && mode === m ? 'on' : ''}
+                  onClick={() => select(m)}
+                >
+                  {m}
+                </button>
+              ))
+            ) : (
+              <>
+                {showCardsTab && (
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={!assistantOpen && !textMode}
+                    className={!assistantOpen && !textMode ? 'on' : ''}
+                    onClick={() => {
+                      useGame.setState({ assistantOpen: false });
+                      switchMode(false);
+                    }}
+                  >
+                    <Icon name="programs" size={18} /> Cards
+                  </button>
+                )}
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={!assistantOpen && (textMode || !showCardsTab)}
+                  className={`${!assistantOpen && (textMode || !showCardsTab) ? 'on' : ''} ${!textPref && textUnlocked && showCardsTab ? 'is-new' : ''}`}
+                  onClick={() => {
+                    useGame.setState({ assistantOpen: false });
+                    if (showCardsTab) switchMode(true);
+                    else play('click');
+                  }}
+                >
+                  <Icon name="text" size={18} /> {showCardsTab ? 'Edit as text' : 'Code'}
+                </button>
+              </>
+            )}{' '}
             {showHubTab && (
               <button
                 type="button"
@@ -361,11 +530,35 @@ export function Terminal({ world }: { world: GameWorld }) {
             )}
           </div>
         )}
-        {assistantOpen && showHubTab ? (
+        {incompatible ? (
+          <div className="term-empty">
+            This program needs a later editor. Choose another program above. Your work is safe.
+          </div>
+        ) : assistantOpen && showHubTab ? (
           <AssistantChatBody world={world} embedded />
         ) : program ? (
           <>
-            {textMode || !cards ? (
+            {task && mode === 'Blocks' ? (
+              <Suspense fallback={<div className="term-empty">Opening blocks...</div>}>
+                <BlockWorkspace
+                  key={key}
+                  world={world}
+                  program={program}
+                  machine={machine}
+                  task={task}
+                  preview={preview}
+                />
+              </Suspense>
+            ) : task && mode === 'Guided' ? (
+              <PilotEditor
+                key={key}
+                world={world}
+                machine={machine}
+                program={program}
+                task={task}
+                preview={preview}
+              />
+            ) : textMode || !cards ? (
               <CodePane
                 key={program.id}
                 world={world}
@@ -376,15 +569,16 @@ export function Terminal({ world }: { world: GameWorld }) {
               />
             ) : (
               <CardEditor
-                key={program.id}
+                key={key}
                 world={world}
                 machine={machine}
                 program={program}
+                preview={preview}
                 initial={cards}
                 coach={coach}
               />
             )}
-            <Controls world={world} machine={machine} program={program} pulseRun={coach?.focus === 'run'} />
+            <Controls world={world} machine={machine} program={program} />
             {textMode && <Watch world={world} machine={machine} rewindIndex={rewindIndex} />}
           </>
         ) : (
@@ -426,11 +620,19 @@ function TerminalHeader({
     useGame.getState().bump();
     play('click');
   };
+  const [saveAsOpen, setSaveAsOpen] = useState(false);
+  const [saveAsName, setSaveAsName] = useState('');
   const saveAs = () => {
     if (!program || program.readOnly) return;
-    const name = window.prompt('Save script as:', `${program.name} copy`);
-    if (!name || !name.trim()) return;
-    program.name = name.trim();
+    setSaveAsName(`${program.name} copy`);
+    setSaveAsOpen(true);
+    play('click');
+  };
+  const commitSaveAs = () => {
+    if (!program || program.readOnly) return;
+    const trimmed = saveAsName.trim();
+    if (!trimmed) return;
+    program.name = trimmed;
     program.isTemplate = false;
     saveToVault({
       name: program.name,
@@ -439,6 +641,7 @@ function TerminalHeader({
       isTemplate: false,
     });
     useGame.getState().toast(`Saved "${program.name}" to Script Vault.`, 'good');
+    setSaveAsOpen(false);
     useGame.getState().bump();
     play('click');
   };
@@ -459,6 +662,34 @@ function TerminalHeader({
       {program && !program.readOnly && (
         <div className="term-head-tools">
           <ProgramPicker world={world} machine={machine} />
+          {saveAsOpen && (
+            <form
+              className="inline-saveas-row"
+              onSubmit={(e) => {
+                e.preventDefault();
+                commitSaveAs();
+              }}
+            >
+              <input
+                type="text"
+                className="inline-text-input"
+                value={saveAsName}
+                onChange={(e) => setSaveAsName(e.target.value)}
+                placeholder="Script name…"
+                autoFocus
+              />
+              <button type="submit" className="kit kit-teal kit-sm">
+                Save
+              </button>
+              <button
+                type="button"
+                className="kit kit-cream kit-sm"
+                onClick={() => setSaveAsOpen(false)}
+              >
+                Cancel
+              </button>
+            </form>
+          )}
           <div className="term-save-bar">
             <span className={`save-pill ${saved ? 'is-saved' : 'is-unsaved'}`}>
               {saved ? 'Saved' : 'Unsaved'}
@@ -955,21 +1186,25 @@ function Controls({
   world,
   machine,
   program,
-  pulseRun,
 }: {
   world: GameWorld;
   machine: Machine;
   program: Program;
-  pulseRun?: boolean;
 }) {
   const rt = machine.runtime;
   const running = machine.state === 'running' && rt && !rt.finished;
-  const canRun = !program.readOnly && machine.state !== 'broken' && machine.state !== 'malfunction';
+  const incomplete =
+    visibleEditor.get(world)?.mode === 'Blocks' &&
+    program.blockDraft?.source === program.source &&
+    program.blockDraft.incomplete;
+  const canRun =
+    !incomplete && !program.readOnly && machine.state !== 'broken' && machine.state !== 'malfunction';
   const paused = world.paused;
   const run = () => {
     const res = world.runProgram(program.id);
     notifyProactiveRun(world, machine.name, program.source, res.diagnostics);
     if (!res.ok) {
+      if (visibleEditor.has(world)) recordRun(world, program);
       useGame
         .getState()
         .toast(
@@ -1019,7 +1254,7 @@ function Controls({
   return (
     <div className="term-controls" role="toolbar" aria-label="Program controls">
       <button
-        className={`kit kit-teal run-btn ${pulseRun && !running ? 'is-coach' : ''}`}
+        className="kit kit-teal run-btn"
         onClick={run}
         disabled={!canRun}
         title="Run from the first line"

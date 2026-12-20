@@ -1,6 +1,8 @@
+import { useState } from 'react';
 import { play } from '../audio/sfx';
 import { campPageId } from '../content/campPages';
 import { pageOpen } from '../content/library';
+import { isCartWorkOrder } from '../content/workOrders';
 import { BUILDING_DEFS, RESOURCE_LABEL, RESOURCES, type BuildingType } from '../sim/defs';
 import type { GameWorld } from '../sim/world';
 import { useGame } from '../store';
@@ -9,10 +11,14 @@ import { describeBuilding, type Need } from './buildingInfo';
 import { BUILDING_ICON } from './iconMaps';
 import { Icon } from './Icons';
 import { RecipeStrip } from './RecipeStrip';
+import { buildTowerPresentation } from './towerPresentation';
 
 /** A building, explained: what it does, what it needs right now, what it makes, and why it stopped. */
 export function BuildingCard({ world, id }: { world: GameWorld; id: string }) {
   useGame((s) => s.version);
+  const profile = useGame((s) => s.profile);
+  const [renaming, setRenaming] = useState(false);
+  const [renameVal, setRenameVal] = useState('');
   const b = world.building(id);
   if (!b) return null;
   const def = BUILDING_DEFS[b.type];
@@ -56,6 +62,15 @@ export function BuildingCard({ world, id }: { world: GameWorld; id: string }) {
   const page = campPageId(b.type);
   const hauler = world.machines.find((m) => m.state !== 'broken' && m.state !== 'malfunction');
   const blocker = b.state === 'damaged' ? world.fixBlocker(b) : null;
+  const tower =
+    b.type === 'comms'
+      ? buildTowerPresentation(profile, {
+          operational: b.state === 'operational',
+          powered: b.powered,
+          signalReady: b.state === 'operational' && b.powered && world.radioSignalReady(),
+          doneTonight: b.state === 'operational' && b.powered && world.radioDoneTonight(),
+        })
+      : null;
 
   return (
     <section className={`bcard card is-${info.status}`} aria-label={def.label}>
@@ -69,20 +84,13 @@ export function BuildingCard({ world, id }: { world: GameWorld; id: string }) {
         <div>
           <h3>{def.label}</h3>
           <span className={`bcard-pill pill-${info.status}`}>{info.statusLabel}</span>
-          <div
-            className="bcard-code"
-            style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '4px' }}
-          >
-            <span>
-              Name: <code>{b.name}</code>
-            </span>
-            {b.type !== 'hub' && b.type !== 'generator' && (
-              <button
-                type="button"
-                className="kit kit-cream kit-sm"
-                style={{ padding: '1px 7px', fontSize: '0.7rem' }}
-                onClick={() => {
-                  const next = window.prompt('Rename building (used in code, e.g. "north farm"):', b.name);
+          <div className="bcard-code" style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '4px', flexWrap: 'wrap' }}>
+            {renaming ? (
+              <form
+                className="inline-rename-row"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const next = renameVal.trim();
                   if (!next) return;
                   const res = world.renameBuilding(b.id, next);
                   useGame
@@ -92,11 +100,49 @@ export function BuildingCard({ world, id }: { world: GameWorld; id: string }) {
                       res.ok ? 'good' : 'warn',
                     );
                   play(res.ok ? 'click' : 'error');
+                  if (res.ok) setRenaming(false);
                   bump();
                 }}
               >
-                Rename
-              </button>
+                <input
+                  type="text"
+                  className="inline-text-input"
+                  value={renameVal}
+                  onChange={(e) => setRenameVal(e.target.value)}
+                  placeholder='e.g. "north farm"'
+                  autoFocus
+                />
+                <button type="submit" className="kit kit-teal kit-sm">
+                  Save
+                </button>
+                <button
+                  type="button"
+                  className="kit kit-cream kit-sm"
+                  onClick={() => setRenaming(false)}
+                >
+                  Cancel
+                </button>
+              </form>
+            ) : (
+              <>
+                <span>
+                  Name: <code>{b.name}</code>
+                </span>
+                {b.type !== 'hub' && b.type !== 'generator' && (
+                  <button
+                    type="button"
+                    className="kit kit-cream kit-sm"
+                    style={{ padding: '1px 7px', fontSize: '0.7rem' }}
+                    onClick={() => {
+                      setRenameVal(b.name);
+                      setRenaming(true);
+                      play('click');
+                    }}
+                  >
+                    Rename
+                  </button>
+                )}
+              </>
             )}
           </div>
         </div>
@@ -203,6 +249,33 @@ export function BuildingCard({ world, id }: { world: GameWorld; id: string }) {
         </div>
       )}
 
+      {tower && (
+        <section
+          className="tower-status"
+          aria-label="Comm Tower status"
+          data-tower-state={tower.state}
+          data-tower-audience={tower.audience}
+        >
+          <small className="tower-badge">{tower.badge}</small>
+          <p className="tower-headline">
+            <strong>{tower.headline}</strong>
+          </p>
+          <p className="tower-detail">{tower.detail}</p>
+          <ol className="tower-steps" aria-label="Comm Tower steps">
+            {tower.steps.map((step) => (
+              <li
+                key={step.state}
+                className={step.current ? 'is-current' : step.done ? 'is-done' : ''}
+                aria-current={step.current ? 'step' : undefined}
+              >
+                {step.done ? '✓ ' : ''}
+                {step.label}
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+
       {b.state === 'operational' && b.type === 'garage' && (
         <div className="bcard-block">
           <h4>Scout Truck for Nadia</h4>
@@ -268,49 +341,82 @@ export function BuildingCard({ world, id }: { world: GameWorld; id: string }) {
           (world.radioSignalReady() ? (
             <button
               className="kit kit-amber bt-pulse"
+              aria-label={tower?.actionLabel ?? 'Decode signal'}
               onClick={() => {
                 useGame.setState({ minigame: 'radio' });
                 play('click');
               }}
             >
-              📻 Decode signal
+              📻 {tower?.actionLabel ?? 'Decode signal'}
             </button>
           ) : world.radioDoneTonight() ? (
-            <button
-              className="kit kit-cream"
-              onClick={() => {
-                if (world.paused) world.resume();
-                useGame.setState({ skipTo: 'morning' });
-                play('click');
-                bump();
-              }}
-              title="Tonight's signal is decoded. The newcomer walks in at dawn; the next signal comes tomorrow night."
-            >
-              ⏭ ☀️ Newcomer at dawn
-            </button>
+            new URLSearchParams(typeof window !== 'undefined' ? window.location.search : '').has('trace') && (
+              <button
+                className="kit kit-cream"
+                aria-label={tower?.actionLabel ?? 'Newcomer at dawn'}
+                onClick={() => {
+                  if (world.paused) world.resume();
+                  useGame.setState({ skipTo: 'morning' });
+                  play('click');
+                  bump();
+                }}
+                title="Tonight's signal is decoded. The newcomer walks in at dawn; the next signal comes tomorrow night."
+              >
+                ⏭ ☀️ {tower?.actionLabel ?? 'Newcomer at dawn'}
+              </button>
+            )
           ) : (
+            new URLSearchParams(typeof window !== 'undefined' ? window.location.search : '').has('trace') && (
+              <button
+                className="kit kit-cream"
+                aria-label={tower?.actionLabel ?? 'Skip to night'}
+                onClick={() => {
+                  if (world.paused) world.resume();
+                  useGame.setState({ skipTo: 'night' });
+                  play('click');
+                  bump();
+                }}
+              >
+                ⏭ 🌙 {tower?.actionLabel ?? 'Skip to night'}
+              </button>
+            )
+          ))}
+        {b.state === 'operational' &&
+          (def.programmable ||
+            (!isCartWorkOrder(world.workOrders.getTemplate()) &&
+              world.workOrders.getTemplate()?.buildingType === b.type)) && (
+          <>
             <button
-              className="kit kit-cream"
+              className="kit kit-teal"
               onClick={() => {
-                if (world.paused) world.resume();
-                useGame.setState({ skipTo: 'night' });
+                useGame.setState({ terminalBuildingId: b.id, terminalMachineId: null });
                 play('click');
-                bump();
               }}
             >
-              ⏭ 🌙 Skip to night
+              Program
             </button>
-          ))}
-        {b.state === 'operational' && def.programmable && (
-          <button
-            className="kit kit-teal"
-            onClick={() => {
-              useGame.setState({ terminalBuildingId: b.id, terminalMachineId: null });
-              play('click');
-            }}
-          >
-            Program
-          </button>
+            {(() => {
+              const donor = !b.codeSource?.trim()
+                ? world.buildings.find((o) => o.id !== b.id && o.type === b.type && Boolean(o.codeSource?.trim()))
+                : undefined;
+              if (!donor?.codeSource) return null;
+              return (
+                <button
+                  type="button"
+                  className="kit kit-amber kit-sm"
+                  onClick={() => {
+                    b.codeDraft = donor.codeSource;
+                    world.runBuildingCode(b.id, donor.codeSource!);
+                    useGame.getState().toast(`Copied & ran code from ${donor.name}`, 'good');
+                    play('run');
+                    bump();
+                  }}
+                >
+                  Reuse {donor.name} Code
+                </button>
+              );
+            })()}
+          </>
         )}
         {b.state === 'damaged' && world.hero.carrying && b.delivered < b.required && (
           <button className="kit kit-amber" onClick={interact}>

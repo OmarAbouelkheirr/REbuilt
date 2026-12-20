@@ -143,7 +143,7 @@ async def test_guard_exhausted_retries_sends_safe_fallback_in_player_language(qu
 
 
 @pytest.mark.asyncio
-async def test_guard_buffers_outside_lesson_without_flashing_rejected_draft():
+async def test_guard_buffers_reviewed_young_player_turn_without_flashing_rejected_draft():
     agent_provider = ScriptedProvider([
         "Go click the Secret Teleport button.",
         "Open the Build menu to place a Solar Array.",
@@ -153,7 +153,8 @@ async def test_guard_buffers_outside_lesson_without_flashing_rejected_draft():
         '{"ok": true}',
     ])
     agent = Agent(agent_provider, guard=ReplyGuard(guard_provider))
-    session = Session(id="s-non-lesson")
+    # Outside a code lesson the guard still reviews turns for players under 10.
+    session = Session(id="s-non-lesson", profile=LearnerProfile(name="Mo", age_band="under_10", experience="first_time"))
     sent = []
 
     async def send(msg):
@@ -195,3 +196,53 @@ async def test_guard_fails_open_on_provider_error():
     await agent.run_turn(session, UserMessage(type="user_message", text="What now?"), send, call_tool)
     assert not any(isinstance(m, AssistantReset) for m in sent)
     assert isinstance(sent[-1], AssistantDone)
+
+
+@pytest.mark.asyncio
+async def test_guard_is_skipped_and_reply_streams_when_no_rule_applies():
+    agent_provider = ScriptedProvider(["Click the scrap pile, then the Hub."])
+    guard_provider = ScriptedProvider([])
+    agent = Agent(agent_provider, guard=ReplyGuard(guard_provider))
+    sent = []
+
+    async def send(msg):
+        sent.append(msg)
+
+    async def call_tool(name, args):
+        return {"ok": False, "error": "unused"}
+
+    await agent.run_turn(
+        Session(id="s-skip"),
+        UserMessage(type="user_message", text="What now?", context=TurnContext(objective="Carry 3 materials")),
+        send,
+        call_tool,
+    )
+    assert guard_provider.calls == []
+    assert "".join(m.text for m in sent if isinstance(m, AssistantDelta)) == "Click the scrap pile, then the Hub."
+    assert isinstance(sent[-1], AssistantDone)
+
+
+def test_needs_review_rules():
+    from app.agent.guard import needs_review
+
+    adult = LearnerProfile(name="A", age_band="18_plus", experience="programmer")
+    assert needs_review(TurnContext(in_code_lesson=True), None, None)
+    assert needs_review(TurnContext(), None, 2)
+    assert needs_review(None, LearnerProfile(name="K", age_band="under_10", experience="first_time"), None)
+    assert not needs_review(TurnContext(), adult, None)
+    assert not needs_review(None, None, None)
+
+
+@pytest.mark.asyncio
+async def test_guard_sees_unlocked_hints_and_open_editor():
+    import json as _json
+
+    guard_provider = ScriptedProvider(['{"ok": true}'])
+    await ReplyGuard(guard_provider).review(
+        draft="Click the scrap pile.",
+        player_message="what now",
+        context=TurnContext(objective="Carry", hints=["Click the scrap pile"], open_editor="machine:Cart-1"),
+        profile=None,
+    )
+    payload = _json.loads(guard_provider.calls[0]["messages"][1]["content"])
+    assert payload["unlocked_hints"] == ["Click the scrap pile"] and payload["open_editor"] == "machine:Cart-1"

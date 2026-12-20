@@ -37,6 +37,7 @@ import { BUILDING_DEFS, BUILDING_PROFESSION, PROFESSION_META, type BuildingType 
 import type { Profession } from '../sim/types';
 import type { GameWorld } from '../sim/world';
 import { useGame } from '../store';
+import { isBuildingUnlocked } from '../commandBar';
 import { focusOn, openCode, openLibrary } from './actions';
 import { describeBuilding } from './buildingInfo';
 import { BuildingThumbnail, ModelThumb } from './BuildingThumbnail';
@@ -126,10 +127,7 @@ export function BuildMenu({ world }: { world: GameWorld }) {
   const allBuildable = (Object.keys(BUILDING_DEFS) as BuildingType[]).filter(
     (t) => BUILDING_DEFS[t].buildable,
   );
-  const isUnlocked = (t: BuildingType) => {
-    const d = BUILDING_DEFS[t];
-    return freePlay || !d.requires || world.flags.has(d.requires) || world.library.has(d.requires);
-  };
+  const isUnlocked = (t: BuildingType) => isBuildingUnlocked(world, t, freePlay);
   // Sort unlocked buildings first, locked buildings clearly visible right after
   const sortedAll = [...allBuildable].sort((a, b) => Number(isUnlocked(b)) - Number(isUnlocked(a)));
   const types = cat === 'all' ? sortedAll : sortedAll.filter((t) => buildCategory(t) === cat);
@@ -301,10 +299,10 @@ export function BuildMenu({ world }: { world: GameWorld }) {
                           e.stopPropagation();
                           toggleFlip(t);
                         }}
-                        title="Inspect building details"
+                        title="Details"
                         aria-label={`Details for ${d.label}`}
                       >
-                        !
+                        i
                       </button>
                       {locked ? (
                         <span className="bstore-lock-badge">Locked</span>
@@ -425,7 +423,7 @@ export function BuildMenu({ world }: { world: GameWorld }) {
             })}
           </div>
           <p className="tip">
-            Click any unlocked building to place it · Click <b>!</b> on any card to flip it for full specs.
+            Click any unlocked building to place it · Click <b>i</b> on any card to flip it for full specs.
           </p>
         </>
       )}
@@ -1225,6 +1223,34 @@ export function SettingsPanel({ onClose }: { onClose?: () => void }) {
           />
           <em>{Math.round(settings.volume * 100)}%</em>
         </label>
+        <label className="toggle">
+          <input
+            type="checkbox"
+            data-testid="settings-hub-voice"
+            checked={settings.hubVoice}
+            onChange={(e) => update({ hubVoice: e.target.checked })}
+          />
+          <span>HUB speaks aloud (text stays on screen)</span>
+        </label>
+        <label className="toggle">
+          <input
+            type="checkbox"
+            data-testid="settings-hub-chat-voice"
+            checked={settings.hubChatVoice}
+            disabled={!settings.hubVoice}
+            onChange={(e) => update({ hubChatVoice: e.target.checked })}
+          />
+          <span>HUB also reads replies to typed questions</span>
+        </label>
+        <label className="toggle">
+          <input
+            type="checkbox"
+            data-testid="settings-hub-mic"
+            checked={settings.hubMic}
+            onChange={(e) => update({ hubMic: e.target.checked })}
+          />
+          <span>Talk to HUB with the microphone</span>
+        </label>
         <label className="field">
           <span>Graphics</span>
           <select
@@ -1267,6 +1293,14 @@ export function SettingsPanel({ onClose }: { onClose?: () => void }) {
             onChange={(e) => update({ dyslexicFont: e.target.checked })}
           />
           <span>Easier-to-read text (wider spacing)</span>
+        </label>
+        <label className="toggle">
+          <input
+            type="checkbox"
+            checked={Boolean(settings.briefConceptCards)}
+            onChange={(e) => update({ briefConceptCards: e.target.checked })}
+          />
+          <span>Brief concept cards (faster for coders)</span>
         </label>
         <div className="profile-section" data-testid="settings-profile">
           <h4>Player Profile (HUB Assistant)</h4>
@@ -1346,10 +1380,7 @@ export function SettingsPanel({ onClose }: { onClose?: () => void }) {
             className="kit kit-cream"
             onClick={() => useGame.setState({ panel: 'parent-report' })}
           >
-            {(() => {
-              const labels = reportLabelsForAudience(reportAudienceForAge(profile.age_band));
-              return `${labels.buttonAr} · ${labels.buttonEn}`;
-            })()}
+            {reportLabelsForAudience(reportAudienceForAge(profile.age_band)).buttonEn}
           </button>
           <label className="toggle">
             <input
@@ -1370,7 +1401,7 @@ export function SettingsPanel({ onClose }: { onClose?: () => void }) {
               setJournalCleared(true);
             }}
           >
-            Clear learning journal · مسح سجل التعلّم
+            Clear learning journal
           </button>
           {journalCleared && <p className="profile-memory-cleared">Learning journal cleared on this device.</p>}
         </div>
@@ -1469,7 +1500,7 @@ export function PauseMenu() {
           data-testid="open-parent-report"
           onClick={() => useGame.setState({ panel: 'parent-report' })}
         >
-          {reportLabels.buttonAr} · {reportLabels.buttonEn}
+          {reportLabels.buttonEn}
         </button>
         <button
           className="kit kit-rust kit-wide"

@@ -52,8 +52,8 @@ describe('parent report', () => {
         byCategory: { indentation: 4, syntax: 0, unknown_place: 0, storage_full: 0, runtime: 0 },
       },
       conceptUsage: {
-        loops: { learnedAt: 10, usedInChapters: ['4', '5'] },
-        sequence: { learnedAt: 10, usedInChapters: ['3'] },
+        loops: { learnedAt: 10, usedInChapters: ['3', '4'] },
+        sequence: { learnedAt: 10, usedInChapters: ['2'] },
       },
       chapters: {
         '3': {
@@ -88,7 +88,7 @@ describe('parent report', () => {
 
     expect(report.heroName).toBe('سلمى');
     expect(report.ageBandAr).toContain('10');
-    expect(report.progressAr).toContain('من 11');
+    expect(report.progressAr).toContain('من 9');
     expect(report.playTimeAr).toBe('25 دقيقة');
     expect(report.skills.find((s) => s.id === 'loops')?.badge).toBe('🟢');
     expect(report.skills.find((s) => s.id === 'sequence')?.badge).toBe('🟡');

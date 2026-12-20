@@ -13,32 +13,26 @@ import { useGame, type GameStore } from './store';
 import { maybeClearJournalForNewGame } from './report/learningJournal';
 import { buildTerrainOracle } from './terrain';
 
-export type ChapterId = '1' | '2' | '3' | '4' | '5' | '6' | 'logs' | '7' | '8' | 'radio' | 'explore' | 'free';
+export type ChapterId = '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9' | 'free';
 
 export const CHAPTER_PRESETS: Array<{ id: ChapterId; label: string; desc: string }> = [
-  { id: '1', label: 'Ch 1 · Alone in the Dark', desc: 'Solo gather + Central Hub Binary puzzle' },
-  { id: '2', label: 'Ch 2 · Power the Camp', desc: 'Generator Logic Gates puzzle + first settlers' },
-  { id: '3', label: 'Ch 3 · Fix the Hauler', desc: 'Stop/repair Hauler + Sequence with Cards' },
-  { id: '4', label: 'Ch 4 · Cards to Code', desc: 'Loops → Variables → Conditions on Cart-1' },
+  { id: '1', label: 'Ch 1 · Wake up the Camp', desc: 'Hub Binary + Generator Logic Gates + Mara intro request' },
+  { id: '2', label: 'Ch 2 · Fix the Hauler', desc: 'Stop/repair Hauler + Sequence with Cart-1 + Pump site' },
+  { id: '3', label: 'Ch 3 · Routes & Decisions', desc: 'Loops → Variables → Conditions + Floodlight' },
+  {
+    id: '4',
+    label: 'Ch 4 · Solve Camp Problems',
+    desc: 'Water → Farm → Warehouse → Shelter → Solar → Workshop + Farm light',
+  },
   {
     id: '5',
-    label: 'Ch 5 · Solve Camp Problems',
-    desc: 'Water → Hydro Farm → Warehouse → Shelter → Solar → Workshop → Floodlight',
+    label: 'Ch 5 · Buildings, Functions & Logs',
+    desc: 'Workshop + Functions + Logs & Monitoring + Two Carts',
   },
-  {
-    id: '6',
-    label: 'Ch 6 · Buildings & Functions',
-    desc: 'Program Workshop + Functions, Parameters & Return',
-  },
-  {
-    id: 'logs',
-    label: 'Ch 6B · Logs & Monitoring',
-    desc: 'Camp Report (I) + Global Log Console (K) for trucks & buildings',
-  },
-  { id: '7', label: 'Ch 7 · Supply Network', desc: 'Lists & "for each" loops' },
-  { id: '8', label: 'Ch 8 · Never Stop', desc: 'Error Handling (try / on error)' },
-  { id: 'radio', label: 'Ch 10 · Radio Tower', desc: 'Night Radio Encoding puzzle → unlocks Scout' },
-  { id: 'explore', label: 'Ch 11 · Outer Valley', desc: 'nadia.explore + when nadia returns → Mechanic, Scout Truck' },
+  { id: '6', label: 'Ch 6 · Supply Network', desc: 'Lists & "for each" loops + Site list' },
+  { id: '7', label: 'Ch 7 · Never Stop', desc: 'Error Handling (try / on error) + Warehouse full' },
+  { id: '8', label: 'Ch 8 · Radio Tower', desc: 'Night Radio Encoding + Battery guard & Warehouse call' },
+  { id: '9', label: 'Ch 9 · Outer Valley', desc: 'nadia.explore + when nadia returns → Mechanic, Scout Truck' },
   { id: 'free', label: 'Free Play · Full Valley', desc: 'All buildings, machines & concepts unlocked' },
 ];
 
@@ -117,17 +111,17 @@ export function jumpToChapter(target: ChapterId): void {
     return;
   }
   const { world: w, director: d } = freshWorld();
-  const order: ChapterId[] = ['1', '2', '3', '4', '5', '6', 'logs', '7', '8', 'radio', 'explore', 'free'];
+  const order: ChapterId[] = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'free'];
   const idx = order.indexOf(target);
 
-  // Ch 2+: Hub is operational
+  const priorOrders: string[] = [];
+
+  // Ch 2+: Hub & Generator are operational (stabilized) + first 3 survivors arrived
   if (idx >= 1) {
     w.completeMinigame('hub');
     w.flags.add('library_open');
-  }
-  // Ch 3+: Generator is operational + first 3 survivors arrived
-  if (idx >= 2) {
     w.completeMinigame('generator');
+    w.stabilizeGenerator();
     w.unlock('guide-power');
     w.unlock('construction');
     w.flags.add('hero_auto_deliver');
@@ -140,9 +134,9 @@ export function jumpToChapter(target: ChapterId): void {
     w.addSettler('Teo', 'teo', 'p3-worker-technician', 6, 14);
     w.addSettler('Ruth', 'ruth', 'p3-survivor-elder', 10, 12.5);
   }
-  // Ch 4+: Cart-1 repaired, sequence learned, ready for Loops -> Variables -> Conditions
+  // Ch 3+: Cart-1 repaired, sequence learned, Water Pump built (Ch 2 request solved)
   const hauler = w.machines.find((m) => m.name === 'Hauler' || m.name === 'Cart-1');
-  if (idx >= 3 && hauler) {
+  if (idx >= 2 && hauler) {
     hauler.state = 'idle';
     hauler.name = 'Cart-1';
     w.flags.add('shutdown_hauler');
@@ -152,52 +146,78 @@ export function jumpToChapter(target: ChapterId): void {
     w.unlock('sequence');
     w.unlock('commands');
     w.unlock('loops');
+    w.unlock('bp-water');
+    w.flags.add('bp-water');
+    if (!w.buildings.some((b) => b.type === 'water')) {
+      w.addBuilding('water', 4, 24, 0, 'operational');
+    }
+    priorOrders.push('pump-site');
     const p = w.addProgram('Cart-1 program', 'go to scrap pile\npick up materials\ngo to hub\ndrop all', [
       hauler.id,
     ]);
     w.assignProgram(hauler.id, p.id);
   }
-  // Ch 5+: Real code, variables & conditions unlocked, ready for problem-first building
-  if (idx >= 4) {
+  // Ch 4+: Loops/Variables/Conditions learned + Ch 3 Floodlight built & programmed (lamp-night solved)
+  if (idx >= 3) {
     w.flags.add('used_loops');
     w.flags.add('text_editing');
     w.flags.add('typed_program');
     w.flags.add('used_variables');
     w.flags.add('machine_said_number');
+    w.flags.add('machine_counted_deliveries');
     w.flags.add('used_conditionals');
+    w.flags.add('cond_handled_full_hub');
     w.unlock('text-code');
     w.unlock('variables');
     w.unlock('conditionals');
     w.flags.add('bp-water');
+    w.flags.add('bp-farm');
+    if (!w.buildings.some((b) => b.type === 'lamp')) {
+      const lamp = w.addBuilding('lamp', -4, 8, 0, 'operational');
+      w.runBuildingCode(lamp.id, 'if is_night:\n    turn on\nelse:\n    turn off');
+    }
+    priorOrders.push('lamp-night');
     const hub = w.buildings.find((b) => b.type === 'hub');
     if (hub) hub.stock.materials = 40;
   }
-  // Ch 6+: All core camp buildings operational (Water, Hydro Farm, Warehouse, Shelter, Solar, Workshop)
-  if (idx >= 5) {
+  // Ch 5+: All core camp buildings operational + Farm Floodlight lit (farm-night-light solved)
+  if (idx >= 4) {
     for (const bp of ['bp-water', 'bp-farm', 'bp-warehouse', 'bp-shelter', 'bp-solar', 'bp-workshop'])
       w.flags.add(bp);
     w.unlock('dependency');
     w.unlock('guide-food');
     w.unlock('guide-homes');
-    w.addBuilding('water', 4, 24, 0, 'operational');
-    w.addBuilding('farm', 16, 24, 0, 'operational');
-    w.addBuilding('warehouse', -10, 24, 0, 'operational');
+    const waterB =
+      w.buildings.find((b) => b.type === 'water') ?? w.addBuilding('water', 4, 24, 0, 'operational');
+    if (!waterB.codeSource) w.runBuildingCode(waterB.id, 'pump water');
+    const farmB = w.addBuilding('farm', 16, 24, 0, 'operational');
+    w.runBuildingCode(farmB.id, 'route output to hub');
+    const whB = w.addBuilding('warehouse', -10, 24, 0, 'operational');
+    w.runBuildingCode(whB.id, 'say "Warehouse ready"');
     w.addBuilding('shelter', 26, 16, 0, 'operational');
     w.addBuilding('solar', 26, 4, 0, 'operational');
-    w.addBuilding('workshop', -10, 12, 0, 'operational');
+    const wsB = w.addBuilding('workshop', -10, 12, 0, 'operational');
+    w.runBuildingCode(wsB.id, 'craft repair kit');
+    if (!w.buildings.some((b) => b.type === 'lamp')) {
+      const lamp = w.addBuilding('lamp', -4, 8, 0, 'operational');
+      w.runBuildingCode(lamp.id, 'if is_night:\n    turn on\nelse:\n    turn off');
+    }
+    const farmLamp = w.addBuilding('lamp', 12, 18, 0, 'operational');
+    w.runBuildingCode(farmLamp.id, 'if is_night:\n    turn on\nelse:\n    turn off');
+    priorOrders.push('farm-night-light');
     const wh = w.buildings.find((b) => b.type === 'warehouse');
     if (wh) {
       wh.stock.materials = 40;
       wh.stock.supplies = 24;
     }
-    // Two Workers joined at the start of Chapter 5 (they carry goods between buildings).
     d.arriveAs(w, ['worker', 'worker']);
     w.updatePower();
     w.assignHomes();
   }
-  // Ch 7+: Functions, Parameters, Return unlocked
-  if (idx >= 6) {
+  // Ch 6+: Functions, Parameters, Return & Logs unlocked + Cart-2 repaired (two-carts solved)
+  if (idx >= 5) {
     w.flags.add('programmed_workshop');
+    w.flags.add('logs_unlocked');
     const ws = w.buildings.find((b) => b.type === 'workshop');
     if (ws) w.runBuildingCode(ws.id, 'craft repair kit');
     const c2 = w.machines.find((m) => m.name === 'Cart-2');
@@ -208,37 +228,63 @@ export function jumpToChapter(target: ChapterId): void {
     w.unlock('parameters');
     w.unlock('return-values');
     w.unlock('lists');
+    priorOrders.push('two-carts');
   }
-  // Ch 8+: Lists completed, Error Handling unlocked
-  if (idx >= 7) {
+  // Chapter Select skips the player's Ch 6 route. Supply a working list, without the recovery step.
+  if (target === '7' && hauler?.programId) {
+    w.setProgramSource(
+      hauler.programId,
+      'set piles to ["scrap pile", "east scrap pile"]\nfor each pile in piles:\n    go to pile\n    pick up materials\n    go to hub\n    drop all',
+    );
+  }
+  // Ch 7+: Lists completed + Battery Bank built in Ch 6 (site-list solved), Error Handling unlocked
+  if (idx >= 6) {
     w.flags.add('used_lists');
     w.unlock('errors');
+    if (!w.buildings.some((b) => b.type === 'substation')) {
+      w.addBuilding('substation', 26, -4, 0, 'operational');
+    }
+    w.power.batteryStored = 80;
+    w.updatePower();
+    priorOrders.push('site-list');
   }
-  // Ch 10 (Radio): Comm Tower blueprint unlocked + extra Solar for night power
-  if (idx >= 9) {
+  // Ch 8 (Radio): Error Handling done (warehouse-full solved) + Comm Tower blueprint unlocked
+  if (idx >= 7) {
     w.flags.add('used_errors');
     w.flags.add('bp-comms');
     w.unlock('messages');
-    w.addBuilding('substation', 26, -4, 0, 'operational');
-    w.power.batteryStored = 80;
+    priorOrders.push('warehouse-full');
     w.updatePower();
   }
-  // Ch 11 (Explore): Comm Tower built + Radio decoded + Scout Nadia arrived
-  if (idx >= 10) {
+  // Ch 9 (Explore): Comm Tower built + Radio decoded + Floodlight battery rule (lamp-battery solved) + Nadia arrived
+  if (idx >= 8) {
     w.addBuilding('comms', -14, -10, 0, 'operational');
     w.flags.add('radio_decoded');
     w.flags.add('scout_unlocked');
+    for (const lamp of w.buildings.filter((b) => b.type === 'lamp' && b.state === 'operational')) {
+      w.runBuildingCode(lamp.id, 'if is_night and battery_percent >= 20:\n    turn on\nelse:\n    turn off');
+    }
     w.addSettler('Nadia', 'settler', 'p3-scout-female', 4, 10, true, 'scout');
+    priorOrders.push('lamp-battery');
     w.updatePower();
   }
-  // Free Play: all concepts, Garage & Cart-2 operational
+  // Free Play: all concepts, Nadia explored (nadia-explore solved), Garage & Cart-2 operational
   if (target === 'free') {
     w.flags.add('bp-garage');
     w.flags.add('mechanic_unlocked');
+    priorOrders.push('nadia-explore');
     const c2 = w.machines.find((m) => m.name === 'Cart-2');
     if (c2) c2.state = 'idle';
     w.updatePower();
   }
+
+  // Mark all earlier chapters' mandatory settler requests solved so they never re-trigger or block later requests.
+  w.workOrders.restore({
+    active: null,
+    cooldowns: {},
+    completedIds: priorOrders,
+    solvedIds: priorOrders,
+  });
 
   // Position CampaignDirector directly on the requested chapter
   const mIdx = MISSIONS.findIndex((m) => m.id === target);
@@ -251,8 +297,11 @@ export function jumpToChapter(target: ChapterId): void {
     d.s.phase = 'active';
     d.s.objectiveIndex = 0;
     const m = MISSIONS[mIdx];
+    // Same opening line as a normal chapter start (CampaignDirector.startMission).
+    w.dialogue = m.intro.slice(0, 1);
+    w.resetMissionDialogueLog(w.dialogue);
     m.onStart?.(w, d);
-    if (m.id === '3' && hauler && !hauler.programId) {
+    if (m.id === '2' && hauler && !hauler.programId) {
       const p = w.addProgram('Cart-1 program', CART1_SHUFFLED, []);
       w.assignProgram(hauler.id, p.id);
     }
@@ -264,7 +313,7 @@ export function jumpToChapter(target: ChapterId): void {
     director: d,
     screen: 'game',
     speed: 1,
-    briefOpen: target !== 'free',
+    briefOpen: false,
     cinematic: null,
   });
   useGame

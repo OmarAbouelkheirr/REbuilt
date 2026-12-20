@@ -1,0 +1,15 @@
+{
+  "voice": {
+    "model": "gemini-3.1-flash-tts-preview",
+    "voiceName": "Fenrir",
+    "note": "The TTS prompt is the line text only; style notes get read aloud. Delivery per age is set at playback."
+  },
+  "lines": [
+    {
+      "id": "hero.1.intro.1",
+      "source": "missions.ts mission 1 intro",
+      "en": "Nobody is here yet, and the Central Hub is dark. Let’s gather scrap and bring it to the Hub.",
+      "ar": "مفيش حد هنا لسه، والمركز الرئيسي مطفي. يلا نجمع خردة ونوديها للمركز."
+    }
+  ]
+}

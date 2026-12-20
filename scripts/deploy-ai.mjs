@@ -33,7 +33,7 @@ function deployRoot() {
 
 const workRoot = deployRoot();
 const serverDir = resolve(workRoot, 'ai-server');
-const secretNames = ['GEMINI_API_KEY', 'GROQ_API_KEY', 'GROQ_API_KEY_2', 'VERTEXAI_API_KEY', 'OPENAI_API_KEY', 'ANTHROPIC_API_KEY'];
+const secretNames = ['GEMINI_API_KEY', 'GEMINI_API_KEY_2', 'GEMINI_API_KEY_3', 'GEMINI_API_KEY_4', 'GROQ_API_KEY', 'GROQ_API_KEY_2', 'GROQ_API_KEY_3', 'GROQ_API_KEY_4', 'GROQ_API_KEY_5', 'GROQ_API_KEY_6', 'VERTEXAI_API_KEY', 'OPENAI_API_KEY', 'ANTHROPIC_API_KEY'];
 
 function run(command, args, cwd = root) {
   const quoted = args.map((arg) => (/\s/.test(arg) ? `"${arg}"` : arg));

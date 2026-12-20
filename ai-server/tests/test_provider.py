@@ -6,7 +6,7 @@ from typing import Any
 import pytest
 
 from app.llm import keys
-from app.llm.http_provider import GroqProvider, ProviderHttpError
+from app.llm.http_provider import GeminiProvider, GroqProvider, ProviderHttpError
 from app.llm.provider import Chunk, FallbackProvider, TextChunk
 
 
@@ -60,7 +60,10 @@ async def test_fallback_switches_on_rate_limit_and_respects_cooldown():
 def test_groq_keys_alternate_each_call(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setenv("GROQ_API_KEY", "key-a")
     monkeypatch.setenv("GROQ_API_KEY_2", "key-b")
-    keys._turn = 0
+    for n in range(3, 7):
+        monkeypatch.delenv(f"GROQ_API_KEY_{n}", raising=False)
+    keys._turns.clear()
+    keys._turns["GROQ"] = 0
     assert keys.groq_key_order() == ["key-a", "key-b"]
     assert keys.groq_key_order() == ["key-b", "key-a"]
     assert keys.groq_key_order() == ["key-a", "key-b"]
@@ -70,7 +73,10 @@ def test_groq_keys_alternate_each_call(monkeypatch: pytest.MonkeyPatch):
 async def test_groq_uses_the_other_key_when_the_first_fails(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setenv("GROQ_API_KEY", "key-a")
     monkeypatch.setenv("GROQ_API_KEY_2", "key-b")
-    keys._turn = 0
+    for n in range(3, 7):
+        monkeypatch.delenv(f"GROQ_API_KEY_{n}", raising=False)
+    keys._turns.clear()
+    keys._turns["GROQ"] = 0
     seen: list[str] = []
 
     async def fake_post(url: str, payload: dict[str, Any], headers: dict[str, str]) -> dict[str, Any]:
@@ -85,3 +91,71 @@ async def test_groq_uses_the_other_key_when_the_first_fails(monkeypatch: pytest.
     chunks = [chunk async for chunk in GroqProvider("groq/test-model").stream([], [])]
     assert seen == ["Bearer key-a", "Bearer key-b"]
     assert chunks == [TextChunk("ok")]
+
+
+def _set_gemini_keys(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("GEMINI_API_KEY", "gem-a")
+    monkeypatch.setenv("GEMINI_API_KEY_2", "gem-b")
+    monkeypatch.setenv("GEMINI_API_KEY_3", "gem-c")
+    monkeypatch.delenv("GEMINI_API_KEY_4", raising=False)
+    keys._turns.clear()
+    keys._turns["GEMINI"] = 0
+
+
+def test_gemini_keys_rotate_through_all_three(monkeypatch: pytest.MonkeyPatch):
+    _set_gemini_keys(monkeypatch)
+    assert keys.gemini_key_order() == ["gem-a", "gem-b", "gem-c"]
+    assert keys.gemini_key_order() == ["gem-b", "gem-c", "gem-a"]
+    assert keys.gemini_key_order() == ["gem-c", "gem-a", "gem-b"]
+    assert keys.gemini_key_order() == ["gem-a", "gem-b", "gem-c"]
+
+
+def test_gemini_skips_missing_and_duplicate_keys(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "gem-a")
+    monkeypatch.setenv("GEMINI_API_KEY_2", "gem-a")
+    monkeypatch.delenv("GEMINI_API_KEY_3", raising=False)
+    monkeypatch.delenv("GEMINI_API_KEY_4", raising=False)
+    assert keys.gemini_keys() == ["gem-a"]
+
+
+def test_gemini_and_groq_rotate_independently(monkeypatch: pytest.MonkeyPatch):
+    _set_gemini_keys(monkeypatch)
+    monkeypatch.setenv("GROQ_API_KEY", "key-a")
+    monkeypatch.setenv("GROQ_API_KEY_2", "key-b")
+    for n in range(3, 7):
+        monkeypatch.delenv(f"GROQ_API_KEY_{n}", raising=False)
+    keys._turns["GROQ"] = 0
+    assert keys.gemini_key_order()[0] == "gem-a"
+    assert keys.groq_key_order()[0] == "key-a"
+    assert keys.gemini_key_order()[0] == "gem-b"
+
+
+@pytest.mark.asyncio
+async def test_gemini_uses_the_next_key_when_one_is_rate_limited(monkeypatch: pytest.MonkeyPatch):
+    _set_gemini_keys(monkeypatch)
+    seen: list[str] = []
+
+    async def fake_post(url: str, payload: dict[str, Any], headers: dict[str, str]) -> dict[str, Any]:
+        del payload
+        assert "key=" not in url
+        seen.append(headers["x-goog-api-key"])
+        if len(seen) < 3:
+            raise ProviderHttpError(429, "quota")
+        return {"candidates": [{"content": {"parts": [{"text": "ok"}]}}]}
+
+    monkeypatch.setattr("app.llm.http_provider._post_json", fake_post)
+    chunks = [chunk async for chunk in GeminiProvider("gemini/test-model").stream([], [])]
+    assert seen == ["gem-a", "gem-b", "gem-c"]
+    assert chunks == [TextChunk("ok")]
+
+
+@pytest.mark.asyncio
+async def test_gemini_raises_after_every_key_fails(monkeypatch: pytest.MonkeyPatch):
+    _set_gemini_keys(monkeypatch)
+
+    async def fake_post(url: str, payload: dict[str, Any], headers: dict[str, str]) -> dict[str, Any]:
+        raise ProviderHttpError(429, "quota")
+
+    monkeypatch.setattr("app.llm.http_provider._post_json", fake_post)
+    with pytest.raises(ProviderHttpError):
+        [chunk async for chunk in GeminiProvider("gemini/test-model").stream([], [])]

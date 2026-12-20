@@ -41,12 +41,12 @@ function writeStorage(list: VaultScript[]): void {
 }
 
 export function loadVault(): VaultScript[] {
-  return readStorage().sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)) || b.updatedAt - a.updatedAt);
+  return readStorage().sort(
+    (a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)) || b.updatedAt - a.updatedAt,
+  );
 }
 
-export function saveToVault(
-  input: Omit<VaultScript, 'id' | 'updatedAt'> & { id?: string },
-): VaultScript {
+export function saveToVault(input: Omit<VaultScript, 'id' | 'updatedAt'> & { id?: string }): VaultScript {
   const list = readStorage();
   const now = Date.now();
   const existingIdx = input.id

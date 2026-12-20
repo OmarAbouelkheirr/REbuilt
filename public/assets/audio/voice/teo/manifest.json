@@ -1,0 +1,68 @@
+{
+  "clips": {
+    "ar:teo.1.outro.1": {
+      "file": "ar/teo.1.outro.1.mp3",
+      "hash": "0278e66cb4ead20f",
+      "model": "gemini-3.1-flash-tts-preview",
+      "seconds": 5.55
+    },
+    "ar:teo.2.intro.1": {
+      "file": "ar/teo.2.intro.1.mp3",
+      "hash": "e75d9939902bf13f",
+      "model": "gemini-3.1-flash-tts-preview",
+      "seconds": 7.08
+    },
+    "ar:teo.5.intro.1": {
+      "file": "ar/teo.5.intro.1.mp3",
+      "hash": "7557fc4f67048f0e",
+      "model": "gemini-3.1-flash-tts-preview",
+      "seconds": 5.45
+    },
+    "ar:teo.7.intro.1": {
+      "file": "ar/teo.7.intro.1.mp3",
+      "hash": "033c4a9924919cb7",
+      "model": "gemini-3.1-flash-tts-preview",
+      "seconds": 15.07
+    },
+    "ar:teo.7.outro.1": {
+      "file": "ar/teo.7.outro.1.mp3",
+      "hash": "4a201d17df614a7f",
+      "model": "gemini-3.1-flash-tts-preview",
+      "seconds": 6.03
+    },
+    "en:teo.1.outro.1": {
+      "file": "en/teo.1.outro.1.mp3",
+      "hash": "3f5c5ea773cb24e3",
+      "model": "gemini-3.1-flash-tts-preview",
+      "seconds": 5.13
+    },
+    "en:teo.2.intro.1": {
+      "file": "en/teo.2.intro.1.mp3",
+      "hash": "72a78526ee25420b",
+      "model": "gemini-3.1-flash-tts-preview",
+      "seconds": 5.51
+    },
+    "en:teo.5.intro.1": {
+      "file": "en/teo.5.intro.1.mp3",
+      "hash": "d22f18bfbe5583d1",
+      "model": "gemini-3.1-flash-tts-preview",
+      "seconds": 4.96
+    },
+    "en:teo.7.intro.1": {
+      "file": "en/teo.7.intro.1.mp3",
+      "hash": "4b4ab6d5706f80fb",
+      "model": "gemini-3.1-flash-tts-preview",
+      "seconds": 15.43
+    },
+    "en:teo.7.outro.1": {
+      "file": "en/teo.7.outro.1.mp3",
+      "hash": "688e7d2cbbd32c2a",
+      "model": "gemini-3.1-flash-tts-preview",
+      "seconds": 5.89
+    }
+  },
+  "voice": {
+    "model": "gemini-3.1-flash-tts-preview",
+    "voiceName": "Charon"
+  }
+}

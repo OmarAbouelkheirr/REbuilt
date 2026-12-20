@@ -8,7 +8,7 @@ import contextlib
 import logging
 import os
 import uuid
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
@@ -18,11 +18,13 @@ from app.agent.guard import ReplyGuard
 from app.agent.loop import Agent
 from app.agent.memory import MemoryStore
 from app.agent.parent_report import write_parent_paragraph
+from app.agent.settler_line import SettlerLineRequest, write_settler_line
 from app.agent.router import CloudflareRESTEmbedder, Embedder, SemanticRouter, WorkersAIEmbedder
 from app.agent.session import Session, SessionStore
 from app.agent.summarizer import Summarizer
 from app.config import Settings, get_settings
 from app.llm.fake import FakeSummarizerProvider
+from app.llm.live_tokens import Tone, create_live_token
 from app.llm.provider import Provider, make_provider
 from app.protocol import (
     PROTOCOL_VERSION,
@@ -48,6 +50,15 @@ if not _app_logger.handlers:
 _client_message = TypeAdapter(ClientMessage)
 
 
+class LiveTokenIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    purpose: Literal["listen", "speak"]
+    tone: Tone = "neutral"
+    # 0 for the first model; the client asks for the next one when a session is out of quota.
+    attempt: int = Field(default=0, ge=0, le=5)
+
+
 class ParentReportIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     player_id: str = Field(min_length=1, max_length=128)
@@ -68,7 +79,7 @@ class Connection:
 
     async def send(self, msg: ServerMessage) -> None:
         async with self._send_lock:
-            await self.ws.send_json(msg.model_dump())
+            await self.ws.send_json(msg.model_dump(exclude_none=True))
 
     async def call_tool(self, name: str, args: dict[str, Any]) -> dict[str, Any]:
         req_id = uuid.uuid4().hex
@@ -234,6 +245,7 @@ def get_agent(app: FastAPI) -> Agent:
             guard=guard,
             router=router,
             fast_provider=fast_provider,
+            ui_markers=settings.ui_markers,
         )
     return app.state.agent
 
@@ -358,6 +370,37 @@ def create_app(
             "recurring_mistakes": list(memory.recurring_mistakes) if memory else [],
             "understood_concepts": list(memory.understood_concepts) if memory else [],
         }
+
+    @app.post("/api/settler-line")
+    async def settler_line(body: SettlerLineRequest) -> dict[str, object]:
+        """Generates a short in-character settler announcement and validates required terms."""
+        provider = app.state.provider or app.state.fast_provider
+        if provider is None:
+            model_name = app.state.settings.fast_model or app.state.settings.model
+            if not model_name:
+                raise HTTPException(status_code=503, detail="no model configured")
+            try:
+                provider = make_provider(model_name, app.state.settings.fallback_list())
+            except ValueError as exc:
+                raise HTTPException(status_code=503, detail=str(exc)) from exc
+        try:
+            return await write_settler_line(provider, body)
+        except Exception as exc:
+            log.warning("settler line generation failed: %s", exc)
+            raise HTTPException(status_code=503, detail="settler line unavailable") from exc
+
+    @app.post("/api/live-token")
+    async def live_token(body: LiveTokenIn) -> dict[str, object]:
+        """A one-session Gemini Live token for HUB voice chat, locked to one model and setup."""
+        settings: Settings = app.state.settings
+        models = settings.live_models(body.purpose)
+        if body.attempt >= len(models):
+            raise HTTPException(status_code=404, detail="no more live models")
+        try:
+            return await create_live_token(body.purpose, models, settings.live_voice, body.attempt, tone=body.tone)
+        except Exception as exc:
+            log.warning("live token failed: %s", exc)
+            raise HTTPException(status_code=503, detail="voice unavailable") from exc
 
     @app.websocket("/ws")
     async def ws_endpoint(ws: WebSocket) -> None:

@@ -373,6 +373,28 @@ export function BuildingView({
           raycast={() => undefined}
         />
       )}
+      {b.state === 'operational' && Boolean(b.codeSource) && (
+        <mesh
+          position={[b.x, groundY + 0.07, b.z]}
+          rotation={[-Math.PI / 2, 0, 0]}
+          renderOrder={2}
+          raycast={() => undefined}
+        >
+          <ringGeometry
+            args={[
+              Math.max(model.skirtW, model.skirtD) * 0.56,
+              Math.max(model.skirtW, model.skirtD) * 0.63,
+              40,
+            ]}
+          />
+          <meshBasicMaterial
+            color={b.lastLiveWrong ? BEACON_RUST : BEACON_GREEN}
+            transparent
+            opacity={b.lastLiveWrong ? 0.85 : 0.62}
+            depthWrite={false}
+          />
+        </mesh>
+      )}
       {glowSpec.maxIntensity > 0 && (
         <PooledLight
           ref={nightLightRef}

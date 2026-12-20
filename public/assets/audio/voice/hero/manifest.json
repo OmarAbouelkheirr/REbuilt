@@ -1,0 +1,20 @@
+{
+  "clips": {
+    "ar:hero.1.intro.1": {
+      "file": "ar/hero.1.intro.1.mp3",
+      "hash": "630a47b12e59105a",
+      "model": "gemini-3.1-flash-tts-preview",
+      "seconds": 6.32
+    },
+    "en:hero.1.intro.1": {
+      "file": "en/hero.1.intro.1.mp3",
+      "hash": "f1de987532e2047c",
+      "model": "gemini-3.1-flash-tts-preview",
+      "seconds": 6.36
+    }
+  },
+  "voice": {
+    "model": "gemini-3.1-flash-tts-preview",
+    "voiceName": "Fenrir"
+  }
+}

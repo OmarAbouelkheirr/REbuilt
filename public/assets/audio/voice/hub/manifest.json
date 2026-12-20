@@ -1,0 +1,212 @@
+{
+  "clips": {
+    "ar:1.intro.1": {
+      "file": "ar/1.intro.1.mp3",
+      "hash": "cefa11aaa5124df0",
+      "seconds": 5.08,
+      "model": "gemini-3.8-flash-lite-tts"
+    },
+    "ar:2.outro.1": {
+      "file": "ar/2.outro.1.mp3",
+      "hash": "83a13402f4fecc3b",
+      "seconds": 5.94,
+      "model": "gemini-3.8-flash-lite-tts"
+    },
+    "ar:3.intro.1": {
+      "file": "ar/3.intro.1.mp3",
+      "hash": "4cdb2677a28fa08d",
+      "seconds": 6.58,
+      "model": "gemini-3.8-flash-lite-tts"
+    },
+    "ar:3.outro.1": {
+      "file": "ar/3.outro.1.mp3",
+      "hash": "d9f407e9096e047e",
+      "seconds": 5.78,
+      "model": "gemini-3.8-flash-lite-tts"
+    },
+    "ar:4.outro.1": {
+      "file": "ar/4.outro.1.mp3",
+      "hash": "5917336066acf899",
+      "model": "gemini-3.1-flash-tts-preview",
+      "seconds": 8.23
+    },
+    "ar:5.outro.1": {
+      "file": "ar/5.outro.1.mp3",
+      "hash": "e213fad4b5460591",
+      "model": "gemini-3.1-flash-tts-preview",
+      "seconds": 7.48
+    },
+    "ar:5.outro.2": {
+      "file": "ar/5.outro.2.mp3",
+      "hash": "f6ed7639dd94dbb2",
+      "model": "gemini-3.1-flash-tts-preview",
+      "seconds": 6.64
+    },
+    "ar:5.outro.3": {
+      "file": "ar/5.outro.3.mp3",
+      "hash": "ea003be96860b471",
+      "model": "gemini-3.1-flash-tts-preview",
+      "seconds": 5.07
+    },
+    "ar:6.intro.1": {
+      "file": "ar/6.intro.1.mp3",
+      "hash": "1801411761acc767",
+      "model": "gemini-3.1-flash-tts-preview",
+      "seconds": 9.81
+    },
+    "ar:6.outro.1": {
+      "file": "ar/6.outro.1.mp3",
+      "hash": "085eec0c2d7b4e9e",
+      "model": "gemini-3.1-flash-tts-preview",
+      "seconds": 6.81
+    },
+    "ar:8.intro.1": {
+      "file": "ar/8.intro.1.mp3",
+      "hash": "3ec0fb5397df98b8",
+      "model": "gemini-3.1-flash-tts-preview",
+      "seconds": 9.07
+    },
+    "ar:8.outro.1": {
+      "file": "ar/8.outro.1.mp3",
+      "hash": "2c68c5a5003cd3c5",
+      "model": "gemini-3.1-flash-tts-preview",
+      "seconds": 6.9
+    },
+    "ar:nudge.idle_in_lesson": {
+      "file": "ar/nudge.idle_in_lesson.mp3",
+      "hash": "7a3312402154ea6f",
+      "model": "gemini-3.1-flash-tts-preview",
+      "seconds": 2.32
+    },
+    "ar:nudge.no_progress_runs": {
+      "file": "ar/nudge.no_progress_runs.mp3",
+      "hash": "2f06a1e23e219a08",
+      "model": "gemini-3.1-flash-tts-preview",
+      "seconds": 4.44
+    },
+    "ar:nudge.repeated_error": {
+      "file": "ar/nudge.repeated_error.mp3",
+      "hash": "b8d24c29b7b78e9b",
+      "model": "gemini-3.1-flash-tts-preview",
+      "seconds": 3.89
+    },
+    "ar:nudge.unchanged_failed_run": {
+      "file": "ar/nudge.unchanged_failed_run.mp3",
+      "hash": "8cc5a65eb11d5e5d",
+      "model": "gemini-3.1-flash-tts-preview",
+      "seconds": 4.67
+    },
+    "ar:opening.1": {
+      "file": "ar/opening.1.mp3",
+      "hash": "276490992119833d",
+      "seconds": 1.94,
+      "model": "gemini-3.8-flash-lite-tts"
+    },
+    "en:1.intro.1": {
+      "file": "en/1.intro.1.mp3",
+      "hash": "c78da84bfe18e445",
+      "seconds": 5.07,
+      "model": "gemini-3.8-flash-lite-tts"
+    },
+    "en:2.outro.1": {
+      "file": "en/2.outro.1.mp3",
+      "hash": "b229e818ac44b62a",
+      "seconds": 4.18,
+      "model": "gemini-3.8-flash-lite-tts"
+    },
+    "en:3.intro.1": {
+      "file": "en/3.intro.1.mp3",
+      "hash": "b2be87a0ea998186",
+      "seconds": 6.14,
+      "model": "gemini-3.8-flash-lite-tts"
+    },
+    "en:3.outro.1": {
+      "file": "en/3.outro.1.mp3",
+      "hash": "78e1b59351a7f732",
+      "seconds": 5.26,
+      "model": "gemini-3.8-flash-lite-tts"
+    },
+    "en:4.outro.1": {
+      "file": "en/4.outro.1.mp3",
+      "hash": "9046fd030ce2864a",
+      "seconds": 5.72,
+      "model": "gemini-3.8-flash-lite-tts"
+    },
+    "en:5.outro.1": {
+      "file": "en/5.outro.1.mp3",
+      "hash": "78f491cac5de32a7",
+      "model": "gemini-3.1-flash-tts-preview",
+      "seconds": 7.42
+    },
+    "en:5.outro.2": {
+      "file": "en/5.outro.2.mp3",
+      "hash": "b1fc79fd1592b540",
+      "model": "gemini-3.1-flash-tts-preview",
+      "seconds": 5.92
+    },
+    "en:5.outro.3": {
+      "file": "en/5.outro.3.mp3",
+      "hash": "9297dde9e02c963e",
+      "model": "gemini-3.1-flash-tts-preview",
+      "seconds": 5.47
+    },
+    "en:6.intro.1": {
+      "file": "en/6.intro.1.mp3",
+      "hash": "6da09fe18c39cd70",
+      "model": "gemini-3.1-flash-tts-preview",
+      "seconds": 8.94
+    },
+    "en:6.outro.1": {
+      "file": "en/6.outro.1.mp3",
+      "hash": "d4700ff56ceb5d87",
+      "model": "gemini-3.1-flash-tts-preview",
+      "seconds": 5.93
+    },
+    "en:8.intro.1": {
+      "file": "en/8.intro.1.mp3",
+      "hash": "bf7ebc2beeb061f2",
+      "model": "gemini-3.1-flash-tts-preview",
+      "seconds": 7.51
+    },
+    "en:8.outro.1": {
+      "file": "en/8.outro.1.mp3",
+      "hash": "0de51d8fd77a8453",
+      "model": "gemini-3.1-flash-tts-preview",
+      "seconds": 7.23
+    },
+    "en:nudge.idle_in_lesson": {
+      "file": "en/nudge.idle_in_lesson.mp3",
+      "hash": "04fe39f17664f010",
+      "model": "gemini-3.1-flash-tts-preview",
+      "seconds": 2.01
+    },
+    "en:nudge.no_progress_runs": {
+      "file": "en/nudge.no_progress_runs.mp3",
+      "hash": "ff4047112ebcbdcc",
+      "model": "gemini-3.1-flash-tts-preview",
+      "seconds": 4.19
+    },
+    "en:nudge.repeated_error": {
+      "file": "en/nudge.repeated_error.mp3",
+      "hash": "564f7d0e1c3944e3",
+      "model": "gemini-3.1-flash-tts-preview",
+      "seconds": 3.99
+    },
+    "en:nudge.unchanged_failed_run": {
+      "file": "en/nudge.unchanged_failed_run.mp3",
+      "hash": "941d78ba9d4ddb7d",
+      "model": "gemini-3.1-flash-tts-preview",
+      "seconds": 4.03
+    },
+    "en:opening.1": {
+      "file": "en/opening.1.mp3",
+      "hash": "b4c5278c1397f5e0",
+      "seconds": 1.38,
+      "model": "gemini-3.8-flash-lite-tts"
+    }
+  },
+  "voice": {
+    "model": "gemini-3.1-flash-tts-preview",
+    "voiceName": "Puck"
+  }
+}

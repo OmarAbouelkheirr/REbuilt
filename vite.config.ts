@@ -89,7 +89,20 @@ export default defineConfig(({ mode }) => {
         },
       };
   return {
-    plugins: [react(), ...(isGame ? [copyGameAssets('dist-game')] : [])],
+    plugins: [
+      react(),
+      {
+        name: 'reboot-block-media',
+        apply: 'build',
+        writeBundle(options) {
+          if (options.dir)
+            cpSync(resolve('node_modules/blockly/media'), resolve(options.dir, 'blockly-media'), {
+              recursive: true,
+            });
+        },
+      },
+      ...(isGame ? [copyGameAssets('dist-game')] : []),
+    ],
     cacheDir: './.kiln/tmp/vite',
     publicDir: isGame ? false : 'public',
     server: {

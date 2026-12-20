@@ -6,6 +6,7 @@ import {
   PROLOGUE_HAULER_CODE,
 } from '../../src/game/content/scenario';
 import { CampaignDirector, LESSON_PROGRAMS } from '../../src/game/content/missions';
+import { editorPath, respond } from '../../src/game/learningPath';
 import { buildTerrainOracle } from '../../src/game/terrain';
 import { GameWorld, TICK_SECONDS } from '../../src/game/sim/world';
 import { cardsToSource, lineToCardIndex, sourceToCards } from '../../src/game/ui/cards';
@@ -101,21 +102,23 @@ describe('Opening chapters', () => {
     expect(run(w, 40, () => hub.delivered >= hub.required)).toBe(true);
     expect(w.fixBlocker(hub)).toBeNull();
     expect(w.completeMinigame('hub')).toBe(true);
-    expect(run(w, 2, () => d.s.phase === 'offer')).toBe(true);
-    d.accept(w);
-    expect(missionId(d)).toBe('2');
+    expect(run(w, 2, () => d.s.objectiveIndex >= 2)).toBe(true);
+    expect(missionId(d)).toBe('1');
     expect(w.flags.has('hub_powered')).toBe(true);
     expect(w.settlers).toHaveLength(0);
 
-    // Chapter 2: second building (Generator) — same gather + deliver + guided mini-game loop.
+    // Chapter 1 (second half): Generator — shorter gather + guided mini-game.
     w.heroInteract({ kind: 'node', id: scrap.id });
     expect(run(w, 40, () => Boolean(w.hero.carrying))).toBe(true);
     w.heroInteract({ kind: 'building', id: gen.id });
     expect(run(w, 40, () => gen.delivered >= gen.required)).toBe(true);
     expect(w.completeMinigame('generator')).toBe(true);
+    // Chapter 1 completes cleanly after booting the Hub and starting the Generator (Cart-1 in Ch2 is the first programming mission).
     expect(run(w, 2, () => d.s.phase === 'offer')).toBe(true);
+    expect(w.flags.has('generator_stabilized')).toBe(true);
+    expect(w.workOrders.active).toBeNull();
     d.accept(w);
-    expect(missionId(d)).toBe('3');
+    expect(missionId(d)).toBe('2');
     expect(w.settlers.map((s) => s.name)).toEqual(['Mara', 'Teo', 'Ruth']);
     expect(w.settlers.map((s) => s.canWork)).toEqual([true, true, false]);
     expect(w.library.has('construction')).toBe(true);
@@ -135,9 +138,21 @@ describe('Opening chapters', () => {
     const ordered = { ...cards, steps: [cards.steps[3], cards.steps[2], cards.steps[1], cards.steps[0]] };
     expect(w.setProgramSource(prog.id, cardsToSource(ordered))).toEqual([]);
     expect(w.runProgram(prog.id).ok).toBe(true);
-    expect(run(w, 120, () => d.s.phase === 'offer')).toBe(true);
+    expect(run(w, 120, () => d.s.objectiveIndex >= 3)).toBe(true);
+    // Chapter 2 cannot complete until Ruth's mandatory Water Pump site request is solved.
+    expect(missionId(d)).toBe('2');
+    expect(run(w, 10, () => w.workOrders.active?.id === 'pump-site')).toBe(true);
+    expect(w.gradeWorkOrder('go to hub\ndrop all')?.ok).toBe(false);
+    expect(missionId(d)).toBe('2');
+    expect(
+      w.gradeWorkOrder('go to scrap pile\npick up materials\ngo to building site\ndrop all')?.ok,
+    ).toBe(true);
+    expect(run(w, 10, () => d.s.phase === 'offer')).toBe(true);
     d.accept(w);
-    expect(missionId(d)).toBe('4');
+    expect(missionId(d)).toBe('3');
+    const child = { age_band: 'under_10', experience: 'first_time', name: null } as const;
+    // After 1 completed objective ('order'), not yet 2-in-a-row -> stays in Cards with no offer.
+    expect(editorPath(child, 'loop', d.s.learningPath)).toMatchObject({ start: 'Cards', offer: undefined });
     expect(w.library.has('loops')).toBe(true);
 
     // Chapter 4: Loops (cards) -> Real Code + Variables -> Conditions.
@@ -146,11 +161,21 @@ describe('Opening chapters', () => {
     expect(w.runProgram(prog.id).ok).toBe(true);
     expect(run(w, 400, () => d.s.objectiveIndex >= 1)).toBe(true);
     expect(w.flags.has('text_editing')).toBe(true);
+    // 2 consecutive >= 85 ('order', 'loop') below soft ceiling -> offers Blocks (level 1).
+    expect(editorPath(child, 'variables', d.s.learningPath)).toMatchObject({
+      start: 'Blocks',
+      preview: false,
+      offer: { level: 1, label: 'Blocks', direction: 'up' },
+    });
+    respond(d.s.learningPath, child, 'variables', 'accept');
     expect(w.library.has('variables')).toBe(true);
 
-    // Each code lesson hands Cart-1 a problem program first: running it shows the problem.
+    // Lessons never overwrite the player's own code: Cart-1 keeps the program they wrote.
     const cart = () => hauler.programId!;
-    expect(run(w, 90, () => w.program(hauler.programId!)!.source === LESSON_PROGRAMS.variables)).toBe(true);
+    const ownSource = w.program(cart())!.source;
+    expect(run(w, 90, () => !d.s.pendingLesson)).toBe(true);
+    expect(w.program(cart())!.source).toBe(ownSource);
+    expect(w.program(cart())!.source).not.toBe(LESSON_PROGRAMS.variables);
     expect(w.runProgram(cart()).ok).toBe(true);
     expect(run(w, 200, () => !!hauler.runtime?.finished)).toBe(true);
     expect(hauler.runtime?.error).toBeFalsy();
@@ -162,9 +187,17 @@ describe('Opening chapters', () => {
     expect(w.runProgram(cart()).ok).toBe(true);
     expect(run(w, 200, () => d.s.objectiveIndex >= 2)).toBe(true);
     expect(w.flags.has('machine_said_number')).toBe(true);
+    // Blocks was accepted one objective ago. Only scores earned on Blocks count toward the next
+    // rung, and at the soft ceiling that takes three, so no Preview offer yet.
+    expect(editorPath(child, 'conditions', d.s.learningPath)).toMatchObject({
+      available: ['Blocks'],
+      preview: false,
+      offer: undefined,
+    });
     expect(w.library.has('conditionals')).toBe(true);
     // The Hub is nearly full, so the plain route crashes on its first drop.
-    expect(run(w, 90, () => w.program(hauler.programId!)!.source === LESSON_PROGRAMS.conditions)).toBe(true);
+    expect(run(w, 90, () => !d.s.pendingLesson)).toBe(true);
+    expect(w.program(cart())!.source).toBe(withVar);
     expect(w.runProgram(cart()).ok).toBe(true);
     expect(run(w, 120, () => hauler.state === 'error')).toBe(true);
     expect(hauler.runtime?.error?.message).toMatch(/full/);
@@ -173,26 +206,46 @@ describe('Opening chapters', () => {
       'repeat 2 times:\n    if hub is full:\n        wait 2 seconds\n    else:\n        go to scrap pile\n        pick up materials\n        go to hub\n        drop all';
     expect(w.setProgramSource(cart(), withCond)).toEqual([]);
     expect(w.runProgram(cart()).ok).toBe(true);
+    expect(run(w, 10, () => d.s.objectiveIndex >= 3)).toBe(true);
+    // Chapter 3 cannot complete until Teo's mandatory Floodlight request (ط1) is solved (player builds Floodlight first).
+    expect(missionId(d)).toBe('3');
+    expect(w.buildings.some((b) => b.type === 'lamp')).toBe(false);
+    expect(run(w, 10, () => w.workOrders.active?.id === 'lamp-night')).toBe(true);
+    const ch3Lamp = w.addBuilding('lamp', -4, 8, 0, 'operational');
+    expect(w.runBuildingCode(ch3Lamp.id, 'turn on').ok).toBe(true);
+    expect(w.workOrders.isSolved('lamp-night')).toBe(false);
+    expect(missionId(d)).toBe('3');
+    expect(w.runBuildingCode(ch3Lamp.id, 'if is_night:\n    turn on\nelse:\n    turn off').ok).toBe(true);
+    expect(w.workOrders.isSolved('lamp-night')).toBe(true);
     expect(run(w, 10, () => d.s.phase === 'offer')).toBe(true);
 
-    // Chapter 5: problem-first progressive unlocks (Water -> Farm -> Warehouse -> Shelter -> Solar -> Workshop -> free play).
+    // Chapter 4: problem-first progressive unlocks (Water -> Farm -> Warehouse -> Shelter -> Solar -> Workshop -> Floodlight).
     d.accept(w);
-    expect(missionId(d)).toBe('5');
+    expect(missionId(d)).toBe('4');
     expect(w.flags.has('bp-water')).toBe(true);
     expect(w.flags.has('bp-farm')).toBe(false);
     const forever = w.addProgram(
       'Materials loop',
-      'repeat forever:\n    go to scrap pile\n    pick up materials\n    go to hub\n    drop all',
+      'repeat forever:\n    if hub is full:\n        wait 2 seconds\n    else:\n        go to scrap pile\n        pick up materials\n        go to hub\n        drop all',
       [hauler.id],
     );
     expect(w.runProgram(forever.id).ok).toBe(true);
     place(w, 'water');
-    expect(run(w, 600, () => w.flags.has('bp-farm'))).toBe(true);
+    expect(run(w, 600, () => w.buildings.some((b) => b.type === 'water' && b.state === 'operational'))).toBe(true);
+    const waterB = w.buildings.find((b) => b.type === 'water' && b.state === 'operational')!;
+    expect(w.runBuildingCode(waterB.id, 'pump water').ok).toBe(true);
+    expect(run(w, 10, () => w.flags.has('bp-farm'))).toBe(true);
     place(w, 'farm');
-    expect(run(w, 600, () => w.flags.has('bp-warehouse'))).toBe(true);
+    expect(run(w, 600, () => w.buildings.some((b) => b.type === 'farm' && b.state === 'operational'))).toBe(true);
+    const farmB = w.buildings.find((b) => b.type === 'farm' && b.state === 'operational')!;
+    expect(w.runBuildingCode(farmB.id, 'route output to hub').ok).toBe(true);
+    expect(run(w, 10, () => w.flags.has('bp-warehouse'))).toBe(true);
     expect(w.library.has('dependency')).toBe(true);
     place(w, 'warehouse');
-    expect(run(w, 900, () => w.flags.has('bp-shelter'))).toBe(true);
+    expect(run(w, 900, () => w.buildings.some((b) => b.type === 'warehouse' && b.state === 'operational'))).toBe(true);
+    const whB = w.buildings.find((b) => b.type === 'warehouse' && b.state === 'operational')!;
+    expect(w.runBuildingCode(whB.id, 'say "Warehouse ready"').ok).toBe(true);
+    expect(run(w, 10, () => w.flags.has('bp-shelter'))).toBe(true);
     // Once Warehouse is built, haul to Warehouse so Cart-1 never gets blocked by a full Hub.
     expect(
       w.setProgramSource(
@@ -204,7 +257,8 @@ describe('Opening chapters', () => {
     place(w, 'shelter');
     expect(run(w, 900, () => w.flags.has('bp-solar'))).toBe(true);
     place(w, 'solar');
-    expect(run(w, 900, () => w.flags.has('bp-workshop'))).toBe(true);
+    // Chapter 4 test focuses on the build chain + Floodlight flow; keep crew fed only after checking starvation isn't deadlocked.
+    expect(run(w, 1200, () => w.flags.has('bp-workshop'))).toBe(true);
     place(w, 'workshop');
     expect(run(w, 1200, () => w.buildings.some((b) => b.type === 'workshop' && b.state === 'operational'))).toBe(true);
     // Chapter 5 final condition problem: build & program a Floodlight for night lighting
@@ -212,9 +266,18 @@ describe('Opening chapters', () => {
     expect(run(w, 600, () => w.buildings.some((b) => b.type === 'lamp' && b.state === 'operational'))).toBe(true);
     const lamp = w.buildings.find((b) => b.type === 'lamp')!;
     expect(w.runBuildingCode(lamp.id, 'if is_night:\n    turn on\nelse:\n    turn off').ok).toBe(true);
-    expect(run(w, 1200, () => d.s.phase === 'offer')).toBe(true);
+    if (d.s.phase === 'active' && missionId(d) === '4') {
+      expect(run(w, 10, () => d.s.objectiveIndex >= 7 || d.s.phase === 'offer')).toBe(true);
+      if (d.s.phase === 'active') {
+        // Chapter 4 cannot complete until Ruth's mandatory Farm lighting request (ط3) is solved.
+        expect(run(w, 15, () => w.workOrders.active?.id === 'farm-night-light')).toBe(true);
+        expect(w.runBuildingCode(lamp.id, 'if is_night:\n    turn on\nelse:\n    turn off').ok).toBe(true);
+      }
+    }
+    expect(w.workOrders.isSolved('farm-night-light')).toBe(true);
+    expect(run(w, 15, () => d.s.phase === 'offer')).toBe(true);
     d.accept(w);
-    expect(missionId(d)).toBe('6');
+    expect(missionId(d)).toBe('5');
 
     // Chapter 6: Building Code (Workshop I/O + actual crafted kit) -> Function Define/Call -> Parameters (both piles) -> Return.
     const workshop = w.buildings.find((b) => b.type === 'workshop')!;
@@ -278,25 +341,29 @@ describe('Opening chapters', () => {
       ),
     ).toEqual([]);
     expect(w.runProgram(forever.id).ok).toBe(true);
-    expect(run(w, 120, () => d.s.phase === 'offer')).toBe(true);
-    d.accept(w);
-    expect(missionId(d)).toBe('logs');
-
-    // Chapter 6B: Logs & Monitoring — open Camp Report, log from Cart-1, log from Workshop.
+    expect(run(w, 120, () => d.s.objectiveIndex >= 5)).toBe(true);
+    // Chapter 5 (merged logs objectives): open Camp Report, log from Cart-1, log from Workshop.
     w.flags.add('opened_report');
-    expect(run(w, 2, () => d.s.objectiveIndex >= 1)).toBe(true);
+    expect(run(w, 2, () => d.s.objectiveIndex >= 6)).toBe(true);
     expect(w.setProgramSource(forever.id, 'say "Haul done"')).toEqual([]);
     expect(w.runProgram(forever.id).ok).toBe(true);
     w.flags.add('opened_console');
-    expect(run(w, 5, () => d.s.objectiveIndex >= 2)).toBe(true);
+    expect(run(w, 5, () => d.s.objectiveIndex >= 7)).toBe(true);
     expect(w.logs.some((l) => l.sourceKind === 'machine' && l.message === 'Haul done')).toBe(true);
 
     const logBRes = w.runBuildingCode(workshop.id, 'route output to warehouse\nsay "Kit ready"');
     expect(logBRes.ok).toBe(true);
     expect(w.logs.some((l) => l.sourceKind === 'building' && l.message === 'Kit ready')).toBe(true);
-    expect(run(w, 5, () => d.s.phase === 'offer')).toBe(true);
+    expect(run(w, 5, () => d.s.objectiveIndex >= 8)).toBe(true);
+    // Chapter 5 cannot complete until Mara's mandatory two-carts shared function request (ط8) is solved.
+    expect(missionId(d)).toBe('5');
+    expect(run(w, 15, () => w.workOrders.active?.id === 'two-carts')).toBe(true);
+    expect(
+      w.gradeWorkOrder('function haul():\n    go to scrap pile\nhaul()\nhaul()')?.ok,
+    ).toBe(true);
+    expect(run(w, 10, () => d.s.phase === 'offer')).toBe(true);
     d.accept(w);
-    expect(missionId(d)).toBe('7');
+    expect(missionId(d)).toBe('6');
 
     // Chapter 7: Lists & for each — must actually visit and deliver from 2+ scrap piles.
     expect(w.library.has('lists')).toBe(true);
@@ -336,9 +403,16 @@ for each site in sites:
       ),
     ).toEqual([]);
     expect(w.runProgram(forever.id).ok).toBe(true);
-    expect(run(w, 360, () => d.s.phase === 'offer')).toBe(true);
+    expect(run(w, 360, () => d.s.done.includes('list-sites'))).toBe(true);
+    // Chapter 6 cannot complete until Mara's mandatory site-list request (ط9) is solved.
+    expect(missionId(d)).toBe('6');
+    expect(run(w, 15, () => w.workOrders.active?.id === 'site-list')).toBe(true);
+    expect(
+      w.gradeWorkOrder('set sites to ["shelter site", "battery bank site"]\nfor each site in sites:\n    go to site')?.ok,
+    ).toBe(true);
+    expect(run(w, 10, () => d.s.phase === 'offer')).toBe(true);
     d.accept(w);
-    expect(missionId(d)).toBe('8');
+    expect(missionId(d)).toBe('7');
 
     // Chapter 8: Keep player's own script (no overwrite!), add empty roadside scrap to piles list, wrap haul in try/on error!
     expect(w.library.has('errors')).toBe(true);
@@ -353,13 +427,20 @@ for each site in sites:
       ),
     ).toEqual([]);
     expect(w.runProgram(forever.id).ok).toBe(true);
-    expect(run(w, 240, () => d.s.phase === 'offer')).toBe(true);
+    expect(run(w, 240, () => d.s.done.includes('catch-error'))).toBe(true);
     expect(w.flags.has('caught_runtime_error')).toBe(true);
     expect(w.flags.has('recovered_delivery')).toBe(true);
+    // Chapter 7 cannot complete until Teo's mandatory warehouse-full request (ط10) is solved.
+    expect(missionId(d)).toBe('7');
+    expect(run(w, 15, () => w.workOrders.active?.id === 'warehouse-full')).toBe(true);
+    expect(
+      w.gradeWorkOrder('try:\n    drop all\non error:\n    go to hub')?.ok,
+    ).toBe(true);
+    expect(run(w, 10, () => d.s.phase === 'offer')).toBe(true);
 
     // Chapter 10: Radio Tower (Encoding) -> build powered Comm Tower + decode night signal -> Scout Nadia
     d.accept(w);
-    expect(missionId(d)).toBe('radio');
+    expect(missionId(d)).toBe('8');
     w.addBuilding('comms', -16, -12, 0, 'operational');
     w.addBuilding('substation', 26, -4, 0, 'operational');
     w.power.batteryStored = 80;
@@ -369,12 +450,19 @@ for each site in sites:
     w.completeRadioDecode();
     // Nadia walks in at dawn.
     w.setClockTo(6.1);
-    expect(run(w, 60, () => d.s.phase === 'offer')).toBe(true);
+    expect(run(w, 60, () => d.s.done.includes('nadia-dawn'))).toBe(true);
     expect(w.flags.has('scout_unlocked')).toBe(true);
+    // Chapter 8 cannot complete until Teo's mandatory battery-guard request (ط2) is solved.
+    expect(missionId(d)).toBe('8');
+    expect(run(w, 15, () => w.workOrders.active?.id === 'lamp-battery')).toBe(true);
+    expect(
+      w.runBuildingCode(lamp.id, 'if is_night and battery_percent >= 20:\n    turn on\nelse:\n    turn off').ok,
+    ).toBe(true);
+    expect(run(w, 10, () => d.s.phase === 'offer')).toBe(true);
 
     // Chapter 11: Outer Valley (Delegation) -> orders for Nadia -> Mechanic -> Scout Truck -> far valley
     d.accept(w);
-    expect(missionId(d)).toBe('explore');
+    expect(missionId(d)).toBe('9');
     w.setClockTo(8);
     const orders = (src: string) => {
       expect(w.setOrders(src).filter((x) => x.severity === 'error')).toEqual([]);
@@ -394,7 +482,14 @@ for each site in sites:
     hub.stock.repairKits = Math.max(hub.stock.repairKits, 6);
     expect(w.buildScoutVehicle().ok).toBe(true);
     orders('nadia.explore("far valley")');
-    const done = run(w, 400, () => d.s.phase === 'free');
+    expect(run(w, 400, () => d.s.done.includes('far-valley'))).toBe(true);
+    if (d.s.phase === 'active' && missionId(d) === '9') {
+      // Chapter 9 cannot complete until Nadia's mandatory exploration request is solved.
+      expect(run(w, 15, () => w.workOrders.active?.id === 'nadia-explore')).toBe(true);
+      orders('nadia.explore("far valley")\nwhen nadia returns:\n    say nadia.found');
+    }
+    expect(w.workOrders.isSolved('nadia-explore')).toBe(true);
+    const done = run(w, 40, () => d.s.phase === 'free');
     expect(done, JSON.stringify({ view: d.view(w).objectives, flags: [...w.flags] })).toBe(true);
   }, 60_000);
 
@@ -473,9 +568,11 @@ for each site in sites:
     expect(v.mission?.brief.problem).toBeTruthy();
     expect(v.mission?.brief.goal).toBeTruthy();
     expect(v.mission?.brief.learn).toBeTruthy();
-    expect(v.objectives).toHaveLength(2);
+    expect(v.objectives).toHaveLength(4);
     expect(v.objectives.map((o) => [o.done, o.current])).toEqual([
       [false, true],
+      [false, false],
+      [false, false],
       [false, false],
     ]);
   });
@@ -584,4 +681,133 @@ describe('Smart targets (scraps & building site)', () => {
     // Remaining cargo from the partial drop + later trips should land safely in the Hub.
     expect(hub.stock.materials).toBeGreaterThan(0);
   });
+});
+
+describe('Mandatory settler request gating (Ch 2..9)', () => {
+  const wrongSolutions: ReadonlyArray<{ chapter: string; orderId: string; wrong: string; good: string }> = [
+    {
+      chapter: '2',
+      orderId: 'pump-site',
+      wrong: 'go to hub\ndrop all',
+      good: 'go to scrap pile\npick up materials\ngo to building site\ndrop all',
+    },
+    {
+      chapter: '3',
+      orderId: 'lamp-night',
+      wrong: 'turn on',
+      good: 'if is_night:\n    turn on\nelse:\n    turn off',
+    },
+    {
+      chapter: '4',
+      orderId: 'farm-night-light',
+      wrong: 'turn off',
+      good: 'if is_night:\n    turn on\nelse:\n    turn off',
+    },
+    {
+      chapter: '5',
+      orderId: 'two-carts',
+      wrong: 'go to scrap pile',
+      good: 'function haul():\n    go to scrap pile\nhaul()\nhaul()',
+    },
+    {
+      chapter: '6',
+      orderId: 'site-list',
+      wrong: 'go to hub',
+      good: 'set sites to ["shelter site", "battery bank site"]\nfor each s in sites:\n    go to s',
+    },
+    {
+      chapter: '7',
+      orderId: 'warehouse-full',
+      wrong: 'drop all',
+      good: 'try:\n    drop all\non error:\n    go to hub',
+    },
+    {
+      chapter: '8',
+      orderId: 'lamp-battery',
+      wrong: 'if is_night:\n    turn on\nelse:\n    turn off',
+      good: 'if is_night and battery_percent >= 20:\n    turn on\nelse:\n    turn off',
+    },
+    {
+      chapter: '9',
+      orderId: 'nadia-explore',
+      wrong: 'wait 10 seconds',
+      good: 'nadia.explore("far valley")\nwhen nadia returns:\n    say nadia.found',
+    },
+  ];
+
+  for (const row of wrongSolutions) {
+    it(`does not complete Chapter ${row.chapter} (${row.orderId}) with a wrong solution`, () => {
+      const { w, d } = setup();
+      const idx = Number(row.chapter) - 1;
+      d.s.missionIndex = idx;
+      d.s.phase = 'active';
+      const mission = d.mission!;
+      const lastObj = mission.objectives[mission.objectives.length - 1];
+      d.s.objectiveIndex = mission.objectives.length - 1;
+      d.s.done = mission.objectives.slice(0, -1).map((o) => o.id);
+
+      // Prepare minimal eligibility flags/entities so the mandatory order can activate.
+      w.addBuilding('generator', 26, -18, 0, 'operational');
+      w.addBuilding('lamp', -4, 8, 0, 'operational');
+      w.addBuilding('farm', 4, 32, 0, 'operational');
+      w.addBuilding('warehouse', 16, 32, 0, 'operational');
+      w.addBuilding('water', 4, 24, 0, 'construction');
+      w.addBuilding('substation', 26, -4, 0, 'construction');
+      w.addBuilding('garage', 30, 20, 0, 'operational');
+      w.machines.push({
+        id: 'cart2-test',
+        name: 'Cart-2',
+        kind: 'hauler',
+        x: 0,
+        z: 0,
+        rot: 0,
+        state: 'idle',
+        cargo: 0,
+        cargoKind: null,
+        capacity: 4,
+        speed: 4,
+        path: [],
+        action: null,
+        actionResult: 'done',
+        programId: null,
+        runtime: null,
+        stats: { trips: 0, delivered: 0 },
+      } as (typeof w.machines)[number]);
+      w.flags.add('machine_delivered_hub');
+      w.flags.add('used_conditionals');
+      w.flags.add('used_functions');
+      w.flags.add('used_lists');
+      w.flags.add('done_night-lamp');
+      w.flags.add('done_nadia-dawn');
+      w.flags.add('scout_unlocked');
+      if (row.chapter !== '3') {
+        w.workOrders.restore({
+          active: null,
+          cooldowns: {},
+          solvedIds: ['lamp-night'],
+          completedIds: [],
+        });
+      }
+
+      const offered = w.workOrders.offer(w, row.orderId, 'blocks');
+      expect(offered?.id, `offer ${row.orderId}`).toBe(row.orderId);
+
+      // Wrong solution fails grading and leaves chapter open.
+      const bad = w.gradeWorkOrder(row.wrong);
+      expect(bad?.ok).toBe(false);
+      expect(w.workOrders.isSolved(row.orderId)).toBe(false);
+      expect(lastObj.done(w, d.s.counters)).toBe(false);
+      d.tick(w, 0.1);
+      expect(d.s.phase).toBe('active');
+      expect(d.s.missionIndex).toBe(idx);
+
+      // Valid solution passes isolated preview (no wait for real night) and completes the chapter.
+      const ok = w.gradeWorkOrder(row.good);
+      expect(ok?.ok).toBe(true);
+      expect(w.workOrders.isSolved(row.orderId)).toBe(true);
+      expect(lastObj.done(w, d.s.counters)).toBe(true);
+      d.tick(w, 0.1);
+      expect(d.s.missionIndex).toBe(idx + 1);
+    });
+  }
 });

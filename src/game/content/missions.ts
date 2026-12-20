@@ -1,3 +1,14 @@
+import {
+  newPath,
+  evidenceFor,
+  ordersTask,
+  pilotTask,
+  migratePath,
+  recordCompletion,
+  recordHelp,
+  type HelpClass,
+  type LearningPath,
+} from '../learningPath';
 import { parseProgram } from '../../script';
 import { noteHintUsed } from '../report/learningJournal';
 import { BUILDING_DEFS } from '../sim/defs';
@@ -5,7 +16,7 @@ import type { DialogueLine, EntityRef, GameEvent, Profession } from '../sim/type
 import type { Director, GameWorld } from '../sim/world';
 import { newcomer } from './cast';
 import { CART1_SHUFFLED } from './scenario';
-import { saveToVault } from './scriptVault';
+import { getMandatoryOrderForChapter, isCartWorkOrder } from './workOrders';
 
 type BuildingKind = keyof typeof BUILDING_DEFS;
 
@@ -105,22 +116,16 @@ function loadLesson(w: GameWorld, name: string, source: string, fillHub = false)
 function applyLesson(w: GameWorld, l: PendingLesson): void {
   const m = cart1(w);
   if (!m) return;
-  const prev = m.programId ? w.program(m.programId) : undefined;
-  if (prev && !prev.readOnly && !prev.isTemplate && prev.source.trim().length > 0) {
-    const saved = saveToVault({
-      name: `${prev.name} (before ${l.name})`,
-      source: prev.source,
-      scope: prev.scope ?? 'machine',
-      description: `Auto-saved before loading lesson "${l.name}"`,
-    });
-    w.toast(`Saved your previous code to Script Vault as "${saved.name}".`, 'info');
-  }
   if (l.fillHub) {
     // Fill the Hub to the brim so the next run really hits a full store.
     const hub = w.buildings.find((b) => b.type === 'hub');
     if (hub) hub.stock.materials += Math.max(0, w.freeSpace(hub) - 1);
   }
   if (m.state === 'running') w.stopMachine(m.id);
+  // The player's own code is the starting point: never overwrite it with pre-written lesson code.
+  // The lesson program is only a fallback when Cart-1 has no code of the player's own.
+  const prev = m.programId ? w.program(m.programId) : undefined;
+  if (prev && !prev.readOnly && !prev.isTemplate && prev.source.trim().length > 0) return;
   const p = w.addProgram(l.name, l.source, [], false, { scope: 'machine', isTemplate: true });
   w.assignProgram(m.id, p.id);
 }
@@ -174,6 +179,8 @@ const buildingRef =
   };
 const operational = (w: GameWorld, type: BuildingKind) =>
   w.buildings.filter((b) => b.type === type && b.state === 'operational').length;
+const programmed = (w: GameWorld, type: BuildingKind) =>
+  w.buildings.some((b) => b.type === type && b.state === 'operational' && Boolean(b.codeSource?.trim()));
 /** Construction progress of the first building of a type: [percent done, 100]. */
 const buildProgress =
   (type: BuildingKind) =>
@@ -198,18 +205,63 @@ const deliveredEnough = (w: GameWorld, type: 'hub' | 'generator') => {
   return b ? b.state === 'operational' || b.delivered >= b.required : false;
 };
 
+const REQUEST_LABELS: Readonly<Record<string, string>> = {
+  'pump-site': 'Deliver materials to the Water Pump site',
+  'lamp-night': 'Program the Floodlight: ON at night, OFF by day',
+  'farm-night-light': 'Light the Hydro Farm at night (≤ 24m Floodlight rule)',
+  'two-carts': 'Share one function across both carts',
+  'site-list': 'Supply the new building sites using a list and for each',
+  'warehouse-full': 'Recover when the Warehouse is full (try / on error → hub)',
+  'lamp-battery': 'Protect the battery: turn off the Floodlight when battery is low',
+  'nadia-explore': 'Send Nadia to explore the far valley and handle when nadia returns',
+};
+
+const SPEAKER_NAMES: Readonly<Record<string, string>> = {
+  mara: 'Mara',
+  ruth: 'Ruth',
+  teo: 'Teo',
+  nadia: 'Nadia',
+};
+
+/** Final objective of each chapter: the chapter cannot finish until its mandatory settler request is solved. */
+function mandatoryRequestObjective(chapterId: string): ObjectiveDef {
+  const tpl = getMandatoryOrderForChapter(chapterId);
+  if (!tpl) {
+    throw new Error(`Missing mandatory work order for chapter ${chapterId}`);
+  }
+  const speakerName = SPEAKER_NAMES[tpl.speaker] ?? tpl.speaker;
+  const label = REQUEST_LABELS[tpl.id] ?? tpl.reward.upgradeLabel.en;
+  const action: ObjectiveAction | undefined =
+    tpl.id === 'nadia-explore'
+      ? undefined
+      : isCartWorkOrder(tpl)
+        ? { kind: 'open-code', label: 'Program Cart-1' }
+        : BUILDING_DEFS[tpl.buildingType].programmable
+          ? { kind: 'open-building-code', building: tpl.buildingType, label: 'Open Building Code' }
+          : { kind: 'open-code', label: 'Open Request' };
+  return {
+    id: `request-${tpl.id}`,
+    target: buildingRef(tpl.building),
+    text: `${speakerName}'s request: ${label}`,
+    howTo: tpl.fallback.adult.en,
+    ...(action ? { action } : {}),
+    done: (w) => w.workOrders.isSolved(tpl.id),
+    hints: [tpl.fallback.kid.en, tpl.fallback.adult.en],
+  };
+}
+
 export const MISSIONS: MissionDef[] = [
   {
     id: '1',
     number: '1',
     act: 'Chapter 1',
-    title: 'Alone in the Dark',
+    title: 'Wake up the Camp',
     giver: 'hero',
     pitch: '',
     brief: {
-      problem: 'The Central Hub is dark and out of power, and you are alone in the valley.',
-      goal: 'Gather 3 Materials from the scrap pile, deliver them to the Hub, and boot its backup battery.',
-      learn: 'Controls & Hand-Gathering (no coding yet — guided startup only).',
+      problem: 'The Central Hub and Generator are dark — you are alone in the valley.',
+      goal: 'Gather scrap to boot the Central Hub and bring the Generator online (60 kW).',
+      learn: 'Controls, Hand-Gathering, Binary & Logic Gates.',
     },
     intro: [
       {
@@ -248,37 +300,8 @@ export const MISSIONS: MissionDef[] = [
         ],
         onDone: (w) => {
           w.flags.add('library_open');
-          w.toast('HUB moved back into the Central Hub! Next, let’s power up the Generator.', 'good');
         },
       },
-    ],
-    outro: [
-      {
-        speaker: 'hub',
-        text: 'I’m back in the Central Hub, and the Library is open. Backup battery is holding, but we need the Generator for full power.',
-      },
-    ],
-  },
-  {
-    id: '2',
-    number: '2',
-    act: 'Chapter 2',
-    title: 'Power the Camp',
-    giver: 'hub',
-    pitch: '',
-    brief: {
-      problem:
-        "The Hub's backup battery won't last — the Generator is damaged and needs 60 kW brought online.",
-      goal: 'Carry 3 Materials to the Generator and pass its startup check so survivors can join.',
-      learn: 'Power Grid & Logic Gates (bringing power online before building the camp).',
-    },
-    intro: [
-      {
-        speaker: 'hub',
-        text: 'Same routine: gather scrap, carry it to the Generator, and run its startup check.',
-      },
-    ],
-    objectives: [
       {
         id: 'gather-gen',
         target: (w) => (w.hero.carrying ? buildingRef('generator')(w) : scrapNodeRef(w)),
@@ -299,6 +322,7 @@ export const MISSIONS: MissionDef[] = [
         done: (w) => operational(w, 'generator') >= 1,
         hints: ['Press "Start Generator" and follow the 2 glowing switches to bring 60 kW online.'],
         onDone: (w) => {
+          w.stabilizeGenerator();
           w.unlock('guide-power');
           w.unlock('construction');
           w.flags.add('hero_auto_deliver');
@@ -327,21 +351,21 @@ export const MISSIONS: MissionDef[] = [
     ],
   },
   {
-    id: '3',
-    number: '3',
-    act: 'Chapter 3',
-    title: 'Fix the Hauler (Sequence & Cards)',
+    id: '2',
+    number: '2',
+    act: 'Chapter 2',
+    title: 'Fix the Hauler (Sequence)',
     giver: 'teo',
     pitch: '',
     brief: {
       problem: 'A runaway Hauler is stuck in an endless loop on the road and will not bring Materials.',
-      goal: 'Stop and repair Cart-1, then fix its scrambled Command Cards so it delivers to the Hub.',
+      goal: 'Stop and repair Cart-1, then fix its scrambled instructions so it delivers to the Hub.',
       learn: 'Sequence (putting commands in the exact order a machine needs).',
     },
     intro: [
       {
         speaker: 'teo',
-        text: 'Stop the runaway hauler, repair it, and we’ll teach it its first job using command cards.',
+        text: 'Stop the runaway hauler, repair it, and we’ll teach it its first job by putting steps in order.',
       },
     ],
     objectives: [
@@ -372,7 +396,7 @@ export const MISSIONS: MissionDef[] = [
           w.unlock('commands');
           const p = w.addProgram('Cart-1 program', CART1_SHUFFLED, []);
           w.assignProgram(cart1(w).id, p.id);
-          w.toast('Cart-1 is fixed, but its cards got scrambled. Open its code and press Run.', 'info');
+          // Instruction lives in LessonCoach/tracker (no duplicate toast).
         },
       },
       {
@@ -380,18 +404,22 @@ export const MISSIONS: MissionDef[] = [
         target: cartRef,
         text: 'Get Cart-1 to bring Materials to the Hub',
         howTo:
-          'Click Cart-1, press Program, reorder its cards (Scrap → Pick up → Hub → Drop), and press Run.',
+          'Click Cart-1, press Program, reorder its steps (Scrap → Pick up → Hub → Drop), and press Run.',
         highlight: 'code',
-        action: { kind: 'open-code', label: 'Open Cards' },
+        action: { kind: 'open-code', label: 'Open program' },
         done: (w) => w.flags.has('machine_delivered_hub'),
         hints: [
-          'Press Run and watch which card Cart-1 gets stuck on.',
+          'Press Run and watch which step Cart-1 gets stuck on.',
           'Cart-1 has to be at the scrap pile and pick up before it can drop anything at the hub.',
         ],
         onDone: (w) => {
           w.unlock('loops');
+          w.unlock('bp-water');
+          w.flags.add('bp-water');
+          w.workOrders.offer(w, 'pump-site');
         },
       },
+      mandatoryRequestObjective('2'),
     ],
     outro: [
       {
@@ -401,17 +429,17 @@ export const MISSIONS: MissionDef[] = [
     ],
   },
   {
-    id: '4',
-    number: '4',
-    act: 'Chapter 4',
-    title: 'Cards to Real Code',
+    id: '3',
+    number: '3',
+    act: 'Chapter 3',
+    title: 'Routes, Counters & Decisions',
     giver: 'hub',
     pitch: '',
     brief: {
       problem:
         'Cart-1 only carries 4 Materials per trip, loses count of trips, and crashes when the Hub is full.',
       goal: 'Deliver 16 Materials, count trips out loud, and guard against a full Hub.',
-      learn: 'Loops, Variables & Conditionals (repeat, set, and if / else in real code).',
+      learn: 'Loops, Variables & Conditionals (repeat, set, and if / else in your program).',
     },
     intro: [
       {
@@ -423,31 +451,33 @@ export const MISSIONS: MissionDef[] = [
       {
         id: 'loop',
         target: cartRef,
-        text: 'Get 16 Materials delivered by Cart-1',
+        text: 'Fill the Central Hub: deliver 16 Materials to the Hub using a loop',
+        howTo: 'Wrap your Hub delivery steps in "repeat 4 times:" so Cart-1 fills the Central Hub.',
         highlight: 'code',
-        action: { kind: 'open-code', label: 'Open Cards' },
+        action: { kind: 'open-code', label: 'Open program' },
         done: (w, c) => w.flags.has('used_loops') && c.materialsByMachines >= 16,
         progress: (_w, c) => [Math.min(16, c.materialsByMachines), 16],
         hints: [
-          'Press Run once and count how many Materials one trip brings.',
-          'Turn on Repeat above the cards, set it to 4 times, then press Run.',
+          'Press Run once and count how many Materials one trip brings to the Hub.',
+          'Repeat the whole Hub route four times, then press Run.',
         ],
         onDone: (w) => {
           w.flags.add('text_editing');
           w.unlock('text-code');
           w.unlock('variables');
           loadLesson(w, 'Trip counter', LESSON_PROGRAMS.variables);
-          w.toast('Ruth: Open Cart-1’s code and press Run to see how it counts trips.', 'info');
+          // Instruction lives in LessonCoach/tracker (no duplicate toast).
         },
       },
       {
         id: 'variables',
         target: cartRef,
-        text: 'Make Cart-1 count its trips out loud',
+        text: 'Count Cart-1’s deliveries to the Central Hub out loud',
+        howTo: 'Use a variable (set trips to 0, add 1 after each Hub drop, say trips).',
         highlight: 'code',
-        action: { kind: 'open-code', label: 'Edit Code' },
-        // Done once Cart-1 actually reads a variable out loud, so the player hears it count.
-        done: (w) => w.flags.has('used_variables') && w.flags.has('machine_said_number'),
+        action: { kind: 'open-code', label: 'Open program' },
+        // Outcome-based: Cart-1 must say strictly increasing numbers tied to real deliveries (`say 1` constant fails).
+        done: (w) => w.flags.has('used_variables') && w.flags.has('machine_counted_deliveries'),
         hints: [
           'Press Run and listen: Cart-1 says "Trip done!" but never which trip.',
           'Start a variable at 0 before the loop, add 1 after each drop ("set trips to trips + 1"), then "say trips".',
@@ -455,7 +485,7 @@ export const MISSIONS: MissionDef[] = [
         onDone: (w) => {
           w.unlock('conditionals');
           loadLesson(w, 'Hub route', LESSON_PROGRAMS.conditions, true);
-          w.toast('HUB: My storage is almost full! Run Cart-1’s route and see what happens.', 'info');
+          // Instruction lives in LessonCoach/tracker (no duplicate toast).
         },
       },
       {
@@ -463,13 +493,18 @@ export const MISSIONS: MissionDef[] = [
         target: cartRef,
         text: 'Stop Cart-1 crashing into a full Hub',
         highlight: 'code',
-        action: { kind: 'open-code', label: 'Edit Code' },
-        done: (w) => w.flags.has('used_conditionals'),
+        action: { kind: 'open-code', label: 'Open program' },
+        // Outcome-based: Cart-1 must actually meet a full Hub, handle it via an `if` check, and continue without crashing.
+        done: (w) => w.flags.has('used_conditionals') && w.flags.has('cond_handled_full_hub'),
         hints: [
           'Press Run and watch what happens when the Hub has no room.',
           'Check before dropping: "if hub is full:" then wait or stop, "else:" drop all.',
         ],
+        onDone: (w) => {
+          w.workOrders.offer(w, 'lamp-night');
+        },
       },
+      mandatoryRequestObjective('3'),
     ],
     outro: [
       {
@@ -479,9 +514,9 @@ export const MISSIONS: MissionDef[] = [
     ],
   },
   {
-    id: '5',
-    number: '5',
-    act: 'Chapter 5',
+    id: '4',
+    number: '4',
+    act: 'Chapter 4',
     title: 'Solve Camp Problems',
     giver: 'mara',
     pitch: 'Food is running low, storage is filling up, and the camp needs power and repair kits.',
@@ -494,64 +529,67 @@ export const MISSIONS: MissionDef[] = [
     intro: [
       {
         speaker: 'mara',
-        text: 'Our Food is running low — hungry settlers slow way down! Farms need Water first, so I unlocked the Water Pump blueprint.',
+        text: 'Our Food is running low — hungry settlers slow way down! Make sure the Water Pump is running, then build a Hydro Farm to grow Food.',
       },
     ],
     objectives: [
       {
         id: 'water',
         target: buildingRef('water'),
-        text: 'Problem: Need Food → first build a Water Pump (Water)',
+        text: 'Ruth: Food is low → build & program the Water Pump',
+        howTo: 'Build a Water Pump from the Shop (B), then click it → Program and run its code.',
         highlight: 'build',
         action: { kind: 'build', building: 'water', label: 'Build' },
-        done: (w) => operational(w, 'water') >= 1,
+        done: (w) => programmed(w, 'water'),
         progress: buildProgress('water'),
         hints: [
-          'Open the Shop (B) and place a Water Pump (18 Materials). Program Cart-1 to "go to scraps" → "pick up materials" → "go to building site" → "drop all" to supply it automatically!',
+          'Open the Shop (B) and place a Water Pump (18 Materials), or click your existing Water Pump.',
+          'Once built, click the Water Pump → Program, write "pump water" (or a status rule), and press ▶ Run.',
         ],
         onDone: (w) => {
           w.flags.add('bp-farm');
-          w.toast('Water is flowing! Hydro Farm blueprint unlocked.', 'good');
         },
       },
       {
         id: 'farm',
         target: buildingRef('farm'),
-        text: 'Build a Hydro Farm (depends on Water → grows Food)',
+        text: 'Ruth: Crops need to grow → build & program a Hydro Farm (Food)',
+        howTo: 'Build a Hydro Farm from the Shop (B), then click it → Program (e.g. "route output to hub" or "grow food") and press Run.',
         highlight: 'build',
         action: { kind: 'build', building: 'farm', label: 'Build' },
-        done: (w) => operational(w, 'farm') >= 1,
+        done: (w) => programmed(w, 'farm'),
         progress: buildProgress('farm'),
         hints: [
           'Open the Shop (B) and place a Hydro Farm (16 Materials). It depends on your powered Water Pump to grow Food.',
+          'Once built, click the Hydro Farm → Program, write "grow food" or "route output to hub", and press ▶ Run.',
         ],
         onDone: (w) => {
           w.unlock('dependency');
           w.unlock('guide-food');
           w.flags.add('bp-warehouse');
-          w.toast('Hydro Farm online! Warehouse blueprint (+240 storage) unlocked.', 'good');
         },
       },
       {
         id: 'warehouse',
         target: buildingRef('warehouse'),
-        text: 'Problem: Hub filling up → build a Warehouse (+240 storage)',
+        text: 'Mara: Hub is filling up → build & program a Warehouse (+240 storage)',
+        howTo: 'Build a Warehouse from the Shop (B), then click it → Program (e.g. say "Warehouse ready") and press Run.',
         highlight: 'build',
         action: { kind: 'build', building: 'warehouse', label: 'Build' },
-        done: (w) => operational(w, 'warehouse') >= 1,
+        done: (w) => programmed(w, 'warehouse'),
         progress: buildProgress('warehouse'),
         hints: [
           'A Warehouse takes 24 Materials. With "go to building site" + "drop all", Cart-1 automatically delivers to whichever site needs Materials next!',
+          'Once built, click the Warehouse → Program, add a status/alert line like say "Warehouse ready", and press ▶ Run.',
         ],
         onDone: (w) => {
           w.flags.add('bp-shelter');
-          w.toast('Warehouse online! Shelter blueprint (+3 beds) unlocked.', 'good');
         },
       },
       {
         id: 'shelter',
         target: buildingRef('shelter'),
-        text: 'Problem: Need beds & workers → build a Shelter',
+        text: 'Mara: Newcomers need beds → build a Shelter',
         highlight: 'build',
         action: { kind: 'build', building: 'shelter', label: 'Build' },
         done: (w) => operational(w, 'shelter') >= 1,
@@ -562,13 +600,12 @@ export const MISSIONS: MissionDef[] = [
         onDone: (w) => {
           w.unlock('guide-homes');
           w.flags.add('bp-solar');
-          w.toast('Shelter built! Solar Array blueprint (+20 kW) unlocked.', 'good');
         },
       },
       {
         id: 'solar',
         target: buildingRef('solar'),
-        text: 'Problem: Power near 60 kW → build a Solar Array (+20 kW)',
+        text: 'Teo: Power is near 60 kW → build a Solar Array (+20 kW)',
         highlight: 'build',
         action: { kind: 'build', building: 'solar', label: 'Build' },
         done: (w) => operational(w, 'solar') >= 1,
@@ -578,13 +615,12 @@ export const MISSIONS: MissionDef[] = [
         ],
         onDone: (w) => {
           w.flags.add('bp-workshop');
-          w.toast('Solar Array online! Workshop blueprint unlocked.', 'good');
         },
       },
       {
         id: 'workshop',
         target: buildingRef('workshop'),
-        text: 'Cart-2 is broken → build a Workshop (makes Repair Kits)',
+        text: 'Teo: Cart-2 is broken → build a Workshop (makes Repair Kits)',
         highlight: 'build',
         action: { kind: 'build', building: 'workshop', label: 'Build' },
         done: (w) => operational(w, 'workshop') >= 1,
@@ -594,7 +630,7 @@ export const MISSIONS: MissionDef[] = [
       {
         id: 'night-lamp',
         target: buildingRef('lamp'),
-        text: 'Problem: Night slows dark buildings by 50% → build a Floodlight and program it with if is_night:',
+        text: 'Ruth: Night slows dark buildings by 50% → build a Floodlight and program it with if is_night:',
         highlight: 'build',
         action: { kind: 'build', building: 'lamp', label: 'Build Floodlight' },
         done: (w) =>
@@ -603,7 +639,25 @@ export const MISSIONS: MissionDef[] = [
           'Shop (B) → Floodlight (6 Materials, 6 kW) near your Farm or Workshop.',
           'Click the Floodlight → Program. Use the + buttons: "if is_night", "turn on", "else", "turn off", then ▶ Run.',
         ],
+        onDone: (w) => {
+          w.workOrders.offer(w, 'farm-night-light');
+          // If the player already placed and programmed a Floodlight within 24m of the Hydro Farm, count it immediately.
+          const farm = w.buildings.find((b) => b.type === 'farm' && b.state === 'operational');
+          if (farm) {
+            const litLamp = w.buildings.find(
+              (b) =>
+                b.type === 'lamp' &&
+                b.state === 'operational' &&
+                w.lampHasNightRule(b) &&
+                (b.x - farm.x) ** 2 + (b.z - farm.z) ** 2 <= 24 * 24,
+            );
+            if (litLamp?.codeSource) {
+              w.gradeWorkOrder(litLamp.codeSource);
+            }
+          }
+        },
       },
+      mandatoryRequestObjective('4'),
     ],
     onStart(w, d) {
       w.flags.add('bp-water');
@@ -622,17 +676,17 @@ export const MISSIONS: MissionDef[] = [
     ],
   },
   {
-    id: '6',
-    number: '6',
-    act: 'Chapter 6',
-    title: 'Buildings, Inputs & Functions',
+    id: '5',
+    number: '5',
+    act: 'Chapter 5',
+    title: 'Buildings, Functions & Logs',
     giver: 'hub',
     pitch:
-      'Program your Workshop’s Input/Output, then master Functions, Parameters, and Return with real deliveries.',
+      'Program your Workshop’s Input/Output, master Functions/Parameters/Return, and monitor your camp with Report & Logs.',
     brief: {
-      problem: "The Workshop is idle, Cart-2 is broken, and Cart-1's route is full of copy-pasted code.",
-      goal: "Craft a Repair Kit, fix Cart-2, and refactor Cart-1's route using reusable functions.",
-      learn: 'Building Orders, Functions, Parameters & Return Values.',
+      problem: "The Workshop is idle, Cart-2 is broken, Cart-1's route is copy-pasted, and you need live monitoring.",
+      goal: "Craft a Repair Kit, fix Cart-2, refactor Cart-1 with functions, and inspect Report (I) & Logs (K).",
+      learn: 'Building Orders, Functions, Parameters, Return Values & Live Monitoring.',
     },
     intro: [
       {
@@ -673,7 +727,7 @@ export const MISSIONS: MissionDef[] = [
           w.unlock('building-code');
           w.unlock('functions');
           w.flags.delete('func_delivery');
-          w.toast('HUB: Functions unlocked! Upgrade your Cart-1 script with a reusable function.', 'info');
+          // Unlock shown via DiscoveryToast (no duplicate toast).
         },
       },
       {
@@ -693,7 +747,7 @@ export const MISSIONS: MissionDef[] = [
           w.unlock('parameters');
           w.flags.delete('picked_scrap_pile');
           w.flags.delete('picked_east_scrap_pile');
-          w.toast('HUB: Parameters unlocked! Upgrade your function with (source, dest) inputs.', 'info');
+          // Unlock shown via DiscoveryToast (no duplicate toast).
         },
       },
       {
@@ -720,10 +774,7 @@ export const MISSIONS: MissionDef[] = [
           w.unlock('return-values');
           w.flags.delete('func_delivery');
           w.flags.delete('return_delivery');
-          w.toast(
-            'HUB: Return Values unlocked! Add pick_dest() so Cart-1 chooses where to deliver automatically.',
-            'info',
-          );
+          // Unlock shown via DiscoveryToast (no duplicate toast).
         },
       },
       {
@@ -737,52 +788,22 @@ export const MISSIONS: MissionDef[] = [
           'Problem: Typing "warehouse" or "hub" by hand breaks when storage fills up. A helper function with "return" picks the right place automatically!',
           'Keep your haul(source, dest) function! Add "function pick_dest():" (if hub is full -> return "warehouse", else -> return "hub"), then write "set dest to pick_dest()" and "haul(\\"scrap pile\\", dest)".',
         ],
+        onDone: (w) => {
+          w.flags.add('logs_unlocked');
+          w.flags.delete('opened_report');
+          w.flags.delete('logged_machine');
+          w.flags.delete('logged_building');
+          w.addLog(
+            'HUB',
+            'system',
+            'System Log Console online — use say "..." or print "..." in any script.',
+            'info',
+          );
+        },
       },
-    ],
-    outro: [
-      {
-        speaker: 'hub',
-        text: 'Building Code, Functions, Parameters, and Return Outputs — you actually ran all of them in the valley!',
-      },
-      { speaker: 'hub', text: 'Next up: Logs & Monitoring — watch every truck and building in real time.' },
-    ],
-  },
-  {
-    id: 'logs',
-    number: '6B',
-    act: 'Logs & Monitoring',
-    title: 'Logs & Monitoring',
-    giver: 'hub',
-    pitch:
-      'Monitor your camp economy in the Camp Report and stream live logs from trucks and buildings into the Log Console.',
-    brief: {
-      problem:
-        'Your camp now runs multiple trucks and buildings at once — without monitoring and logs, you cannot spot bottlenecks fast.',
-      goal: 'Inspect the Camp Report (I), stream a live log from Cart-1 into the Log Console (K), and log from the Workshop.',
-      learn: 'Monitoring & Logging (Camp Report dashboards + live say/print logs).',
-    },
-    intro: [
-      {
-        speaker: 'hub',
-        text: 'Good engineers monitor their systems! Open the Camp Report (I) to inspect production, then print live logs from Cart-1 and your Workshop into the Log Console (K).',
-      },
-    ],
-    onStart(w) {
-      w.flags.add('logs_unlocked');
-      w.flags.delete('opened_report');
-      w.flags.delete('logged_machine');
-      w.flags.delete('logged_building');
-      w.addLog(
-        'HUB',
-        'system',
-        'System Log Console online — use say "..." or print "..." in any script.',
-        'info',
-      );
-    },
-    objectives: [
       {
         id: 'open-report',
-        text: 'Problem 1: Food keeps disappearing → open the Report (I) and see where it goes (Goods Movement)',
+        text: 'Monitor: Food keeps disappearing → open the Report (I) and inspect Goods Movement',
         action: { kind: 'open-report', label: 'Open Report' },
         done: (w) => w.flags.has('opened_report'),
         hints: [
@@ -792,7 +813,7 @@ export const MISSIONS: MissionDef[] = [
       {
         id: 'log-machine',
         target: cartRef,
-        text: 'Problem 2: Is Cart-1 really hauling? Make it log each trip with `say "Haul done"`, then open Logs (K)',
+        text: 'Monitor: Make Cart-1 log each trip with `say "Haul done"`, then open Logs (K)',
         highlight: 'code',
         action: { kind: 'open-code', label: 'Edit Cart-1' },
         done: (w) => w.flags.has('logged_machine') && w.flags.has('opened_console'),
@@ -803,7 +824,7 @@ export const MISSIONS: MissionDef[] = [
       {
         id: 'log-building',
         target: buildingRef('workshop'),
-        text: 'Problem 3: Is the Workshop crafting? Log it with `say "Kit ready"` in the Workshop code',
+        text: 'Monitor: Log Workshop crafting with `say "Kit ready"` in the Workshop code',
         highlight: 'code',
         action: { kind: 'open-building-code', building: 'workshop', label: 'Edit Workshop' },
         done: (w) => w.flags.has('logged_building'),
@@ -811,8 +832,10 @@ export const MISSIONS: MissionDef[] = [
           'Open Workshop Code, add `say "Kit ready"` (or `print "Kit ready"`), and press Run Building Code to see it appear in the Log Console!',
         ],
       },
+      mandatoryRequestObjective('5'),
     ],
     outro: [
+      { speaker: 'hub', text: 'Building Code, Functions, Parameters, and Return Outputs — you actually ran all of them in the valley!' },
       {
         speaker: 'hub',
         text: 'Now you can monitor your entire camp in Report (I) and watch live script logs anytime in Logs (K)!',
@@ -821,9 +844,9 @@ export const MISSIONS: MissionDef[] = [
     ],
   },
   {
-    id: '7',
-    number: '7',
-    act: 'Chapter 7',
+    id: '6',
+    number: '6',
+    act: 'Chapter 6',
     title: 'Supply Network (Lists)',
     giver: 'hub',
     pitch: 'Visit multiple scrap piles in one clean loop using Lists and "for each".',
@@ -850,6 +873,8 @@ export const MISSIONS: MissionDef[] = [
         main.amount = Math.min(main.amount, 8);
         main.regenPerDay = 0;
       }
+      w.unlock('bp-solar');
+      w.flags.add('bp-solar');
     },
     objectives: [
       {
@@ -896,7 +921,11 @@ export const MISSIONS: MissionDef[] = [
           'Place 2 buildings (B). Each new site has a code name on its card, like "solar 2 site".',
           'set sites to ["solar 2 site", "shelter 3 site"]\nfor each site in sites:\n    haul("north scrap pile", site)',
         ],
+        onDone: (w) => {
+          w.workOrders.offer(w, 'site-list');
+        },
       },
+      mandatoryRequestObjective('6'),
     ],
     outro: [
       {
@@ -906,10 +935,10 @@ export const MISSIONS: MissionDef[] = [
     ],
   },
   {
-    id: '8',
-    number: '8',
-    act: 'Chapter 8',
-    title: 'Autonomous Hauler (Error Handling)',
+    id: '7',
+    number: '7',
+    act: 'Chapter 7',
+    title: 'Never Stop (Error Handling)',
     giver: 'teo',
     pitch:
       'Upgrade your evolving Cart-1 script with "try / on error" so it skips empty piles and serves every building automatically forever.',
@@ -947,6 +976,7 @@ export const MISSIONS: MissionDef[] = [
           'Pro tip: return "building site" from pick_dest() (and wrap in repeat forever:) so Cart-1 supplies every new building site & warehouse automatically!',
         ],
       },
+      mandatoryRequestObjective('7'),
     ],
     outro: [
       {
@@ -956,10 +986,10 @@ export const MISSIONS: MissionDef[] = [
     ],
   },
   {
-    id: 'radio',
-    number: '10',
-    act: 'Chapter 10',
-    title: 'Radio Tower (Encoding)',
+    id: '8',
+    number: '8',
+    act: 'Chapter 8',
+    title: 'Radio Tower (Encoding & Messages)',
     giver: 'hub',
     pitch: 'Build a Comm Tower and decode a night radio signal to summon a Scout from beyond the ridge.',
     brief: {
@@ -1007,7 +1037,13 @@ export const MISSIONS: MissionDef[] = [
         waitFor: 'morning',
         done: (w) => w.settlers.some((s) => s.profession === 'scout'),
         hints: ['Press ⏭ ☀️ at the top. Every night after this, a new signal brings one more survivor.'],
+        onDone: (w) => {
+          w.unlock('bp-solar');
+          w.flags.add('bp-solar');
+          w.workOrders.offer(w, 'lamp-battery');
+        },
       },
+      mandatoryRequestObjective('8'),
     ],
     outro: [
       {
@@ -1017,9 +1053,9 @@ export const MISSIONS: MissionDef[] = [
     ],
   },
   {
-    id: 'explore',
-    number: '11',
-    act: 'Chapter 11',
+    id: '9',
+    number: '9',
+    act: 'Chapter 9',
     title: 'Outer Valley (Delegation)',
     giver: 'mara',
     pitch: 'Give Nadia orders in code. She works on her own while your code goes on.',
@@ -1042,6 +1078,7 @@ export const MISSIONS: MissionDef[] = [
     objectives: [
       {
         id: 'order-explore',
+        howTo: 'Select Nadia and open Give orders. Where should she scout first?',
         text: 'Problem 1: Nobody knows what is out there. Order Nadia to the rail yard',
         highlight: 'code',
         done: (w) => w.flags.has('nadia_trip_done'),
@@ -1052,6 +1089,7 @@ export const MISSIONS: MissionDef[] = [
       },
       {
         id: 'order-bring',
+        howTo: 'Nadia found scrap but returned empty-handed. What should she pack for the trip home?',
         text: 'Problem 2: She saw scrap but came back empty. Make her bring it',
         highlight: 'code',
         done: (w) => w.flags.has('nadia_brought'),
@@ -1059,6 +1097,7 @@ export const MISSIONS: MissionDef[] = [
       },
       {
         id: 'order-when',
+        howTo: 'Watch when Nadia leaves and when her finding changes. When should she report it?',
         text: 'Problem 3: "say nadia.found" says "nothing". Hear her report when she is back',
         highlight: 'code',
         done: (w) => w.flags.has('nadia_when_returns'),
@@ -1069,6 +1108,7 @@ export const MISSIONS: MissionDef[] = [
       },
       {
         id: 'find-mechanic',
+        howTo: 'Check the places in Give orders. Which one might have a mechanic?',
         text: 'Someone is stuck at the old garage. Send Nadia there',
         highlight: 'code',
         done: (w) => w.flags.has('mechanic_unlocked'),
@@ -1086,11 +1126,13 @@ export const MISSIONS: MissionDef[] = [
       },
       {
         id: 'far-valley',
+        howTo: 'Nadia has a truck now. Can you reuse your orders for the new destination?',
         text: 'Same code, new place: send Nadia to the far valley',
         highlight: 'code',
         done: (w) => w.flags.has('discovered_poi-far-valley'),
         hints: ['nadia.explore("far valley")\n\nwhen nadia returns:\n    say nadia.found'],
       },
+      mandatoryRequestObjective('9'),
     ],
     outro: [
       {
@@ -1119,11 +1161,11 @@ const REQUESTS: RequestDef[] = [
     title: 'The hauler by the scrap',
     text: 'Repair Cart-2, east of the Hub. It needs 1 Repair Kit.',
     reward: 'Library: Group programs',
-    opensAfterStartOf: '5',
+    opensAfterStartOf: '4',
     done: (w) => w.machines.some((m) => m.name === 'Cart-2' && m.state !== 'broken'),
     grant: (w) => {
       w.unlock('group-programs');
-      w.toast('Teo: Two haulers, one program. Try "All haulers" in the code editor.', 'good');
+      // World arrival/completion handled by celebration (no duplicate toast).
     },
   },
   {
@@ -1132,7 +1174,7 @@ const REQUESTS: RequestDef[] = [
     title: 'Tools for the camp',
     text: 'Build a Workshop. It turns Materials into Repair Kits.',
     reward: '2 new settlers',
-    opensAfterStartOf: '5',
+    opensAfterStartOf: '4',
     done: (w) => operational(w, 'workshop') >= 1,
     grant: (w, d) => d.arrive(w, 2),
   },
@@ -1198,6 +1240,7 @@ export interface DirectorView {
 }
 
 interface DirectorState {
+  learningPath: LearningPath;
   missionIndex: number;
   phase: 'active' | 'offer' | 'waiting' | 'free';
   objectiveIndex: number;
@@ -1219,6 +1262,7 @@ interface DirectorState {
 /** Runs the opening chapters (1–4), settler requests and settlement growth. */
 export class CampaignDirector implements Director {
   s: DirectorState = {
+    learningPath: newPath(),
     missionIndex: 0,
     phase: 'active',
     objectiveIndex: 0,
@@ -1288,10 +1332,41 @@ export class CampaignDirector implements Director {
     this.startMission(w, this.s.missionIndex);
   }
 
+  private currentEvidence(editor?: 'cart' | 'orders') {
+    if (this.s.phase !== 'active' || this.s.pendingLesson) return;
+    const objId = this.mission?.objectives[this.s.objectiveIndex]?.id;
+    const cart = pilotTask(this.mission?.id, objId);
+    const orders = ordersTask(this.mission?.id, objId);
+    const task = editor === 'cart' ? cart : editor === 'orders' ? orders : (cart ?? orders);
+    if (task) return evidenceFor(this.s.learningPath, task);
+  }
+
+  notePilotHelp(cls: HelpClass = 'solution') {
+    const row = this.currentEvidence();
+    if (row) recordHelp(row, cls);
+  }
+
+  onCartRun(ok: boolean, loops: boolean) {
+    const row = this.currentEvidence('cart');
+    if (!row) return;
+    row.runs++;
+    if (!ok) row.errors++;
+    else row.reused = loops;
+  }
+
+  onOrdersRun(ok: boolean, listenedReturns: boolean) {
+    const row = this.currentEvidence('orders');
+    if (!row) return;
+    row.runs++;
+    if (!ok) row.errors++;
+    else row.reused = listenedReturns;
+  }
+
   /** Reveals the next hint for the current objective. */
   requestHint(): void {
     const obj = this.currentObjectives()[0];
     if (obj && this.s.hintLevel < obj.hints.length) {
+      this.notePilotHelp('solution');
       this.s.hintLevel += 1;
       const missionId = this.mission?.id;
       if (missionId) noteHintUsed(missionId);
@@ -1336,7 +1411,7 @@ export class CampaignDirector implements Director {
       if (this.s.requests[r.id] === 'open' && r.done(w, this)) {
         this.s.requests[r.id] = 'done';
         r.grant(w, this);
-        w.toast(`Request done: ${r.title}. Reward: ${r.reward}`, 'good');
+        // Request completion shown in world celebration / summary (no duplicate toast).
       }
     }
     this.tickGrowth(w, dt);
@@ -1375,6 +1450,14 @@ export class CampaignDirector implements Director {
       while (this.s.objectiveIndex < m.objectives.length) {
         const o = m.objectives[this.s.objectiveIndex];
         if (!o.done(w, this.s.counters)) break;
+        const task = pilotTask(m.id, o.id) ?? ordersTask(m.id, o.id);
+        const row = task && !this.s.pendingLesson ? this.s.learningPath.evidence[task] : undefined;
+        if (task && row && row.runs > 0) {
+          // Sequence is demonstrated by an actual delivery. Later tasks
+          // must reuse the loop in the program that reached the goal.
+          if (o.id === 'order' || o.id === 'order-explore') row.reused = true;
+          recordCompletion(this.s.learningPath, task);
+        }
         this.s.done.push(o.id);
         this.s.objectiveIndex += 1;
         // Counters measure work done for the current objective only.
@@ -1396,7 +1479,7 @@ export class CampaignDirector implements Director {
       // Opt-in hints; after a long time stuck, HUB offers a gentle nudge once.
       if (!this.s.nudged && this.s.stuckSeconds > 75 && w.flags.has('hub_powered')) {
         this.s.nudged = true;
-        w.toast('HUB: Stuck? Press H for a hint.', 'info');
+        // Help lives in HUB proactive nudge (no "Press H" duplicate toast).
       }
     }
   }
@@ -1410,11 +1493,11 @@ export class CampaignDirector implements Director {
     this.s.phase = 'waiting';
     this.s.offerTimer = 1.5;
     // A breather before Mara's offer: the camp runs on its own for a moment.
-    if (m.id === '3') this.s.offerTimer = 6;
+    if (m.id === '2') this.s.offerTimer = 6;
   }
 
   private tickGrowth(w: GameWorld, dt: number): void {
-    if (!w.flags.has('hub_powered') || this.s.missionIndex < 3) return;
+    if (!w.flags.has('hub_powered') || this.s.missionIndex < 2) return;
     this.s.growthTimer += dt;
     if (this.s.growthTimer < 40) return;
     this.s.growthTimer = 0;
@@ -1435,6 +1518,10 @@ export class CampaignDirector implements Director {
       if (e.kind === 'supplies') this.s.counters.suppliesByMachines += e.amount;
       if (e.kind === 'materials') this.s.counters.materialsByMachines += e.amount;
       this.s.dayDeliveries += e.amount;
+    }
+    if (e.type === 'machine-error' && w.machine(e.machineId)?.name === 'Cart-1') {
+      const row = this.currentEvidence();
+      if (row) row.errors++;
     }
     if (e.type === 'machine-error' && /is full/.test(e.message)) w.unlock('storage-full');
     if (e.type === 'tier' && e.tier === 'camp') w.toast('Settlement tier: Camp', 'good');
@@ -1502,8 +1589,68 @@ export class CampaignDirector implements Director {
     return JSON.parse(JSON.stringify(this.s));
   }
 
-  restore(data: unknown): void {
-    this.s = { ...this.s, ...(data as DirectorState) };
+  restore(data: unknown, saveVersion = 1): void {
+    const raw = data as Partial<DirectorState>;
+    const migrated = migrateDirectorState(raw, saveVersion);
+    this.s = {
+      ...this.s,
+      ...migrated,
+      learningPath: migratePath(migrated.learningPath),
+    };
     this.started = true;
   }
+}
+
+/**
+ * Migrates v1 director state (11 missions: Ch1, Ch2, Ch3..Ch6, logs, Ch7, Ch8, radio, explore)
+ * to v2 (9 missions: Ch1 merged intro, Ch2..Ch4, Ch5 with logs merged, Ch6..Ch9).
+ */
+export function migrateDirectorState(
+  raw: Partial<DirectorState> | undefined,
+  saveVersion = 1,
+): Partial<DirectorState> {
+  if (!raw || typeof raw !== 'object' || saveVersion >= 2) return raw ?? {};
+  const oldMission = raw.missionIndex ?? 0;
+  const oldObj = raw.objectiveIndex ?? 0;
+  const oldDone = Array.isArray(raw.done) ? [...raw.done] : [];
+
+  let missionIndex = oldMission;
+  let objectiveIndex = oldObj;
+  const done = oldDone;
+
+  if (oldMission === 0) {
+    // Old Ch1 (steps 1-2 of new Ch1)
+    missionIndex = 0;
+    objectiveIndex = Math.min(oldObj, 2);
+  } else if (oldMission === 1) {
+    // Old Ch2 (steps 3-4 of new Ch1)
+    missionIndex = 0;
+    objectiveIndex = oldObj + 2;
+    for (const id of ['gather-hub', 'boot-hub']) {
+      if (!done.includes(id)) done.unshift(id);
+    }
+  } else if (oldMission >= 2 && oldMission <= 5) {
+    // Old Ch3..Ch6 -> New Ch2..Ch5 (index shifts down by 1)
+    missionIndex = oldMission - 1;
+  } else if (oldMission === 6) {
+    // Old 'logs' -> merged into end of New Ch5 (missionIndex 4, after 5 function objectives)
+    missionIndex = 4;
+    objectiveIndex = oldObj + 5;
+    for (const id of ['program-workshop', 'fix-cart2', 'func-define', 'func-params', 'func-return']) {
+      if (!done.includes(id)) done.push(id);
+    }
+  } else if (oldMission >= 7 && oldMission <= 10) {
+    // Old Ch7(7), Ch8(8), radio(9), explore(10) -> New Ch6(5), Ch7(6), Ch8(7), Ch9(8)
+    missionIndex = oldMission - 2;
+  } else if (oldMission >= 11) {
+    // Free play
+    missionIndex = MISSIONS.length;
+  }
+
+  return {
+    ...raw,
+    missionIndex,
+    objectiveIndex,
+    done,
+  };
 }

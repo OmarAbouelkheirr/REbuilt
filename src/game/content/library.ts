@@ -423,7 +423,8 @@ export const LIBRARY: LibraryEntry[] = [
     title: 'Delegation (orders for Nadia)',
     category: 'concept',
     source: 'Chapter 11 · Outer Valley',
-    summary: 'Give a person an order and keep going. Their answer comes back later, in "when nadia returns:".',
+    summary:
+      'Give a person an order and keep going. Their answer comes back later, in "when nadia returns:".',
     body: [
       'nadia.explore("rail yard") sends Nadia off. Your code does not wait: the next line runs right away.',
       'That is why "say nadia.found" right after says "nothing": she is still walking.',

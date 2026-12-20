@@ -13,7 +13,15 @@ import {
   type Value,
 } from '../../script';
 import { GridPathfinder, type WalkableGridData } from '../../sim/pathfinding';
+import { CampVoiceRuntime, type VoiceContext } from '../content/campVoices';
+import {
+  WorkOrderManager,
+  getWorkOrderTemplate,
+  isCartWorkOrder,
+  type WorkOrderSaveData,
+} from '../content/workOrders';
 import { noteCodeAttempt, noteRuntimeError } from '../report/learningJournal';
+import { findUnsupportedBuildingCommands, gradeLampProgram } from './buildingEval';
 import { BALANCE, BUILDING_DEFS, RESOURCES, type BuildingType } from './defs';
 import type {
   Building,
@@ -112,10 +120,12 @@ export interface TerrainOracle {
 /** Story and mission logic plugged into the world (src/game/content). */
 export interface Director {
   readonly s?: { missionIndex: number; phase: string };
+  onCartRun?(ok: boolean, loops: boolean): void;
+  onOrdersRun?(ok: boolean, listenedReturns: boolean): void;
   tick(world: GameWorld, dt: number): void;
   onEvent(world: GameWorld, e: GameEvent): void;
   serialize(): unknown;
-  restore(data: unknown): void;
+  restore(data: unknown, saveVersion?: number): void;
 }
 
 export function emptyStock(): Stock {
@@ -174,7 +184,25 @@ export class GameWorld {
   /** Seconds the first dialogue line has been on screen. Lines advance by themselves. */
   dialogueAge = 0;
   tier: SettlementTier = 'none';
-  power = { produced: 0, demand: 0, batteryStored: 0, batteryCap: 0, batteryFlowKw: 0 };
+  power = { produced: 0, demand: 0, batteryStored: 0, batteryCap: 0, batteryFlowKw: 0, overloaded: false };
+  /** True after Generator starts until Mara's intro load-ordering request stabilizes it. */
+  generatorOverloaded = false;
+  /** Stabilizes the generator after Ch1 load-ordering request completes. */
+  stabilizeGenerator(): void {
+    this.generatorOverloaded = false;
+    this.flags.add('generator_stabilized');
+    this.updatePower(0);
+    this.addLog('Power Grid', 'system', 'Generator load sequence stabilized — steady 60 kW.', 'info');
+  }
+  /** Grades the currently active work order through the simulation without advancing game time. */
+  gradeWorkOrder(source: string) {
+    const res = this.workOrders.gradeActive(this, source);
+    if (res?.ok) {
+      const activeTpl = this.workOrders.getTemplate();
+      if (activeTpl?.id === 'gen-startup') this.stabilizeGenerator();
+    }
+    return res;
+  }
   water = { produced: 0, demand: 0, pressure: 1 };
   dailyStats: DailyFlowStats = {
     day: 1,
@@ -196,8 +224,24 @@ export class GameWorld {
   roverUpgrades = { turbo: false, trunk: false, lights: false };
   /** Parsed Floodlight rules, re-parsed only when the code changes. */
   private lampPrograms = new Map<string, { source: string; program: ReturnType<typeof parseProgram>['program'] | null }>();
+  /** Proactive camp voices (anti-spam, observation-driven). */
+  voices = new CampVoiceRuntime();
+  /** Active work-order engine (one active order at a time, offline fallback text). */
+  workOrders = new WorkOrderManager();
+  /** Permanent battery capacity multiplier bonus earned from upgrades (e.g. +0.1 from ط2 `lamp-battery`). */
+  batteryCapBonus = 0;
+  /** Accumulated seconds a Floodlight stayed ON during daytime (used for before/after summary). */
+  lampWastedDaySeconds = 0;
+  private lastPowerFloaterAt = -Infinity;
+  /** UI state context passed to anti-spam voice checks (editor open / lesson running / locale). */
+  voiceContext: VoiceContext = {};
   private lastImpactAt = -999;
   private lowBatteryWarned = false;
+  /** Runtime outcome trackers for programming objectives (feed world.flags, no save schema change). */
+  private deliveryCountSay = new Map<string, { lastTrips: number; seq: number[] }>();
+  private fullHubCheckedAt = new Map<string, number>();
+  /** Simulation time of the latest objective-relevant outcome (used to delay completion UI). */
+  lastOutcomeAt = 0;
   /** Set when something important happens, so a running fast-forward stops and the player sees it. */
   skipInterrupt: string | null = null;
   director: Director | null = null;
@@ -655,13 +699,10 @@ export class GameWorld {
     return s;
   }
 
-  /** True when a Floodlight's own code switches it by day/night (the Chapter 5 night rule). */
+  /** True when a Floodlight's last valid program passes real isolated day/night fixture grading. */
   lampHasNightRule(b: Building): boolean {
-    const lines = (b.codeSource ?? '')
-      .split('\n')
-      .filter((l) => l.trim() && !l.trim().startsWith('#'))
-      .join('\n');
-    return /\bis[_ ](night|day)\b/.test(lines) && /\bturn on\b/.test(lines) && /\bturn off\b/.test(lines);
+    if (!b.codeSource) return false;
+    return gradeLampProgram(b.codeSource).ok;
   }
 
   /** True when the building is lit (daytime, Hub/Lamp/Solar/Gen, or within 24m of an active Floodlight/Hub). */
@@ -848,6 +889,14 @@ export class GameWorld {
   placeConstruction(type: BuildingType, x: number, z: number, rotDeg: number): Building | null {
     if (!this.canPlace(type, x, z, rotDeg).ok) return null;
     const b = this.addBuilding(type, x, z, rotDeg, 'construction');
+    // Wake wandering or unladen gathering settlers so they re-path around the new footprint and help build right away.
+    for (const s of this.settlers) {
+      if (!s.canWork || s.carrying) continue;
+      if (s.task.kind === 'wander' || (s.task.kind === 'gather' && s.task.phase === 'to-node')) {
+        s.task = { kind: 'none' };
+        s.path = [];
+      }
+    }
     this.toast(`${BUILDING_DEFS[type].label} site placed: needs ${b.required} Materials.`, 'info');
     return b;
   }
@@ -1324,6 +1373,9 @@ export class GameWorld {
       this.emit({ type: 'hub-boot' });
     } else {
       this.flags.add('generator_powered');
+      if (!this.flags.has('generator_stabilized')) {
+        this.generatorOverloaded = true;
+      }
       this.emit({ type: 'repaired', x: b.x, z: b.z, label: BUILDING_DEFS[b.type].label });
     }
     this.flags.add(`fixed_${kind}`);
@@ -1756,6 +1808,9 @@ export class GameWorld {
     if (!p) return { ok: false, diagnostics: [] };
     const res = analyzeProgram(p.source, { places: this.scriptPlaces(), orders: false });
     const recordLearning = opts?.recordLearning !== false;
+    if (recordLearning && p.machineIds.some((id) => this.machine(id)?.name === 'Cart-1')) {
+      this.director?.onCartRun?.(!hasErrors(res.diagnostics), res.program.concepts.has('loops'));
+    }
     if (hasErrors(res.diagnostics)) {
       if (recordLearning) {
         noteCodeAttempt({
@@ -1778,6 +1833,10 @@ export class GameWorld {
       for (const c of res.program.concepts) this.flags.add(`used_${c}`);
     }
     this.flags.add('program_run');
+    const activeTpl = this.workOrders.getTemplate();
+    if (activeTpl && isCartWorkOrder(activeTpl)) {
+      this.gradeWorkOrder(p.source);
+    }
     if (recordLearning) {
       noteCodeAttempt({
         ok: true,
@@ -1975,15 +2034,33 @@ export class GameWorld {
           case 'wait':
             m.action = { kind: 'wait', remaining: req.seconds ?? 1 };
             return { ok: true };
-          case 'say':
-            // A machine saying a number means a variable is being read out loud (Variables lesson).
-            if (/^-?\d+(\.\d+)?$/.test((req.text ?? '').trim())) world.flags.add('machine_said_number');
+          case 'say': {
+            // A machine saying a number sets the legacy flag; outcome-based Variables completion
+            // requires strictly increasing numbers tied to real deliveries (rejects constant `say 1`).
+            const trimmedSay = (req.text ?? '').trim();
+            if (/^-?\d+(\.\d+)?$/.test(trimmedSay)) {
+              world.flags.add('machine_said_number');
+              const num = Number(trimmedSay);
+              if (Number.isFinite(num) && m.stats.trips > 0) {
+                const entry = world.deliveryCountSay.get(m.id) ?? { lastTrips: -1, seq: [] };
+                if (m.stats.trips !== entry.lastTrips) {
+                  entry.lastTrips = m.stats.trips;
+                  entry.seq.push(num);
+                  if (entry.seq.length >= 2 && entry.seq[entry.seq.length - 1] > entry.seq[entry.seq.length - 2]) {
+                    world.flags.add('machine_counted_deliveries');
+                    world.lastOutcomeAt = world.time;
+                  }
+                  world.deliveryCountSay.set(m.id, entry);
+                }
+              }
+            }
             world.addLog(m.name, 'machine', req.text ?? '', 'info');
             world.flags.add('logged_machine');
             m.bubble = { text: req.text ?? '', until: world.time + 3.5 };
             world.emit({ type: 'say', machineId: m.id, text: req.text ?? '' });
             m.action = { kind: 'say', remaining: 0.6 };
             return { ok: true };
+          }
           case 'send': {
             const hasComms = world.buildings.some(
               (b) => b.type === 'comms' && b.state === 'operational' && b.powered,
@@ -2062,7 +2139,16 @@ export class GameWorld {
           return e.state === 'full' ? b.delivered >= b.required : b.delivered === 0;
         const cap = BUILDING_DEFS[b.type].storage;
         const used = stockTotal(b.stock);
-        return e.state === 'full' ? cap <= 0 || used >= cap : used === 0;
+        const isFull = cap <= 0 || used >= cap;
+        if (b.type === 'hub' && isFull) {
+          // A second full-Hub check with no crash in between means the program looped back safely.
+          if (world.fullHubCheckedAt.has(m.id) && isFull) {
+            world.flags.add('cond_handled_full_hub');
+            world.lastOutcomeAt = world.time;
+          }
+          world.fullHubCheckedAt.set(m.id, world.time);
+        }
+        return e.state === 'full' ? isFull : used === 0;
       },
       snapshot(): ObjectSnapshot {
         return { x: m.x, z: m.z, cargo: m.cargo, cargoKind: m.cargoKind, target: m.target };
@@ -2205,6 +2291,7 @@ export class GameWorld {
       }
       if (rt.errorsCaught > 0) this.flags.add('caught_runtime_error');
       if (rt.status === 'error' && prevStatus !== 'error') {
+        this.fullHubCheckedAt.delete(m.id);
         this.flags.add('saw_machine_error');
         m.state = 'error';
         m.action = null;
@@ -2217,8 +2304,21 @@ export class GameWorld {
           message: rt.error?.message ?? '',
         });
       } else if (rt.status === 'done') {
+        const checkedAt = this.fullHubCheckedAt.get(m.id);
+        if (checkedAt !== undefined) {
+          this.flags.add('cond_handled_full_hub');
+          this.lastOutcomeAt = this.time;
+          this.fullHubCheckedAt.delete(m.id);
+        }
         m.state = 'idle';
         this.emit({ type: 'machine-done', machineId: m.id });
+      } else if (rt.status !== 'error') {
+        const checkedAt = this.fullHubCheckedAt.get(m.id);
+        if (checkedAt !== undefined && this.time - checkedAt >= 6) {
+          this.flags.add('cond_handled_full_hub');
+          this.lastOutcomeAt = this.time;
+          this.fullHubCheckedAt.delete(m.id);
+        }
       }
     }
   }
@@ -2327,7 +2427,13 @@ export class GameWorld {
       // No rule yet: the light just stays ON (and burns 6 kW all day). The player writes the rule.
       return '# Floodlight rules (none yet, so it stays ON day and night)\n';
     }
-    return ['# Water Pump control', 'pump water'].join('\n');
+    if (b.type === 'water') {
+      return ['# Water Pump control', 'pump water'].join('\n');
+    }
+    if (b.type === 'warehouse') {
+      return ['# Warehouse alert script', '# TODO: send "low" or log stock updates with say', ''].join('\n');
+    }
+    return [`# ${BUILDING_DEFS[b.type].label} control`, ''].join('\n');
   }
 
   /** Parses and runs a programmable building's REBOOT Script once (for routing & production rules). */
@@ -2336,17 +2442,42 @@ export class GameWorld {
     source: string,
   ): { ok: boolean; diagnostics: Diagnostic[]; status: string } {
     const b = this.building(buildingId);
+    // A settler request can target a building with no program of its own (the Ch1 generator):
+    // its terminal then only grades the request, without running anything on the building.
+    if (b && !BUILDING_DEFS[b.type].programmable && this.workOrders.getTemplate()?.buildingType === b.type) {
+      const grade = this.gradeWorkOrder(source);
+      const status = grade?.ok
+        ? 'Request solved.'
+        : (grade?.syntaxError ?? 'Not solved yet. Check the order of the steps.');
+      b.codeStatus = status;
+      return { ok: !!grade?.ok, diagnostics: this.analyze(source), status };
+    }
     if (!b || !BUILDING_DEFS[b.type].programmable) {
       return { ok: false, diagnostics: [], status: 'Building is not programmable.' };
     }
-    b.codeSource = source;
     const res = parseProgram(source);
     const diags = this.analyze(source);
+    const unsupported = findUnsupportedBuildingCommands(b.type, res.program);
+    if (unsupported.length > 0) {
+      const msg = `${BUILDING_DEFS[b.type].label} does not support: ${unsupported.join(', ')}.`;
+      b.codeStatus = msg;
+      const errDiag: Diagnostic = {
+        severity: 'error',
+        line: 1,
+        from: 0,
+        to: 0,
+        message: msg,
+      };
+      return { ok: false, diagnostics: [...diags, errDiag], status: msg };
+    }
     if (hasErrors(diags)) {
       b.codeStatus = `Fix ${diags.filter((d) => d.severity === 'error').length} error(s) first.`;
       noteCodeAttempt({ ok: false, diagnostics: diags, concepts: res.program.concepts, kind: 'building' });
       return { ok: false, diagnostics: diags, status: b.codeStatus };
     }
+    // Keep the last valid program separate from broken drafts: only promote after validation passes.
+    b.codeSource = source;
+    b.codeDraft = undefined;
     const rt = new ScriptRuntime(res.program);
     let crafted = 0;
     let cooling = 0;
@@ -2455,6 +2586,36 @@ export class GameWorld {
     if (crafted > 0) parts.push(`made 1 batch (workers keep producing over time)`);
     else if (cooling > 0) parts.push(`next batch in ${cooling} s`);
     if (routedTo) parts.push(`routed output → ${routedTo}`);
+    const activeTpl = this.workOrders.getTemplate();
+    if (activeTpl && !isCartWorkOrder(activeTpl) && activeTpl.buildingType === b.type) {
+      const grade = this.gradeWorkOrder(source);
+      if (grade && grade.ok && b.type === 'lamp' && !this.isNightNow()) {
+        const locale = this.voiceContext.locale ?? 'en';
+        this.voices.emitDirect(this, activeTpl.speaker, 'mutter', activeTpl.waitingForNight[locale], this.voiceContext);
+      }
+    } else if (b.type === 'lamp') {
+      const grade = gradeLampProgram(source);
+      if (grade.ok) {
+        // If farm-night-light is eligible and this lamp is within 24m of an operational Hydro Farm, solve it even if an optional order was active.
+        const farm = this.buildings.find((f) => f.type === 'farm' && f.state === 'operational');
+        if (
+          farm &&
+          !this.workOrders.isSolved('farm-night-light') &&
+          this.workOrders.isSolved('lamp-night') &&
+          (b.x - farm.x) ** 2 + (b.z - farm.z) ** 2 <= 24 * 24
+        ) {
+          this.workOrders.offer(this, 'farm-night-light');
+          this.gradeWorkOrder(source);
+        }
+        if (!this.isNightNow()) {
+          const tpl = getWorkOrderTemplate('lamp-night');
+          const locale = this.voiceContext.locale ?? 'en';
+          if (tpl) {
+            this.voices.emitDirect(this, 'teo', 'mutter', tpl.waitingForNight[locale], this.voiceContext);
+          }
+        }
+      }
+    }
     b.codeStatus = parts.length > 0 ? `Running: ${parts.join(', ')}.` : 'Code active.';
     return { ok: true, diagnostics: diags, status: b.codeStatus };
   }
@@ -2560,6 +2721,8 @@ export class GameWorld {
     for (const s of this.settlers) this.tickSettler(s, dt);
   }
 
+  private settlerStuck = new WeakMap<Settler, { x: number; z: number; t: number }>();
+
   private tickSettler(s: Settler, dt: number): void {
     if (this.scoutTrip && this.scoutTrip.settlerId === s.id) {
       this.tickScoutTrip(s, dt);
@@ -2568,9 +2731,21 @@ export class GameWorld {
     const speed = this.settlerSpeed(s);
     const arrived = this.moveAlong(s, dt, speed, { radius: 0.4 });
     if (!arrived) {
+      const prev = this.settlerStuck.get(s);
+      if (prev && Math.hypot(s.x - prev.x, s.z - prev.z) < 0.08) {
+        prev.t += dt;
+        if (prev.t > 2.5) {
+          // Wedged against a building corner: clear waypoint so the settler advances instead of freezing forever.
+          s.path.shift();
+          prev.t = 0;
+        }
+      } else {
+        this.settlerStuck.set(s, { x: s.x, z: s.z, t: 0 });
+      }
       s.clip = s.carrying ? 'Walk_Carry_Loop' : 'Walk_Loop';
       return;
     }
+    this.settlerStuck.delete(s);
     const t = s.task;
     switch (t.kind) {
       case 'arrive':
@@ -2658,8 +2833,9 @@ export class GameWorld {
             s.task = { kind: 'none' };
             return;
           }
-          from.stock[t.resource] -= 1;
-          s.carrying = { kind: t.resource, amount: 1 };
+          const take = Math.min(BALANCE.settlerCapacity + 1, from.stock[t.resource]);
+          from.stock[t.resource] -= take;
+          s.carrying = { kind: t.resource, amount: take };
           t.phase = 'to-to';
           this.setPath(s, { x: to.accessX, z: to.accessZ });
           s.status = `Hauling ${t.resource} to ${to.name}`;
@@ -2817,9 +2993,18 @@ export class GameWorld {
           return;
         }
       } else if (s.profession === 'worker') {
-        const farmWithFood = this.buildings.find(
-          (b) => b.type === 'farm' && b.state === 'operational' && b.stock.supplies > 0,
+        const anyoneHaulingFood = this.settlers.some(
+          (o) => o.id !== s.id && o.task.kind === 'haul' && o.task.resource === 'supplies',
         );
+        const farmWithFood = !anyoneHaulingFood
+          ? this.buildings.find(
+              (b) =>
+                b.type === 'farm' &&
+                b.state === 'operational' &&
+                (b.stock.supplies >= 3 ||
+                  (b.stock.supplies > 0 && this.totalStock('supplies') <= this.settlers.length)),
+            )
+          : undefined;
         if (farmWithFood) {
           const store = this.nearestAccepting(farmWithFood, 'supplies', 'store');
           if (store) {
@@ -2864,6 +3049,27 @@ export class GameWorld {
             s.status = 'Carrying Materials to site';
             return;
           }
+        }
+        // Starvation / stalled-site fallback: when food hits 0 (or no engineer is free),
+        // workers pitch in to finish building slowly instead of leaving sites stuck forever.
+        const buildableSite = this.buildings.find(
+          (b) =>
+            b.state === 'construction' &&
+            b.progress < b.delivered / Math.max(1, b.required) - 1e-6,
+        );
+        if (
+          buildableSite &&
+          (this.totalStock('supplies') === 0 ||
+            !this.settlers.some(
+              (o) => o.profession === 'engineer' && o.task.kind === 'build' && o.task.siteId === buildableSite.id,
+            ))
+        ) {
+          this.setPath(s, this.snapWalkable(buildableSite.accessX + (this.rand() - 0.5) * 3, buildableSite.accessZ));
+          s.task = { kind: 'build', siteId: buildableSite.id };
+          s.status = s.hungry
+            ? `Building ${BUILDING_DEFS[buildableSite.type].label} (hungry · slow)`
+            : `Helping build ${BUILDING_DEFS[buildableSite.type].label}`;
+          return;
         }
         const wsNeedMat = this.buildings.find(
           (b) => b.type === 'workshop' && b.state === 'operational' && b.stock.materials < 4,
@@ -3015,7 +3221,7 @@ export class GameWorld {
         b.powered = true;
         continue;
       }
-      const kw = b.type === 'lamp' && b.switchedOff ? 0 : BUILDING_DEFS[b.type].powerKw;
+      const kw = b.switchedOff ? 0 : BUILDING_DEFS[b.type].powerKw;
       if (kw < 0) {
         const factor = b.type === 'solar' && !isDay ? BALANCE.solarNightFactor : 1;
         rawProduced += -kw * factor;
@@ -3026,7 +3232,7 @@ export class GameWorld {
     }
 
     // Battery Bank storage: charge daytime surplus, discharge automatically at night/deficit.
-    const batteryCap = banks * BALANCE.batteryCapacityPerBank;
+    const batteryCap = Math.round(banks * BALANCE.batteryCapacityPerBank * (1 + this.batteryCapBonus));
     const maxRate = banks * BALANCE.batteryRateKwPerBank;
     let batteryStored = Math.min(batteryCap, this.power.batteryStored);
     let batteryFlowKw = 0;
@@ -3080,11 +3286,22 @@ export class GameWorld {
       .filter((b) => b.state === 'operational' && BUILDING_DEFS[b.type].powerKw > 0)
       .sort((a, b) => priority[a.type] - priority[b.type]);
     for (const b of order) {
-      const kw = b.type === 'lamp' && b.switchedOff ? 0 : BUILDING_DEFS[b.type].powerKw;
+      if (b.switchedOff) {
+        b.powered = false;
+        continue;
+      }
+      const kw = BUILDING_DEFS[b.type].powerKw;
       b.powered = left >= kw;
       if (b.powered) left -= kw;
     }
-    this.power = { produced: effectiveProduced, demand, batteryStored, batteryCap, batteryFlowKw };
+    this.power = {
+      produced: effectiveProduced,
+      demand,
+      batteryStored,
+      batteryCap,
+      batteryFlowKw,
+      overloaded: this.generatorOverloaded,
+    };
     this.updateWater();
   }
 
@@ -3161,11 +3378,13 @@ export class GameWorld {
         b.produce = Math.min(1, b.produce + workers * lightMult * BALANCE.workshopKitsPerWorkerPerDay * dayFrac);
         while (
           b.produce >= 1 &&
+          this.time - (b.lastCraftAt ?? -Infinity) >= BALANCE.craftCooldownSeconds &&
           (buffered ? b.stock.materials >= 2 : this.totalStock('materials') >= 2) &&
           this.workshopHasOrder(b)
         ) {
           if (buffered && b.stock.repairKits >= BALANCE.bufferCapacity) break;
           b.produce -= 1;
+          b.lastCraftAt = this.time;
           if (buffered) {
             b.stock.materials -= 2;
             b.stock.repairKits += 1;
@@ -3316,29 +3535,87 @@ export class GameWorld {
     }
 
     // Auto-evaluate programmed Floodlight controllers so day/night conditions apply live
+    const isNight = this.isNightNow();
     for (const b of this.buildings) {
-      if (b.type === 'lamp' && b.state === 'operational' && b.codeSource) {
-        let cached = this.lampPrograms.get(b.id);
-        if (!cached || cached.source !== b.codeSource) {
-          const parsed = parseProgram(b.codeSource);
-          cached = { source: b.codeSource, program: hasErrors(parsed.diagnostics) ? null : parsed.program };
-          this.lampPrograms.set(b.id, cached);
+      if (b.type === 'lamp' && b.state === 'operational') {
+        if (b.codeSource) {
+          let cached = this.lampPrograms.get(b.id);
+          if (!cached || cached.source !== b.codeSource) {
+            const parsed = parseProgram(b.codeSource);
+            const bad = findUnsupportedBuildingCommands('lamp', parsed.program);
+            cached = {
+              source: b.codeSource,
+              program: hasErrors(parsed.diagnostics) || bad.length > 0 ? null : parsed.program,
+            };
+            this.lampPrograms.set(b.id, cached);
+          }
+          if (cached.program) {
+            const rt = new ScriptRuntime(cached.program);
+            const host: ScriptHost = {
+              startAction: (req) => {
+                if (req.command === 'turnOn') b.switchedOff = false;
+                if (req.command === 'turnOff') b.switchedOff = true;
+                return { ok: true };
+              },
+              actionStatus: () => 'done',
+              sense: (e) => this.buildingSense(e),
+              snapshot: () => ({ x: b.x, z: b.z, cargo: 0, cargoKind: null, target: null }),
+            };
+            for (let i = 0; i < 20 && !rt.finished; i++) rt.tick(host);
+          }
         }
-        if (cached.program) {
-          const rt = new ScriptRuntime(cached.program);
-          const host: ScriptHost = {
-            startAction: (req) => {
-              if (req.command === 'turnOn') b.switchedOff = false;
-              if (req.command === 'turnOff') b.switchedOff = true;
-              return { ok: true };
-            },
-            actionStatus: () => 'done',
-            sense: (e) => this.buildingSense(e),
-            snapshot: () => ({ x: b.x, z: b.z, cargo: 0, cargoKind: null, target: null }),
-          };
-          for (let i = 0; i < 20 && !rt.finished; i++) rt.tick(host);
+        // Track real daytime waste and last live wrong status for visual feedback.
+        const onByDay = !isNight && !b.switchedOff;
+        if (onByDay) this.lampWastedDaySeconds += dt;
+        b.lastLiveWrong = Boolean(b.codeSource) && onByDay;
+        if (this.time - this.lastPowerFloaterAt >= 12) {
+          if (onByDay) {
+            this.lastPowerFloaterAt = this.time;
+            this.emit({ type: 'power-delta', x: b.x, z: b.z, text: '-6 kW', good: false });
+          } else if (!isNight && b.switchedOff && b.codeSource) {
+            this.lastPowerFloaterAt = this.time;
+            this.emit({ type: 'power-delta', x: b.x, z: b.z, text: '+6 kW', good: true });
+          }
         }
       }
+    }
+
+    // Proactive camp voices and minimal work-order trigger/payoff (no fast-forward).
+    const voiceEmission = this.voices.evaluate(this, this.voiceContext);
+    if (voiceEmission?.workOrderId) {
+      const hadActiveId = this.workOrders.active?.status !== 'completed' ? this.workOrders.active?.id : null;
+      const offered = this.workOrders.offer(this, voiceEmission.workOrderId);
+      if (offered && offered.id !== hadActiveId) {
+        this.emit({
+          type: 'work-order-offered',
+          orderId: offered.id,
+          speaker: voiceEmission.speaker,
+          fallbackText: voiceEmission.text,
+        });
+      }
+    }
+    const payoff = this.workOrders.checkLivePayoff(this, this.voiceContext.locale ?? 'en');
+    if (payoff) {
+      const bld = this.building(payoff.buildingId);
+      if (bld) {
+        this.emit({
+          type: 'work-order-completed',
+          orderId: payoff.orderId,
+          x: bld.x,
+          z: bld.z,
+          label: BUILDING_DEFS[bld.type].label,
+          celebrationText: payoff.celebrationText,
+        });
+      }
+      this.toast(payoff.celebrationText, 'good');
+      this.voices.emitDirect(
+        this,
+        payoff.speaker,
+        'talk',
+        payoff.celebrationText,
+        this.voiceContext,
+        'Idle_Talking_Loop',
+      );
     }
 
     // Only Nadia searches the outer valley. The hero walking past just gets a hint.
@@ -3426,6 +3703,7 @@ export class GameWorld {
   // ───────────────────────────── Nadia's orders (Chapter 11: Delegation) ─────────────────────────────
 
   /** The code Nadia follows. She only acts on it after "Run orders". */
+  ordersBlockDraft?: { source: string; state: Record<string, unknown> };
   ordersSource = '# Orders for Nadia\n';
   ordersRuntime: ScriptRuntime | null = null;
   /** Lines Nadia's orders said aloud (newest last). */
@@ -3456,13 +3734,17 @@ export class GameWorld {
 
   /** Saves new orders. Returns diagnostics; Nadia only follows them after runOrders(). */
   setOrders(source: string): Diagnostic[] {
+    if (source !== this.ordersSource) this.ordersBlockDraft = undefined;
     this.ordersSource = source;
     return analyzeProgram(source).diagnostics;
   }
 
   runOrders(): { ok: boolean; diagnostics: Diagnostic[] } {
     const res = analyzeProgram(this.ordersSource);
-    if (hasErrors(res.diagnostics)) return { ok: false, diagnostics: res.diagnostics };
+    if (hasErrors(res.diagnostics)) {
+      this.director?.onOrdersRun?.(false, false);
+      return { ok: false, diagnostics: res.diagnostics };
+    }
     if (!this.scout()) {
       return {
         ok: false,
@@ -3475,7 +3757,12 @@ export class GameWorld {
     this.ordersWait = 0;
     this.ordersSaid = [];
     this.flags.add('ran_orders');
-    if (/^\s*when\s+nadia\s+returns\s*:/m.test(this.ordersSource)) this.flags.add('orders_listen_returns');
+    const listenedReturns = /^\s*when\s+nadia\s+returns\s*:/m.test(this.ordersSource);
+    if (listenedReturns) this.flags.add('orders_listen_returns');
+    if (this.workOrders.getTemplate()?.id === 'nadia-explore') {
+      this.gradeWorkOrder(this.ordersSource);
+    }
+    this.director?.onOrdersRun?.(true, listenedReturns);
     return { ok: true, diagnostics: res.diagnostics };
   }
 
@@ -3827,7 +4114,7 @@ export class GameWorld {
 
   serialize(): SaveData {
     return {
-      version: 1,
+      version: 2,
       time: this.time,
       nextId: this.nextId,
       tier: this.tier,
@@ -3872,6 +4159,7 @@ export class GameWorld {
       roverUpgrades: { ...this.roverUpgrades },
       radioMessages: this.radioMessages,
       ordersSource: this.ordersSource,
+      ordersBlockDraft: this.ordersBlockDraft,
       scoutVehicle: this.scoutVehicle,
       fog: fogToString(this.fog),
       discoveredSites: this.explorationSites.filter((s) => s.discovered).map((s) => s.id),
@@ -3883,6 +4171,8 @@ export class GameWorld {
         headlights: this.rover.headlights,
       },
       missionDialogueLog: this.missionDialogueLog.map((d) => ({ speaker: d.speaker, text: d.text })),
+      workOrders: this.workOrders.serialize(),
+      batteryCapBonus: this.batteryCapBonus,
       director: this.director?.serialize() ?? null,
     };
   }
@@ -3939,7 +4229,8 @@ export class GameWorld {
     this.steppingMachineId = null;
     this.power.batteryStored = data.batteryStored ?? 0;
     this.radioMessages = data.radioMessages ?? 0;
-    if (data.ordersSource) this.ordersSource = data.ordersSource;
+    if (data.ordersSource !== undefined) this.ordersSource = data.ordersSource;
+    this.ordersBlockDraft = data.ordersBlockDraft?.source === this.ordersSource ? data.ordersBlockDraft : undefined;
     this.scoutVehicle = data.scoutVehicle ?? false;
     if (data.fog) {
       fogFromString(data.fog, this.fog);
@@ -3961,7 +4252,9 @@ export class GameWorld {
       this.rover.headlights = data.rover.headlights ?? 'auto';
       this.rover.speed = 0;
     }
-    if (data.director) this.director?.restore(data.director);
+    if (data.workOrders) this.workOrders.restore(data.workOrders);
+    if (typeof data.batteryCapBonus === 'number') this.batteryCapBonus = data.batteryCapBonus;
+    if (data.director) this.director?.restore(data.director, data.version ?? 1);
     this.updatePower();
     // Machines that were running restart their programs from line 1 (design §6.4: saves are not per-statement).
     for (const sm of data.machines) {
@@ -3971,7 +4264,7 @@ export class GameWorld {
 }
 
 export interface SaveData {
-  version: 1;
+  version: 1 | 2;
   time: number;
   nextId: number;
   tier: SettlementTier;
@@ -4016,12 +4309,15 @@ export interface SaveData {
   roverUpgrades?: { turbo: boolean; trunk: boolean; lights: boolean };
   radioMessages?: number;
   ordersSource?: string;
+  ordersBlockDraft?: GameWorld['ordersBlockDraft'];
   scoutVehicle?: boolean;
   /** Explored cells, run-length encoded. */
   fog?: string;
   discoveredSites?: string[];
   rover?: { x: number; z: number; yaw: number; mounted: boolean; headlights?: Rover['headlights'] };
   missionDialogueLog?: DialogueLine[];
+  workOrders?: WorkOrderSaveData;
+  batteryCapBonus?: number;
   director: unknown;
 }
 

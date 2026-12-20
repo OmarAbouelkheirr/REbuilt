@@ -1,5 +1,6 @@
 import { UI_THEME } from '../style/uiTheme';
 import { play } from './audio/sfx';
+import { requestSettlerLine } from './assistant/settlerLineClient';
 import { libraryEntry } from './content/library';
 import { MISSIONS } from './content/missions';
 import { burst, pulseRing, shakeCamera } from './scene/vfxQueue';
@@ -170,6 +171,47 @@ export function handleGameEvents(world: GameWorld, events: GameEvent[]): void {
         if (e.target.kind === 'settler') {
           const s = world.settler(e.target.id);
           if (s) world.say([{ speaker: s.role, text: settlerChat(world, s.id) }]);
+        }
+        break;
+      }
+      case 'power-delta':
+        st.floater(e.x, e.z, e.text, e.good ? UI_THEME.green : UI_THEME.rust);
+        break;
+      case 'work-order-offered': {
+        const locale = world.voiceContext.locale ?? 'en';
+        const ageBand = st.profile?.age_band ?? null;
+        void requestSettlerLine({
+          templateId: e.orderId,
+          speaker: e.speaker,
+          ageBand,
+          locale,
+          problemHint: e.fallbackText,
+          fallbackText: e.fallbackText,
+        }).then((res) => {
+          world.workOrders.updateTraceLine(e.orderId, {
+            lineSource: res.source,
+            validationOk: res.validationOk,
+            validationReason: res.reason,
+            linePreview: res.text,
+          });
+          if (res.source === 'llm' && res.validationOk) {
+            const settler = world.settlers.find((s) => s.role === e.speaker || s.name.toLowerCase() === e.speaker);
+            if (settler?.bubble && world.time < settler.bubble.until) {
+              settler.bubble = { ...settler.bubble, text: res.text };
+            }
+          }
+          useGame.getState().bump();
+        });
+        break;
+      }
+      case 'work-order-completed': {
+        burst('sparkle', e.x, e.z);
+        burst('sparks', e.x, e.z);
+        pulseRing(e.x, e.z, 'cyan', 12);
+        shakeCamera(0.35);
+        play('complete');
+        if (world.workOrders.lastBeforeAfter) {
+          useGame.setState({ beforeAfterCard: world.workOrders.lastBeforeAfter });
         }
         break;
       }

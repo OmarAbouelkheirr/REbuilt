@@ -267,7 +267,9 @@ async def test_agent_uses_fast_provider_and_mode_tools_for_guide_and_strong_for_
     fast_tool_names = {t["function"]["name"] for t in fast.calls[0]["tools"]}
     assert fast_tool_names == set(MODE_CONFIGS["guide"].tool_names)
     assert "highlight_code_line" not in fast_tool_names
-    assert "Mode: Guide" in fast.calls[0]["messages"][0]["content"]
+    # The mode changes per turn, so it rides in the user turn and the system prompt stays cacheable.
+    assert "Mode: Guide" not in fast.calls[0]["messages"][0]["content"]
+    assert "Mode: Guide" in fast.calls[0]["messages"][-1]["content"]
 
     await agent.run_turn(
         Session("s-debug"),
@@ -286,7 +288,7 @@ async def test_agent_uses_fast_provider_and_mode_tools_for_guide_and_strong_for_
     strong_tool_names = {t["function"]["name"] for t in strong.calls[0]["tools"]}
     assert "highlight_code_line" in strong_tool_names
     assert "get_runtime_trace" in strong_tool_names
-    assert "Mode: Debugger" in strong.calls[0]["messages"][0]["content"]
+    assert "Mode: Debugger" in strong.calls[0]["messages"][-1]["content"]
 
 
 async def test_agent_rejects_disallowed_tool_for_active_mode() -> None:

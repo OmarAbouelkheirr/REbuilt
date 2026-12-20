@@ -1,3 +1,12 @@
+# REBOOT campaign and learning
+
+For chapter, mission, editor, HUB, hint, progression or assessment work, read
+[the chapter authoring guide](docs/chapter-authoring.md) before editing. Follow its
+checklist and include the objective IDs, accepted solutions, evidence and tests
+in your handoff. Run `npm test -- tests/unit/chapter-contract.test.ts` plus
+the affected suites. Never bypass the contract by adding a legacy exception.
+The Kiln instructions below apply to asset work.
+
 # Kiln asset workspace
 
 Author and refine assets here. The engine is installed elsewhere; do not read its source or examples to solve an asset task.

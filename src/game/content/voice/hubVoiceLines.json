@@ -1,0 +1,120 @@
+{
+  "voice": {
+    "model": "gemini-3.1-flash-tts-preview",
+    "voiceName": "Puck",
+    "note": "The TTS prompt is the line text only; style notes get read aloud. Delivery per age is set at playback."
+  },
+  "lines": [
+    {
+      "id": "opening.1",
+      "source": "cinematic/opening.ts captions",
+      "en": "...Hello? I'm still here.",
+      "ar": "...ألو؟ أنا لسه هنا."
+    },
+    {
+      "id": "1.intro.1",
+      "source": "missions.ts mission 1 intro",
+      "en": "I’m still here on your wrist terminal. Bring 3 Materials to the Central Hub and I can move back in.",
+      "ar": "أنا لسه هنا، على الجهاز اللي في إيدك. هات 3 خامات للمركز الرئيسي، وأقدر أرجع أشتغل منه."
+    },
+    {
+      "id": "2.outro.1",
+      "source": "missions.ts mission 2 outro",
+      "en": "Cart-1 delivered! Getting the steps in the right order is called a Sequence.",
+      "ar": "كارت-1 وصّل الحمولة! إنك ترتّب الخطوات بالترتيب الصح، ده اسمه التسلسل (Sequence).",
+      "arSpeech": "كارت وان وصّل الحمولة! إنك ترتّب الخطوات بالترتيب الصح، ده اسمه التسلسل."
+    },
+    {
+      "id": "3.intro.1",
+      "source": "missions.ts mission 3 intro",
+      "en": "The camp needs 16 Materials, but Cart-1 only carries 4 per trip. Let’s see how to make that easy.",
+      "ar": "المخيم محتاج 16 خامة، وكارت-1 بيشيل 4 بس في كل رحلة. تعالى نشوف إزاي نسهّلها.",
+      "arSpeech": "المخيم محتاج ستاشر خامة، وكارت وان بيشيل أربعة بس في كل رحلة. تعالى نشوف إزاي نسهّلها."
+    },
+    {
+      "id": "3.outro.1",
+      "source": "missions.ts mission 3 outro",
+      "en": "Sequence, Loops, Variables, and Conditions — you are programming with real code!",
+      "ar": "التسلسل، والتكرار، والمتغيرات، والشروط... إنت كده بتبرمج بكود حقيقي!"
+    },
+    {
+      "id": "4.outro.1",
+      "source": "missions.ts mission 4 outro",
+      "en": "Now let’s learn how buildings and code share the same superpower: Functions (Inputs → Outputs)!",
+      "ar": "يلا نتعلم إزاي المباني والكود عندهم نفس القوة الخارقة: الدوال (مدخلات ← مخرجات)!",
+      "enSpeech": "Now let’s learn how buildings and code share the same superpower: Functions. Inputs in, outputs out!",
+      "arSpeech": "يلا نتعلم إزاي المباني والكود عندهم نفس القوة الخارقة: الدوال. بتاخد مدخلات، وترجّع مخرجات!"
+    },
+    {
+      "id": "5.outro.1",
+      "source": "missions.ts mission 5 outro",
+      "en": "Building Code, Functions, Parameters, and Return Outputs — you actually ran all of them in the valley!",
+      "ar": "كود المباني، والدوال، والمُدخلات، والقيم اللي بترجع... إنت شغّلتهم كلهم بجد في الوادي!"
+    },
+    {
+      "id": "5.outro.2",
+      "source": "missions.ts mission 5 outro",
+      "en": "Now you can monitor your entire camp in Report (I) and watch live script logs anytime in Logs (K)!",
+      "ar": "دلوقتي تقدر تراقب المخيم كله من التقرير (I)، وتتابع سجلات الكود المباشرة في أي وقت من السجلات (K)!",
+      "enSpeech": "Now you can monitor your entire camp in the Report, and watch live script logs anytime in Logs!",
+      "arSpeech": "دلوقتي تقدر تراقب المخيم كله من التقرير، وتتابع سجلات الكود المباشرة في أي وقت من السجلات!"
+    },
+    {
+      "id": "5.outro.3",
+      "source": "missions.ts mission 5 outro",
+      "en": "Next up: Lists — visiting multiple scrap piles cleanly with one loop.",
+      "ar": "اللي جاي: القوائم. هتزور كذا كومة خردة بلوب واحدة بس.",
+      "enSpeech": "Next up: Lists. Visiting multiple scrap piles cleanly with one loop."
+    },
+    {
+      "id": "6.intro.1",
+      "source": "missions.ts mission 6 intro",
+      "en": "The main scrap pile is nearly empty, and scrap no longer grows back! Put 2 piles in a List [...] and use \"for each\" so Cart-1 visits both.",
+      "ar": "كومة الخردة الكبيرة قرّبت تخلص، والخردة مش بتطلع تاني! حط كومتين في قائمة [...] واستخدم \"for each\" عشان كارت-1 يزور الاتنين.",
+      "enSpeech": "The main scrap pile is nearly empty, and scrap no longer grows back! Put two piles in a List, and use for each, so Cart-1 visits both.",
+      "arSpeech": "كومة الخردة الكبيرة قرّبت تخلص، والخردة مش بتطلع تاني! حط كومتين في قائمة، واستخدم فور إيتش، عشان كارت وان يزور الاتنين."
+    },
+    {
+      "id": "6.outro.1",
+      "source": "missions.ts mission 6 outro",
+      "en": "One list, one loop, multiple piles! Next: what happens when a pile runs completely empty?",
+      "ar": "قائمة واحدة، ولوب واحدة، وكذا كومة! اللي جاي: إيه اللي يحصل لما كومة تخلص خالص؟"
+    },
+    {
+      "id": "8.intro.1",
+      "source": "missions.ts mission 8 intro",
+      "en": "Weak transmissions are bouncing off the ridge after sunset! Build a Comm Tower, wait for night, and decode the signal to guide a Scout home.",
+      "ar": "فيه إشارات ضعيفة بتخبط في الجبل بعد المغرب! ابني برج اتصالات، واستنى لما الليل ييجي، وفك الإشارة عشان ترجّع مستكشف للمخيم."
+    },
+    {
+      "id": "8.outro.1",
+      "source": "missions.ts mission 8 outro",
+      "en": "Scout Nadia is here, and she knows the land beyond the ridge. Each night the radio may bring someone new.",
+      "ar": "ناديا المستكشفة وصلت، وهي عارفة الأرض اللي ورا الجبل. وكل ليلة الراديو ممكن يجيب حد جديد."
+    },
+    {
+      "id": "nudge.unchanged_failed_run",
+      "source": "assistant/proactiveCoach.ts (without the line number)",
+      "en": "Your code hasn't changed since the last run—want a hint on where to edit?",
+      "ar": "الكود لسه متغيّرش من آخر مرة—تحب تلميح تبدأ تعدّل منين؟"
+    },
+    {
+      "id": "nudge.repeated_error",
+      "source": "assistant/proactiveCoach.ts (without the line number)",
+      "en": "I noticed the same error came up a few times—want to look at it together?",
+      "ar": "لاحظت إن نفس الغلطة اتكررت كذا مرة—تحب نبص عليها سوا؟"
+    },
+    {
+      "id": "nudge.no_progress_runs",
+      "source": "assistant/proactiveCoach.ts",
+      "en": "Your code runs, but the goal isn't done yet—want to check what's missing?",
+      "ar": "الكود بيشتغل بس المهمة لسه مخلصتش—تحب نراجع سوا إيه اللي ناقص؟"
+    },
+    {
+      "id": "nudge.idle_in_lesson",
+      "source": "assistant/proactiveCoach.ts",
+      "en": "Need a quick hint to get started on this step?",
+      "ar": "محتاج تلميح صغير عشان تبدأ في الخطوة دي؟"
+    }
+  ]
+}

@@ -144,6 +144,7 @@ export const BUILDING_DEFS: Record<BuildingType, BuildingDef> = {
     housing: 0,
     jobs: 0,
     buildable: true,
+    programmable: true,
     blurb: 'Adds 240 storage when the Central Hub fills up. A high-capacity drop-off point for haulers.',
     requires: 'bp-warehouse',
     io: {
@@ -413,7 +414,7 @@ export const BALANCE = {
   batteryRateKwPerBank: 30,
   /** Input/output buffer capacity on Farms & Workshops (enabled from Chapter 5+). */
   bufferCapacity: 14,
-  logisticsFromChapter: 5,
+  logisticsFromChapter: 4,
   /** Building code can start one extra batch, then waits this long. */
   craftCooldownSeconds: 20,
   /** Interaction reach (m) from an object's access point. */

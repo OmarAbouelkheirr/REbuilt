@@ -1,17 +1,39 @@
 import { useEffect, useState } from 'react';
 import { castName, interpolateHero } from '../assistant/profile';
+import { voiceIdForText } from '../audio/hubVoice';
 import { play } from '../audio/sfx';
+import { useHubSpeech } from '../audio/useHubSpeech';
 import { CAST } from '../content/cast';
 import type { DirectorView, HighlightId, ObjectiveAction } from '../content/missions';
 import { BALANCE, BUILDING_DEFS, PROFESSION_META, RESOURCE_LABEL, RESOURCES } from '../sim/defs';
 import type { DialogueLine, EntityRef, Profession, SettlerJob } from '../sim/types';
 import { GameWorld } from '../sim/world';
 import { useGame, type Panel } from '../store';
+import { commandBarAvailability } from '../commandBar';
 import { useCoachHighlight } from './coach';
-import { focusOn, openCode, openLibrary, openPanel, showObjectiveOnMap, togglePause } from './actions';
+import {
+  getWorkOrderFallbackText,
+  getWorkOrderTemplate,
+  resolveBuildingDifficulty,
+} from '../content/workOrders';
+import {
+  focusOn,
+  openCode,
+  openLibrary,
+  openPanel,
+  openWorkOrderRequest,
+  showObjectiveOnMap,
+  togglePause,
+  workOrderActionLabel,
+} from './actions';
+import { ModelThumb, type RoleThumbKind } from './BuildingThumbnail';
 import { BUILDING_ICON, PROFESSION_ICON, RESOURCE_ICON } from './iconMaps';
 import { Icon, type IconName } from './Icons';
 import { doneFlag, LEARNED, seenFlag } from './lessons';
+
+/** The AI Trace is for judges and developers: shown only when the URL has ?trace. */
+const SHOW_AI_TRACE =
+  typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('trace');
 
 const TIER_LABEL = { none: 'Ruins', camp: 'Camp', outpost: 'Outpost' } as const;
 
@@ -59,6 +81,10 @@ function foodDays(world: GameWorld): number | null {
 function SkipTimeButton({ world }: { world: GameWorld }) {
   const skipTo = useGame((s) => s.skipTo);
   const director = useGame((s) => s.director);
+  // Part 4: Hide time-skip buttons unless URL has ?trace (play-test / demo mode).
+  const isTrace =
+    typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('trace');
+  if (!isTrace) return null;
   const night = world.isNightNow();
   const target: 'night' | 'morning' = night ? 'morning' : 'night';
   const wanted = director?.view(world).objectives.some((o) => o.current && !o.done && o.waitFor === target);
@@ -144,6 +170,7 @@ export function TopBar({ world }: { world: GameWorld }) {
   useGame((s) => s.version);
   const speed = useGame((s) => s.speed);
   const [infoOpen, setInfoOpen] = useState(false);
+  const aiTraceOpen = useGame((s) => s.aiTraceOpen);
   const used = world.storageUsed();
   const cap = world.storageCapacity();
   const power = world.power;
@@ -276,6 +303,20 @@ export function TopBar({ world }: { world: GameWorld }) {
         >
           <Icon name="tier" size={18} />
         </button>
+        {SHOW_AI_TRACE && (
+          <button
+            type="button"
+            className={`kit kit-sm ${aiTraceOpen ? 'kit-teal' : 'kit-steel'}`}
+            onClick={() => {
+              useGame.setState({ aiTraceOpen: !aiTraceOpen });
+              play('click');
+            }}
+            title="Toggle AI Trace panel (for judges / dev)"
+            aria-label="AI Trace"
+          >
+            AI Trace
+          </button>
+        )}
         {infoOpen && (
           <div className="tb-popover card" role="region" aria-label="Camp details">
             <div>
@@ -399,15 +440,19 @@ export function MissionTracker({ world }: { world: GameWorld }) {
             type="button"
             className="kit kit-amber kit-wide goal-offer-cta"
             onClick={() => {
+              if (director.s.phase === 'offer') {
+                director.accept(world);
+              }
               useGame.setState({
                 offerDeferred: false,
-                briefOpen: true,
+                briefOpen: false,
                 panel: null,
                 terminalMachineId: null,
                 terminalBuildingId: null,
                 ordersOpen: false,
               });
-              play('click');
+              useGame.getState().bump();
+              play('objective');
             }}
           >
             Start Chapter {v.offer.number} →
@@ -426,26 +471,12 @@ export function MissionTracker({ world }: { world: GameWorld }) {
                 {total > 0 ? ` · Step ${stepNum} of ${total}` : ''}
               </small>
               <b>{v.mission.title}</b>
+              {v.mission.brief?.learn && (
+                <small className="goal-learn-line">Learn: {v.mission.brief.learn}</small>
+              )}
               <span className="goal-fold" aria-hidden>
                 {collapsed ? '▾' : '▴'}
               </span>
-            </button>
-            <button
-              type="button"
-              className="kit-sq kit-cream goal-brief-btn"
-              onClick={() => {
-                useGame.setState({
-                  briefOpen: true,
-                  panel: null,
-                  terminalMachineId: null,
-                  terminalBuildingId: null,
-                });
-                play('click');
-              }}
-              title="Open Chapter Brief"
-              aria-label="Open Chapter Brief"
-            >
-              <Icon name="library" size={16} />
             </button>
           </div>
           {!collapsed && <GoalList world={world} v={v} />}
@@ -454,25 +485,6 @@ export function MissionTracker({ world }: { world: GameWorld }) {
         <div className="goal-ribbon goal-ribbon-free">
           <small>Home Valley</small>
           <b>{v.freePlay ? 'Grow the settlement' : 'Catch your breath'}</b>
-        </div>
-      )}
-      {!collapsed && v.requests.some((r) => !r.done) && (
-        <div className="requests">
-          <small className="label">Requests</small>
-          {v.requests
-            .filter((r) => !r.done)
-            .map((r) => (
-              <div key={r.id} className="request" title={r.text}>
-                <Badge speaker={r.giver} small />
-                <div>
-                  <b>{r.title}</b>
-                  <p>{r.text}</p>
-                  <em>
-                    <Icon name="star" size={14} /> {r.reward}
-                  </em>
-                </div>
-              </div>
-            ))}
         </div>
       )}
     </section>
@@ -487,6 +499,11 @@ export function ChapterCompleteCard({ world }: { world: GameWorld }) {
   const minigame = useGame((s) => s.minigame);
   const hasPendingLearned = Object.keys(LEARNED).some(
     (k) => world.flags.has(doneFlag(k)) && !world.flags.has(seenFlag(k)),
+  );
+  const cardVisible = Boolean(notice && !cinematic && !minigame && !hasPendingLearned);
+  useHubSpeech(
+    (notice?.outro ?? []).map((l) => voiceIdForText(l.text)),
+    cardVisible && notice ? `${notice.missionId}@${notice.completedAt}` : null,
   );
   if (!notice || cinematic || minigame || hasPendingLearned) return null;
 
@@ -668,6 +685,198 @@ export function ChapterBriefCard({ world }: { world: GameWorld }) {
   );
 }
 
+export function IncomingRequestBanner({ world }: { world: GameWorld }) {
+  useGame((s) => s.version);
+  const terminal = useGame((s) => Boolean(s.terminalMachineId || s.terminalBuildingId || s.ordersOpen));
+  const selection = useGame((s) => s.selection);
+  const panel = useGame((s) => s.panel);
+  const cinematic = useGame((s) => s.cinematic);
+  const minigame = useGame((s) => s.minigame);
+  const profile = useGame((s) => s.profile);
+  const briefOpen = useGame((s) => s.briefOpen);
+  const onboardingOpen = useGame((s) => s.onboardingOpen);
+  const chapterComplete = useGame((s) => s.chapterComplete);
+  const director = useGame((s) => s.director);
+  const [collapsed, setCollapsed] = useState(false);
+
+  // Persistent settler request: from active work order, current mandatory request objective, OR current build objective.
+  const active = world.workOrders.active;
+  let tpl = active && active.status === 'active' ? world.workOrders.getTemplate() : undefined;
+  const curObj = director?.view(world).objectives.find((o) => o.current);
+  if (!tpl && curObj && curObj.id.startsWith('request-')) {
+    const reqId = curObj.id.slice('request-'.length);
+    if (!world.workOrders.isSolved(reqId)) {
+      tpl = getWorkOrderTemplate(reqId);
+    }
+  }
+  const buildObj = !tpl && curObj?.action?.kind === 'build' ? curObj : undefined;
+  if (
+    (!tpl && !buildObj) ||
+    terminal ||
+    selection ||
+    panel ||
+    cinematic ||
+    minigame ||
+    briefOpen ||
+    onboardingOpen ||
+    chapterComplete
+  ) {
+    return null;
+  }
+
+  let speakerId: 'mara' | 'teo' | 'ruth' | 'nadia' | 'settler' = 'mara';
+  let body = '';
+  let cta = '';
+  let onCta: () => void = () => {};
+  const steps: Array<{ label: string; done: boolean }> = [];
+
+  if (tpl) {
+    speakerId = tpl.speaker;
+    const dirState = world.director as { s?: { learningPath?: import('../learningPath').LearningPath } } | null;
+    const difficulty = resolveBuildingDifficulty(profile, dirState?.s?.learningPath);
+    const locale = world.voiceContext.locale ?? 'en';
+    body = getWorkOrderFallbackText(tpl, difficulty, locale);
+    cta = workOrderActionLabel(tpl, world);
+    onCta = () => openWorkOrderRequest(world, tpl);
+
+    if (tpl.id === 'pump-site') {
+      const hasPump = world.buildings.some((b) => b.type === 'water');
+      steps.push({ label: 'Place Water Pump from Shop (B)', done: hasPump });
+      steps.push({ label: 'Program Cart-1 to haul materials there', done: false });
+    } else if (tpl.id === 'lamp-night' || tpl.id === 'lamp-battery') {
+      const hasLamp = world.buildings.some((b) => b.type === 'lamp' && b.state === 'operational');
+      steps.push({ label: 'Build Floodlight from Shop (B)', done: hasLamp });
+      steps.push({
+        label:
+          tpl.id === 'lamp-battery'
+            ? 'Program Floodlight (low-battery rule)'
+            : 'Program Floodlight (ON at night, OFF by day)',
+        done: false,
+      });
+    }
+  } else if (buildObj && buildObj.action?.kind === 'build') {
+    const bType = buildObj.action.building;
+    const bDef = BUILDING_DEFS[bType];
+    const lowerText = buildObj.text.toLowerCase();
+    speakerId = lowerText.startsWith('ruth')
+      ? 'ruth'
+      : lowerText.startsWith('teo')
+        ? 'teo'
+        : lowerText.startsWith('mara')
+          ? 'mara'
+          : bType === 'water' || bType === 'farm' || bType === 'lamp'
+            ? 'ruth'
+            : bType === 'solar' || bType === 'workshop' || bType === 'substation' || bType === 'comms'
+              ? 'teo'
+              : 'mara';
+    body = buildObj.text.replace(/^(Ruth|Mara|Teo|Nadia):\s*/i, '');
+    const placed = world.buildings.find((b) => b.type === bType);
+    const operational = placed?.state === 'operational';
+    const isProg = Boolean(bDef.programmable);
+    steps.push({ label: `Place ${bDef.label} from Shop (B)`, done: Boolean(placed) });
+    steps.push({ label: `Finish building ${bDef.label}`, done: Boolean(operational) });
+    if (isProg) {
+      steps.push({
+        label:
+          bType === 'lamp'
+            ? 'Program Floodlight (if is_night:)'
+            : `Program ${bDef.label} & press Run`,
+        done: Boolean(operational && placed?.codeSource?.trim()),
+      });
+    }
+    if (!placed) {
+      cta = `Build ${bDef.label}`;
+      onCta = () => openPanel('build');
+    } else if (isProg && operational) {
+      cta = `Program ${bDef.label}`;
+      onCta = () => {
+        useGame.setState({
+          panel: null,
+          terminalMachineId: null,
+          terminalBuildingId: placed.id,
+          selection: { kind: 'building', id: placed.id },
+        });
+        focusOn(world, { kind: 'building', id: placed.id });
+        play('click');
+      };
+    } else {
+      cta = `Show ${bDef.label} Site`;
+      onCta = () => showObjectiveOnMap(world, { kind: 'building', id: placed.id }, buildObj.howTo);
+    }
+  }
+
+  const speakerName =
+    speakerId === 'nadia' ? 'Nadia' : (CAST[speakerId]?.name ?? speakerId);
+  const speakerRole =
+    speakerId === 'nadia' ? 'Valley Scout' : (CAST[speakerId]?.role ?? 'Settler');
+  const speakerColor =
+    speakerId === 'nadia' ? 'teal' : (CAST[speakerId]?.color ?? 'amber');
+  const charThumb: RoleThumbKind =
+    speakerId === 'mara'
+      ? 'char_mara'
+      : speakerId === 'teo'
+        ? 'char_teo'
+        : speakerId === 'ruth'
+          ? 'char_ruth'
+          : speakerId === 'nadia'
+            ? 'char_nadia'
+            : 'role_worker';
+
+  return (
+    <aside
+      className={`req-banner card ${collapsed ? 'is-collapsed' : ''}`}
+      role="region"
+      aria-label={`Settler request from ${speakerName}`}
+    >
+      <div className="req-banner-main">
+        <span
+          className="req-portrait"
+          style={{ background: `color-mix(in srgb, var(--ui-${speakerColor}) 28%, var(--ui-card-deep))` }}
+          aria-hidden
+        >
+          <ModelThumb kind={charThumb} label={speakerName} className="req-portrait-img" />
+        </span>
+        <div className="req-banner-copy">
+          <div className="req-speaker-row">
+            <strong className="req-speaker-name">{speakerName}</strong>
+            <span className="req-tag">Request</span>
+          </div>
+          <small className="req-speaker-role">{speakerRole}</small>
+        </div>
+        <button
+          type="button"
+          className="kit-sq kit-cream req-banner-close"
+          onClick={() => {
+            setCollapsed((c) => !c);
+            play('click');
+          }}
+          title={collapsed ? 'Expand request' : 'Minimize request'}
+          aria-label={collapsed ? 'Expand request' : 'Minimize request'}
+        >
+          {collapsed ? '▾' : '▴'}
+        </button>
+      </div>
+      {!collapsed && <p className="req-banner-body">{body}</p>}
+      {!collapsed && steps.length > 0 && (
+        <ul className="req-banner-steps">
+          {steps.map((s) => (
+            <li key={s.label} className={s.done ? 'is-done' : ''}>
+              <span>{s.done ? '✓' : '○'}</span> {s.label}
+            </li>
+          ))}
+        </ul>
+      )}
+      {!collapsed && (
+        <div className="req-banner-actions">
+          <button type="button" className="kit kit-amber kit-sm" onClick={onCta}>
+            {cta} →
+          </button>
+        </div>
+      )}
+    </aside>
+  );
+}
+
 function GoalList({ world, v }: { world: GameWorld; v: DirectorView }) {
   const director = useGame((s) => s.director)!;
   const mapHint = useGame((s) => s.mapHint);
@@ -683,38 +892,74 @@ function GoalList({ world, v }: { world: GameWorld; v: DirectorView }) {
           const cls = o.done ? 'is-done' : o.current ? 'is-current' : 'is-upcoming';
           return (
             <li key={o.id} className={cls}>
-              <span className="goal-step-icon" aria-hidden>
-                {o.done ? (
-                  <Icon name="check" size={16} />
-                ) : (
-                  <Icon name={actionIcon(o.action)} size={o.current ? 24 : 18} />
-                )}
-              </span>
-              <div className="goal-text">
-                <p>{o.text}</p>
-                {o.current && o.howTo && <p className="goal-howto">{o.howTo}</p>}
-                {o.current && o.progress && (
-                  <span className="bar">
-                    <i
-                      style={{
-                        width: `${Math.min(100, (o.progress[0] / Math.max(1, o.progress[1])) * 100)}%`,
-                      }}
-                    />
-                    <em>
-                      {o.progress[1] === 100 ? `${o.progress[0]}%` : `${o.progress[0]}/${o.progress[1]}`}
-                    </em>
-                  </span>
-                )}
+              <div className="goal-row-top">
+                <span className="goal-step-icon" aria-hidden>
+                  {o.done ? (
+                    <Icon name="check" size={16} />
+                  ) : (
+                    <Icon name={actionIcon(o.action)} size={o.current ? 24 : 18} />
+                  )}
+                </span>
+                <div className="goal-text">
+                  <p>{o.text}</p>
+                  {o.current && o.howTo && <p className="goal-howto">{o.howTo}</p>}
+                  {o.current && o.progress && (
+                    <span className="bar">
+                      <i
+                        style={{
+                          width: `${Math.min(100, (o.progress[0] / Math.max(1, o.progress[1])) * 100)}%`,
+                        }}
+                      />
+                      <em>
+                        {o.progress[1] === 100 ? `${o.progress[0]}%` : `${o.progress[0]}/${o.progress[1]}`}
+                      </em>
+                    </span>
+                  )}
+                </div>
               </div>
-              {o.current && o.target && (
-                <button
-                  type="button"
-                  className="kit kit-amber goal-go"
-                  onClick={() => showObjectiveOnMap(world, o.target, o.howTo)}
-                >
-                  Show on Map
-                </button>
-              )}
+              {o.current &&
+                (() => {
+                  const isRequest = o.id.startsWith('request-');
+                  const reqTpl = isRequest
+                    ? (getWorkOrderTemplate(o.id.slice('request-'.length)) ??
+                      world.workOrders.getTemplate())
+                    : undefined;
+                  if (isRequest && reqTpl) {
+                    return (
+                      <div className="goal-cta-stack">
+                        <button
+                          type="button"
+                          className="kit kit-teal kit-sm goal-go"
+                          onClick={() => openWorkOrderRequest(world, reqTpl)}
+                        >
+                          {workOrderActionLabel(reqTpl, world)}
+                        </button>
+                        {o.target && (
+                          <button
+                            type="button"
+                            className="kit-sq kit-cream goal-map-btn"
+                            title="Show on Map"
+                            aria-label="Show on Map"
+                            onClick={() => showObjectiveOnMap(world, o.target, o.howTo)}
+                          >
+                            <Icon name="target" size={16} />
+                          </button>
+                        )}
+                      </div>
+                    );
+                  }
+                  return o.target ? (
+                    <div className="goal-cta-stack">
+                      <button
+                        type="button"
+                        className="kit kit-amber kit-sm goal-go"
+                        onClick={() => showObjectiveOnMap(world, o.target, o.howTo)}
+                      >
+                        Show on Map
+                      </button>
+                    </div>
+                  ) : null;
+                })()}
             </li>
           );
         })}
@@ -767,10 +1012,30 @@ function GoalList({ world, v }: { world: GameWorld; v: DirectorView }) {
   );
 }
 
+const SPEAKER_PORTRAIT: Partial<Record<DialogueLine['speaker'], RoleThumbKind>> = {
+  hero: 'char_hero',
+  mara: 'char_mara',
+  teo: 'char_teo',
+  ruth: 'char_ruth',
+  settler: 'role_worker',
+};
+
 export function Badge({ speaker, small }: { speaker: DialogueLine['speaker']; small?: boolean }) {
   const profile = useGame((s) => s.profile);
   const c = CAST[speaker];
   const label = castName(speaker, profile);
+  const portrait = SPEAKER_PORTRAIT[speaker];
+  if (portrait) {
+    return (
+      <span
+        className={`badge badge-portrait ${small ? 'badge-sm' : ''}`}
+        style={{ background: `color-mix(in srgb, var(--ui-${c.color}) 30%, var(--ui-card-deep))` }}
+        aria-hidden
+      >
+        <ModelThumb kind={portrait} label={label} className="badge-portrait-img" />
+      </span>
+    );
+  }
   const initials = speaker === 'hub' ? 'HUB' : (Array.from(label)[0] ?? c.name.slice(0, 1));
   return (
     <span
@@ -1091,19 +1356,13 @@ export function CommandBar({ world }: { world: GameWorld }) {
   const panel = useGame((s) => s.panel);
   const profile = useGame((s) => s.profile);
   const coach = useCoachHighlight(world);
-  const freePlay = useGame((s) => s.director?.s.phase === 'free');
-  const canBuild =
-    freePlay ||
-    (Object.keys(BUILDING_DEFS) as Array<keyof typeof BUILDING_DEFS>).some((t) => {
-      const d = BUILDING_DEFS[t];
-      return d.buildable && (!d.requires || world.flags.has(d.requires) || world.library.has(d.requires));
-    });
-  const hasLibrary = world.library.size > 0 || world.flags.has('library_open');
   const director = useGame((s) => s.director);
-  const missionIdx = director?.s.missionIndex ?? 0;
-  const hasReport = freePlay || missionIdx >= 4 || world.flags.has('bp-water');
-  const hasLogs = freePlay || missionIdx >= 6 || world.flags.has('logs_unlocked');
-  const hasPrograms = world.programs.some((p) => !p.readOnly);
+  const available = commandBarAvailability(world, director);
+  const canBuild = available.build;
+  const hasLibrary = available.library;
+  const hasReport = available.report;
+  const hasLogs = available.logs;
+  const hasPrograms = available.programs;
   const items: Array<{
     id: Panel;
     label: string;
@@ -1256,7 +1515,8 @@ export function Toasts() {
     const id = window.setInterval(() => setNow(performance.now()), 500);
     return () => window.clearInterval(id);
   }, []);
-  const live = toasts.filter((t) => now - t.at < 5000);
+  // Max 1 visible toast at a time, 3s duration.
+  const live = toasts.filter((t) => now - t.at < 3000).slice(-1);
   return (
     <div className="toasts" role="log" aria-live="polite">
       {live.map((t) => (
@@ -1272,15 +1532,40 @@ export function UnlockBanner() {
   return null;
 }
 
+/**
+ * Speaks the chapter's opening line (HUB, Mara, Teo or the hero voice clips). The text card
+ * (SpeechCard) is no longer shown, since objectives and settler tickets carry the text, so this
+ * keeps the voice on its own.
+ */
+export function StoryVoice({ world }: { world: GameWorld }) {
+  useGame((s) => s.version);
+  const briefOpen = useGame((s) => s.briefOpen);
+  const onboardingOpen = useGame((s) => s.onboardingOpen);
+  const cinematic = useGame((s) => s.cinematic);
+  const director = useGame((s) => s.director);
+  const line = world.dialogue[0];
+  const visible = Boolean(line && !briefOpen && !onboardingOpen && !cinematic && director?.s.phase !== 'offer');
+  const spokenLine = visible && line ? line.text : null;
+  useHubSpeech([spokenLine && voiceIdForText(spokenLine)], spokenLine);
+  return null;
+}
+
 /** Speech: shown once at chapter start, closed only via its explicit button. */
 export function SpeechCard({ world }: { world: GameWorld }) {
   useGame((s) => s.version);
   const briefOpen = useGame((s) => s.briefOpen);
   const onboardingOpen = useGame((s) => s.onboardingOpen);
+  const terminal = useGame((s) => Boolean(s.terminalMachineId || s.terminalBuildingId || s.ordersOpen));
+  const selection = useGame((s) => s.selection);
+  const panel = useGame((s) => s.panel);
   const director = useGame((s) => s.director);
   const profile = useGame((s) => s.profile);
   const line = world.dialogue[0];
-  if (!line || briefOpen || onboardingOpen || director?.s.phase === 'offer') return null;
+  const visible = Boolean(line && !briefOpen && !onboardingOpen && director?.s.phase !== 'offer');
+  const spokenLine = visible && line ? line.text : null;
+  useHubSpeech([spokenLine && voiceIdForText(spokenLine)], spokenLine);
+  if (!line || briefOpen || onboardingOpen || terminal || selection || panel || director?.s.phase === 'offer')
+    return null;
   const c = CAST[line.speaker];
   const speakerLabel = castName(line.speaker, profile);
   return (

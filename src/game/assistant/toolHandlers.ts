@@ -1,3 +1,4 @@
+import { visibleEditor } from '../ui/pilot';
 /**
  * Tool handlers for the AI assistant.
  * Read tools (GAME-1) and visual signal tools (GAME-3) from shared/assistant-tools.json.
@@ -26,10 +27,7 @@ export interface ToolResultPayload {
   error?: string;
 }
 
-export type ToolHandler = (
-  state: AssistantGameState,
-  args: Record<string, unknown>,
-) => ToolResultPayload;
+export type ToolHandler = (state: AssistantGameState, args: Record<string, unknown>) => ToolResultPayload;
 
 function asOptionalString(v: unknown): string | undefined {
   return typeof v === 'string' && v.trim().length > 0 ? v : undefined;
@@ -182,7 +180,8 @@ function findMachine(world: AssistantGameState['world'], raw: string) {
 
 function findBuilding(world: AssistantGameState['world'], raw: string) {
   return (
-    world.building(raw) ?? world.buildings.find((building) => building.name.toLowerCase() === raw.toLowerCase())
+    world.building(raw) ??
+    world.buildings.find((building) => building.name.toLowerCase() === raw.toLowerCase())
   );
 }
 
@@ -191,6 +190,8 @@ function machineShowsCodeMirror(
   state: AssistantGameState,
   program: { readOnly?: boolean; source: string },
 ): boolean {
+  const editor = visibleEditor.get(state.world);
+  if (editor && editor.machine === state.terminalMachineId) return editor.mode === 'Code';
   if (program.readOnly) return true;
   if (sourceToCards(program.source) === null) return true;
   return state.world.flags.has('text_editing') && state.codeTextMode === true;
@@ -217,7 +218,7 @@ function resolveLineEditor(
   state: AssistantGameState,
   machine: { id: string } | null,
   building: { id: string } | null,
-): CodeLineHighlight & { lineCount: number } | null {
+): (CodeLineHighlight & { lineCount: number }) | null {
   if (machine) {
     const editor = machineEditor(state, machine.id);
     if (!editor) return null;

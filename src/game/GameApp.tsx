@@ -11,13 +11,13 @@ import { preloadGameModels } from './scene/models';
 import { useGame } from './store';
 import { focusOn, openCode, openPanel, togglePause } from './ui/actions';
 import {
-  ChapterBriefCard,
-  ChapterCompleteCard,
+  // Removed unused ChapterBriefCard, ChapterCompleteCard, BeforeAfterCard imports (now ConceptCard).
   CommandBar,
+  IncomingRequestBanner,
   Inspector,
   Letterbox,
   MissionTracker,
-  SpeechCard,
+  StoryVoice,
   Toasts,
   TopBar,
 } from './ui/Hud';
@@ -33,8 +33,11 @@ import { ParentReportModal } from './ui/ParentReportModal';
 import { BuildingTerminal } from './ui/BuildingTerminal';
 import { OrdersTerminal } from './ui/OrdersTerminal';
 import { DiscoveryToast } from './ui/LearnedPopup';
+import { ConceptCard } from './ui/ConceptCard';
 import { MiniGameModal } from './ui/MiniGame';
 import { Terminal } from './ui/Terminal';
+import { AiTracePanel } from './ui/AiTracePanel';
+// BeforeAfterCard is now surfaced inside ConceptCard at chapter end.
 import { WorldLabels } from './ui/WorldLabels';
 import { TitleScreen } from './ui/TitleScreen';
 import './ui/game.css';
@@ -115,6 +118,7 @@ function GameHud({ world }: { world: GameWorld }) {
       <WorldLabels world={world} />
       <Letterbox />
       <TopBar world={world} />
+      <IncomingRequestBanner world={world} />
       <div className="hud-left">
         <MissionTracker world={world} />
         {!terminal && !briefActive && !panel && <Inspector world={world} />}
@@ -128,7 +132,7 @@ function GameHud({ world }: { world: GameWorld }) {
       <BuildingTerminal world={world} />
       <OrdersTerminal world={world} />
       <Toasts />
-      <SpeechCard world={world} />
+      <AiTracePanel world={world} />
       {placing && (
         <div className={`placing-hint ${placingCheck && !placingCheck.ok ? 'is-bad' : ''}`}>
           <span className="placing-line">
@@ -147,7 +151,20 @@ function GameHud({ world }: { world: GameWorld }) {
           {!placing.moveId && <RecipeStrip type={placing.type} size="sm" />}
         </div>
       )}
-      {world.paused && panel !== 'pause' && <div className="paused-chip">Paused</div>}
+      {world.paused && panel !== 'pause' && (
+        <button
+          type="button"
+          className="paused-chip"
+          onClick={() => {
+            world.resume();
+            useGame.getState().bump();
+            play('click');
+          }}
+          title="Click or press Space to resume"
+        >
+          Paused · Click to Resume
+        </button>
+      )}
       <CommandBar world={world} />
       {panel === 'build' && <BuildMenu world={world} />}
       {panel === 'programs' && <ProgramsPanel world={world} />}
@@ -158,10 +175,10 @@ function GameHud({ world }: { world: GameWorld }) {
       {panel === 'settings' && <SettingsPanel />}
       {panel === 'pause' && <PauseMenu />}
       <MiniGameModal world={world} />
-      <ChapterCompleteCard world={world} />
+      <ConceptCard world={world} />
+      <StoryVoice world={world} />
       <Onboarding />
       <FilmOverlay />
-      <ChapterBriefCard world={world} />
       <DiscoveryToast world={world} />
     </div>
   );
@@ -198,15 +215,17 @@ function useGameKeys(world: GameWorld | null) {
         return;
       }
       if (isTypingTarget(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
-      if (st.panel === 'pause' || st.panel === 'parent-report') return;
-      const key = e.key.toLowerCase();
-      if ((key === 'enter' || key === ' ') && world.dialogue.length > 0) {
-        e.preventDefault();
-        world.skipLine();
-        st.bump();
-        play('click');
+      if (
+        st.panel === 'pause' ||
+        st.panel === 'parent-report' ||
+        st.onboardingOpen ||
+        st.cinematic ||
+        st.minigame ||
+        st.chapterComplete
+      ) {
         return;
       }
+      const key = e.key.toLowerCase();
       if (e.code === 'KeyV') {
         const res = world.toggleRover();
         if (res === 'mounted') {

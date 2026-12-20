@@ -1,5 +1,7 @@
 import { play } from '../audio/sfx';
 import type { ObjectiveAction } from '../content/missions';
+import { isCartWorkOrder, type WorkOrderTemplate } from '../content/workOrders';
+import { BUILDING_DEFS } from '../sim/defs';
 import type { EntityRef } from '../sim/types';
 import type { GameWorld } from '../sim/world';
 import { useGame, type Panel } from '../store';
@@ -91,6 +93,83 @@ function firstHauler(world: GameWorld) {
   return world.machines.find((m) => m.name === 'Cart-1' || m.name === 'Hauler');
 }
 
+/** Opens the Shop (if the needed building isn't placed yet), or the right terminal for an active settler request. */
+export function openWorkOrderRequest(world: GameWorld, tpl: WorkOrderTemplate): void {
+  if (tpl.id === 'nadia-explore') {
+    useGame.setState({
+      panel: null,
+      briefOpen: false,
+      terminalMachineId: null,
+      terminalBuildingId: null,
+      ordersOpen: true,
+    });
+    play('click');
+    return;
+  }
+  if (tpl.id === 'pump-site' && !world.buildings.some((x) => x.type === 'water')) {
+    openPanel('build');
+    return;
+  }
+  if (isCartWorkOrder(tpl)) {
+    const cart = firstHauler(world);
+    if (cart) {
+      openCode(world, cart.id);
+      return;
+    }
+  }
+  if (!isCartWorkOrder(tpl) && BUILDING_DEFS[tpl.buildingType].programmable) {
+    const b =
+      world.buildings.find((x) => x.type === tpl.buildingType && x.state === 'operational') ??
+      world.buildings.find((x) => x.type === tpl.buildingType);
+    if (!b) {
+      openPanel('build');
+      return;
+    }
+    if (b.state === 'operational') {
+      useGame.setState({
+        panel: null,
+        briefOpen: false,
+        ordersOpen: false,
+        terminalMachineId: null,
+        terminalBuildingId: b.id,
+        selection: { kind: 'building', id: b.id },
+      });
+      focusOn(world, { kind: 'building', id: b.id });
+      play('click');
+      return;
+    }
+    showObjectiveOnMap(world, { kind: 'building', id: b.id }, tpl.fallback.adult.en);
+    return;
+  }
+  const cart = firstHauler(world);
+  if (cart) {
+    openCode(world, cart.id);
+    return;
+  }
+  const target = world.buildings.find((x) => x.type === tpl.building);
+  if (target) showObjectiveOnMap(world, { kind: 'building', id: target.id }, tpl.fallback.adult.en);
+}
+
+/** Label for the primary action button on an incoming settler request. */
+export function workOrderActionLabel(tpl: WorkOrderTemplate, world?: GameWorld): string {
+  if (tpl.id === 'nadia-explore') return 'Open Orders';
+  if (tpl.id === 'pump-site' && world && !world.buildings.some((x) => x.type === 'water')) {
+    return 'Build Water Pump';
+  }
+  if (isCartWorkOrder(tpl)) return 'Program Cart-1';
+  if (BUILDING_DEFS[tpl.buildingType].programmable) {
+    if (world) {
+      const b =
+        world.buildings.find((x) => x.type === tpl.buildingType && x.state === 'operational') ??
+        world.buildings.find((x) => x.type === tpl.buildingType);
+      if (!b) return `Build ${BUILDING_DEFS[tpl.buildingType].label}`;
+      if (b.state !== 'operational') return `Show ${BUILDING_DEFS[tpl.buildingType].label}`;
+    }
+    return `Program ${BUILDING_DEFS[tpl.buildingType].label}`;
+  }
+  return 'Open Request';
+}
+
 /** Debug-only auto-action shortcut (kept behind __REBOOT_DEBUG_AUTO_ACTION__ for tests). */
 export function runObjectiveAction(world: GameWorld, action: ObjectiveAction): void {
   if (!(window as { __REBOOT_DEBUG_AUTO_ACTION__?: boolean }).__REBOOT_DEBUG_AUTO_ACTION__) return;
@@ -152,7 +231,12 @@ export function runObjectiveAction(world: GameWorld, action: ObjectiveAction): v
         play('click');
         return;
       }
-      useGame.setState({ panel: 'build', buildHighlight: action.building });
+      useGame.setState({
+        panel: 'build',
+        buildHighlight: action.building,
+        terminalMachineId: null,
+        terminalBuildingId: null,
+      });
       play('click');
       break;
     }

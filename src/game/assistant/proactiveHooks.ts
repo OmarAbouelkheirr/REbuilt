@@ -9,7 +9,7 @@ export interface SimpleDiagnostic {
   line?: number;
 }
 
-export function getObjectiveSnapshot(world: GameWorld): { objectiveKey: string | null; inCodeLesson: boolean } {
+export function getObjectiveSnapshot(world: GameWorld) {
   const st = useGame.getState();
   const view = st.director ? st.director.view(world) : null;
   const currentObj =
@@ -18,7 +18,7 @@ export function getObjectiveSnapshot(world: GameWorld): { objectiveKey: string |
     null;
   const objectiveKey = currentObj ? currentObj.id : null;
   const inCodeLesson = currentObj ? currentObj.id in TEXT_LESSONS : false;
-  return { objectiveKey, inCodeLesson };
+  return { objectiveKey, inCodeLesson, currentObj };
 }
 
 /** Reports a local code run to the ProactiveCoach (0 API calls). */

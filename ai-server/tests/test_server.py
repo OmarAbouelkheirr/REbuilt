@@ -123,29 +123,35 @@ def test_background_summary_saved_and_loaded_in_next_session():
     )
     provider = ScriptedProvider([[TextChunk("Try checking line 2.")], [TextChunk("Welcome back!")]])
     summarizer_provider = ScriptedProvider([[TextChunk(summary_json)]])
-    client = client_for(provider, summarizer_provider=summarizer_provider)
+    # One client context keeps one event loop, so the background summary task is not cancelled on disconnect.
+    with client_for(provider, summarizer_provider=summarizer_provider) as client:
 
-    # First session: chat and disconnect -> triggers background summarizer.
-    with client.websocket_connect("/ws") as ws:
-        ws.send_json({**HELLO, "session_id": "s1", "player_id": "player-42"})
-        ws.send_json({"type": "user_message", "text": "Why does my loop run twice?"})
-        assert read_until_done(ws)[-1]["type"] == "assistant_done"
+        # First session: chat and disconnect -> triggers background summarizer.
+        with client.websocket_connect("/ws") as ws:
+            ws.send_json({**HELLO, "session_id": "s1", "player_id": "player-42"})
+            ws.send_json({"type": "user_message", "text": "Why does my loop run twice?"})
+            assert read_until_done(ws)[-1]["type"] == "assistant_done"
 
-    assert len(summarizer_provider.calls) == 1
-    stored = client.app.state.memory_store.get("player-42")
-    assert stored is not None
-    assert stored.understood_concepts == ["repeat loops"]
+        import time
 
-    # Second session (new session_id, same player_id): memory is injected into the system prompt.
-    with client.websocket_connect("/ws") as ws:
-        ws.send_json({**HELLO, "session_id": "s2", "player_id": "player-42"})
-        ws.send_json(ASK)
-        assert read_until_done(ws)[-1]["type"] == "assistant_done"
+        deadline = time.monotonic() + 2.0
+        while client.app.state.memory_store.get("player-42") is None and time.monotonic() < deadline:
+            time.sleep(0.02)
+        assert len(summarizer_provider.calls) == 1
+        stored = client.app.state.memory_store.get("player-42")
+        assert stored is not None
+        assert stored.understood_concepts == ["repeat loops"]
 
-    second_system = provider.calls[1]["messages"][0]["content"]
-    assert "<learner_memory>" in second_system
-    assert "repeat loops" in second_system
-    assert "off-by-one" in second_system
+        # Second session (new session_id, same player_id): memory is injected into the system prompt.
+        with client.websocket_connect("/ws") as ws:
+            ws.send_json({**HELLO, "session_id": "s2", "player_id": "player-42"})
+            ws.send_json(ASK)
+            assert read_until_done(ws)[-1]["type"] == "assistant_done"
+
+        second_system = provider.calls[1]["messages"][0]["content"]
+        assert "<learner_memory>" in second_system
+        assert "repeat loops" in second_system
+        assert "off-by-one" in second_system
 
 
 def test_forget_me_clears_memory_and_prevents_resummarization():

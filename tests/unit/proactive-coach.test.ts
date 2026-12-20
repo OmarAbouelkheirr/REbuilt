@@ -1,5 +1,70 @@
 import { describe, expect, it } from 'vitest';
 import { ProactiveCoach } from '../../src/game/assistant/proactiveCoach';
+import { evidenceFor, newPath, recordCompletion } from '../../src/game/learningPath';
+
+describe('HUB reactions to world events', () => {
+  it('ignores loaded history and runs, then celebrates a confirmed retry once', () => {
+    const coach = new ProactiveCoach({ cooldownMs: 0 });
+    const path = newPath();
+    evidenceFor(path, 'order').runs = 1;
+    recordCompletion(path, 'order');
+    coach.startSession(path);
+    evidenceFor(path, 'loop').runs = 4;
+    coach.observeWorld(path, 'loop', false, null, 1000);
+    expect(coach.getSnapshot()).toBeNull();
+    recordCompletion(path, 'loop');
+    coach.observeWorld(path, 'variables', true, null, 2000);
+    expect(coach.getSnapshot()).toBeNull();
+    coach.observeWorld(path, 'variables', false, null, 3000);
+    expect(coach.getSnapshot()).toMatchObject({ reason: 'achievement', mood: 'celebrate' });
+    expect(coach.getSnapshot()?.messageAr).toContain('4');
+    coach.dismiss();
+    coach.observeWorld(path, 'variables', false, null, 4000);
+    expect(coach.getSnapshot()).toBeNull();
+  });
+
+  it('offers a map only after sustained distance from the same target, then clears on return', () => {
+    const coach = new ProactiveCoach();
+    const path = newPath();
+    const check = (distance: number, now: number, key = 'machine/cart') =>
+      coach.observeWorld(path, 'repair', false, { key, distance }, now);
+    check(3, 1000);
+    check(15, 5000);
+    expect(coach.getSnapshot()).toBeNull();
+    check(4, 20000, 'machine/other');
+    check(16, 22000, 'machine/other');
+    expect(coach.getSnapshot()).toBeNull();
+    check(18, 38000, 'machine/other');
+    expect(coach.getSnapshot()?.reason).toBe('off_course');
+    check(5, 42000, 'machine/other');
+    expect(coach.getSnapshot()).toBeNull();
+  });
+
+  it('waits longer after two high-readiness completions', () => {
+    const coach = new ProactiveCoach({ idleMs: 1000 });
+    const path = newPath();
+    for (const task of ['order', 'loop']) {
+      Object.assign(evidenceFor(path, task), { runs: 1, reused: true });
+      recordCompletion(path, task);
+    }
+    coach.startSession(path);
+    coach.syncObjective('variables', 100);
+    const input = { objectiveKey: 'variables', inCodeLesson: true, hasOpenEditor: true, assistantOpen: false };
+    expect(coach.checkIdle({ ...input, now: 1200 })).toBeNull();
+    expect(coach.checkIdle({ ...input, now: 2200 })?.reason).toBe('idle_in_lesson');
+  });
+
+  it('recognizes a recurring error across tasks but not across different actors', () => {
+    const coach = new ProactiveCoach();
+    const run = (objectiveKey: string, source: string, owner = 'Cart') =>
+      coach.recordProgramRun({ objectiveKey, owner, source, errorKey: '1:missing argument' });
+    run('order', 'x');
+    run('other', 'x', 'Nadia');
+    expect(run('other', 'y', 'Nadia')).toBeNull();
+    run('loop', 'x');
+    expect(run('loop', 'y')?.reason).toBe('familiar_error');
+  });
+});
 
 describe('ProactiveCoach', () => {
   it('nudges after 2 consecutive failed runs with unchanged code', () => {

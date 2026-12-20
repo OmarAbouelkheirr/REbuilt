@@ -48,7 +48,8 @@ const FLIP_POOL = 10;
 
 const COLORS = {
   dust: new THREE.Color(getPaletteHex('ground-dirt')),
-  dust2: new THREE.Color(getPaletteHex('concrete-mid')),
+  dust2: new THREE.Color(getPaletteHex('ground-dirt')).offsetHSL(0.015, -0.05, 0.12),
+  dirtDark: new THREE.Color(getPaletteHex('ground-dirt')).offsetHSL(-0.01, 0.05, -0.14),
   spark: new THREE.Color(FEEDBACK_COLORS.sparkHot),
   spark2: new THREE.Color(getPaletteHex('safety-amber')),
   cyan: new THREE.Color(getPaletteHex('tech-cyan')),
@@ -73,7 +74,7 @@ export function Vfx({ world, reducedMotion }: { world: GameWorld; reducedMotion:
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(MAX * 3), 3));
     g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(MAX * 3), 3));
     const mat = new THREE.PointsMaterial({
-      size: 0.56,
+      size: 0.78,
       map: softTex,
       alphaTest: 0.04,
       vertexColors: true,
@@ -171,18 +172,17 @@ export function Vfx({ world, reducedMotion }: { world: GameWorld; reducedMotion:
     while (queue.length > 0) {
       const b = queue.shift()!;
       const y = sampleWorldHeight(b.x, b.z);
-      if (!reducedMotion && (b.kind === 'sparks' || b.kind === 'build' || b.kind === 'boot')) {
+      if (!reducedMotion && (b.kind === 'sparks' || b.kind === 'boot')) {
         const slot = flipSlots.find((f) => !f.active);
         if (slot) {
-          const isSmoke = b.kind === 'build';
           slot.active = true;
-          slot.kind = isSmoke ? 'smoke' : 'sparks';
+          slot.kind = 'sparks';
           slot.x = b.x;
-          slot.y = y + (isSmoke ? 1.8 : 1.15);
+          slot.y = y + 1.15;
           slot.z = b.z;
           slot.life = 0;
-          slot.max = isSmoke ? 0.72 : 0.44;
-          slot.scale = b.kind === 'boot' ? 5.2 : isSmoke ? 4.4 : 2.9;
+          slot.max = 0.44;
+          slot.scale = b.kind === 'boot' ? 5.2 : 2.9;
         }
       }
       const count = reducedMotion
@@ -190,7 +190,7 @@ export function Vfx({ world, reducedMotion }: { world: GameWorld; reducedMotion:
         : b.kind === 'boot'
           ? 120
           : b.kind === 'build'
-            ? 60
+            ? 85
             : b.kind === 'radio'
               ? 36
               : b.kind === 'sparks'
@@ -203,15 +203,17 @@ export function Vfx({ world, reducedMotion }: { world: GameWorld; reducedMotion:
         const sp =
           b.kind === 'boot'
             ? 1 + Math.random() * 2
-            : b.kind === 'radio'
-              ? 5 + Math.random() * 2
-              : b.kind === 'sparks'
-                ? 2 + Math.random() * 3
-                : b.kind === 'smoke'
-                  ? 0.25 + Math.random() * 0.35
-                  : b.kind === 'water'
-                    ? 0.35 + Math.random() * 0.5
-                    : 0.6 + Math.random() * 1.4;
+            : b.kind === 'build'
+              ? 1.5 + Math.random() * 2.4
+              : b.kind === 'radio'
+                ? 5 + Math.random() * 2
+                : b.kind === 'sparks'
+                  ? 2 + Math.random() * 3
+                  : b.kind === 'smoke'
+                    ? 0.25 + Math.random() * 0.35
+                    : b.kind === 'water'
+                      ? 0.35 + Math.random() * 0.5
+                      : 0.6 + Math.random() * 1.4;
         const color =
           b.kind === 'sparks'
             ? Math.random() < 0.5
@@ -227,12 +229,18 @@ export function Vfx({ world, reducedMotion }: { world: GameWorld; reducedMotion:
                   : COLORS.teal
                 : b.kind === 'smoke'
                   ? COLORS.smoke
-                  : Math.random() < 0.5
-                    ? COLORS.dust
-                    : COLORS.dust2;
+                  : b.kind === 'build'
+                    ? i % 3 === 0
+                      ? COLORS.dirtDark
+                      : i % 3 === 1
+                        ? COLORS.dust
+                        : COLORS.dust2
+                    : Math.random() < 0.5
+                      ? COLORS.dust
+                      : COLORS.dust2;
         const r =
           b.kind === 'build'
-            ? 3 + Math.random() * 2
+            ? 2.4 + Math.random() * 2.4
             : b.kind === 'boot'
               ? Math.random() * 6
               : b.kind === 'radio'
@@ -240,44 +248,60 @@ export function Vfx({ world, reducedMotion }: { world: GameWorld; reducedMotion:
                 : 0.3;
         particles.push({
           x: b.x + Math.cos(a) * r,
-          y: y + (b.kind === 'smoke' ? 3.2 : b.kind === 'radio' ? 2.4 : b.kind === 'sparkle' ? 1.2 : 0.6),
+          y:
+            y +
+            (b.kind === 'smoke'
+              ? 3.2
+              : b.kind === 'radio'
+                ? 2.4
+                : b.kind === 'sparkle'
+                  ? 1.2
+                  : b.kind === 'build'
+                    ? 0.2 + Math.random() * 0.35
+                    : 0.6),
           z: b.z + Math.sin(a) * r,
           vx: Math.cos(a) * sp * (b.kind === 'boot' ? 0.2 : 1),
           vy:
             b.kind === 'boot'
               ? 3 + Math.random() * 5
-              : b.kind === 'sparks'
-                ? 2 + Math.random() * 3
-                : b.kind === 'smoke'
-                  ? 1.2 + Math.random() * 0.8
-                  : b.kind === 'water'
-                    ? 0.7 + Math.random() * 0.7
-                    : b.kind === 'radio'
-                      ? 0.4
-                      : 0.8 + Math.random() * 1.2,
+              : b.kind === 'build'
+                ? 1.3 + Math.random() * 2.1
+                : b.kind === 'sparks'
+                  ? 2 + Math.random() * 3
+                  : b.kind === 'smoke'
+                    ? 1.2 + Math.random() * 0.8
+                    : b.kind === 'water'
+                      ? 0.7 + Math.random() * 0.7
+                      : b.kind === 'radio'
+                        ? 0.4
+                        : 0.8 + Math.random() * 1.2,
           vz: Math.sin(a) * sp * (b.kind === 'boot' ? 0.2 : 1),
           life: 0,
           max:
             b.kind === 'boot'
               ? 2.2
-              : b.kind === 'smoke'
-                ? 1.8
-                : b.kind === 'water'
-                  ? 0.9
-                  : b.kind === 'radio'
-                    ? 1.0
-                    : b.kind === 'sparks'
-                      ? 0.65
-                      : 1.1,
+              : b.kind === 'build'
+                ? 0.65 + Math.random() * 0.35
+                : b.kind === 'smoke'
+                  ? 1.8
+                  : b.kind === 'water'
+                    ? 0.9
+                    : b.kind === 'radio'
+                      ? 1.0
+                      : b.kind === 'sparks'
+                        ? 0.65
+                        : 1.1,
           color,
           gravity:
             b.kind === 'sparks'
               ? 9
-              : b.kind === 'boot' || b.kind === 'smoke'
-                ? -0.35
-                : b.kind === 'radio'
-                  ? 0
-                  : 1.4,
+              : b.kind === 'build'
+                ? 5.8
+                : b.kind === 'boot' || b.kind === 'smoke'
+                  ? -0.35
+                  : b.kind === 'radio'
+                    ? 0
+                    : 1.4,
         });
       }
     }
@@ -380,9 +404,10 @@ export function Vfx({ world, reducedMotion }: { world: GameWorld; reducedMotion:
         mat.map.offset.set(col / cols, 1 - (row + 1) / rows);
       }
       sp.visible = true;
-      sp.position.set(slot.x, slot.y + t * (slot.kind === 'smoke' ? 1.2 : 0.35), slot.z);
+      mat.color.copy(slot.kind === 'smoke' ? COLORS.dust : COLORS.white);
+      sp.position.set(slot.x, slot.y + t * (slot.kind === 'smoke' ? 0.65 : 0.35), slot.z);
       sp.scale.setScalar(slot.scale * (0.85 + t * 0.28));
-      mat.opacity = t > 0.8 ? (1 - t) * 5 : 0.96;
+      mat.opacity = t > 0.8 ? (1 - t) * 5 : slot.kind === 'smoke' ? 0.82 : 0.96;
     }
   });
 

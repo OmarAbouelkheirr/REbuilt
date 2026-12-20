@@ -912,8 +912,10 @@ function exprOrDiag(cur: TokenCursor, src: SourceLine, ctx: Ctx, stop?: Set<stri
 
 function hasAction(body: Stmt[]): boolean {
   return body.some((s) => {
-    if (s.kind === 'command') return true;
-    if (s.kind === 'repeat' || s.kind === 'forever' || s.kind === 'while') return hasAction(s.body);
+    if (s.kind === 'command' || s.kind === 'call') return true;
+    if (s.kind === 'repeat' || s.kind === 'forever' || s.kind === 'while' || s.kind === 'forEach')
+      return hasAction(s.body);
+    if (s.kind === 'try') return hasAction(s.body) || hasAction(s.onError);
     if (s.kind === 'if') return hasAction(s.then) || hasAction(s.otherwise);
     return false;
   });

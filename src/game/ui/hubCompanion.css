@@ -1,0 +1,184 @@
+.hv-mini, .hub-voice-pill.hv-console {
+  --hv-ink: #202c34;
+  --hv-ear: #f4ae4b;
+  --hv-shine: #fff1ac;
+  --hv-shade: #b2aaa1;
+  --hv-shell: #fff3d6;
+  --hv-screen: #182831;
+  --hv-reflection: #354b55;
+  --hv-cheek: #ff9b72;
+  --hv-vent: #987e66;
+  --signal: #67e8f5;
+}
+.hub-voice-pill.hv-console {
+  position: absolute;
+  right: 0.9rem;
+  bottom: 0.9rem;
+  z-index: 37;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  height: 3.45rem;
+  padding: 0 0.4rem 0 0.1rem;
+  border: 2px solid #202932;
+  border-radius: 1.15rem;
+  background: linear-gradient(#354651, #202d35);
+  box-shadow: inset 0 2px #ffffff38, 0 3px #151d23, 0 6px 10px #1b181738;
+  color: #fff6e2;
+  pointer-events: auto;
+}
+.hv-console .hv-chat, .hv-console .hv-call {
+  display: flex;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  gap: 0.38rem;
+  padding: 0 0.28rem;
+  font: inherit;
+  cursor: pointer;
+  border-radius: 0.85rem;
+}
+.hv-console .hv-chat:is(:hover,[aria-expanded=true]) { color: var(--signal); }
+.hv-console .hv-chat:hover .hv-gaze { transform: translateX(3px); }
+.hv-console .hv-chat:disabled, .hv-console .hv-call:disabled { opacity: 0.55; cursor: not-allowed; }
+.hv-console button:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+.hv-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 5.9rem;
+  white-space: nowrap;
+  font: 800 0.94rem var(--font-display, sans-serif);
+}
+.hv-title kbd {
+  font: bold 0.72rem monospace;
+  color: #c6d8dc;
+  padding: 0.09rem 0.28rem;
+  border: 1px solid #ffffff50;
+  border-bottom-width: 2px;
+  border-radius: 5px;
+}
+.hv-console.is-idle .hv-signal { display: none; }
+.hv-console.is-idle .hv-bot { bottom: -0.2rem; }
+.hv-console .hv-call {
+  width: 2.6rem;
+  height: 2.6rem;
+  background: linear-gradient(#8df6e9, #43c7c0);
+  color: var(--hv-screen);
+  border: 2px solid #15282e;
+  box-shadow: inset 0 2px #ffffff85, inset 0 -3px #178c9259;
+}
+.hv-console .hv-call:hover:enabled { filter: brightness(1.12); }
+.hv-console .hv-call:active:enabled { transform: translateY(1px); }
+.hv-console.is-in-terminal { right: 0.9rem; bottom: auto; top: 4rem; }
+.hv-console.is-thinking, .hv-console.is-finalizing, .hv-console.is-connecting { --signal: #ffca61; }
+.hv-console.is-hearing { --signal: #67f3be; }
+.hv-console.is-speaking { --signal: #68edff; }
+.hv-face {
+  --amplitude: 0;
+  width: 4.2rem;
+  height: 100%;
+  position: relative;
+  flex: none;
+}
+.hv-bot {
+  position: absolute;
+  width: 100%;
+  bottom: 0.1rem;
+  left: 0;
+  overflow: visible;
+  filter: drop-shadow(0 2px 1px #0005);
+}
+.hv-head, .hv-eyes, .hv-mouth {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 100ms ease;
+}
+.hv-head { animation: hv-hover 3s ease-in-out infinite; }
+.hv-eyes { animation: hv-blink 4.2s infinite; }
+.hv-gaze { transition: transform 200ms; }
+.is-hearing .hv-head { animation: none; transform: translateY(-3px) rotate(-10deg); }
+.is-thinking .hv-gaze, .is-finalizing .hv-gaze { transform: translate(4px,-4px); }
+.is-thinking .hv-head { animation: hv-ponder 1.7s ease-in-out infinite; }
+.is-speaking .hv-head { animation: none; transform: translateY(calc(-4px * var(--amplitude))); }
+[data-talking] .hv-mouth, .hv-mini .hv-mouth { transform: scaleY(calc(0.8 + var(--amplitude) * 1.4)); transition-duration: 55ms; }
+.hv-mini { display: flex; flex: none; height: 3rem; }
+.hv-mini .hv-face { width: 3.3rem; }
+.hv-mini .hv-signal, .hv-smile-eyes { display: none; }
+[data-mood="celebrate"] .hv-head { --signal: #85ffbc; animation: hv-hop 550ms ease 2; }
+[data-mood="celebrate"] .hv-eyes { display: none; }
+[data-mood="celebrate"] .hv-smile-eyes { display: block; }
+[data-mood="playful"] .hv-eyes rect:last-child {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: hv-wink 1.6s ease 2;
+}
+[data-mood="playful"] .hv-head { --signal: #edaaff; transform: rotate(8deg); animation: none; }
+[data-mood="concern"] .hv-head { --signal: #ffbd64; transform: rotate(-8deg); animation: none; }
+[data-mood="concern"] .hv-eyes { transform: scale(1.15); animation: none; }
+[data-mood="concern"] .hv-mouth { d: path("M44 59 Q50 53 56 59 Q50 56 44 59"); }
+[data-mood="encourage"] .hv-head { --signal: #8fe5ff; animation: hv-nod 800ms ease 2; }
+[data-mood="explain"] .hv-head { animation: hv-ponder 2.5s ease-in-out infinite; }
+@keyframes hv-hop { 40% { transform: translateY(-9px) rotate(-6deg); } 80% { transform: translateY(2px); } }
+@keyframes hv-wink { 20%, 45% { transform: scaleY(0.18); } }
+@keyframes hv-nod { 50% { transform: translateY(4px) rotate(4deg); } }
+.hv-signal {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15rem;
+  height: 0.65rem;
+  position: absolute;
+  bottom: 0.09rem;
+  width: 100%;
+}
+.hv-signal i {
+  --h: 0.24rem;
+  width: 0.17rem;
+  border-radius: 1rem;
+  height: calc(0.14rem + var(--h) * var(--amplitude));
+  background: var(--signal);
+  transition: height 65ms;
+}
+.hv-signal i:nth-child(even) { --h: 0.56rem; animation-delay: 0.14s; }
+.hv-signal i:nth-child(4) { --h: 0.78rem; }
+.hv-console:is(.is-connecting,.is-finalizing,.is-thinking) .hv-signal i {
+  animation: hv-wait 850ms ease infinite alternate;
+}
+.hv-console .hv-signal i:nth-child(even) { animation-delay: -450ms; }
+.hv-console .hub-voice-state {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  width: 5.9rem;
+  font-weight: 800;
+  line-height: 1.18;
+  white-space: nowrap;
+}
+.hv-console .hub-voice-state-en { font-size: 0.78rem; }
+.hv-console .hub-voice-state-ar { color: var(--signal); text-align: left; font-size: 0.8rem; }
+.hv-console .hub-voice-stop {
+  display: grid;
+  place-items: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid #1c2229;
+  box-shadow: inset 0 2px #ffffff55, 0 2px #131b22;
+  background: #d64a3b;
+  color: white;
+  cursor: pointer;
+}
+.hv-console .hub-voice-stop:hover { background: #ed5944; }
+@keyframes hv-hover { 50% { transform: translateY(-3px); } }
+@keyframes hv-blink { 0%, 45%, 49%, 100% { transform: scaleY(1); } 47% { transform: scaleY(0.08); } }
+@keyframes hv-ponder { 50% { transform: rotate(9deg) translateY(-3px); } }
+@keyframes hv-wait { to { transform: translateY(-3px); opacity: 0.4; } }
+@media (prefers-reduced-motion: reduce) {
+  .hv-console .hv-face *, .hv-mini .hv-face * { animation: none; transition: none; }
+  .hv-console .hv-head, .hv-console .hv-mouth { transform: none; }
+}

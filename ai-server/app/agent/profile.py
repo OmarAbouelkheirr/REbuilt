@@ -45,8 +45,9 @@ def style_guidance(profile: LearnerProfile | None) -> str:
 
     if age == "under_10" and exp in (None, "first_time", "blocks"):
         return (
-            "Keep sentences very short and friendly. Use simple analogies from the camp and machines. "
-            "Avoid technical jargon and explain one tiny step at a time."
+            "Keep sentences very short and friendly: at most 3 short sentences per reply. Use simple analogies "
+            "from the camp and machines. Avoid technical jargon (say 'a counter that remembers a number', not "
+            "'variable'; 'do it again' before 'loop') and explain one tiny step at a time."
         )
     if age == "18_plus" and exp == "programmer":
         return (

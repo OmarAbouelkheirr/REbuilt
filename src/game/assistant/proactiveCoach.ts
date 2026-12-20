@@ -1,12 +1,17 @@
 /**
- * Local Proactive AI Coach (0 API calls until the player accepts).
+ * Local proactive decisions. New voiced reactions use Live only for playback.
  *
  * Watches code runs, repeated errors, unchanged re-runs, and idle pauses inside
  * active coding lessons. Surfaces a single non-blocking HUB nudge with strict
  * anti-annoyance guards (per-objective dismissal, per-reason dedup, cooldown).
  */
 
+import { consistentlyIndependent, objectiveSpec, type LearningPath } from '../learningPath';
+
 export type ProactiveReason =
+  | 'achievement'
+  | 'off_course'
+  | 'familiar_error'
   | 'repeated_error'
   | 'unchanged_failed_run'
   | 'no_progress_runs'
@@ -21,6 +26,8 @@ export interface ProactiveNudge {
   promptEn: string;
   promptAr: string;
   line?: number;
+  mood?: 'celebrate' | 'playful' | 'concern' | 'encourage' | 'explain';
+  targetKey?: string;
 }
 
 export interface ProgramRunObservation {
@@ -78,6 +85,76 @@ export class ProactiveCoach {
   private shownReasons = new Set<string>();
   private listeners = new Set<() => void>();
   private seq = 0;
+  private independent = false;
+  private lastCompleted = '';
+  private journey: { key: string; distance: number; since: number } | null = null;
+  private previousErrors = new Map<string, string>();
+  private pendingPraise: { task: string; at: number } | null = null;
+
+  startSession(path: LearningPath): void {
+    this.reset();
+    this.lastCompleted = path.history?.at(-1) ?? '';
+    this.independent = consistentlyIndependent(path);
+  }
+
+  observeWorld(path: LearningPath, objective: string | null, blocked: boolean,
+    destination: { key: string; distance: number } | null, now = Date.now()): void {
+    const task = path.history?.at(-1) ?? '';
+    if (task !== this.lastCompleted) {
+      this.lastCompleted = task;
+      this.independent = consistentlyIndependent(path);
+      this.pendingPraise = task ? { task, at: now } : null;
+    }
+    if (objective !== this.currentObjective) {
+      this.journey = null;
+      this.syncObjective(objective, now);
+    }
+    if (blocked) {
+      this.journey = null;
+      this.lastActivityAt = now;
+      return;
+    }
+    if (this.pendingPraise) {
+      const { task: id, at } = this.pendingPraise;
+      this.pendingPraise = null;
+      const row = path.evidence[id];
+      if (now - at < 30000 && row?.completed && row.runs > 0 && this.canShow(id, 'achievement', false, now)) {
+        const reusedLoop = row.reused && objectiveSpec(id)?.reuses === 'loop';
+        const first = row.runs === 1 && row.errors === 0;
+        this.trigger({
+          reason: 'achievement', objectiveKey: id, promptEn: '', promptAr: '',
+          mood: first ? 'playful' : 'celebrate',
+          messageEn: row.runs > 1 ? `You stuck with it for ${row.runs} runs. You did it!`
+            : reusedLoop ? 'You put that loop to work again. Nice thinking!' : first ? 'First run and it worked! High five!' : 'You got it working. Nice job!',
+          messageAr: row.runs > 1 ? `نجحت في المحاولة رقم ${row.runs}! عاش على إصرارك!`
+            : reusedLoop ? 'استخدمت التكرار تاني في مكانه. حلوة دي!' : first ? 'من أول محاولة؟ كفّك!' : 'اشتغلت! عاش عليك!',
+        }, now);
+        return;
+      }
+    }
+    if (this.activeNudge?.reason === 'off_course' &&
+        (this.activeNudge.targetKey !== destination?.key || (destination?.distance ?? 0) < 8)) {
+      this.markChatUsed(now);
+    }
+    if (!objective || !destination) {
+      this.journey = null;
+      return;
+    }
+    const { key, distance } = destination;
+    if (!this.journey || this.journey.key !== key || distance < this.journey.distance) {
+      this.journey = { key, distance, since: now };
+    }
+    const away = distance - this.journey.distance;
+    if (away < 4) this.journey.since = now;
+    if (distance >= 14 && away >= 9 && now - this.journey.since >= 15000 &&
+      this.canShow(objective, 'off_course', false, now)) {
+      this.trigger({
+        objectiveKey: objective, targetKey: key, reason: 'off_course', mood: 'concern',
+        messageEn: 'Your target is back the other way. Want me to point it out?',
+        messageAr: 'إحنا بنبعد عن الهدف شوية. أوريك مكانه؟', promptAr: '', promptEn: '',
+      }, now);
+    }
+  }
 
   constructor(options: ProactiveCoachOptions = {}) {
     this.cooldownMs = options.cooldownMs ?? DEFAULT_COOLDOWN_MS;
@@ -133,6 +210,10 @@ export class ProactiveCoach {
     }
   }
 
+  noteEditorActivity(now = Date.now()): void {
+    this.lastActivityAt = now;
+  }
+
   dismiss(): void {
     if (this.activeNudge === null) return;
     this.dismissedObjectives.add(this.activeNudge.objectiveKey);
@@ -150,6 +231,10 @@ export class ProactiveCoach {
   }
 
   reset(): void {
+    this.independent = false;
+    this.lastCompleted = '';
+    this.journey = this.pendingPraise = null;
+    this.previousErrors.clear();
     this.activeNudge = null;
     this.currentObjective = null;
     this.lastActivityAt = 0;
@@ -170,7 +255,7 @@ export class ProactiveCoach {
     if (this.activeNudge !== null) return false;
     if (this.dismissedObjectives.has(objectiveKey)) return false;
     if (this.shownReasons.has(`${objectiveKey}:${reason}`)) return false;
-    if (now - this.lastNudgeAt < this.cooldownMs) return false;
+    if (now - this.lastNudgeAt < this.cooldownMs * (this.independent ? 2 : 1)) return false;
     return true;
   }
 
@@ -195,6 +280,9 @@ export class ProactiveCoach {
     const assistantOpen = Boolean(obs.assistantOpen);
 
     if (obs.errorKey) {
+      const signature = obs.owner + ':' + obs.errorKey.replace(/^\d+:/, '').trim();
+      const previous = this.previousErrors.get(signature);
+      if (!previous) this.previousErrors.set(signature, objectiveKey);
       this.cleanRunsOnObjective = 0;
       if (this.lastHadError && normalizedSource === this.lastSource) {
         this.unchangedFailedRuns += 1;
@@ -211,6 +299,16 @@ export class ProactiveCoach {
       this.lastHadError = true;
 
       const line = obs.errorLine ?? undefined;
+      if (previous && previous !== objectiveKey && this.sameErrorStreak >= 2 &&
+        this.canShow(objectiveKey, 'familiar_error', assistantOpen, now)) {
+        this.previousErrors.set(signature, objectiveKey);
+        return this.trigger({
+          objectiveKey, line, reason: 'familiar_error', mood: 'encourage',
+          messageAr: 'قابلنا نفس رسالة الخطأ قبل كده. نراجعها سوا؟',
+          messageEn: 'We saw this error on an earlier step. Want to check it together?',
+          promptAr: 'ساعدني أفهم رسالة الخطأ الحالية.', promptEn: 'Help me understand the current error.',
+        }, now);
+      }
       if (
         this.unchangedFailedRuns >= this.unchangedRunThreshold &&
         this.canShow(objectiveKey, 'unchanged_failed_run', assistantOpen, now)
@@ -301,7 +399,7 @@ export class ProactiveCoach {
       this.lastActivityAt = now;
       return null;
     }
-    if (now - this.lastActivityAt < this.idleMs) {
+    if (now - this.lastActivityAt < this.idleMs * (this.independent ? 2 : 1)) {
       return null;
     }
     if (!this.canShow(input.objectiveKey, 'idle_in_lesson', false, now)) {

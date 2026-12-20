@@ -14,6 +14,18 @@ REBOOT is a post-collapse industrial rebuilding RTS game that teaches programmin
 - Assets: Phase 2 (13) Game Ready; Phase 1 (11) and Phase 3 (22) in catalog review. Check `npm run catalog:list` for live status.
 - Two entries: the Asset Previewer (`index.html`, `src/previewer/`) and the game (`game.html`, `src/game/`). The simulation (`src/sim/`, `src/game/sim/`) and REBOOT Script (`src/script/`) stay free of React and Three.js.
 
+## AI & Voice System (`feature/ai-features`)
+
+- **Key rotation:** `ai-server/app/llm/keys.py` rotates up to 4 Gemini keys (`GEMINI_API_KEY`..`_4`) and 6 Groq keys (`GROQ_API_KEY`..`_6`). Any new rotated key must be added to `keys.py`, `ai-server/worker.py`, and `scripts/deploy-ai.mjs` (enforced by `ai-server/tests/test_deploy_secrets.py`). Never commit `ai-server/.env`.
+- **Pre-generated character voices:** `scripts/voice-generate.mjs --speaker <name>` (default `hub`) generates EN + Egyptian AR MP3 clips via Gemini TTS (`gemini-3.1-flash-tts-preview`), splits/trims with `ffmpeg`, verifies by transcription, and writes manifests under `public/assets/audio/voice/<speaker>/` from `src/game/content/voice/<speaker>VoiceLines.json`:
+  - `hub` (`Puck`): story lines + proactive nudges
+  - `mara` (`Kore`): 5 lines (10 clips)
+  - `teo` (`Charon`): 5 lines (10 clips)
+  - `hero` (`Fenrir`): 1 line (2 clips)
+- **Voice playback:** `src/game/audio/hubVoice.ts` maps all 4 speakers (`hub`, `mara`, `teo`, `hero`) and applies age-based `playbackRate` with preserved pitch. `SpeechCard` and `ChapterCompleteCard` in `src/game/ui/Hud.tsx` play any speaker with a matching clip; `jumpToChapter` in `src/game/session.ts` sets the chapter's opening line so speech matches normal starts.
+- **Live voice chat:** `ai-server` mints single-use Gemini Live tokens at `POST /api/live-token` (commit `b112565`), keeping API keys off the client; frontend modules live under `src/game/assistant/live/` (commit `2035002`).
+- **HUD positioning:** `.rover-bar` sits at `bottom: 8.8rem` above `.commandbar` (`eee666f`); `.asst-nudge.is-in-terminal` shifts left via `body:has(.terminal .cart-lab)` to clear the wide blocks editor (`min(44rem, 65vw)`, `8c0ac4a`).
+
 ## Stack & Architecture
 
 - See `docs/tech/TECH_STACK.md` and `docs/tech/ARCHITECTURE.md` for the authoritative core stack, planned dependencies, deferred optional technologies, and architectural principles.

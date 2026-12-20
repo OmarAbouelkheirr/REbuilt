@@ -65,6 +65,8 @@ export interface Building {
   lastCraftAt?: number;
   /** True when a programmable building (e.g. Floodlight) is switched off by code (`turn off`). */
   switchedOff?: boolean;
+  /** True when the building's last live rule outcome was wrong (e.g. lamp ON during daytime). */
+  lastLiveWrong?: boolean;
 }
 
 export interface ResourceNode {
@@ -161,6 +163,8 @@ export interface Settler extends Mover {
   carrying: { kind: ResourceKind; amount: number } | null;
   status: string;
   workTimer: number;
+  /** Optional proactive speech bubble displayed above the settler in WorldLabels. */
+  bubble?: { text: string; until: number; tier: 'mutter' | 'talk' | 'debate' };
 }
 
 export interface DailyFlowStats {
@@ -226,6 +230,8 @@ export type EntityRef =
   | { kind: 'hero'; id: 'hero' };
 
 export interface Program {
+  /** Keeps loose pieces and layout with this particular revision of the script. */
+  blockDraft?: { source: string; incomplete: boolean; state: Record<string, unknown> };
   id: string;
   name: string;
   source: string;
@@ -260,7 +266,10 @@ export type GameEvent =
   | { type: 'minigame-ready'; buildingId: string; kind: 'hub' | 'generator' | 'radio' }
   | { type: 'toast'; text: string; tone: 'info' | 'good' | 'warn' }
   | { type: 'say'; machineId: string; text: string }
-  | { type: 'impact'; x: number; z: number; strength: number };
+  | { type: 'impact'; x: number; z: number; strength: number }
+  | { type: 'work-order-offered'; orderId: string; speaker: 'teo' | 'ruth' | 'mara' | 'nadia'; fallbackText: string }
+  | { type: 'work-order-completed'; orderId: string; x: number; z: number; label: string; celebrationText: string }
+  | { type: 'power-delta'; x: number; z: number; text: string; good: boolean };
 
 export type SettlementTier = 'none' | 'camp' | 'outpost';
 

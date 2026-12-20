@@ -8,6 +8,7 @@ import {
   type LearnerProfile,
 } from './assistant/profile';
 import type { CampaignDirector, HighlightId } from './content/missions';
+import type { BeforeAfterSummary } from './content/workOrders';
 import type { BuildingType } from './sim/defs';
 import type { DialogueLine, EntityRef } from './sim/types';
 import type { GameWorld } from './sim/world';
@@ -38,6 +39,14 @@ export interface Settings {
   leftDragPan: boolean;
   edgeScroll: boolean;
   dyslexicFont: boolean;
+  /** Shorten ConceptCard replay delay for experienced coders. */
+  briefConceptCards?: boolean;
+  /** HUB speaks its story lines and nudges aloud (text always stays on screen). */
+  hubVoice: boolean;
+  /** HUB also reads replies to typed questions aloud (spoken questions always get a spoken reply). */
+  hubChatVoice: boolean;
+  /** Show the mic button so the player can talk to HUB. */
+  hubMic: boolean;
 }
 
 const SETTINGS_KEY = 'reboot-game-settings';
@@ -51,6 +60,9 @@ function loadSettings(): Settings {
     leftDragPan: true,
     edgeScroll: false,
     dyslexicFont: false,
+    hubVoice: true,
+    hubChatVoice: false,
+    hubMic: true,
   };
   try {
     const raw = window.localStorage.getItem(SETTINGS_KEY);
@@ -110,6 +122,10 @@ export interface GameStore {
   consoleOpen: boolean;
   /** AI Assistant chat drawer open. */
   assistantOpen: boolean;
+  /** Toggleable judge/dev AI Trace panel. */
+  aiTraceOpen: boolean;
+  /** Before/after summary card shown once when a work order completes live. */
+  beforeAfterCard: BeforeAfterSummary | null;
   /** First-run learner onboarding modal open (shown before ChapterBriefCard on newGame). */
   onboardingOpen: boolean;
   /** Learner profile (name, age band, coding experience). */
@@ -178,6 +194,8 @@ export const useGame = create<GameStore>()((set, get) => ({
   consoleOpen: false,
   assistantOpen: false,
   onboardingOpen: false,
+  aiTraceOpen: false,
+  beforeAfterCard: null,
   profile: loadStoredProfile(),
   toasts: [],
   floaters: [],
@@ -200,8 +218,11 @@ export const useGame = create<GameStore>()((set, get) => ({
   bump: () => set((s) => ({ version: s.version + 1 })),
   toast: (text, tone = 'info') => {
     const now = performance.now();
+    const cur = get().toasts;
+    // Max 1 visible toast at a time, 3s lifetime, no duplicate active text.
+    if (cur.some((x) => x.text === text && now - x.at < 3000)) return;
     const t: Toast = { id: toastId++, text, tone, at: now };
-    set((s) => ({ toasts: [...s.toasts.filter((x) => now - x.at < 6000).slice(-3), t] }));
+    set({ toasts: [t] });
   },
   floater: (x, z, text, color) => {
     const now = performance.now();

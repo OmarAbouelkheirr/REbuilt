@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { UI_THEME } from '../../style/uiTheme';
 import { sampleWorldHeight } from '../../world/mapTerrain';
 import { labelView, projectToScreen } from '../scene/labelProjection';
 import { BUILDING_DEFS, PROFESSION_META } from '../sim/defs';
@@ -87,18 +88,33 @@ export function WorldLabels({ world }: { world: GameWorld }) {
         </Anchored>
       )}
       {world.settlers
-        .filter((s) => s.hungry || (selection?.kind === 'settler' && selection.id === s.id))
+        .filter(
+          (s) =>
+            s.hungry ||
+            (s.bubble && s.bubble.until > world.time) ||
+            (selection?.kind === 'settler' && selection.id === s.id),
+        )
         .map((s) => {
           const meta = PROFESSION_META[s.profession];
           const sel = selection?.kind === 'settler' && selection.id === s.id;
+          const hasBubble = Boolean(s.bubble && s.bubble.until > world.time);
           return (
             <Anchored key={s.id} get={() => s} height={2.45}>
-              <div className={`wl-pill ${s.hungry ? 'wl-error' : 'wl-idle'}`}>
-                <Icon
-                  name={s.hungry ? 'food' : s.canWork ? PROFESSION_ICON[s.profession] : 'home'}
-                  size={15}
-                />
-                {sel ? `${s.name} · ${s.canWork ? meta.label : 'Resident'}` : 'Hungry'}
+              <div className="wl-stack">
+                {hasBubble && s.bubble && (
+                  <div className={`wl-bubble ${s.bubble.tier === 'mutter' ? 'wl-bubble-mutter' : ''}`}>
+                    {s.bubble.text}
+                  </div>
+                )}
+                {(s.hungry || sel) && (
+                  <div className={`wl-pill ${s.hungry ? 'wl-error' : 'wl-idle'}`}>
+                    <Icon
+                      name={s.hungry ? 'food' : s.canWork ? PROFESSION_ICON[s.profession] : 'home'}
+                      size={15}
+                    />
+                    {sel ? `${s.name} · ${s.canWork ? meta.label : 'Resident'}` : 'Hungry'}
+                  </div>
+                )}
               </div>
             </Anchored>
           );
@@ -131,11 +147,16 @@ export function WorldLabels({ world }: { world: GameWorld }) {
         })
         .filter(
           ({ b, why, waitingFood, waitingKit }) =>
-            b.state !== 'operational' || why || waitingFood > 0 || waitingKit > 0 || selection?.id === b.id,
+            b.state !== 'operational' ||
+            why ||
+            b.lastLiveWrong ||
+            waitingFood > 0 ||
+            waitingKit > 0 ||
+            selection?.id === b.id,
         )
         .map(({ b, why, waitingFood, waitingKit }) => {
           const isSelected = selection?.kind === 'building' && selection.id === b.id;
-          const showFullCard = isSelected || b.state === 'construction';
+          const showFullCard = isSelected || b.state === 'construction' || Boolean(b.lastLiveWrong);
 
           // Compact, unmistakable pulsing alert pin when stopped/damaged/waiting haul (never blocks buildings behind!)
           if (!showFullCard) {
@@ -222,6 +243,16 @@ export function WorldLabels({ world }: { world: GameWorld }) {
                 {why && (
                   <div className="wl-build-sub wl-warn wl-why">
                     <Icon name={why.icon} size={14} /> {why.short}
+                  </div>
+                )}
+                {b.lastLiveWrong && (
+                  <div className="wl-build-sub wl-warn" style={{ color: UI_THEME.rustLight, fontWeight: 600 }}>
+                    ✗ {b.type === 'lamp' ? 'ON by day!' : 'Rule mismatch'}
+                  </div>
+                )}
+                {!b.lastLiveWrong && b.state === 'operational' && b.codeSource && (
+                  <div className="wl-build-sub" style={{ color: UI_THEME.green }}>
+                    ● Programmed
                   </div>
                 )}
               </div>

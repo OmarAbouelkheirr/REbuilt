@@ -1,3 +1,5 @@
+import { visibleEditor, instructions, lessonGoal } from '../ui/pilot';
+import { ordersGoal, ordersInstructions, visibleOrdersEditor } from '../ui/ordersProgram';
 /**
  * Pure summarizers that convert live REBOOT game state into the compact JSON shapes
  * required by the AI assistant protocol (ai-server/app/protocol.py) and
@@ -7,6 +9,8 @@ import { analyzeProgram, type Diagnostic, type RuntimeStatus } from '../../scrip
 import { allPages, pageOpen, type LibraryEntry } from '../content/library';
 import { MISSIONS, type CampaignDirector } from '../content/missions';
 import type { GameWorld } from '../sim/world';
+import { BUILDING_DEFS } from '../sim/defs';
+import { commandBarAvailability } from '../commandBar';
 import { TEXT_LESSONS } from '../ui/lessons';
 
 export interface AssistantGameState {
@@ -19,6 +23,14 @@ export interface AssistantGameState {
   codeTextMode?: boolean;
 }
 
+/** Matches ai-server/app/protocol.py `ActiveWorkOrderContext` (extra="forbid"). */
+export interface ActiveWorkOrderContext {
+  id: string;
+  goal: string;
+  failed_fixtures: string[];
+  current_code: string;
+}
+
 /** Matches ai-server/app/protocol.py `TurnContext` (extra="forbid"). */
 export interface TurnContext {
   objective: string | null;
@@ -27,6 +39,37 @@ export interface TurnContext {
   diagnostics: CompactDiagnostic[];
   in_code_lesson: boolean;
   open_editor?: string | null;
+  /** What the player can use right now, so HUB never sends them to something still locked. */
+  available?: AvailableNow;
+  active_work_order?: ActiveWorkOrderContext | null;
+}
+
+export interface AvailableNow {
+  chapter: number;
+  /** Command-bar buttons that show: `goal` always, plus build/code/library/report/logs once unlocked. */
+  hud: string[];
+  /** Shop labels of the buildings the player can place. */
+  buildings: string[];
+}
+
+export function availableNow(state: AssistantGameState): AvailableNow {
+  const a = commandBarAvailability(state.world, state.director);
+  const hud = ['goal'];
+  if (a.build) hud.push('build');
+  if (a.programs) hud.push('code');
+  if (a.library) hud.push('library');
+  if (a.report) hud.push('report');
+  if (a.logs) hud.push('logs');
+  return {
+    chapter: currentChapter(state.director),
+    hud,
+    buildings: a.unlockedBuildings.map((t) => BUILDING_DEFS[t].label),
+  };
+}
+
+function currentChapter(director: AssistantGameState['director']): number {
+  const parsed = Number.parseInt(director?.mission?.number ?? '1', 10);
+  return Number.isFinite(parsed) && parsed >= 1 ? parsed : 1;
 }
 
 export interface CompactDiagnostic {
@@ -86,8 +129,7 @@ export function resolvePlayerCode(
   if (opts?.machine_id) {
     const target = opts.machine_id.trim();
     const m =
-      world.machine(target) ??
-      world.machines.find((x) => x.name.toLowerCase() === target.toLowerCase());
+      world.machine(target) ?? world.machines.find((x) => x.name.toLowerCase() === target.toLowerCase());
     if (!m) return { ok: false, error: 'machine_not_found' };
     const prog = m.programId ? world.programs.find((p) => p.id === m.programId) : undefined;
     return { ok: true, data: { owner: `machine:${m.id}`, source: prog?.source ?? '', isOrders: false } };
@@ -96,8 +138,7 @@ export function resolvePlayerCode(
   if (opts?.building_id) {
     const target = opts.building_id.trim();
     const b =
-      world.building(target) ??
-      world.buildings.find((x) => x.name.toLowerCase() === target.toLowerCase());
+      world.building(target) ?? world.buildings.find((x) => x.name.toLowerCase() === target.toLowerCase());
     if (!b) return { ok: false, error: 'building_not_found' };
     return { ok: true, data: { owner: `building:${b.id}`, source: b.codeSource ?? '', isOrders: false } };
   }
@@ -157,15 +198,12 @@ export function summarizeCurrentObjective(state: AssistantGameState): CurrentObj
 
   if (view.mission && m) {
     const currentObj =
-      view.objectives.find((o) => o.current) ??
-      view.objectives.find((o) => !o.done) ??
-      view.objectives[0];
+      view.objectives.find((o) => o.current) ?? view.objectives.find((o) => !o.done) ?? view.objectives[0];
 
     const objectiveId = currentObj?.id ?? 'none';
     const rawText = currentObj?.text ?? m.brief.goal;
     const howTo = currentObj?.howTo?.trim();
-    const objectiveText =
-      howTo && howTo !== rawText ? `${rawText} — ${howTo}` : rawText;
+    const objectiveText = howTo && howTo !== rawText ? `${rawText} — ${howTo}` : rawText;
 
     const lessonDef = objectiveId in TEXT_LESSONS ? TEXT_LESSONS[objectiveId] : undefined;
     const lesson = lessonDef
@@ -271,9 +309,7 @@ export function summarizePlayerProgress(state: AssistantGameState): {
   library_pages: Array<{ id: string; title: string }>;
 } {
   const { world, director } = state;
-  const rawNumber = director?.mission?.number ?? '1';
-  const parsed = Number.parseInt(rawNumber, 10);
-  const chapter = Number.isFinite(parsed) && parsed >= 1 ? parsed : 1;
+  const chapter = currentChapter(director);
 
   const completedMissions = director
     ? director.s.phase === 'free'
@@ -318,10 +354,7 @@ export function formatLibraryPageBody(world: GameWorld, page: LibraryEntry): str
 export function buildTurnContext(state: AssistantGameState): TurnContext {
   const { world, director } = state;
   const view = director ? director.view(world) : null;
-  const currentObj =
-    view?.objectives.find((o) => o.current) ??
-    view?.objectives.find((o) => !o.done) ??
-    null;
+  const currentObj = view?.objectives.find((o) => o.current) ?? view?.objectives.find((o) => !o.done) ?? null;
 
   let objective: string | null = null;
   if (currentObj) {
@@ -333,23 +366,62 @@ export function buildTurnContext(state: AssistantGameState): TurnContext {
     objective = 'Free play: expand and automate the camp.';
   }
 
-  const inCodeLesson = currentObj ? currentObj.id in TEXT_LESSONS : false;
-  const hasOpenEditor = Boolean(
-    state.terminalMachineId || state.terminalBuildingId || state.ordersOpen,
-  );
-  const diagRes = hasOpenEditor
-    ? summarizeDiagnostics(state)
-    : { ok: true as const, diagnostics: [] };
+  const editor = visibleEditor.get(world);
+  const pilot =
+    editor && editor.machine === state.terminalMachineId && editor.task === currentObj?.id ? editor : null;
+  const ordersEd = visibleOrdersEditor.get(world);
+  const ordersPilot =
+    ordersEd &&
+    state.ordersOpen &&
+    !state.terminalMachineId &&
+    !state.terminalBuildingId &&
+    ordersEd.task === currentObj?.id
+      ? ordersEd
+      : null;
+  if (pilot)
+    objective =
+      lessonGoal(pilot.task, pilot.mode) + ' Editor: ' + pilot.mode + '. ' + instructions[pilot.mode];
+  else if (ordersPilot)
+    objective =
+      ordersGoal(ordersPilot.task, ordersPilot.mode) +
+      ' Editor: ' +
+      ordersPilot.mode +
+      '. ' +
+      ordersInstructions[ordersPilot.mode];
+  const inCodeLesson = pilot || ordersPilot ? true : currentObj ? currentObj.id in TEXT_LESSONS : false;
+  const hasOpenEditor = Boolean(state.terminalMachineId || state.terminalBuildingId || state.ordersOpen);
+  const diagRes = hasOpenEditor ? summarizeDiagnostics(state) : { ok: true as const, diagnostics: [] };
 
   let openEditor: string | null = null;
   if (state.terminalMachineId) {
     const m = world.machine(state.terminalMachineId);
     openEditor = m ? `machine:${m.name}` : `machine:${state.terminalMachineId}`;
+    // Say which editor so HUB talks about cards, blocks or lines, not always "code".
+    if (pilot) openEditor += ` (${pilot.mode} editor)`;
   } else if (state.terminalBuildingId) {
     const b = world.building(state.terminalBuildingId);
     openEditor = b ? `building:${b.name}` : `building:${state.terminalBuildingId}`;
   } else if (state.ordersOpen) {
-    openEditor = 'orders';
+    openEditor = ordersPilot ? `orders (${ordersPilot.mode} editor)` : 'orders';
+  }
+
+  let activeWorkOrder: ActiveWorkOrderContext | null = null;
+  const activeWo = world.workOrders.active;
+  if (activeWo && activeWo.status !== 'completed') {
+    const tpl = world.workOrders.getTemplate();
+    if (tpl) {
+      const targetBld =
+        (state.terminalBuildingId ? world.building(state.terminalBuildingId) : undefined) ??
+        world.buildings.find((x) => x.type === tpl.buildingType && x.state === 'operational');
+      const currentCode = (targetBld?.codeDraft ?? targetBld?.codeSource ?? '').slice(0, 2000);
+      const goal = tpl.contractPills.map((p) => p.en).join(' · ') || tpl.realWorld.en;
+      activeWorkOrder = {
+        id: tpl.id,
+        goal: goal.slice(0, 400),
+        failed_fixtures: [...activeWo.failedFixtureIds],
+        current_code: currentCode,
+      };
+    }
   }
 
   return {
@@ -357,7 +429,9 @@ export function buildTurnContext(state: AssistantGameState): TurnContext {
     hints: view ? [...view.hints] : [],
     has_more_hints: view ? view.hasMoreHints : false,
     diagnostics: diagRes.ok ? diagRes.diagnostics : [],
-    in_code_lesson: inCodeLesson,
+    in_code_lesson: inCodeLesson || Boolean(activeWorkOrder && state.terminalBuildingId),
     open_editor: openEditor,
+    available: availableNow(state),
+    ...(activeWorkOrder ? { active_work_order: activeWorkOrder } : {}),
   };
 }

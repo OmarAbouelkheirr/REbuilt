@@ -52,7 +52,7 @@ export function createCampaignWorld(terrain: TerrainOracle): GameWorld {
   const hub = w.addBuilding('hub', LAYOUT.hub.x, LAYOUT.hub.z, 0, 'damaged', { required: 3 });
   hub.name = 'hub';
   w.addBuilding('generator', LAYOUT.generator.x, LAYOUT.generator.z, LAYOUT.generator.rot, 'damaged', {
-    required: 3,
+    required: 2,
   });
 
   w.addNode('roadside scrap', 'materials', LAYOUT.roadsideScrap.x, LAYOUT.roadsideScrap.z, 6, 0);

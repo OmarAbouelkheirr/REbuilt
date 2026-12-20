@@ -21,19 +21,31 @@ except ImportError:  # Cloudflare Python Workers cannot install langgraph's nati
     START = "__start__"
     StateGraph = None
 
+from app.bundled import prompt_text
 from app.agent.code_guard import CodeBlockFilter, CodeTooLong, player_code_lines
-from app.agent.guard import ReplyGuard
+from app.agent.guard import ReplyGuard, needs_review
+from app.agent.hint_ladder import HelpStep, classify, next_rung, objective_key, render_rung
 from app.agent.memory import render_memory
 from app.agent.profile import render_profile
-from app.agent.prompt import CODE_RETRY_NOTE, mode_prompt, render_user_message, reply_language, system_prompt
+from app.agent.prompt import PROMPTS_DIR, CODE_RETRY_NOTE, compact_user_turn, render_user_message, reply_language, system_prompt
 from app.agent.router import MODE_CONFIGS, RouteDecision, SemanticRouter
 from app.agent.session import Session
 from app.agent.tools import tool_definitions, tool_names
+from app.agent.ui_markers import MarkerFilter
 from app.llm.provider import Provider, TextChunk, ToolCall
+from app.llm.usage import Usage, start_turn
 from app.protocol import AssistantDelta, AssistantDone, AssistantReset, ErrorMessage, ServerMessage, UserMessage
 
 log = logging.getLogger(__name__)
 _uvicorn_log = logging.getLogger("uvicorn.error")
+
+# Visual-only tools: they change what the player sees, never what the model knows. When a draft
+# has reply text and calls only these, they run as the reply is shown, with no second model call.
+UI_ACTION_TOOLS = frozenset({"highlight_code_line", "focus_camera", "point_at_hud", "open_library_page"})
+
+# Modes where the reply almost always needs the player's program. In a code lesson the server reads
+# it before the first model call, saving the model a full round trip just to ask for it.
+PREFETCH_CODE_MODES = frozenset({"debugger", "tutor"})
 
 MAX_LESSON_CODE_LINES = 2
 MAX_CODE_RETRIES = 2
@@ -56,6 +68,7 @@ CallTool = Callable[[str, dict[str, Any]], Awaitable[dict[str, Any]]]
 class TurnState(TypedDict):
     draft_text: str
     pending_calls: list[ToolCall]
+    ui_calls: list[ToolCall]
     tool_calls_used: int
     violations: int
     guard_retries: int
@@ -77,6 +90,7 @@ class Agent:
         guard: ReplyGuard | None = None,
         router: SemanticRouter | None = None,
         fast_provider: Provider | None = None,
+        ui_markers: bool = False,
     ) -> None:
         self.provider = provider
         self.fast_provider = fast_provider
@@ -84,33 +98,86 @@ class Agent:
         self.max_tool_calls = max_tool_calls
         self.retry_delays = retry_delays
         self.guard = guard
+        self.ui_markers = ui_markers
         self.tools = tool_definitions()
         self.known_tools = tool_names()
         self.system = system_prompt()
+        if ui_markers:
+            # Markers replace the visual tools: the model no longer sees them as tools, and the
+            # instructions join the static system prompt so it stays one cacheable prefix.
+            self.tools = [t for t in self.tools if t["function"]["name"] not in UI_ACTION_TOOLS]
+            self.system = f"{self.system}\n\n{prompt_text(PROMPTS_DIR / 'ui_markers.md', 'ui_markers.md')}"
 
     async def run_turn(self, session: Session, message: UserMessage, send: Send, call_tool: CallTool) -> None:
+        decision: RouteDecision | None = await self.router.route(message) if self.router is not None else None
+        key = objective_key(message)
+        step: HelpStep | None = None
+        if key is not None:
+            ask = classify(message, decision.mode if decision else None)
+            step = HelpStep(
+                ask=ask,
+                rung=next_rung(session.help_rungs.get(key, 0), ask),
+                request_count=session.help_requests.get(key, 0) + 1,
+            )
+        player_code = await self._prefetch_code(session, message, decision, call_tool)
+        _compact_history(session)
         start = len(session.history)
-        user_turn = {"role": "user", "content": render_user_message(message)}
+        user_turn = {
+            "role": "user",
+            "content": render_user_message(
+                message,
+                rung=render_rung(step) if step else None,
+                mode=decision.mode if decision is not None else None,
+                player_code=player_code,
+            ),
+        }
         session.history.append(user_turn)
+        delivered = False
+
+        async def tracked_send(msg: ServerMessage) -> None:
+            nonlocal delivered
+            # The reply is already in history when AssistantDone goes out. Mark it first, so a
+            # disconnect right after the player got it does not roll it back or skip the summary.
+            if isinstance(msg, AssistantDone):
+                delivered = True
+            await send(msg)
+
         try:
-            await self._respond(session, message, send, call_tool)
+            await self._respond(session, message, tracked_send, call_tool, decision=decision, step=step)
         except asyncio.CancelledError:
-            _rollback(session, start, user_turn, "[reply cancelled by the player]")
+            if delivered:
+                session.needs_summary = True
+                session.trim()
+            else:
+                _rollback(session, start, user_turn, "[reply cancelled by the player]")
             raise
         except Exception as exc:  # model or network failure: keep the game usable
             log.error("turn failed: %s", type(exc).__name__)
             _rollback(session, start, user_turn, "[reply failed]")
             await send(ErrorMessage(code="model_error", message="HUB could not answer. Try again."))
             return
+        if key is not None and step is not None:
+            session.help_requests[key] = step.request_count
+            if step.rung is not None:
+                session.help_rungs[key] = max(session.help_rungs.get(key, 0), step.rung)
         session.needs_summary = True
         session.trim()
 
-    async def _respond(self, session: Session, message: UserMessage, send: Send, call_tool: CallTool) -> None:
+    async def _respond(
+        self,
+        session: Session,
+        message: UserMessage,
+        send: Send,
+        call_tool: CallTool,
+        decision: RouteDecision | None = None,
+        step: HelpStep | None = None,
+    ) -> None:
         in_lesson = bool(message.context and message.context.in_code_lesson)
         started = time.monotonic()
+        usage = start_turn()
         max_rounds = self.max_tool_calls + MAX_CODE_RETRIES + MAX_GUARD_RETRIES + len(self.retry_delays) + 2
 
-        decision: RouteDecision | None = await self.router.route(message) if self.router is not None else None
+        help_rung = step.rung if step is not None else None
         if decision is not None:
             mode_cfg = MODE_CONFIGS[decision.mode]
             active_provider = self.fast_provider if (mode_cfg.use_fast_model and self.fast_provider is not None) else self.provider
@@ -121,15 +188,23 @@ class Agent:
             active_tool_names = self.known_tools
             active_tools = self.tools
 
-        # Buffer sensitive turns (code lessons or debugger mode) until ReplyGuard approves so a leaked solution
-        # Buffer whenever ReplyGuard is active so a rejected draft never flashes on screen
-        # before being replaced with an approved rewrite or fallback reply.
-        buffer_for_guard = self.guard is not None
+        # Review only the turns where the guard's rules apply; the rest stream straight through.
+        guard = self.guard if self.guard is not None and needs_review(message.context, session.profile, help_rung) else None
+        # Buffer reviewed turns so a rejected draft never flashes on screen before being replaced
+        # with an approved rewrite or fallback reply.
+        buffer_for_guard = guard is not None
 
-        # Static system prompt first (for prompt caching), followed by mode addendum, profile, and memory.
+        # Everything in the system prompt is stable for the whole session (static prompt, persona,
+        # profile, memory), so it and the compacted history form a cacheable prefix. The routed
+        # mode changes per turn, so it goes in the user turn (see render_user_message).
         system_parts = [self.system]
-        if decision is not None:
-            system_parts.append(mode_prompt(decision.mode))
+        system_parts.append(
+            "As HUB, sound like a warm, curious robot teammate. For a setback, acknowledge the "
+            "effort briefly and stay calm. For a concept, explain patiently. Celebrate only success "
+            "confirmed by game evidence. Use occasional gentle humor, never teasing. Never invent "
+            "past events or emotions. Keep the existing hint limits and language rules. "
+            "Do not print mood labels or stage directions."
+        )
         if session.profile is not None:
             system_parts.append(render_profile(session.profile))
         memory_block = render_memory(session.memory)
@@ -179,13 +254,16 @@ class Agent:
                 allowed_lines=session.player_code,
             )
             calls: list[ToolCall] = []
+            markers = MarkerFilter(code_filter.feed) if self.ui_markers else None
             stream = active_provider.stream(messages, tools)
             try:
                 async for chunk in stream:
                     if isinstance(chunk, TextChunk):
-                        await code_filter.feed(chunk.text)
+                        await (markers.feed if markers is not None else code_filter.feed)(chunk.text)
                     else:
                         calls.append(chunk)
+                if markers is not None:
+                    await markers.close()
                 await code_filter.close()
             except CodeTooLong:
                 if not buffer_for_guard:
@@ -218,33 +296,57 @@ class Agent:
                 await _close(stream)
 
             text = "".join(emitted)
+            ui_calls: list[ToolCall] = list(markers.calls) if markers is not None else []
+            if calls and tools and text.strip() and all(c.name in UI_ACTION_TOOLS for c in calls):
+                ui_calls, calls = ui_calls + calls, []
             if calls and tools:
                 return {
                     "rounds": rounds,
                     "llm_calls": llm_calls,
                     "draft_text": text,
                     "pending_calls": calls,
+                    "ui_calls": [],
                     "outcome": "tools",
                 }
 
-            if self.guard is not None and text.strip():
+            if guard is not None and text.strip():
                 return {
                     "rounds": rounds,
                     "llm_calls": llm_calls,
                     "draft_text": text,
                     "pending_calls": [],
+                    "ui_calls": ui_calls,
                     "outcome": "guard",
                 }
 
+            ui_update = await run_ui_actions(ui_calls, state)
             session.history.append({"role": "assistant", "content": text})
-            await send(AssistantDone())
+            await send(AssistantDone(help_rung=help_rung))
             return {
                 "rounds": rounds,
                 "llm_calls": llm_calls,
                 "draft_text": text,
                 "pending_calls": [],
+                "ui_calls": [],
+                **ui_update,
                 "outcome": "done",
             }
+
+        async def run_ui_actions(calls: list[ToolCall], state: TurnState) -> dict[str, Any]:
+            """Run visual tools for an approved reply. Their results are not needed by the model, so a
+            failure (e.g. a locked library page) is logged and the reply stands."""
+            used = state["tool_calls_used"]
+            called = list(state["called_tools"])
+            for call in calls:
+                if _points_at_locked_hud(call, message):
+                    log.info("ui action dropped: %s is not on screen yet", (call.args or {}).get("element"))
+                    continue
+                result = await self._run_tool(call, used, call_tool, allowed_tools=active_tool_names)
+                used += 1
+                called.append(call.name)
+                if not result.get("ok"):
+                    log.info("ui action %s failed: %s", call.name, result.get("error"))
+            return {"tool_calls_used": used, "called_tools": called}
 
         async def tools_node(state: TurnState) -> dict[str, Any]:
             calls = state["pending_calls"]
@@ -253,7 +355,10 @@ class Agent:
             session.history.append(_assistant_tool_turn(state["draft_text"], calls))
             for call in calls:
                 called_tools.append(call.name)
-                result = await self._run_tool(call, tool_calls_used, call_tool, allowed_tools=active_tool_names)
+                if _points_at_locked_hud(call, message):
+                    result: dict[str, Any] = {"ok": False, "error": "hud_element_locked"}
+                else:
+                    result = await self._run_tool(call, tool_calls_used, call_tool, allowed_tools=active_tool_names)
                 tool_calls_used += 1
                 if call.name == "get_player_code" and result.get("ok"):
                     source = (result.get("result") or {}).get("source")
@@ -271,20 +376,24 @@ class Agent:
             }
 
         async def guard_node(state: TurnState) -> dict[str, Any]:
-            assert self.guard is not None
-            verdict = await self.guard.review(
+            assert guard is not None
+            verdict = await guard.review(
                 draft=state["draft_text"],
                 player_message=message.text,
                 context=message.context,
                 profile=session.profile,
+                help_rung=help_rung,
             )
             guard_calls = state["guard_calls"] + 1
             if verdict.ok:
                 if buffer_for_guard and state["draft_text"]:
                     await send(AssistantDelta(text=state["draft_text"]))
+                ui_update = await run_ui_actions(state["ui_calls"], state)
                 session.history.append({"role": "assistant", "content": state["draft_text"]})
-                await send(AssistantDone())
+                await send(AssistantDone(help_rung=help_rung))
                 return {
+                    **ui_update,
+                    "ui_calls": [],
                     "guard_calls": guard_calls,
                     "guard_feedback": "",
                     "outcome": "done",
@@ -308,7 +417,7 @@ class Agent:
             _uvicorn_log.warning("guard retries exhausted (session=%s); sending safe fallback", session.id[:8])
             session.history.append({"role": "assistant", "content": fallback})
             await send(AssistantDelta(text=fallback))
-            await send(AssistantDone())
+            await send(AssistantDone(help_rung=help_rung))
             return {
                 "guard_calls": guard_calls,
                 "guard_feedback": "",
@@ -332,6 +441,7 @@ class Agent:
         initial: TurnState = {
             "draft_text": "",
             "pending_calls": [],
+            "ui_calls": [],
             "tool_calls_used": 0,
             "violations": 0,
             "guard_retries": 0,
@@ -381,9 +491,37 @@ class Agent:
                 f"turn done: session={session.id[:8]}{route_info} llm_calls={final['llm_calls']} "
                 f"guard_calls={final['guard_calls']} tools={final['called_tools'] or 'none'} "
                 f"retries={final['violations'] + final['guard_retries']} elapsed={time.monotonic() - started:.2f}s"
+                f"{_usage_info(usage)}"
             )
             log.info(summary)
             _uvicorn_log.info(summary)
+
+    async def _prefetch_code(
+        self,
+        session: Session,
+        message: UserMessage,
+        decision: RouteDecision | None,
+        call_tool: CallTool,
+    ) -> str | None:
+        """Read the open program up front for code-lesson turns that will need it. Any failure just
+        means no prefetch: the model can still call get_player_code itself."""
+        if not (message.context and message.context.in_code_lesson):
+            return None
+        if decision is not None and decision.mode not in PREFETCH_CODE_MODES:
+            return None
+        if "get_player_code" not in self.known_tools:
+            return None
+        try:
+            result = await call_tool("get_player_code", {})
+        except Exception as exc:  # the game must never lose a turn over a prefetch
+            log.info("code prefetch failed (%s)", type(exc).__name__)
+            return None
+        payload = result.get("result") if result.get("ok") else None
+        source = payload.get("source") if isinstance(payload, dict) else None
+        if not isinstance(source, str):
+            return None
+        session.player_code |= player_code_lines(source)
+        return json.dumps(payload, ensure_ascii=False)
 
     async def _run_tool(
         self,
@@ -400,6 +538,29 @@ class Agent:
         if call.args is None:
             return {"ok": False, "error": "invalid_arguments"}
         return await call_tool(call.name, call.args)
+
+
+def _points_at_locked_hud(call: ToolCall, message: UserMessage) -> bool:
+    """A pulse on a button the player cannot see yet would point at nothing."""
+    available = message.context.available if message.context else None
+    if call.name != "point_at_hud" or available is None or not available.hud:
+        return False
+    return (call.args or {}).get("element") not in available.hud
+
+
+def _usage_info(usage: Usage) -> str:
+    return f" tokens[{usage.describe()}]" if usage.calls else ""
+
+
+def _compact_history(session: Session) -> None:
+    """Past user turns lose their context snapshot and per-turn instructions; only the current
+    turn needs them. Entries are replaced, not mutated, so earlier request snapshots stay intact."""
+    for i, entry in enumerate(session.history):
+        if entry.get("role") != "user" or not isinstance(entry.get("content"), str):
+            continue
+        compact = compact_user_turn(entry["content"])
+        if compact != entry["content"]:
+            session.history[i] = {**entry, "content": compact}
 
 
 def _guard_fallback_reply(player_text: str) -> str:

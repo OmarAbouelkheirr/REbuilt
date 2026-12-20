@@ -6,12 +6,19 @@
  */
 import { Fragment, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { getAssistantBridge, type AssistantIntent, type ChatMessage } from '../assistant/assistantBridge';
+import { getChatVoice } from '../assistant/live/chatVoice';
+import { getHandsFreeVoice } from '../assistant/live/handsFreeVoice';
+import { LiveListener, type ListenFailure } from '../assistant/live/liveListener';
 import { getProactiveCoach, type ProactiveNudge } from '../assistant/proactiveCoach';
 import { getObjectiveSnapshot } from '../assistant/proactiveHooks';
 import { captureEvalSnapshot } from '../assistant/toolHandlers';
+import { voiceIdForNudge } from '../audio/hubVoice';
 import { play } from '../audio/sfx';
+import { useHubSpeech } from '../audio/useHubSpeech';
 import type { GameWorld } from '../sim/world';
 import { useGame } from '../store';
+import { HubFace, HubVoiceButton } from './HubVoiceButton';
+import { showObjectiveOnMap } from './actions';
 import { Badge } from './Hud';
 
 const ARABIC_RE = /[\u0600-\u06FF]/;
@@ -156,6 +163,13 @@ function downloadEvalSnapshot(world: GameWorld): void {
 }
 
 /** Reusable chat body for both the floating AI drawer and the embedded IDE "Ask HUB" tab. */
+const MIC_ERRORS: Record<ListenFailure, string> = {
+  'no-speech': 'No speech detected. Check the mic above and try again. / مسمعتش كلام واضح، جرّب مايك تاني.',
+  denied: 'HUB can\'t hear you: the microphone is blocked. Allow it in the browser, or type instead.',
+  'no-mic': 'No microphone found. You can still type to HUB.',
+  offline: 'HUB\'s ears are busy right now. Try again in a minute, or type instead.',
+};
+
 export function AssistantChatBody({ world, embedded = false }: { world: GameWorld; embedded?: boolean }) {
   const bridge = getAssistantBridge();
   const snap = useSyncExternalStore(bridge.subscribe, bridge.getSnapshot, bridge.getSnapshot);
@@ -163,10 +177,55 @@ export function AssistantChatBody({ world, embedded = false }: { world: GameWorl
   const listRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const connected = snap.status === 'connected';
+  const micEnabled = useGame((s) => s.settings.hubMic);
+  const handsFree = getHandsFreeVoice();
+  const handsFreeSnap = useSyncExternalStore(handsFree.subscribe, handsFree.getSnapshot, handsFree.getSnapshot);
+  const [mic, setMic] = useState<'idle' | 'starting' | 'listening' | 'finishing'>('idle');
+  const [micError, setMicError] = useState<ListenFailure | null>(null);
+  const listenerRef = useRef<LiveListener | null>(null);
+  const [hubTalking, setHubTalking] = useState(false);
+  const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
+  const [deviceId, setDeviceId] = useState(() => handsFree.getSnapshot().deviceId);
+  const [level, setLevel] = useState(0);
+  const listening = mic === 'listening';
+  const audible = level > 0.22;
+
+  useEffect(() => {
+    const media = navigator.mediaDevices;
+    if (!micEnabled || !media?.enumerateDevices) return;
+    let active = true;
+    const refresh = async () => {
+      const all = await media.enumerateDevices().catch(() => []);
+      if (!active) return;
+      const inputs = all.filter(d => d.kind === 'audioinput' && d.deviceId && d.deviceId !== 'communications');
+      setDevices(inputs);
+      setDeviceId(id => inputs.some(d => d.deviceId === id) ? id : '');
+    };
+    void refresh();
+    media.addEventListener('devicechange', refresh);
+    return () => {
+      active = false;
+      media.removeEventListener('devicechange', refresh);
+    };
+  }, [micEnabled, listening]);
 
   useEffect(() => {
     bridge.connect();
   }, [bridge]);
+
+  useEffect(() => {
+    const voice = getChatVoice();
+    voice.install();
+    const off = voice.speaker.onChange(setHubTalking);
+    return () => {
+      off();
+      // Keep spoken replies alive when closing chat during hands-free voice mode.
+      if (!getHandsFreeVoice().isActive()) {
+        voice.stop();
+      }
+      listenerRef.current?.cancel();
+    };
+  }, []);
 
   useEffect(() => {
     const el = listRef.current;
@@ -190,6 +249,53 @@ export function AssistantChatBody({ world, embedded = false }: { world: GameWorl
     if (!input.trim()) return;
     send(input);
     setInput('');
+  };
+
+  const finishTalking = async () => {
+    const listener = listenerRef.current;
+    if (!listener) return;
+    setMic('finishing');
+    const said = await listener.stop();
+    if (listenerRef.current !== listener) return;
+    listenerRef.current = null;
+    setMic('idle');
+    setInput('');
+    if (!said) {
+      setMicError('no-speech');
+      return;
+    }
+    getChatVoice().markNextReplyVoiced();
+    send(said);
+  };
+
+  const onMic = async () => {
+    if (handsFree.isActive()) return;
+    if (mic === 'listening') {
+      void finishTalking();
+      return;
+    }
+    if (mic !== 'idle' || snap.streaming) return;
+    getChatVoice().stop();
+    setMicError(null);
+    setMic('starting');
+    setLevel(0);
+    const listener = new LiveListener();
+    listenerRef.current = listener;
+    const failure = await listener.start(
+      (text) => setInput(text),
+      () => void finishTalking(),
+      deviceId,
+      setLevel,
+    );
+    if (listenerRef.current !== listener) return;
+    if (failure) {
+      listenerRef.current = null;
+      setMicError(failure);
+      setMic('idle');
+      return;
+    }
+    play('click');
+    setMic('listening');
   };
 
   const lastUserArabic = (() => {
@@ -220,7 +326,7 @@ export function AssistantChatBody({ world, embedded = false }: { world: GameWorl
     <div className={embedded ? 'asst-embedded' : 'asst-body-wrap'}>
       {embedded && import.meta.env.DEV && (
         <div className="asst-embedded-bar">
-          <small className="muted">Ask in English or العربية</small>
+          <small className="muted">Ask in English</small>
           <button
             type="button"
             className="kit kit-steel asst-head-btn"
@@ -293,6 +399,36 @@ export function AssistantChatBody({ world, embedded = false }: { world: GameWorl
           {snap.lastError}
         </div>
       )}
+      {listening && (
+        <div className={`asst-recording${audible ? ' has-sound' : ''}`} role="status">
+          <span className="asst-mic-disc" aria-hidden="true">
+            <span className="asst-mic-ring" style={{ transform: `scale(${audible ? 1 + level * 0.8 : 1})` }} />
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+              <rect x="9" y="2" width="6" height="12" rx="3" fill="currentColor" />
+              <path d="M5 10a7 7 0 0 0 14 0M12 17v5M9 22h6" />
+            </svg>
+          </span>
+          <span>{audible ? 'Sound detected' : 'Mic on · Quiet'}</span>
+          <span lang="ar" dir="rtl">{audible ? 'فيه صوت' : 'مفيش صوت واضح'}</span>
+        </div>
+      )}
+      {!listening && micEnabled && devices.length > 0 && (
+        <label style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.8rem' }}>
+          Mic
+          <select style={{ minWidth: 0, flex: 1 }} value={deviceId} disabled={mic !== 'idle'}
+            onChange={e => { setDeviceId(e.target.value); handsFree.setDeviceId(e.target.value); setMicError(null); }}>
+            <option value="">{devices.find(d => d.deviceId === 'default')?.label || 'System default'}</option>
+            {devices.filter(d => d.deviceId !== 'default').map((d, i) => (
+              <option key={d.deviceId} value={d.deviceId}>{d.label || `Mic ${i + 1}`}</option>
+            ))}
+          </select>
+        </label>
+      )}
+      {micError && (
+        <div className="asst-error-bar" role="alert" data-testid="assistant-mic-error">
+          {MIC_ERRORS[micError]}
+        </div>
+      )}
 
       <form className="asst-form" onSubmit={onSubmit}>
         <input
@@ -301,14 +437,51 @@ export function AssistantChatBody({ world, embedded = false }: { world: GameWorl
           className="asst-input"
           data-testid="assistant-input"
           dir="auto"
-          placeholder="Ask HUB… / اسأل HUB…"
+          placeholder={listening ? 'Speak now…' : 'Ask HUB…'}
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          disabled={snap.streaming}
+          disabled={snap.streaming || mic !== 'idle'}
           maxLength={2000}
         />
+        {hubTalking && (
+          <button
+            type="button"
+            className="kit kit-steel asst-send-btn"
+            data-testid="assistant-hush"
+            title="Stop HUB talking"
+            onClick={() => getChatVoice().stop()}
+          >
+            Hush
+          </button>
+        )}
+        {micEnabled && (
+          <button
+            type="button"
+            className={`kit ${listening ? 'kit-rust' : 'kit-steel'} asst-send-btn asst-mic-btn`}
+            data-testid="assistant-mic"
+            aria-pressed={mic === 'listening'}
+            title={
+              handsFreeSnap.active
+                ? 'Hands-free voice mode is active'
+                : mic === 'listening'
+                  ? 'Done talking'
+                  : 'Talk to HUB'
+            }
+            disabled={handsFreeSnap.active || snap.streaming || mic === 'starting' || mic === 'finishing'}
+            onClick={() => void onMic()}
+          >
+            {mic === 'listening' ? 'Done' : mic === 'idle' ? 'Talk' : '…'}
+          </button>
+        )}
         {snap.streaming ? (
-          <button type="button" className="kit kit-rust asst-send-btn" onClick={() => bridge.cancel()}>
+          <button
+            type="button"
+            className="kit kit-rust asst-send-btn"
+            onClick={() => {
+              getChatVoice().cancelPending();
+              bridge.cancel();
+            }}
+          >
             Stop
           </button>
         ) : (
@@ -316,7 +489,7 @@ export function AssistantChatBody({ world, embedded = false }: { world: GameWorl
             type="submit"
             className="kit kit-amber asst-send-btn"
             data-testid="assistant-send"
-            disabled={!input.trim()}
+            disabled={!input.trim() || mic !== 'idle'}
           >
             Send
           </button>
@@ -339,6 +512,37 @@ function ProactiveNudgeBubble({
   onAccept: () => void;
   onDismiss: () => void;
 }) {
+  const voiceId = voiceIdForNudge(nudge.reason);
+  const handsFree = getHandsFreeVoice();
+  const handsFreeActive = useSyncExternalStore(
+    handsFree.subscribe,
+    () => handsFree.getSnapshot().active,
+    () => handsFree.getSnapshot().active,
+  );
+  const [spokenLang] = useState<'ar' | 'en'>(() => (arabic ? 'ar' : 'en'));
+  useEffect(() => {
+    const { settings } = useGame.getState();
+    if (!handsFreeActive && voiceId && settings.hubVoice && settings.volume > 0) {
+      getChatVoice().stop();
+    }
+  }, [nudge.id, voiceId, handsFreeActive]);
+  useHubSpeech(handsFreeActive ? [] : [voiceId], handsFreeActive ? null : nudge.id, spokenLang);
+  const message = spokenLang === 'ar' ? nudge.messageAr : nudge.messageEn;
+  useEffect(() => {
+    if (voiceId || !nudge.mood || handsFreeActive) return;
+    const { settings } = useGame.getState();
+    const speaker = getChatVoice().speaker;
+    if (!settings.hubVoice || !settings.volume || speaker.speaking) return;
+    return speaker.speakCue(message, settings.volume, nudge.mood);
+  }, [voiceId, nudge, message, handsFreeActive]);
+  useEffect(() => {
+    if (nudge.reason !== 'achievement' && nudge.reason !== 'off_course') return;
+    const timer = window.setTimeout(() => {
+      const coach = getProactiveCoach();
+      if (coach.getSnapshot() === nudge) coach.markChatUsed();
+    }, nudge.reason === 'achievement' ? 8500 : 15000);
+    return () => window.clearTimeout(timer);
+  }, [nudge]);
   return (
     <aside
       className={`asst-nudge card ${inTerminal ? 'is-in-terminal' : ''}`}
@@ -348,7 +552,11 @@ function ProactiveNudgeBubble({
       aria-live="polite"
     >
       <div className="asst-nudge-top">
-        <Badge speaker="hub" small />
+        {inTerminal ? (
+          <span className="hv-mini" data-mood={nudge.mood ?? 'encourage'}>
+            <HubFace speaking={Boolean(nudge.mood)} level={0} />
+          </span>
+        ) : <Badge speaker="hub" small />}
         <p className="asst-nudge-text">{arabic ? nudge.messageAr : nudge.messageEn}</p>
         <button
           type="button"
@@ -360,16 +568,17 @@ function ProactiveNudgeBubble({
           ✕
         </button>
       </div>
-      <div className="asst-nudge-actions">
+      {nudge.reason !== 'achievement' && <div className="asst-nudge-actions">
         <button
           type="button"
           className="kit kit-teal asst-nudge-accept"
           data-testid="assistant-nudge-accept"
           onClick={onAccept}
         >
-          {arabic ? 'أيوه، ساعدني' : 'Yes, help me'}
+          {nudge.reason === 'off_course' ? (arabic ? 'ورّيني على الخريطة' : 'Show on map')
+            : arabic ? 'أيوه، ساعدني' : 'Yes, help me'}
         </button>
-      </div>
+      </div>}
     </aside>
   );
 }
@@ -387,27 +596,63 @@ export function AssistantPanel({ world }: { world: GameWorld }) {
     bridge.connect();
   }, [bridge]);
 
+  // Ensure ChatVoice listens for replies even before the chat drawer ever opens,
+  // and cleanly release hands-free voice resources when leaving the game screen.
+  useEffect(() => {
+    getChatVoice().install();
+    return () => {
+      getHandsFreeVoice().stop();
+      getChatVoice().stop();
+    };
+  }, []);
+
   // Clear active nudge whenever the player opens HUB chat.
   useEffect(() => {
     if (open) coach.markChatUsed();
   }, [open, coach]);
 
-  // Gently poll for idle pauses inside active coding lessons (0 API calls).
+  // Observe actual campaign completions and stable destinations, never score a run here.
   useEffect(() => {
+    const initial = useGame.getState().director;
+    if (initial) coach.startSession(initial.s.learningPath);
     const check = () => {
-      const { objectiveKey, inCodeLesson } = getObjectiveSnapshot(world);
+      const { objectiveKey, inCodeLesson, currentObj } = getObjectiveSnapshot(world);
       const st = useGame.getState();
+      if (!st.director) return;
+      const editor = Boolean(st.terminalMachineId || st.terminalBuildingId || st.ordersOpen);
+      const blocked = document.hidden || st.assistantOpen || st.onboardingOpen || st.briefOpen ||
+        !!st.panel || !!st.cinematic || !!st.chapterComplete || world.dialogue.length > 0 ||
+        getHandsFreeVoice().isActive() || bridge.getSnapshot().status !== 'connected' ||
+        bridge.getSnapshot().streaming || getChatVoice().speaker.speaking;
+      const target = currentObj?.target;
+      const pos = target && (target.kind === 'building' || target.kind === 'node' ||
+        (target.kind === 'machine' && objectiveKey === 'repair')) ? world.entityPosition(target) : null;
+      const player = world.rover.mounted ? world.rover : world.hero;
+      const destination = !editor && !world.paused && !inCodeLesson && !currentObj?.waitFor && target && pos
+        ? { key: target.kind + '/' + target.id, distance: Math.hypot(pos.x - player.x, pos.z - player.z) }
+        : null;
+      coach.observeWorld(st.director.s.learningPath, objectiveKey, blocked, destination);
+      if (blocked) return;
       coach.checkIdle({
         objectiveKey,
         inCodeLesson,
-        hasOpenEditor: Boolean(st.terminalMachineId || st.terminalBuildingId || st.ordersOpen),
+        hasOpenEditor: editor,
         assistantOpen: st.assistantOpen,
       });
     };
+    const noteEdit = (event: Event) => {
+      if (event.target instanceof Element && event.target.closest('.terminal')) coach.noteEditorActivity();
+    };
+    document.addEventListener('input', noteEdit);
+    document.addEventListener('pointerdown', noteEdit);
     check();
-    const id = window.setInterval(check, 5000);
-    return () => window.clearInterval(id);
-  }, [world, coach]);
+    const id = window.setInterval(check, 1500);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener('input', noteEdit);
+      document.removeEventListener('pointerdown', noteEdit);
+    };
+  }, [world, coach, bridge]);
 
   // Dev-only helper on window for scripting eval snapshots.
   useEffect(() => {
@@ -449,12 +694,21 @@ export function AssistantPanel({ world }: { world: GameWorld }) {
   const nudgeEl =
     nudge && connected && !open ? (
       <ProactiveNudgeBubble
+        key={nudge.id}
         nudge={nudge}
         arabic={preferArabic}
         inTerminal={inTerminal}
         onAccept={() => {
           const accepted = coach.accept();
           if (!accepted) return;
+          if (accepted.reason === 'off_course') {
+            const { currentObj } = getObjectiveSnapshot(world);
+            const ref = currentObj?.target;
+            if (ref && currentObj.id === accepted.objectiveKey && ref.kind + '/' + ref.id === accepted.targetKey) {
+              showObjectiveOnMap(world, ref, currentObj.howTo ?? '');
+            }
+            return;
+          }
           useGame.setState({ assistantOpen: true });
           bridge.sendMessage(preferArabic ? accepted.promptAr : accepted.promptEn);
           play('click');
@@ -467,63 +721,50 @@ export function AssistantPanel({ world }: { world: GameWorld }) {
     ) : null;
 
   // When an IDE terminal is open, HUB lives inside the IDE's "Ask HUB" tab instead of floating.
-  if (inTerminal) return nudgeEl;
-
+  // Keep a Fragment root so opening/closing an editor does not remount the nudge and replay its voice.
   return (
     <>
       {nudgeEl}
-      <button
-        type="button"
-        className={`asst-fab kit ${connected ? (open ? 'kit-amber' : 'kit-teal') : 'kit-steel is-offline'}`}
-        data-testid="assistant-toggle"
-        disabled={!connected}
-        aria-expanded={open}
-        aria-label={connected ? 'Ask HUB (?)' : 'HUB Assistant offline'}
-        title={connected ? 'Ask HUB (?)' : 'Assistant offline — start local ai-server to chat'}
-        onClick={() => {
-          useGame.setState((s) => ({ assistantOpen: !s.assistantOpen }));
-          play('click');
-        }}
-      >
-        <Badge speaker="hub" small />
-        <span className="asst-fab-label">{connected ? 'Ask HUB' : 'HUB Offline'}</span>
-        {connected && <kbd>?</kbd>}
-      </button>
+      <HubVoiceButton connected={connected} inTerminal={inTerminal}
+        mood={nudgeEl ? nudge?.mood ?? 'encourage' : undefined} />
+      {!inTerminal && (
+        <>
+          {open && connected && (
+            <section className="asst-panel card" data-testid="assistant-panel" aria-label="HUB Assistant">
+              <header className="asst-head">
+                <Badge speaker="hub" small />
+                <div className="asst-head-title">
+                  <strong>HUB Assistant</strong>
+                  <small className="muted">Ask in English</small>
+                </div>
+                {import.meta.env.DEV && (
+                  <button
+                    type="button"
+                    className="kit kit-steel asst-head-btn"
+                    data-testid="assistant-snapshot"
+                    title="Export eval snapshot JSON (dev only)"
+                    onClick={() => downloadEvalSnapshot(world)}
+                  >
+                    Snap
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="kit kit-steel asst-head-btn"
+                  aria-label="Close assistant"
+                  onClick={() => {
+                    useGame.setState({ assistantOpen: false });
+                    play('click');
+                  }}
+                >
+                  ✕
+                </button>
+              </header>
 
-      {open && connected && (
-        <section className="asst-panel card" data-testid="assistant-panel" aria-label="HUB Assistant">
-          <header className="asst-head">
-            <Badge speaker="hub" small />
-            <div className="asst-head-title">
-              <strong>HUB Assistant</strong>
-              <small className="muted">Ask in English or العربية</small>
-            </div>
-            {import.meta.env.DEV && (
-              <button
-                type="button"
-                className="kit kit-steel asst-head-btn"
-                data-testid="assistant-snapshot"
-                title="Export eval snapshot JSON (dev only)"
-                onClick={() => downloadEvalSnapshot(world)}
-              >
-                Snap
-              </button>
-            )}
-            <button
-              type="button"
-              className="kit kit-steel asst-head-btn"
-              aria-label="Close assistant"
-              onClick={() => {
-                useGame.setState({ assistantOpen: false });
-                play('click');
-              }}
-            >
-              ✕
-            </button>
-          </header>
-
-          <AssistantChatBody world={world} />
-        </section>
+              <AssistantChatBody world={world} />
+            </section>
+          )}
+        </>
       )}
     </>
   );

@@ -214,7 +214,8 @@ async def test_runner_records_tool_calls_in_report() -> None:
     )
     report = await run_suite(provider, model_label="fake", scenarios=scenarios, verbose=False)
     assert report["passed"] == 1
-    assert report["runs"][0]["called_tools"] == ["get_current_objective"]
+    # In a code lesson the server reads the program before the model runs.
+    assert report["runs"][0]["called_tools"] == ["get_player_code", "get_current_objective"]
 
 
 async def test_fake_game_handles_ai3_signal_tools() -> None:
@@ -331,5 +332,6 @@ async def test_runner_ai3_highlight_code_line_end_to_end() -> None:
     report = await run_suite(provider, model_label="fake", scenarios=scenarios, verbose=False)
     assert report["passed"] == 1
     assert report["runs"][0]["tool_calls"] == [
-        {"name": "highlight_code_line", "args": {"line": 2}, "ok": True}
+        {"name": "get_player_code", "args": {}, "ok": True},
+        {"name": "highlight_code_line", "args": {"line": 2}, "ok": True},
     ]

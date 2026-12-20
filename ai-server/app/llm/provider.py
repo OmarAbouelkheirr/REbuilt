@@ -13,6 +13,8 @@ from collections.abc import AsyncIterator, Sequence
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
+from app.llm.usage import from_openai, record
+
 log = logging.getLogger(__name__)
 _uvicorn_log = logging.getLogger("uvicorn.error")
 _RETRY_AFTER_RE = re.compile(r"try again in\s+((?:\d+(?:\.\d+)?(?:ms|s|m|h))+)", re.IGNORECASE)
@@ -54,6 +56,10 @@ class LiteLLMProvider:
             from app.llm.keys import groq_key_order
 
             keys: list[str | None] = list(groq_key_order())
+        elif self.model.startswith("gemini/"):
+            from app.llm.keys import gemini_key_order
+
+            keys = list(gemini_key_order())
         else:
             keys = [None]
         last_error: Exception | None = None
@@ -68,7 +74,7 @@ class LiteLLMProvider:
                 last_error = exc
                 if emitted or index + 1 == len(keys):
                     raise
-                log.warning("groq key failed (%s); trying the other key", type(exc).__name__)
+                log.warning("%s key failed (%s); trying the next key", self.model.split("/", 1)[0], type(exc).__name__)
         if last_error is not None:
             raise last_error
 
@@ -87,11 +93,15 @@ class LiteLLMProvider:
             kwargs["api_key"] = api_key
         if tools:
             kwargs["tools"] = tools
+        kwargs["stream_options"] = {"include_usage": True}
 
         # Tool calls arrive in pieces, keyed by index: the id and name first, the JSON args in parts.
         pending: dict[int, dict[str, str]] = {}
         response = await litellm.acompletion(**kwargs)
+        usage = None
         async for chunk in response:
+            if getattr(chunk, "usage", None) is not None:
+                usage = from_openai(chunk.usage)
             if not chunk.choices:
                 continue
             delta = chunk.choices[0].delta
@@ -105,6 +115,9 @@ class LiteLLMProvider:
                     slot["name"] += tc.function.name
                 if tc.function and tc.function.arguments:
                     slot["args"] += tc.function.arguments
+
+        if usage is not None:
+            record(self.model, usage)
 
         for index in sorted(pending):
             slot = pending[index]

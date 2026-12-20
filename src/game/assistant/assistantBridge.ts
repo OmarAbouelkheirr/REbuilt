@@ -4,10 +4,12 @@
  * execution, streaming deltas, assistant_reset, cancel, forget_me / memory_cleared, and offline mode.
  */
 import { useGame } from '../store';
+import type { HelpClass } from '../learningPath';
 import { inferAssistantTopic, noteAssistantQuestion } from '../report/learningJournal';
 import { getOrCreatePlayerId, toProtocolProfile, type LearnerProfile } from './profile';
 import { buildTurnContext, type AssistantGameState } from './summarize';
 import { executeAssistantTool } from './toolHandlers';
+import type { VoiceTone } from './live/liveSession';
 
 export const PROTOCOL_VERSION = 1;
 export const DEFAULT_ASSISTANT_WS_URL = 'ws://127.0.0.1:8787/ws';
@@ -15,7 +17,15 @@ export const DEFAULT_ASSISTANT_WS_URL = 'ws://127.0.0.1:8787/ws';
 export type AssistantConnectionStatus = 'offline' | 'connecting' | 'connected';
 export type AssistantIntent = 'what_now' | 'explain_more' | 'explain_concept';
 
+export function replyTone(text: string, intent?: AssistantIntent, hasErrors = false): VoiceTone {
+  if (hasErrors || /مش فاهم|مش عارف|مش شغال|غلط|\b(stuck|confused|error)\b/i.test(text)) return 'encourage';
+  if (intent === 'explain_concept' || intent === 'explain_more' || /اشرح|فهمني|يعني ايه|\b(explain|why)\b/i.test(text)) return 'explain';
+  if (/نكتة|نكته|هزر|\bjoke\b/i.test(text)) return 'playful';
+  return 'neutral';
+}
+
 export interface ChatMessage {
+  tone?: VoiceTone;
   id: string;
   role: 'user' | 'assistant';
   text: string;
@@ -275,6 +285,7 @@ export class AssistantBridge {
     this.lastError = null;
     const userMsg: ChatMessage = { id: makeId(), role: 'user', text: trimmed };
     const replyMsg: ChatMessage = { id: makeId(), role: 'assistant', text: '', streaming: true };
+    replyMsg.tone = replyTone(trimmed, intent, context?.diagnostics.some(d => d.severity === 'error'));
     this.messages = [...this.messages, userMsg, replyMsg];
     this.streaming = true;
     this.notify();
@@ -285,6 +296,14 @@ export class AssistantBridge {
     };
     if (intent) payload.intent = intent;
     if (context) payload.context = context;
+    // Rule 5: clarifying / concept questions never penalize independence; explain_more is naming-level (c).
+    const helpClass: HelpClass =
+      intent === 'explain_concept'
+        ? 'concept'
+        : intent === 'explain_more'
+          ? 'name'
+          : 'clarify';
+    state?.director?.notePilotHelp?.(helpClass);
     noteAssistantQuestion(
       inferAssistantTopic({
         intent,
@@ -343,6 +362,11 @@ export class AssistantBridge {
         break;
       }
       case 'assistant_done': {
+        // The server reports how much help the reply gave (1 clarify, 2 concept, 3 name, 4 placement).
+        // Only 3-4 lower independence; the bridge records nothing stronger than the server says.
+        const rung = msg.help_rung;
+        if (rung === 3 || rung === 4)
+          this.getState()?.director?.notePilotHelp?.(rung === 3 ? 'name' : 'solution');
         this.finishStreaming(false);
         this.notify();
         break;

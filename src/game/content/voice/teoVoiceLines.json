@@ -1,0 +1,41 @@
+{
+  "voice": {
+    "model": "gemini-3.1-flash-tts-preview",
+    "voiceName": "Charon",
+    "note": "The TTS prompt is the line text only; style notes get read aloud. Delivery per age is set at playback."
+  },
+  "lines": [
+    {
+      "id": "teo.1.outro.1",
+      "source": "missions.ts mission 1 outro",
+      "en": "Wait — that hauler on the road is still looping! Let’s fix it so it can haul for us.",
+      "ar": "استنى — العربية اللي على الطريق لسه بتلف لوحدها! تعالى نصلّحها عشان تشيل لنا."
+    },
+    {
+      "id": "teo.2.intro.1",
+      "source": "missions.ts mission 2 intro",
+      "en": "Stop the runaway hauler, repair it, and we’ll teach it its first job by putting steps in order.",
+      "ar": "وقف العربية الهربانة، وصلّحها، وهنعلّمها أول شغلانة ليها لما نرتّب الخطوات بالترتيب."
+    },
+    {
+      "id": "teo.5.intro.1",
+      "source": "missions.ts mission 5 intro",
+      "en": "The Workshop is built, but it isn’t making anything. Cart-2 still needs a Repair Kit.",
+      "ar": "الورشة اتبنت، بس مش بتصنع حاجة. كارت-2 لسه محتاج عدة تصليح.",
+      "arSpeech": "الورشة اتبنت، بس مش بتصنع حاجة. كارت تو لسه محتاج عدة تصليح."
+    },
+    {
+      "id": "teo.7.intro.1",
+      "source": "missions.ts mission 7 intro",
+      "en": "Heads up — \"roadside scrap\" just ran empty! Keep your own Cart-1 script, add \"roadside scrap\" to your piles list, and wrap your haul call in \"try: / on error:\" so Cart-1 skips empty piles and serves the whole camp automatically!",
+      "ar": "خلي بالك — خردة جنب الطريق لسه خلصت! سيّب كود كارت-1 بتاعك زي ما هو، وزوّدها في قايمة الأكوام، وحط أمر النقل جوه try و on error عشان يتخطّى الأكوام الفاضية ويخدم المخيم كله لوحده!",
+      "arSpeech": "خلي بالك — خردة جنب الطريق لسه خلصت! سيّب كود كارت وان بتاعك زي ما هو، وزوّدها في قايمة الأكوام، وحط أمر النقل جوه تراي وأون إيرور عشان يتخطّى الأكوام الفاضية ويخدم المخيم كله لوحده!"
+    },
+    {
+      "id": "teo.7.outro.1",
+      "source": "missions.ts mission 7 outro",
+      "en": "It caught the failure and recovered all on its own! Now we are ready to reach survivors beyond the valley.",
+      "ar": "لقط الخطأ واتعافى لوحده تماماً! دلوقتي إحنا جاهزين نوصل للناجين بره الوادي."
+    }
+  ]
+}
