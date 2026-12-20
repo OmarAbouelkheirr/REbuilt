@@ -339,7 +339,7 @@ export const PROFESSION_META = {
   engineer: { label: 'Engineer', emoji: '🔧', roleDesc: 'Builds sites, crafts in Workshop & repairs' },
   farmer: { label: 'Farmer', emoji: '🌾', roleDesc: 'Operates Hydro Farm & Water Pump' },
   scout: { label: 'Scout', emoji: '🧭', roleDesc: 'Explores the dark valley when you give orders' },
-  mechanic: { label: 'Mechanic', emoji: '🔩', roleDesc: 'Runs Garage & Rover upgrades (Ch 11+)' },
+  mechanic: { label: 'Mechanic', emoji: '🔩', roleDesc: 'Runs Garage & Rover upgrades (Ch 9+)' },
 } as const;
 
 /** Tool part (from the tools kit) each profession holds, so the job reads at a glance. */

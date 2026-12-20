@@ -89,14 +89,14 @@ function buildCategory(t: BuildingType): Exclude<BuildCategory, 'all'> {
 }
 
 const UNLOCK_HINT: Partial<Record<BuildingType, string>> = {
-  water: 'Unlocks in Chapter 5',
+  water: 'Unlocks after Cart-1 delivers to the Hub in Chapter 2',
   farm: 'Build a Water Pump first',
   warehouse: 'Build a Hydro Farm first',
   shelter: 'Build a Warehouse first',
   solar: 'Build a Shelter first',
   workshop: 'Build a Solar Array first',
-  comms: 'Unlocks in Chapter 10 (Radio Tower)',
-  garage: 'Find Mechanic Jules in Chapter 11',
+  comms: 'Unlocks in Chapter 8 (Radio Tower)',
+  garage: 'Find Mechanic Jules in Chapter 9',
 };
 
 const ROLE_ORDER = ['worker', 'engineer', 'farmer', 'scout', 'mechanic'] as const;
@@ -196,9 +196,9 @@ export function BuildMenu({ world }: { world: GameWorld }) {
               (role === 'mechanic' && world.flags.has('mechanic_unlocked'));
             const how =
               role === 'scout'
-                ? 'Unlock: Decode Night Radio in Chapter 10'
+                ? 'Unlock: Decode Night Radio in Chapter 8'
                 : role === 'mechanic'
-                  ? 'Unlock: Discover Jules at Old Roadside Garage (Ch 11)'
+                  ? 'Unlock: Discover Jules at Old Roadside Garage (Ch 9)'
                   : 'Arrives via Shelters & Radio signals';
             return (
               <div key={role} className={`bstore-role-card ${!roleUnlocked ? 'is-locked' : ''}`}>

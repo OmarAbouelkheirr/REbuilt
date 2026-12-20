@@ -36,8 +36,22 @@ def render_user_message(
     if mode:
         parts.append(f"<mode_instructions>\n{mode_prompt(mode)}\n</mode_instructions>")
     if message.context is not None:
-        context = json.dumps(message.context.model_dump(), ensure_ascii=False)
+        snapshot = message.context.model_dump()
+        if message.context.progress is not None:
+            done, total = message.context.progress
+            snapshot["remaining"] = max(0, total - done)
+        context = json.dumps(snapshot, ensure_ascii=False)
         parts.append(f"<game_context>\n{context}\n</game_context>")
+        ctx = message.context
+        if ctx.available and ctx.available.chapter == 1 and not ctx.in_code_lesson:
+            parts.append(
+                "<instruction>Chapter 1 is the manual introduction. The player acts on foot. "
+                "Never suggest Cart-1, programming or Run here. For deliveries, if the hero carries "
+                "Materials, direct them to the objective building now. Otherwise gather scrap first. "
+                "For deliveries, remaining is the exact number of units still to deliver. "
+                "Carried units have not been delivered yet. Never subtract them from remaining. "
+                "If the player already holds enough, say so. Only give the next relevant step.</instruction>"
+            )
     if player_code:
         parts.append(f"<player_code>\n{player_code}\n</player_code>")
     if message.intent:
@@ -47,6 +61,17 @@ def render_user_message(
     lang = reply_language(message.text)
     parts.append(f"<reply_language>{lang}</reply_language>")
     parts.append(f"<player_message>\n{message.text}\n</player_message>")
+    ctx = message.context
+    if ctx and ctx.objective_id in {"gather-hub", "gather-gen"} and ctx.progress and ctx.player:
+        cargo = ctx.player.carrying
+        remaining = max(0, ctx.progress[1] - ctx.progress[0])
+        if remaining and cargo and cargo.kind == "materials" and cargo.amount >= remaining:
+            destination = "Central Hub" if ctx.objective_id == "gather-hub" else "Generator"
+            parts.append(
+                f"<instruction>The hero already holds ALL {remaining} remaining Materials. "
+                f"Delivering them to the {destination} finishes this objective. "
+                "No more gathering is needed. Do not suggest another trip.</instruction>"
+            )
     if lang != "English":
         parts.append(
             "<instruction>ردّ بالعامية المصرية البسيطة والطبيعية (مش فصحى تقيلة ومش لهجة خليجية أو شامية زي «إيش» أو «شو»)، "

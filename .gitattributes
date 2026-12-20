@@ -1,0 +1,4 @@
+# Keep the locked style standards byte-identical on Windows and Unix checkouts.
+src/style/tokens.json text eol=lf
+assets/style/reboot-style.header.kiln.js text eol=lf
+assets/style/kiln-project.json text eol=lf

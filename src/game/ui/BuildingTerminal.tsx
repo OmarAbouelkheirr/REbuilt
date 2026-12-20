@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { EditorView } from '@codemirror/view';
 import type { Diagnostic } from '../../script';
+import { visibleBuildingEditor } from '../assistant/summarize';
 import { assistantEnabled } from '../assistant/assistantBridge';
 import { play } from '../audio/sfx';
 import { notifyProactiveRun } from '../assistant/proactiveHooks';
@@ -330,6 +331,13 @@ export function BuildingTerminal({ world }: { world: GameWorld }) {
     return syncAssistantLineHighlight(v, assistantLine.line, assistantLine.ts);
   }, [assistantLine, b, world]);
 
+  const canUseCards = Boolean(orderTpl && orderTpl.blocks.length > 0 && difficulty !== 'coder');
+  useEffect(() => {
+    if (!b) return;
+    visibleBuildingEditor.set(world, { id: b.id, mode: canUseCards && editorMode === 'cards' ? 'Cards' : 'Code' });
+    return () => { visibleBuildingEditor.delete(world); };
+  }, [world, b, canUseCards, editorMode]);
+
   if (!b) return null;
   const def = BUILDING_DEFS[b.type];
   const info = describeBuilding(world, b);
@@ -484,7 +492,6 @@ export function BuildingTerminal({ world }: { world: GameWorld }) {
         : spec.quote;
 
   const showHubTab = assistantEnabled();
-  const canUseCards = Boolean(orderTpl && orderTpl.blocks.length > 0 && difficulty !== 'coder');
   const canSwitchMode = canUseCards && difficulty === 'blocks';
   const sensorBlocks: readonly WorkOrderBlock[] = orderTpl
     ? orderTpl.blocks.filter((x) => x.kind === 'sensor')

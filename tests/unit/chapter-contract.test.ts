@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MISSIONS } from '../../src/game/content/missions';
+import { LIBRARY } from '../../src/game/content/library';
 import { getMandatoryOrderForChapter } from '../../src/game/content/workOrders';
 import { OBJECTIVE_SPECS, objectiveSpec, ordersTask, pilotTask } from '../../src/game/learningPath';
 
@@ -29,6 +30,20 @@ const mandatoryRequests = new Set(
 );
 
 describe('campaign learning contract (see docs/chapter-authoring.md)', () => {
+  it('points library lessons to the chapter that teaches each objective', () => {
+    for (const [page, objective] of Object.entries({
+      functions: 'func-define',
+      parameters: 'func-params',
+      'return-values': 'func-return',
+      lists: 'use-lists',
+      errors: 'catch-error',
+      delegation: 'order-explore',
+    })) {
+      const lesson = LIBRARY.find((entry) => entry.id === page);
+      expect(lesson?.source, page).toMatch(new RegExp(`^Chapter ${objectiveSpec(objective)!.chapter}\\b`));
+    }
+  });
+
   it('keeps mission, objective and learning registry IDs unambiguous', () => {
     const chapters = MISSIONS.map((m) => m.id);
     expect(new Set(chapters).size).toBe(chapters.length);

@@ -66,6 +66,8 @@ class ReplyGuard:
         payload: dict[str, Any] = {
             "in_code_lesson": bool(context and context.in_code_lesson),
             "objective": context.objective if context else None,
+            "player": context.player.model_dump() if context and context.player else None,
+            "progress": context.progress if context else None,
             # Controls the game itself teaches: replies that follow them are not hallucinations.
             "unlocked_hints": list(context.hints) if context else [],
             "open_editor": context.open_editor if context else None,

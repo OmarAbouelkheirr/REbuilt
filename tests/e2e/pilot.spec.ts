@@ -1,6 +1,37 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
-test('Child can defer or accept a preview without unlocking text editors in Chapter 4', async ({ page }) => {
+test.use({ actionTimeout: 15000 });
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('reboot-quality-preset', 'low'));
+});
+
+// Advance the real simulation after Run without depending on the browser's 3D frame rate.
+async function waitForCompletion(page: Page, objective: string) {
+  const result = await page.evaluate(async (id) => {
+    const { useGame } = await import(/* @vite-ignore */ '/src/game/store.ts');
+    const { world, director } = useGame.getState();
+    const cart = world.machines.find((m: { name: string }) => m.name === 'Cart-1');
+    for (let i = 0; i < 10000; i++) {
+      world.dialogue = [];
+      world.tick();
+      if (director.s.done.includes(id) && !director.s.pendingLesson) break;
+    }
+    useGame.getState().bump();
+    return {
+      done: director.s.done.includes(id),
+      current: director.view(world).objectives.find((o: { current: boolean }) => o.current)?.id,
+      error: cart.runtime?.error?.message,
+      source: world.program(cart.programId).source,
+      caught: world.flags.has('caught_runtime_error'),
+      recovered: world.flags.has('recovered_delivery'),
+    };
+  }, objective);
+  expect(result, JSON.stringify(result)).toMatchObject({ done: true });
+  return result;
+}
+
+test('Child can defer or accept a preview without unlocking text editors in Chapter 3', async ({ page }) => {
   test.setTimeout(240000);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -12,10 +43,10 @@ test('Child can defer or accept a preview without unlocking text editors in Chap
     const { useGame } = await load('/src/game/store.ts');
     const { openCode } = await load('/src/game/ui/actions.ts');
     const { recordCompletion } = await load('/src/game/learningPath.ts');
-    jumpToChapter('4');
+    jumpToChapter('3');
     useGame.setState({ profile: { name: null, age_band: 'under_10', experience: 'blocks' } });
     const { world, director } = useGame.getState();
-    // Seed Ch3 'order' as completed cleanly so completing Ch4 'loop' makes 2 consecutive >= 85 objectives.
+    // Seed Ch2 'order' as completed cleanly so completing Ch3 'loop' makes 2 consecutive >= 85 objectives.
     director.s.learningPath.evidence.order = {
       runs: 1,
       errors: 0,
@@ -41,25 +72,9 @@ test('Child can defer or accept a preview without unlocking text editors in Chap
   await expect(page.locator('.code-peek')).toHaveCount(0);
   await expect(stack.getByText('4', { exact: true })).toBeVisible();
   await page.locator('.terminal .run-btn').click();
-  await page.evaluate(async () => {
-    const path = '/src/game/store.ts';
-    const { useGame } = await import(/* @vite-ignore */ path);
-    const { world, director } = useGame.getState();
-    for (let i = 0; i < 10000; i++) {
-      world.dialogue = [];
-      world.tick();
-      if (
-        director.s.objectiveIndex === 1 &&
-        !director.s.pendingLesson &&
-        world.program(world.machines.find((m: { name: string }) => m.name === 'Cart-1').programId).name ===
-          'Trip counter'
-      )
-        break;
-    }
-    useGame.getState().bump();
-  });
+  expect((await waitForCompletion(page, 'loop')).current).toBe('variables');
   await expect(page.locator('.blocklyFlyout').getByText('set trips to')).toBeVisible({ timeout: 15000 });
-  await page.getByRole('button', { name: 'Got it', exact: true }).click();
+  await expect(page.locator('.cart-intro')).toHaveCount(0);
   await expect(tab('Guided')).toHaveCount(0);
   await expect(tab('Code')).toHaveCount(0);
   await page.getByRole('button', { name: 'Maybe later' }).click({ timeout: 15000 });
@@ -67,7 +82,7 @@ test('Child can defer or accept a preview without unlocking text editors in Chap
   await page.getByRole('button', { name: 'Review HUB suggestion' }).click();
   await page.getByRole('button', { name: 'Try it' }).click();
   await expect(page.locator('.code-peek')).toBeVisible();
-  const snapBefore = async (label: string, target: string) => {
+  const snapBlock = async (label: string, target: string, after = false) => {
     const piece = page.locator('.blocklyFlyout').getByText(label, { exact: true }).first();
     const row = stack.getByText(target, { exact: true }).first();
     const from = await piece.boundingBox({ timeout: 8000 });
@@ -76,34 +91,21 @@ test('Child can defer or accept a preview without unlocking text editors in Chap
     await page.mouse.move(from.x + 3, from.y + 5);
     await page.mouse.down();
     await page.mouse.move(from.x + 40, from.y + 5);
-    await page.mouse.move(to.x + 3, to.y + 5, { steps: 6 });
+    await page.mouse.move(to.x + 3, to.y + 5 + (after ? to.height + 13 : 0), { steps: 6 });
     await page.mouse.up();
   };
-  await snapBefore('set trips to', 'repeat');
+  await snapBlock('set trips to', 'repeat');
   await expect(page.locator('.cart-lab pre')).toContainText('set trips to 0');
-  await snapBefore('change trips by 1', 'say');
+  // The next lesson keeps the player's existing loop. Add speech after the drop.
+  await snapBlock('say', 'drop all', true);
+  await expect(page.locator('.cart-lab pre')).toContainText('say trips');
+  await snapBlock('change trips by 1', 'say');
   await expect(page.locator('.cart-lab pre')).toContainText('set trips to trips + 1');
   await page.getByRole('button', { name: 'Fit', exact: true }).click();
-  await stack.getByText('Trip done!', { exact: true }).click({ timeout: 8000 });
-  await page.locator('.blocklyDropDownDiv').getByText('trips', { exact: true }).click({ timeout: 8000 });
   await expect(page.locator('.cart-lab pre')).toContainText('say trips');
   await page.locator('.terminal .run-btn').click();
-  await page.evaluate(async () => {
-    const path = '/src/game/store.ts';
-    const { useGame } = await import(/* @vite-ignore */ path);
-    const { world } = useGame.getState();
-    for (let i = 0; i < 10000; i++) {
-      world.dialogue = [];
-      world.tick();
-      if (
-        world.program(world.machines.find((m: { name: string }) => m.name === 'Cart-1').programId).name ===
-        'Hub route'
-      )
-        break;
-    }
-    useGame.getState().bump();
-  });
-  await page.getByRole('button', { name: 'Got it', exact: true }).click({ timeout: 10000 });
+  expect((await waitForCompletion(page, 'variables')).current).toBe('conditions');
+  await expect(page.locator('.cart-intro')).toHaveCount(0);
   // Rule 3: 'conditions' is a new concept, so it starts one rung easier (Blocks without live code preview).
   await expect(page.locator('.code-peek')).toHaveCount(0);
   await page.getByText('Wrap drop in If / Else', { exact: true }).click({ timeout: 10000 });
@@ -121,7 +123,7 @@ test('Child can defer or accept a preview without unlocking text editors in Chap
   expect(errors).toEqual([]);
 });
 
-test('Chapter 3 chooses Cards, Blocks or Code on the repaired hauler', async ({ page }) => {
+test('Chapter 2 chooses Cards, Blocks or Code on the repaired hauler', async ({ page }) => {
   test.setTimeout(120000);
   await page.goto('/game.html');
   await expect(page.locator('canvas').first()).toBeVisible({ timeout: 30000 });
@@ -130,7 +132,7 @@ test('Chapter 3 chooses Cards, Blocks or Code on the repaired hauler', async ({ 
     const { jumpToChapter } = await load('/src/game/session.ts');
     const { useGame } = await load('/src/game/store.ts');
     const { openCode } = await load('/src/game/ui/actions.ts');
-    jumpToChapter('3');
+    jumpToChapter('2');
     useGame.setState({
       profile: { name: null, age_band: 'under_10', experience: 'first_time' },
       briefOpen: false,
@@ -169,7 +171,7 @@ test('Chapter 3 chooses Cards, Blocks or Code on the repaired hauler', async ({ 
   }
 });
 
-test('Chapter 5 shows Cards with building site option for an under-10 first-time player on water', async ({
+test('Chapter 4 shows Cards with building site option for an under-10 first-time player on water', async ({
   page,
 }) => {
   test.setTimeout(120000);
@@ -182,7 +184,7 @@ test('Chapter 5 shows Cards with building site option for an under-10 first-time
     const { jumpToChapter } = await load('/src/game/session.ts');
     const { useGame } = await load('/src/game/store.ts');
     const { openCode } = await load('/src/game/ui/actions.ts');
-    jumpToChapter('5');
+    jumpToChapter('4');
     useGame.setState({
       profile: { name: null, age_band: 'under_10', experience: 'first_time' },
       briefOpen: false,
@@ -200,7 +202,7 @@ test('Chapter 5 shows Cards with building site option for an under-10 first-time
   expect(errors).toEqual([]);
 });
 
-test('Chapter 6 lets an under-10 first-time player build a function with blocks', async ({ page }) => {
+test('Chapter 5 lets an under-10 first-time player build a function with blocks', async ({ page }) => {
   test.setTimeout(180000);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -211,15 +213,18 @@ test('Chapter 6 lets an under-10 first-time player build a function with blocks'
     const { jumpToChapter } = await load('/src/game/session.ts');
     const { useGame } = await load('/src/game/store.ts');
     const { openCode } = await load('/src/game/ui/actions.ts');
-    jumpToChapter('6');
+    jumpToChapter('5');
     useGame.setState({
       profile: { name: null, age_band: 'under_10', experience: 'first_time' },
       briefOpen: false,
     });
     const { world, director } = useGame.getState();
     // Workshop and Cart-2 are done: start at the first function objective.
-    director.s.done.push('program-workshop', 'fix-cart2');
-    director.s.objectiveIndex = 2;
+    const objectives = director.mission.objectives;
+    const index = objectives.findIndex((o: { id: string }) => o.id === 'func-define');
+    if (index < 0) throw Error('Missing func-define objective');
+    director.s.done = objectives.slice(0, index).map((o: { id: string }) => o.id);
+    director.s.objectiveIndex = index;
     world.dialogue = [];
     openCode(world, world.machines.find((m: { name: string }) => m.name === 'Cart-1').id);
   });
@@ -246,20 +251,11 @@ test('Chapter 6 lets an under-10 first-time player build a function with blocks'
   await expect(page.locator('.cart-notice')).toHaveCount(0);
   await page.locator('.cart-lab').screenshot({ path: test.info().outputPath('function-blocks.png') });
   await page.locator('.terminal .run-btn').click();
-  await expect
-    .poll(
-      () =>
-        page.evaluate(async () => {
-          const { useGame } = await import(/* @vite-ignore */ '/src/game/store.ts');
-          return useGame.getState().director.s.objectiveIndex as number;
-        }),
-      { timeout: 120000 },
-    )
-    .toBeGreaterThanOrEqual(3);
+  await waitForCompletion(page, 'func-define');
   expect(errors).toEqual([]);
 });
 
-test('Chapter 7 lets an under-10 first-time player loop over a list of piles with blocks', async ({
+test('Chapter 6 lets an under-10 first-time player loop over a list of piles with blocks', async ({
   page,
 }) => {
   test.setTimeout(180000);
@@ -272,7 +268,7 @@ test('Chapter 7 lets an under-10 first-time player loop over a list of piles wit
     const { jumpToChapter } = await load('/src/game/session.ts');
     const { useGame } = await load('/src/game/store.ts');
     const { openCode } = await load('/src/game/ui/actions.ts');
-    jumpToChapter('7');
+    jumpToChapter('6');
     useGame.setState({
       profile: { name: null, age_band: 'under_10', experience: 'first_time' },
       briefOpen: false,
@@ -308,20 +304,11 @@ test('Chapter 7 lets an under-10 first-time player loop over a list of piles wit
   await expect(page.locator('.cart-notice')).toHaveCount(0);
   await page.locator('.cart-lab').screenshot({ path: test.info().outputPath('list-blocks.png') });
   await page.locator('.terminal .run-btn').click();
-  await expect
-    .poll(
-      () =>
-        page.evaluate(async () => {
-          const { useGame } = await import(/* @vite-ignore */ '/src/game/store.ts');
-          return useGame.getState().director.s.objectiveIndex as number;
-        }),
-      { timeout: 120000 },
-    )
-    .toBeGreaterThanOrEqual(1);
+  await waitForCompletion(page, 'use-lists');
   expect(errors).toEqual([]);
 });
 
-test('Chapter 8 lets an under-10 first-time player handle empty-pile failure with try/on error blocks', async ({
+test('Chapter 7 lets an under-10 first-time player handle empty-pile failure with try/on error blocks', async ({
   page,
 }) => {
   test.setTimeout(300000);
@@ -334,7 +321,7 @@ test('Chapter 8 lets an under-10 first-time player handle empty-pile failure wit
     const { jumpToChapter } = await load('/src/game/session.ts');
     const { useGame } = await load('/src/game/store.ts');
     const { openCode } = await load('/src/game/ui/actions.ts');
-    jumpToChapter('8');
+    jumpToChapter('7');
     useGame.setState({
       profile: { name: null, age_band: 'under_10', experience: 'first_time' },
       briefOpen: false,
@@ -393,20 +380,6 @@ test('Chapter 8 lets an under-10 first-time player handle empty-pile failure wit
   await expect(page.locator('.cart-notice')).toHaveCount(0);
   await page.locator('.cart-lab').screenshot({ path: test.info().outputPath('error-blocks.png') });
   await page.locator('.terminal .run-btn').click();
-  await expect
-    .poll(
-      () =>
-        page.evaluate(async () => {
-          const { useGame } = await import(/* @vite-ignore */ '/src/game/store.ts');
-          const { world, director } = useGame.getState();
-          return {
-            caught: world.flags.has('caught_runtime_error'),
-            recovered: world.flags.has('recovered_delivery'),
-            done: director.s.done.includes('catch-error') || director.mission?.id !== '8',
-          };
-        }),
-      { timeout: 120000 },
-    )
-    .toEqual({ caught: true, recovered: true, done: true });
+  expect(await waitForCompletion(page, 'catch-error')).toMatchObject({ caught: true, recovered: true });
   expect(errors).toEqual([]);
 });

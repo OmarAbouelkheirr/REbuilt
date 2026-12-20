@@ -7,11 +7,15 @@ import { ordersGoal, ordersInstructions, visibleOrdersEditor } from '../ui/order
  */
 import { analyzeProgram, type Diagnostic, type RuntimeStatus } from '../../script';
 import { allPages, pageOpen, type LibraryEntry } from '../content/library';
+import { isCartWorkOrder } from '../content/workOrders';
 import { MISSIONS, type CampaignDirector } from '../content/missions';
 import type { GameWorld } from '../sim/world';
+import type { Building } from '../sim/types';
 import { BUILDING_DEFS } from '../sim/defs';
 import { commandBarAvailability } from '../commandBar';
 import { TEXT_LESSONS } from '../ui/lessons';
+
+export const visibleBuildingEditor = new WeakMap<GameWorld, { id: string; mode: 'Cards' | 'Code' }>();
 
 export interface AssistantGameState {
   world: GameWorld;
@@ -27,6 +31,8 @@ export interface AssistantGameState {
 export interface ActiveWorkOrderContext {
   id: string;
   goal: string;
+  status: 'active' | 'solved-preview';
+  target: string;
   failed_fixtures: string[];
   current_code: string;
 }
@@ -34,6 +40,15 @@ export interface ActiveWorkOrderContext {
 /** Matches ai-server/app/protocol.py `TurnContext` (extra="forbid"). */
 export interface TurnContext {
   objective: string | null;
+  objective_id?: string;
+  mission_id?: string;
+  progress?: [number, number];
+  player: {
+    day: number;
+    night: boolean;
+    action: string;
+    carrying: GameWorld['hero']['carrying'];
+  };
   hints: string[];
   has_more_hints: boolean;
   diagnostics: CompactDiagnostic[];
@@ -68,6 +83,7 @@ export function availableNow(state: AssistantGameState): AvailableNow {
 }
 
 function currentChapter(director: AssistantGameState['director']): number {
+  if (director?.s?.phase === 'free') return MISSIONS.length;
   const parsed = Number.parseInt(director?.mission?.number ?? '1', 10);
   return Number.isFinite(parsed) && parsed >= 1 ? parsed : 1;
 }
@@ -119,6 +135,10 @@ function compactDiagnostics(diags: Diagnostic[]): CompactDiagnostic[] {
   }));
 }
 
+export function buildingSource(world: GameWorld, building: Building): string {
+  return building.codeDraft ?? building.codeSource ?? world.defaultBuildingCode(building);
+}
+
 /** Resolves the player's currently open program or an explicitly requested machine/building program. */
 export function resolvePlayerCode(
   state: AssistantGameState,
@@ -140,7 +160,7 @@ export function resolvePlayerCode(
     const b =
       world.building(target) ?? world.buildings.find((x) => x.name.toLowerCase() === target.toLowerCase());
     if (!b) return { ok: false, error: 'building_not_found' };
-    return { ok: true, data: { owner: `building:${b.id}`, source: b.codeSource ?? '', isOrders: false } };
+    return { ok: true, data: { owner: `building:${b.id}`, source: buildingSource(world, b), isOrders: false } };
   }
 
   if (state.terminalMachineId) {
@@ -154,7 +174,7 @@ export function resolvePlayerCode(
   if (state.terminalBuildingId) {
     const b = world.building(state.terminalBuildingId);
     if (b) {
-      return { ok: true, data: { owner: `building:${b.id}`, source: b.codeSource ?? '', isOrders: false } };
+      return { ok: true, data: { owner: `building:${b.id}`, source: buildingSource(world, b), isOrders: false } };
     }
   }
 
@@ -267,12 +287,14 @@ export function summarizeCurrentObjective(state: AssistantGameState): CurrentObj
 export function summarizeRuntimeTrace(state: AssistantGameState, steps = 10): RuntimeTraceSummary {
   const { world, terminalMachineId } = state;
   const clamped = Math.max(1, Math.min(50, Math.floor(steps)));
-  const machine =
-    (terminalMachineId ? world.machine(terminalMachineId) : undefined) ??
-    world.machines.find((m) => m.runtime !== null) ??
-    world.machines[0];
-
-  const rt = machine?.runtime;
+  // Building scripts run once. No machine trace belongs to that editor.
+  const rt = terminalMachineId
+    ? world.machine(terminalMachineId)?.runtime
+    : state.terminalBuildingId
+      ? null
+      : state.ordersOpen
+        ? world.ordersRuntime
+        : world.machines.find((m) => m.runtime)?.runtime;
   if (!rt) {
     return { status: 'ready', last_error: null, recent_steps: [] };
   }
@@ -401,35 +423,66 @@ export function buildTurnContext(state: AssistantGameState): TurnContext {
   } else if (state.terminalBuildingId) {
     const b = world.building(state.terminalBuildingId);
     openEditor = b ? `building:${b.name}` : `building:${state.terminalBuildingId}`;
+    const visible = visibleBuildingEditor.get(world);
+    if (visible?.id === state.terminalBuildingId) openEditor += ` (${visible.mode} editor)`;
   } else if (state.ordersOpen) {
     openEditor = ordersPilot ? `orders (${ordersPilot.mode} editor)` : 'orders';
   }
 
+  let editingRequest = false;
   let activeWorkOrder: ActiveWorkOrderContext | null = null;
   const activeWo = world.workOrders.active;
   if (activeWo && activeWo.status !== 'completed') {
     const tpl = world.workOrders.getTemplate();
     if (tpl) {
-      const targetBld =
-        (state.terminalBuildingId ? world.building(state.terminalBuildingId) : undefined) ??
-        world.buildings.find((x) => x.type === tpl.buildingType && x.state === 'operational');
-      const currentCode = (targetBld?.codeDraft ?? targetBld?.codeSource ?? '').slice(0, 2000);
+      let target: string;
+      let source = '';
+      if (tpl.id === 'nadia-explore') {
+        target = 'orders';
+        editingRequest = Boolean(state.ordersOpen && !state.terminalMachineId && !state.terminalBuildingId);
+        source = world.ordersSource;
+      } else if (isCartWorkOrder(tpl)) {
+        const cart = world.machines.find((m) => m.name === 'Cart-1' || m.name === 'Hauler');
+        target = 'machine:Cart-1';
+        editingRequest = !!cart && cart.id === state.terminalMachineId;
+        if (cart?.programId) source = world.program(cart.programId)?.source ?? '';
+      } else {
+        const open = state.terminalBuildingId ? world.building(state.terminalBuildingId) : undefined;
+        editingRequest = !state.terminalMachineId && open?.type === tpl.buildingType;
+        const building = editingRequest
+          ? open
+          : world.buildings.find((b) => b.type === tpl.buildingType && b.state === 'operational');
+        target = `building:${building?.name ?? BUILDING_DEFS[tpl.buildingType].label}`;
+        if (building) source = buildingSource(world, building);
+      }
       const goal = tpl.contractPills.map((p) => p.en).join(' · ') || tpl.realWorld.en;
       activeWorkOrder = {
         id: tpl.id,
         goal: goal.slice(0, 400),
         failed_fixtures: [...activeWo.failedFixtureIds],
-        current_code: currentCode,
+        current_code: source.slice(0, 2000),
+        status: activeWo.status,
+        target,
       };
     }
   }
 
   return {
     objective,
+    ...(director?.mission && !view?.freePlay ? { mission_id: director.mission.id } : {}),
+    ...(currentObj ? { objective_id: currentObj.id } : {}),
+    ...(currentObj?.progress ? { progress: currentObj.progress } : {}),
+    player: {
+      day: world.day,
+      night: world.isNightNow(),
+      action: world.hero.task.kind,
+      carrying: world.hero.carrying ? { ...world.hero.carrying } : null,
+    },
     hints: view ? [...view.hints] : [],
     has_more_hints: view ? view.hasMoreHints : false,
     diagnostics: diagRes.ok ? diagRes.diagnostics : [],
-    in_code_lesson: inCodeLesson || Boolean(activeWorkOrder && state.terminalBuildingId),
+    in_code_lesson: inCodeLesson || (activeWorkOrder?.status === 'active' &&
+      (editingRequest || currentObj?.id === `request-${activeWorkOrder.id}`)),
     open_editor: openEditor,
     available: availableNow(state),
     ...(activeWorkOrder ? { active_work_order: activeWorkOrder } : {}),

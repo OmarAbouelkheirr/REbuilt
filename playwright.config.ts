@@ -5,7 +5,7 @@ export default defineConfig({
   timeout: 30_000,
   use: {
     channel: process.env.REBOOT_PLAYWRIGHT_CHANNEL,
-    launchOptions: { args: ['--enable-unsafe-swiftshader'] },
+    launchOptions: { args: ['--enable-gpu', '--enable-unsafe-swiftshader'] },
     baseURL: 'http://127.0.0.1:5173',
     viewport: { width: 1440, height: 900 },
   },

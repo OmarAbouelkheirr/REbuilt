@@ -316,7 +316,7 @@ export const LIBRARY: LibraryEntry[] = [
     id: 'functions',
     title: 'Functions (Define & Call)',
     category: 'concept',
-    source: 'Chapter 6 · Reusable Machines',
+    source: 'Chapter 5 · Reusable Machines',
     summary: 'A function groups repeated steps under one name so you define it once and call it anywhere.',
     body: [
       'Defining a function ("function bring_scrap():") saves a recipe — it does not run until you call it.',
@@ -333,7 +333,7 @@ export const LIBRARY: LibraryEntry[] = [
     id: 'parameters',
     title: 'Parameters (Function Inputs)',
     category: 'concept',
-    source: 'Chapter 6 · Flexible Haul Routes',
+    source: 'Chapter 5 · Flexible Haul Routes',
     summary:
       'Parameters inside (source, dest) let one function work with different inputs each time you call it.',
     body: [
@@ -351,7 +351,7 @@ export const LIBRARY: LibraryEntry[] = [
     id: 'return-values',
     title: 'Return Values (Function Outputs)',
     category: 'concept',
-    source: 'Chapter 6 · Smart Store Picker',
+    source: 'Chapter 5 · Smart Store Picker',
     summary:
       '"return" hands an Output value back to the caller so you can store it in a variable or pass it to another function.',
     body: [
@@ -369,7 +369,7 @@ export const LIBRARY: LibraryEntry[] = [
     id: 'lists',
     title: 'Lists & "for each" Loops',
     category: 'concept',
-    source: 'Chapter 7 · Supply Network',
+    source: 'Chapter 6 · Supply Network',
     summary: 'A List holds multiple values inside [...], and "for each" visits every item automatically.',
     body: [
       'Write set piles to ["scrap pile", "east scrap pile", "north scrap pile"] to store a list of places.',
@@ -386,7 +386,7 @@ export const LIBRARY: LibraryEntry[] = [
     id: 'errors',
     title: 'Error Handling (try / on error)',
     category: 'concept',
-    source: 'Chapter 8 · Never Stop',
+    source: 'Chapter 7 · Never Stop',
     summary:
       'Wrap risky steps in "try:" and give a backup plan under "on error:" so machines recover automatically.',
     body: [
@@ -422,7 +422,7 @@ export const LIBRARY: LibraryEntry[] = [
     id: 'delegation',
     title: 'Delegation (orders for Nadia)',
     category: 'concept',
-    source: 'Chapter 11 · Outer Valley',
+    source: 'Chapter 9 · Outer Valley',
     summary:
       'Give a person an order and keep going. Their answer comes back later, in "when nadia returns:".',
     body: [

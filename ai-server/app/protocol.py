@@ -53,8 +53,22 @@ class ActiveWorkOrderContext(_Msg):
 
     id: str = Field(min_length=1, max_length=64)
     goal: str = Field(max_length=400)
+    status: Literal["active", "solved-preview"] = "active"
+    target: str | None = None
     failed_fixtures: list[str] = Field(default_factory=list)
     current_code: str = Field(default="", max_length=2000)
+
+
+class Cargo(_Msg):
+    kind: str
+    amount: float
+
+
+class PlayerSnapshot(_Msg):
+    day: int
+    night: bool
+    action: str
+    carrying: Cargo | None = None
 
 
 class TurnContext(_Msg):
@@ -62,6 +76,10 @@ class TurnContext(_Msg):
     for the basics. Bigger data (full code, world, library pages) stays behind tools."""
 
     objective: str | None = None
+    mission_id: str | None = None
+    objective_id: str | None = None
+    progress: tuple[int, int] | None = None
+    player: PlayerSnapshot | None = None
     hints: list[str] = Field(default_factory=list)
     has_more_hints: bool = False
     diagnostics: list[dict[str, Any]] = Field(default_factory=list)

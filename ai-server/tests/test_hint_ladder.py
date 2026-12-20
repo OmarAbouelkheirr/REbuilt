@@ -107,3 +107,51 @@ async def test_guard_sees_the_rung():
     payload = json.loads(guard_provider.calls[0]["messages"][-1]["content"])
     assert payload["help_rung"] == 1
     assert game.sent[-1].help_rung == 1
+
+def test_current_snapshot_reaches_model_and_editor_changes_keep_the_same_ladder():
+    from app.agent.prompt import render_user_message
+
+    msg = UserMessage.model_validate({
+        "type": "user_message",
+        "text": "What now?",
+        "context": {
+            "mission_id": "explore", "objective_id": "request-nadia-explore",
+            "objective": "Explore", "progress": [1, 3], "in_code_lesson": True,
+            "open_editor": "orders (Blocks editor)",
+            "player": {"day": 2, "night": True, "action": "deliver", "carrying": {"kind": "materials", "amount": 2}},
+            "active_work_order": {
+                "id": "nadia-explore", "goal": "Explore", "target": "orders",
+                "current_code": "wait 2", "status": "active",
+            },
+        },
+    })
+    rendered = render_user_message(msg)
+    data = json.loads(rendered.split("<game_context>")[1].split("</game_context>")[0])
+    assert data["progress"] == [1, 3]
+    assert data["remaining"] == 2
+    assert data["player"]["carrying"]["amount"] == 2
+    assert data["active_work_order"]["target"] == "orders"
+    assert data["active_work_order"]["current_code"] == "wait 2"
+    key = objective_key(msg)
+    msg.context.objective = "Explore in Code"
+    msg.context.open_editor = "orders (Code editor)"
+    assert objective_key(msg) == key == "request-nadia-explore"
+
+
+def test_delivery_advice_only_counts_materials_in_hand_for_the_current_target():
+    from app.agent.prompt import render_user_message
+
+    msg = UserMessage.model_validate({
+        "type": "user_message", "text": "What now?",
+        "context": {
+            "objective_id": "gather-hub", "available": {"chapter": 1}, "progress": [1, 3],
+            "player": {"day": 1, "night": False, "action": "none", "carrying": {"kind": "materials", "amount": 2}},
+        },
+    })
+    assert "Central Hub finishes this objective" in render_user_message(msg)
+    msg.context.objective_id = "gather-gen"
+    assert "Generator finishes this objective" in render_user_message(msg)
+    msg.context.player.carrying.amount = 1
+    assert "No more gathering" not in render_user_message(msg)
+    msg.context.player.carrying = None
+    assert "No more gathering" not in render_user_message(msg)

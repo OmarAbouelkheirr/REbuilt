@@ -1,26 +1,30 @@
 import { expect, test } from '@playwright/test';
 
-test('Chapter 10 Comm Tower shows age-appropriate non-puzzle status and navigation', async ({ page }) => {
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('reboot-quality-preset', 'low'));
+});
+
+test('Chapter 8 Comm Tower shows age-appropriate non-puzzle status and navigation', async ({ page }) => {
   test.setTimeout(120000);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/game.html');
   await expect(page.locator('canvas').first()).toBeVisible({ timeout: 30000 });
 
-  // Enter Chapter 10 via real Chapter Select UI
+  // Enter Chapter 8 via real Chapter Select UI
   await expect(page.locator('.title-loading')).toBeHidden({ timeout: 45000 });
-  const ch10Btn = page.getByRole('button', { name: /Ch 10/i }).first();
-  if (!(await ch10Btn.isVisible().catch(() => false))) {
+  const ch8Btn = page.getByRole('button', { name: /Ch 8/i }).first();
+  if (!(await ch8Btn.isVisible().catch(() => false))) {
     await page.getByRole('button', { name: /Chapter select/i }).click({ noWaitAfter: true, timeout: 30000 });
   }
-  await expect(ch10Btn).toBeVisible({ timeout: 30000 });
-  await ch10Btn.click({ noWaitAfter: true, timeout: 30000 });
+  await expect(ch8Btn).toBeVisible({ timeout: 30000 });
+  await ch8Btn.click({ noWaitAfter: true, timeout: 30000 });
   await expect(page.locator('.topbar')).toBeVisible({ timeout: 30000 });
-  const briefBtn10 = page
-    .getByRole('dialog', { name: /Chapter 10 Brief/i })
+  const briefBtn8 = page
+    .getByRole('dialog', { name: /Chapter 8 Brief/i })
     .getByRole('button', { name: 'Got it' });
-  if (await briefBtn10.isVisible({ timeout: 5000 }).catch(() => false)) {
-    await briefBtn10.click();
+  if (await briefBtn8.isVisible({ timeout: 5000 }).catch(() => false)) {
+    await briefBtn8.click();
   }
 
   await page.evaluate(async () => {
@@ -42,7 +46,7 @@ test('Chapter 10 Comm Tower shows age-appropriate non-puzzle status and navigati
   await expect(towerStatus).toBeVisible({ timeout: 15000 });
   await expect(towerStatus).toHaveAttribute('data-tower-audience', 'kid');
   await expect(towerStatus.locator('.tower-steps li[aria-current="step"]')).toBeVisible();
-  await page.screenshot({ path: 'test-results/phase5-ch10-tower-kid.png' });
+  await page.screenshot({ path: 'test-results/phase5-ch8-tower-kid.png' });
 
   // Switch to experienced profile and confirm wording adapts without leaking puzzle details
   await page.evaluate(async () => {
@@ -51,32 +55,32 @@ test('Chapter 10 Comm Tower shows age-appropriate non-puzzle status and navigati
     useGame.getState().bump();
   });
   await expect(towerStatus).toHaveAttribute('data-tower-audience', 'experienced');
-  await page.screenshot({ path: 'test-results/phase5-ch10-tower-experienced.png' });
+  await page.screenshot({ path: 'test-results/phase5-ch8-tower-experienced.png' });
 
   expect(errors).toEqual([]);
 });
 
-test('Chapter 11 under-10 drags real Blockly order, runs it, and receives async return', async ({ page }) => {
+test('Chapter 9 under-10 drags real Blockly order, runs it, and receives async return', async ({ page }) => {
   test.setTimeout(180000);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/game.html');
   await expect(page.locator('canvas').first()).toBeVisible({ timeout: 30000 });
 
-  // Enter Chapter 11 via real Chapter Select UI
+  // Enter Chapter 9 via real Chapter Select UI
   await expect(page.locator('.title-loading')).toBeHidden({ timeout: 45000 });
-  const ch11Btn = page.getByRole('button', { name: /Ch 11/i }).first();
-  if (!(await ch11Btn.isVisible().catch(() => false))) {
+  const ch9Btn = page.getByRole('button', { name: /Ch 9/i }).first();
+  if (!(await ch9Btn.isVisible().catch(() => false))) {
     await page.getByRole('button', { name: /Chapter select/i }).click({ noWaitAfter: true, timeout: 30000 });
   }
-  await expect(ch11Btn).toBeVisible({ timeout: 30000 });
-  await ch11Btn.click({ noWaitAfter: true, timeout: 30000 });
+  await expect(ch9Btn).toBeVisible({ timeout: 30000 });
+  await ch9Btn.click({ noWaitAfter: true, timeout: 30000 });
   await expect(page.locator('.topbar')).toBeVisible({ timeout: 30000 });
-  const briefBtn11 = page
-    .getByRole('dialog', { name: /Chapter 11 Brief/i })
+  const briefBtn9 = page
+    .getByRole('dialog', { name: /Chapter 9 Brief/i })
     .getByRole('button', { name: 'Got it' });
-  if (await briefBtn11.isVisible({ timeout: 5000 }).catch(() => false)) {
-    await briefBtn11.click();
+  if (await briefBtn9.isVisible({ timeout: 5000 }).catch(() => false)) {
+    await briefBtn9.click();
   }
 
   await page.evaluate(async () => {
@@ -119,8 +123,8 @@ test('Chapter 11 under-10 drags real Blockly order, runs it, and receives async 
   await page.mouse.move(to.x + 20, to.y + 42, { steps: 10 });
   await page.mouse.up();
 
-  await page.waitForTimeout(400);
-  await page.screenshot({ path: 'test-results/phase5-ch11-blocks-kid.png' });
+  await expect(page.getByRole('button', { name: 'Run orders' })).toBeEnabled();
+  await page.screenshot({ path: 'test-results/phase5-ch9-blocks-kid.png' });
 
   // A loose copy must survive closing the editor, without being executed.
   await page.mouse.move(from.x + 12, from.y + 8);
@@ -168,29 +172,28 @@ test('Chapter 11 under-10 drags real Blockly order, runs it, and receives async 
   expect(returned.tripDone).toBe(true);
   expect(returned.found).toBe('scrap');
 
-  // Switch to experienced player and verify Guided / Code tabs and lossless preservation
-  await page.evaluate(async () => {
-    const { useGame } = await import(/* @vite-ignore */ '/src/game/store.ts');
-    useGame.setState({ profile: { name: 'Sam', age_band: '18_plus', experience: 'programmer' } });
-    useGame.getState().bump();
-  });
-
-  const learnedDialog = page.locator('.learned-backdrop');
-  if (await learnedDialog.isVisible({ timeout: 2000 }).catch(() => false)) {
-    await learnedDialog.getByRole('button').first().click();
-  }
-  await expect(page.getByRole('tab', { name: 'Blocks', exact: true })).toBeVisible();
-  await expect(page.getByRole('tab', { name: 'Guided', exact: true })).toBeVisible();
-  await expect(page.getByRole('tab', { name: 'Code', exact: true })).toBeVisible();
-
-  await page.getByRole('tab', { name: 'Guided', exact: true }).click();
+  // A returning Blocks learner can use Guided after demonstrating delegation.
+  const setExperience = async (experience: 'blocks' | 'programmer') => {
+    await page.evaluate(async (exp) => {
+      const { useGame } = await import(/* @vite-ignore */ '/src/game/store.ts');
+      useGame.setState({ profile: { name: 'Sam', age_band: '18_plus', experience: exp } });
+    }, experience);
+  };
+  const tab = (name: string) => page.getByRole('tab', { name, exact: true });
+  await setExperience('blocks');
+  await expect(tab('Guided')).toHaveAttribute('aria-selected', 'true');
   await expect(page.locator('.orders-guided')).toBeVisible();
-  await page.screenshot({ path: 'test-results/phase5-ch11-guided-exp.png' });
+  await expect(page.locator('.orders-guided select').first()).toHaveValue('nadia.explore("rail yard")');
+  await page.screenshot({ path: 'test-results/phase5-ch9-guided-exp.png' });
 
-  await page.getByRole('tab', { name: 'Code', exact: true }).click();
+  // Experts start directly in Code with the same program.
+  await setExperience('programmer');
+  await expect(tab('Blocks')).toHaveCount(0);
+  await expect(tab('Guided')).toHaveCount(0);
+  await expect(tab('Code')).toHaveAttribute('aria-selected', 'true');
   await expect(page.locator('.cm-editor')).toBeVisible();
   await expect(page.locator('.cm-content')).toContainText('nadia.explore("rail yard")');
-  await page.screenshot({ path: 'test-results/phase5-ch11-code-exp.png' });
+  await page.screenshot({ path: 'test-results/phase5-ch9-code-exp.png' });
 
   expect(errors).toEqual([]);
 });

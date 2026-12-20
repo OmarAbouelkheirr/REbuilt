@@ -1,6 +1,7 @@
 """One real model turn against a pretend game. Checks tool calls end to end with a real provider.
 
 Run from ai-server/:  uv run python scripts/live_check.py
+Pass --delivery to check that the same session updates from empty hands to carrying enough.
 Uses ASSISTANT_MODEL and the provider key from .env. Prints tool calls and the reply only.
 """
 
@@ -16,11 +17,11 @@ from app.config import get_settings  # noqa: E402
 from app.llm.provider import make_provider  # noqa: E402
 from app.protocol import TurnContext, UserMessage  # noqa: E402
 
-# A snapshot shaped like Chapter 4, objective "variables".
+# A snapshot shaped like Chapter 3, objective "variables".
 GAME = {
     "get_current_objective": {
-        "mission_id": "4",
-        "mission_title": "Smarter Cart",
+        "mission_id": "3",
+        "mission_title": "Routes, Counters & Decisions",
         "objective_id": "variables",
         "objective_text": "Make Cart-1 count its trips out loud",
         "giver": "ruth",
@@ -59,12 +60,39 @@ async def main() -> None:
             return {"ok": True, "result": GAME[name]}
         return {"ok": False, "error": "not in this snapshot"}
 
+    if sys.argv[1:] == ["--delivery"]:
+        async def no_tools(name, args):
+            # Isolate the turn snapshot from the Chapter 3 tool fixtures above.
+            return {"ok": False, "error": "not in this snapshot"}
+
+        session = Session("delivery-check")
+        goal = "Gather scrap and carry it to the Central Hub"
+        for delivered, question in enumerate([
+            "What am I carrying, how much is delivered and what should I do next?",
+            "دلوقتي أنا شايل إيه وفاضل كام وأعمل إيه؟",
+        ]):
+            ctx = TurnContext.model_validate({
+                "mission_id": "1", "objective_id": "gather-hub", "objective": goal,
+                "progress": [delivered, 3],
+                "player": {
+                    "day": 1, "night": False, "action": "none",
+                    "carrying": {"kind": "materials", "amount": 2} if delivered else None,
+                },
+                "available": {"chapter": 1, "hud": ["goal"], "buildings": []},
+            })
+            message = UserMessage(type="user_message", text=question, context=ctx)
+            await agent.run_turn(session, message, send, no_tools)
+            print()
+        return
+
     question = sys.argv[1] if len(sys.argv) > 1 else "I skipped the talk. What do I need to do here?"
     message = UserMessage(
         type="user_message",
         text=question,
         # The real game sends this with every message (GAME-1), so the model needs fewer tool calls.
         context=TurnContext(
+            mission_id="3",
+            objective_id="variables",
             objective="Make Cart-1 count its trips out loud",
             hints=GAME["get_objective_hints"]["hints"],
             has_more_hints=True,

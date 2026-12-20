@@ -46,9 +46,9 @@ export const BUILDING_WHEN: Record<BuildingType, string> = {
   solar: 'When daytime power demand is close to 60 kW, or to charge Battery Banks faster.',
   substation: 'Whenever you rely on Solar Arrays and want full power to keep running all night.',
   workshop: 'When you need Repair Kits to fix machines.',
-  comms: 'When you want night radio messages (Ch 10) or machine-to-machine radio.',
+  comms: 'When you want night radio messages (Ch 8) or machine-to-machine radio.',
   lamp: 'Next to Farms & Workshops so workers stay at 100% speed at night.',
-  garage: 'After discovering the Mechanic in Exploration (Ch 11) to upgrade your Scout Buggy.',
+  garage: 'After discovering the Mechanic in Exploration (Ch 9) to upgrade your Scout Buggy.',
 };
 
 export const CAMP_PAGE_PREFIX = 'camp-';

@@ -40,7 +40,7 @@ Implemented in `src/game/sim/world.ts`, `src/game/ui/Terminal.tsx`, `src/game/co
 
 ## 3. Controls, Code Repository, UI Layout & Balance Overhaul (Phases 1–4)
 
-Detailed in [`CHANGELOG.md`](./CHANGELOG.md) and [`KNOWN_ISSUES.md`](./KNOWN_ISSUES.md):
+Detailed in [`CHANGELOG.md`](../CHANGELOG.md) and [`KNOWN_ISSUES.md`](./KNOWN_ISSUES.md):
 
 - **Phase 1 — Controls & IDE (`GameCanvas.tsx`, `RtsCamera.tsx`, `Terminal.tsx`, `Panels.tsx`, `actions.ts`, `store.ts`):**
   - Removed 3D click-to-insert intercept so clicking 3D entities always selects them.

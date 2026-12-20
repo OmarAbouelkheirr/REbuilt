@@ -71,6 +71,8 @@ def objective_key(message: UserMessage) -> str | None:
     ctx = message.context
     if ctx is None or not ctx.in_code_lesson:
         return None
+    if ctx.objective_id:
+        return ctx.objective_id
     return (ctx.objective or "").strip() or "unknown"
 
 

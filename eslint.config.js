@@ -13,6 +13,7 @@ export default tseslint.config(
       'ai-server/**',
       '.kiln/**',
       'assets/**',
+      'docs/**',
       'public/**',
       'skills/**',
       '.agents/**',

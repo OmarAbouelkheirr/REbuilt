@@ -1,38 +1,47 @@
-import { spawn, type ChildProcess } from 'node:child_process';
-import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { spawn, spawnSync, type ChildProcessWithoutNullStreams } from 'node:child_process';
+import { resolve } from 'node:path';
+import { createInterface } from 'node:readline';
 import { expect, test } from '@playwright/test';
 
-const TEST_PORT = 8789;
 const AI_SERVER_DIR = resolve(process.cwd(), 'ai-server');
 
-async function waitForHealth(url: string, timeoutMs = 15_000): Promise<void> {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    try {
-      const res = await fetch(url);
-      if (res.ok) return;
-    } catch {
-      // server still starting
-    }
-    await new Promise((r) => setTimeout(r, 250));
-  }
-  throw new Error(`ai-server did not become healthy at ${url} within ${timeoutMs}ms`);
+function startFakeAiServer() {
+  const cmd = process.platform === 'win32' ? 'uv.exe' : 'uv';
+  return spawn(cmd, ['run', 'uvicorn', 'app.main:app', '--host', '127.0.0.1', '--port', '0', '--no-use-colors'], {
+    cwd: AI_SERVER_DIR,
+    env: {
+      ...process.env,
+      ASSISTANT_MODEL: 'fake',
+      ASSISTANT_MEMORY_DB_PATH: test.info().outputPath('assistant.sqlite3'),
+    },
+  });
 }
 
-function startFakeAiServer(port: number): ChildProcess {
-  const env = {
-    ...process.env,
-    ASSISTANT_MODEL: 'fake',
-    // Keep the e2e server off the developer's live memory database.
-    ASSISTANT_MEMORY_DB_PATH: join(tmpdir(), `reboot-assistant-e2e-${port}.sqlite3`),
-  };
-  const cmd = process.platform === 'win32' ? 'uv.exe' : 'uv';
-  return spawn(cmd, ['run', 'uvicorn', 'app.main:app', '--host', '127.0.0.1', '--port', String(port)], {
-    cwd: AI_SERVER_DIR,
-    env,
-    stdio: 'pipe',
-  });
+// Only trust the socket bound by this test's server. An older checkout may still be listening.
+async function serverUrl(proc: ChildProcessWithoutNullStreams): Promise<string> {
+  const lines = createInterface({ input: proc.stderr });
+  const timer = setTimeout(() => lines.close(), 15_000);
+  try {
+    for await (const line of lines) {
+      const match = /Uvicorn running on http:\/\/127\.0\.0\.1:(\d+)/.exec(line);
+      if (match) return 'ws://127.0.0.1:' + match[1] + '/ws';
+    }
+    throw new Error('The test AI server did not announce a listening port');
+  } finally {
+    clearTimeout(timer);
+    lines.close();
+  }
+}
+
+function stopFakeAiServer(proc: ChildProcessWithoutNullStreams) {
+  if (proc.exitCode !== null || !proc.pid) return;
+  // On Windows killing uv alone leaves its Python workers alive.
+  if (process.platform === 'win32') {
+    const result = spawnSync('taskkill.exe', ['/PID', String(proc.pid), '/T', '/F'], { windowsHide: true });
+    if (result.status !== 0) throw new Error('Could not stop the test AI server');
+  } else {
+    proc.kill();
+  }
 }
 
 async function startNewGame(
@@ -82,16 +91,15 @@ async function startNewGame(
 }
 
 test.describe('AI Assistant E2E (GAME-1, GAME-2 & GAME-4)', () => {
-  // Each test cold-loads the full 3D scene in headless software WebGL.
+  // Each test cold-loads the full 3D scene.
   test.setTimeout(240_000);
 
   test('onboarding sets hero name, connects to ai-server (ASSISTANT_MODEL=fake), runs get_current_objective, and streams reply', async ({
     page,
   }) => {
-    const proc = startFakeAiServer(TEST_PORT);
+    const proc = startFakeAiServer();
     try {
-      await waitForHealth(`http://127.0.0.1:${TEST_PORT}/health`);
-      await startNewGame(page, `ws://127.0.0.1:${TEST_PORT}/ws`, { playerName: 'Tarek' });
+      await startNewGame(page, await serverUrl(proc), { playerName: 'Tarek' });
 
       // Hero name appears in CommandBar and world label (GAME-2)
       await expect(page.getByTestId('hero-cmd-label')).toHaveText('Tarek');
@@ -116,9 +124,9 @@ test.describe('AI Assistant E2E (GAME-1, GAME-2 & GAME-4)', () => {
       // Send a question and verify fake model calls get_current_objective and responds
       await page.getByTestId('assistant-quick-what-now').click();
       const messages = page.getByTestId('assistant-messages');
-      await expect(messages).toContainText(/objective|Gather|Hub|materials/i, { timeout: 10_000 });
+      await expect(messages).toContainText('Gather scrap and carry it to the Central Hub', { timeout: 10_000 });
     } finally {
-      proc.kill();
+      stopFakeAiServer(proc);
     }
   });
 
@@ -133,11 +141,9 @@ test.describe('AI Assistant E2E (GAME-1, GAME-2 & GAME-4)', () => {
   });
 
   test('Clear Assistant Memory sends forget_me and shows the server confirmation', async ({ page }) => {
-    const port = TEST_PORT + 2;
-    const proc = startFakeAiServer(port);
+    const proc = startFakeAiServer();
     try {
-      await waitForHealth(`http://127.0.0.1:${port}/health`);
-      await startNewGame(page, `ws://127.0.0.1:${port}/ws`);
+      await startNewGame(page, await serverUrl(proc));
       await expect(page.getByTestId('assistant-toggle')).toBeEnabled({ timeout: 10_000 });
 
       // Speech sits above the pause menu, so dismiss it before opening Settings.
@@ -164,7 +170,7 @@ test.describe('AI Assistant E2E (GAME-1, GAME-2 & GAME-4)', () => {
       await expect(page.getByTestId('settings-memory-cleared')).toBeVisible({ timeout: 10_000 });
       await expect(page.getByTestId('settings-memory-cleared')).toHaveText(/Assistant memory cleared/i);
     } finally {
-      proc.kill();
+      stopFakeAiServer(proc);
     }
   });
 });

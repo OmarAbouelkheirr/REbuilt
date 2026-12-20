@@ -1,3 +1,4 @@
+import { visibleOrdersEditor } from '../ui/ordersProgram';
 import { visibleEditor } from '../ui/pilot';
 /**
  * Tool handlers for the AI assistant.
@@ -10,6 +11,8 @@ import { useGame } from '../store';
 import { sourceToCards } from '../ui/cards';
 import {
   buildTurnContext,
+  buildingSource,
+  visibleBuildingEditor,
   formatLibraryPageBody,
   resolvePlayerCode,
   summarizeCurrentObjective,
@@ -208,9 +211,11 @@ function machineEditor(state: AssistantGameState, machineId: string): { lineCoun
 
 function buildingEditor(state: AssistantGameState, buildingId: string): { lineCount: number } | null {
   if (state.terminalBuildingId !== buildingId) return null;
+  const visible = visibleBuildingEditor.get(state.world);
+  if (visible?.id === buildingId && visible.mode === 'Cards') return null;
   const building = state.world.building(buildingId);
   if (!building) return null;
-  const source = building.codeDraft ?? building.codeSource ?? state.world.defaultBuildingCode(building);
+  const source = buildingSource(state.world, building);
   return { lineCount: editorLineCount(source) };
 }
 
@@ -252,6 +257,8 @@ function resolveLineEditor(
     };
   }
   if (state.ordersOpen) {
+    const visible = visibleOrdersEditor.get(state.world);
+    if (visible && visible.mode !== 'Code') return null;
     return {
       line: 0,
       lineCount: editorLineCount(state.world.ordersSource),

@@ -76,10 +76,15 @@ describe('AssistantBridge', () => {
       player_id: getOrCreatePlayerId(),
     });
 
+    state.world.hero.carrying = { kind: 'materials', amount: 2 };
+    state.world.hero.task = { kind: 'deliver', buildingId: state.world.buildings[0]!.id };
     expect(bridge.sendMessage('What should I do?', 'what_now')).toBe(true);
     expect(sockets[0].sent[1].type).toBe('user_message');
     expect(sockets[0].sent[1].intent).toBe('what_now');
-    expect(sockets[0].sent[1].context).toBeDefined();
+    expect(sockets[0].sent[1].context).toMatchObject({
+      mission_id: '1', objective_id: 'gather-hub',
+      player: { action: 'deliver', carrying: { kind: 'materials', amount: 2 }, night: state.world.isNightNow() },
+    });
 
     // Server asks for a read tool
     sockets[0].receive({ type: 'tool_request', id: 'req-1', name: 'get_current_objective', args: {} });

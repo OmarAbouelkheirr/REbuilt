@@ -1,8 +1,10 @@
 import { readFileSync } from 'node:fs';
+import { parseProgram, ScriptRuntime } from '../../src/script';
 import { resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   buildTurnContext,
+  visibleBuildingEditor,
   type AssistantGameState,
 } from '../../src/game/assistant/summarize';
 import {
@@ -258,8 +260,12 @@ describe('assistant tool contract and handlers (GAME-1)', () => {
       'has_more_hints',
       'hints',
       'in_code_lesson',
+      'mission_id',
       'objective',
+      'objective_id',
       'open_editor',
+      'player',
+      'progress',
     ]);
     // Same keys as ai-server AvailableNow (extra="forbid").
     expect(Object.keys(ctx.available ?? {}).sort()).toEqual(['buildings', 'chapter', 'hud']);
@@ -270,6 +276,102 @@ describe('assistant tool contract and handlers (GAME-1)', () => {
 
     const codeRes = executeAssistantTool(state, 'get_player_code', {});
     expect(codeRes).toEqual({ ok: true, result: { owner: 'none', source: '' } });
+  });
+
+  it('follows the director through every chapter, live progress and free play', () => {
+    const state = setupState();
+    const director = state.director!;
+    const hub = state.world.buildings.find((b) => b.type === 'hub')!;
+    hub.delivered = 2;
+    expect(buildTurnContext(state).progress).toEqual([2, hub.required]);
+    for (const [index, mission] of MISSIONS.entries()) {
+      director.s.missionIndex = index;
+      for (const [step, objective] of mission.objectives.entries()) {
+        director.s.objectiveIndex = step;
+        director.s.done = mission.objectives.slice(0, step).map((o) => o.id);
+        expect(buildTurnContext(state)).toMatchObject({
+          mission_id: mission.id, objective_id: objective.id, available: { chapter: index + 1 },
+        });
+      }
+    }
+    director.s.phase = 'free';
+    director.s.missionIndex = MISSIONS.length;
+    const free = buildTurnContext(state);
+    expect(free.available?.chapter).toBe(MISSIONS.length);
+    expect(free.objective_id).toBeUndefined();
+    expect(free.progress).toBeUndefined();
+  });
+
+  it('never attributes a running machine trace to Nadia or a building', () => {
+    const state = setupState();
+    const world = state.world;
+    const program = parseProgram('wait 2').program;
+    const machine = world.machines[0]!;
+    machine.runtime = new ScriptRuntime(program);
+    machine.runtime.status = 'running';
+    world.ordersRuntime = new ScriptRuntime(program);
+    world.ordersRuntime.status = 'waiting';
+    const trace = () => executeAssistantTool(state, 'get_runtime_trace', {}).result;
+    state.terminalMachineId = machine.id;
+    expect(trace()).toMatchObject({ status: 'running' });
+    state.terminalMachineId = null;
+    state.ordersOpen = true;
+    expect(trace()).toMatchObject({ status: 'waiting' });
+    state.ordersOpen = false;
+    state.terminalBuildingId = world.buildings[0]!.id;
+    expect(trace()).toEqual({ status: 'ready', last_error: null, recent_steps: [] });
+  });
+
+  it('reads the actual draft, respects Cards and clears diagnostics on close', () => {
+    const state = setupState();
+    const b = state.world.addBuilding('lamp', 14, 20, 0, 'operational');
+    state.terminalBuildingId = b.id;
+    b.codeSource = 'turn on';
+    b.codeDraft = 'if ???';
+    visibleBuildingEditor.set(state.world, { id: b.id, mode: 'Cards' });
+    expect(buildTurnContext(state).open_editor).toContain('Cards editor');
+    expect(executeAssistantTool(state, 'highlight_code_line', { line: 1 }, recordingUi().ui).ok).toBe(false);
+    for (const args of [{}, { building_id: b.id }]) {
+      expect(executeAssistantTool(state, 'get_player_code', args)).toMatchObject({ result: { source: b.codeDraft } });
+    }
+    expect(buildTurnContext(state).diagnostics.length).toBeGreaterThan(0);
+    b.codeDraft = '';
+    expect(buildTurnContext(state).diagnostics).toEqual([]);
+    state.terminalBuildingId = null;
+    expect(buildTurnContext(state).open_editor).toBeNull();
+  });
+
+  it('keeps request code separate from unrelated editors and reports preview success', () => {
+    const state = setupState();
+    const w = state.world;
+    const lamp = w.addBuilding('lamp', 14, 20, 0, 'operational');
+    lamp.codeDraft = 'turn on';
+    state.terminalBuildingId = w.buildings[0]!.id;
+    w.buildings[0]!.codeDraft = 'wait 99';
+    w.workOrders.active = {
+      id: 'lamp-night', status: 'active', difficulty: 'blocks', startedAt: 0,
+      rewarded: false, failedFixtureIds: [], reminderCount: 0,
+    };
+    expect(buildTurnContext(state)).toMatchObject({
+      in_code_lesson: false, active_work_order: { current_code: 'turn on' },
+    });
+    const cart = w.machines.find((m) => m.name === 'Hauler' || m.name === 'Cart-1')!;
+    cart.programId = w.addProgram('Cart test', 'wait 3', []).id;
+    w.workOrders.active.id = 'pump-site';
+    expect(buildTurnContext(state).active_work_order).toMatchObject({ target: 'machine:Cart-1', current_code: 'wait 3' });
+    w.workOrders.active.id = 'nadia-explore';
+    w.ordersSource = 'wait 2';
+    state.terminalBuildingId = null;
+    state.ordersOpen = true;
+    expect(buildTurnContext(state)).toMatchObject({
+      in_code_lesson: true, active_work_order: { target: 'orders', current_code: 'wait 2' },
+    });
+    w.workOrders.active.status = 'solved-preview';
+    expect(buildTurnContext(state)).toMatchObject({
+      in_code_lesson: false, active_work_order: { status: 'solved-preview' },
+    });
+    w.workOrders.active.status = 'completed';
+    expect(buildTurnContext(state).active_work_order).toBeUndefined();
   });
 
   it('available matches the command bar: only unlocked buttons and buildings, goal always', () => {
