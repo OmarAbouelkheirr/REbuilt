@@ -29,6 +29,7 @@ def render_user_message(
     rung: str | None = None,
     mode: str | None = None,
     player_code: str | None = None,
+    session_locale: str = "en",
 ) -> str:
     """The full user turn. Per-turn instructions (mode, rung, language) live here, not in the system
     prompt, so the system prompt and older history stay a stable prefix for provider prompt caching."""
@@ -58,7 +59,7 @@ def render_user_message(
         parts.append(f"<button>{message.intent}</button>")
     if rung:
         parts.append(rung)
-    lang = reply_language(message.text)
+    lang = reply_language(message.text, session_locale)
     parts.append(f"<reply_language>{lang}</reply_language>")
     parts.append(f"<player_message>\n{message.text}\n</player_message>")
     ctx = message.context
@@ -117,9 +118,11 @@ _TAG_RE = {
 }
 
 
-def reply_language(text: str) -> str:
+def reply_language(text: str, session_locale: str = "en") -> str:
     """Decided here, not by the model: small models drift to English when the prompt is English."""
-    return "Egyptian Arabic (عامية مصرية)" if ARABIC_LETTER.search(text) else "English"
+    if ARABIC_LETTER.search(text) or session_locale == "ar":
+        return "Egyptian Arabic (عامية مصرية)"
+    return "English"
 
 
 ARABIC_LETTER = re.compile(r"[؀-ۿ]")

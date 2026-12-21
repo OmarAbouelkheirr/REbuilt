@@ -2,13 +2,18 @@ import { useEffect, useRef } from 'react';
 import { UI_THEME } from '../../../style/uiTheme';
 import { sampleWorldHeight } from '../../../world/mapTerrain';
 import { labelView, projectToScreen } from '../../scene/labelProjection';
-import type { EntityRef } from '../../sim/types';
 import { castName } from '../../assistant/profile';
-import { t, useLocale } from '../../i18n';
-import { buildingTypeLabel, professionLabel } from '../../i18n/content';
+import { displayPlace, displayQuotedText, t, useCodeLanguage, useLocale } from '../../i18n';
+import { buildingTypeLabel, displayMachineName, professionLabel } from '../../i18n/content';
 import type { GameWorld } from '../../sim/world';
 import { useGame } from '../../store';
 import { describeBuilding } from '../terminals/buildingInfo';
+import {
+  BADGE_ABOVE_ARROW,
+  buildingLabels,
+  objectiveArrowHeight,
+  objectiveBadgePosition,
+} from '../../scene/objectiveMarker';
 import { PROFESSION_ICON } from '../iconMaps';
 import { Icon, type IconName } from '../Icons';
 
@@ -18,23 +23,39 @@ function Anchored({
   height,
   children,
   className,
+  buildingId,
 }: {
   get: () => { x: number; z: number } | null;
-  height: number;
+  height: number | (() => number);
   children: React.ReactNode;
   className?: string;
+  /** Set on a building's own label, so the objective arrow can stay above it. */
+  buildingId?: string;
 }) {
   const el = useRef<HTMLDivElement>(null);
   const getRef = useRef(get);
+  const heightRef = useRef(height);
   useEffect(() => {
     getRef.current = get;
+    heightRef.current = height;
+    if (buildingId && el.current && typeof height === 'number') {
+      buildingLabels.set(buildingId, { height, px: el.current.offsetHeight });
+    }
   });
+  useEffect(() => {
+    if (!buildingId) return;
+    return () => {
+      buildingLabels.delete(buildingId);
+    };
+  }, [buildingId]);
   useEffect(() => {
     const update = () => {
       const node = el.current;
       if (!node) return;
       const p = getRef.current();
-      const s = p ? projectToScreen(p.x, sampleWorldHeight(p.x, p.z) + height, p.z) : null;
+      const h = heightRef.current;
+      const up = typeof h === 'number' ? h : h();
+      const s = p ? projectToScreen(p.x, sampleWorldHeight(p.x, p.z) + up, p.z) : null;
       if (!s) {
         node.style.visibility = 'hidden';
         return;
@@ -47,7 +68,7 @@ function Anchored({
     return () => {
       labelView.updaters.delete(update);
     };
-  }, [height]);
+  }, []);
   return (
     <div ref={el} className={`wl-anchor ${className ?? ''}`} style={{ visibility: 'hidden' }}>
       {children}
@@ -55,13 +76,10 @@ function Anchored({
   );
 }
 
-function refPos(w: GameWorld, ref: EntityRef): { x: number; z: number } | null {
-  return w.entityPosition(ref);
-}
-
 /** Name pills, status dots, speech bubbles, "?" problem markers, construction progress and the objective "!". */
 export function WorldLabels({ world }: { world: GameWorld }) {
   useLocale();
+  const codeLang = useCodeLanguage();
   useGame((s) => s.version);
   const selection = useGame((s) => s.selection);
   const objectiveTarget = useGame((s) => s.objectiveTarget);
@@ -127,11 +145,11 @@ export function WorldLabels({ world }: { world: GameWorld }) {
         return (
           <Anchored key={m.id} get={() => m} height={2.4}>
             <div className="wl-stack">
-              {m.bubble && <div className="wl-bubble">{m.bubble.text}</div>}
+              {m.bubble && <div className="wl-bubble">{displayQuotedText(m.bubble.text, false, codeLang)}</div>}
               {err && <div className="wl-problem">?</div>}
               <div className={`wl-pill wl-${m.state}`}>
                 <span className="wl-dot" />
-                {m.name}
+                {displayMachineName(m.name)}
               </div>
             </div>
           </Anchored>
@@ -191,7 +209,7 @@ export function WorldLabels({ world }: { world: GameWorld }) {
                     ? 7.8
                     : 7.2;
             return (
-              <Anchored key={b.id} get={() => b} height={pinHeight}>
+              <Anchored key={b.id} get={() => b} height={pinHeight} buildingId={b.id}>
                 <div
                   className={`wl-alert-pin ${alertTone}`}
                   title={`${buildingTypeLabel(b.type)}: ${alertText}`}
@@ -208,7 +226,7 @@ export function WorldLabels({ world }: { world: GameWorld }) {
 
           const bLabel = buildingTypeLabel(b.type);
           return (
-            <Anchored key={b.id} get={() => b} height={b.state === 'construction' ? 3 : 7}>
+            <Anchored key={b.id} get={() => b} height={b.state === 'construction' ? 3 : 7} buildingId={b.id}>
               <div className="wl-build">
                 <div className="wl-build-title">
                   {b.state === 'construction'
@@ -217,7 +235,7 @@ export function WorldLabels({ world }: { world: GameWorld }) {
                 </div>
                 {isSelected && (
                   <div className="wl-build-sub">
-                    {t('wl.codePrefix', undefined, 'code:')} <b>{b.name}</b>
+                    {t('wl.codePrefix', undefined, 'code:')} <b>{displayPlace(b.name)}</b>
                   </div>
                 )}
                 {waitingFood > 0 && (
@@ -279,8 +297,8 @@ export function WorldLabels({ world }: { world: GameWorld }) {
       {objectiveTarget && (
         <Anchored
           key={`obj-${objectiveTarget.kind}-${objectiveTarget.id}`}
-          get={() => refPos(world, objectiveTarget)}
-          height={objectiveTarget.kind === 'building' ? 9 : 3.6}
+          get={() => objectiveBadgePosition(world, objectiveTarget)}
+          height={() => objectiveArrowHeight(world, objectiveTarget) + BADGE_ABOVE_ARROW}
         >
           <div className="wl-objective">!</div>
         </Anchored>

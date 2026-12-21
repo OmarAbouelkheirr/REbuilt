@@ -1,4 +1,10 @@
-import { getLocale, t } from '../../i18n';
+import {
+  hasArabicLetters,
+  suggestArabicCommand,
+  translateInlineCodeToArabic,
+  translatePlaceToArabic,
+} from '../../../script/arabic';
+import { getLocale, isArabicCode, t } from '../../i18n';
 
 type PatternEntry = {
   re: RegExp;
@@ -52,31 +58,42 @@ const EXACT_ERRORS: Record<string, string> = {
   'Code active.': 'scriptErr.codeActive',
 };
 
+const fmtCode = (s: string) => (isArabicCode() ? translateInlineCodeToArabic(s) : s);
+const fmtPlace = (s: string) => (isArabicCode() ? translatePlaceToArabic(s) : s);
+
 const PATTERN_ERRORS: PatternEntry[] = [
   {
     re: /^"([^"]+)" is an order for Nadia\. Write it in her orders: click Nadia, then "Give orders"\.$/,
     key: 'scriptErr.nadiaOrderHere',
-    vars: (m) => ({ name: m[1] }),
+    vars: (m) => ({ name: fmtCode(m[1]) }),
   },
   {
     re: /^There's no place called "([^"]+)"\. Did you mean "([^"]+)"\?$/,
     key: 'scriptErr.noPlaceGuess',
-    vars: (m) => ({ place: m[1], guess: m[2] }),
+    vars: (m) => ({ place: fmtPlace(m[1]), guess: fmtPlace(m[2]) }),
   },
   {
     re: /^There's no place called "([^"]+)"\. Click a building or pile in the world to insert its name\.$/,
     key: 'scriptErr.noPlaceClick',
-    vars: (m) => ({ place: m[1] }),
+    vars: (m) => ({ place: fmtPlace(m[1]) }),
   },
   {
     re: /^There's no place called "([^"]+)" on Nadia's map\. Try: (.+)\.$/,
     key: 'scriptErr.noPlaceNadia',
-    vars: (m) => ({ place: m[1], names: m[2] }),
+    vars: (m) => ({
+      place: fmtPlace(m[1]),
+      names: isArabicCode()
+        ? m[2]
+            .split(/,\s*/)
+            .map((p) => translatePlaceToArabic(p))
+            .join('، ')
+        : m[2],
+    }),
   },
   {
     re: /^There's no place called "([^"]+)"\.$/,
     key: 'scriptErr.noPlace',
-    vars: (m) => ({ place: m[1] }),
+    vars: (m) => ({ place: fmtPlace(m[1]) }),
   },
   {
     re: /^The character "([^"]+)" isn't part of REBOOT Script\.$/,
@@ -91,17 +108,17 @@ const PATTERN_ERRORS: PatternEntry[] = [
   {
     re: /^Missing "\)" after "([^"]+)\(\.\.\."$/,
     key: 'scriptErr.missingCallRparen',
-    vars: (m) => ({ name: m[1] }),
+    vars: (m) => ({ name: fmtCode(m[1]) }),
   },
   {
     re: /^"([^"]+)" can't start a value here\.$/,
     key: 'scriptErr.cantStartValue',
-    vars: (m) => ({ text: m[1] }),
+    vars: (m) => ({ text: fmtCode(m[1]) }),
   },
   {
     re: /^"([^"]+)" needs at least one indented line under it\.$/,
     key: 'scriptErr.needsIndentedBody',
-    vars: (m) => ({ what: m[1] }),
+    vars: (m) => ({ what: fmtCode(m[1]) }),
   },
   {
     re: /^(\d+) times is a lot\. "repeat forever:" might say what you mean\.$/,
@@ -111,17 +128,17 @@ const PATTERN_ERRORS: PatternEntry[] = [
   {
     re: /^"([^"]+)" is already a word the game uses\. Pick another name, like "([^"]+)"\.$/,
     key: 'scriptErr.reservedWord',
-    vars: (m) => ({ name: m[1], alt: m[2] }),
+    vars: (m) => ({ name: fmtCode(m[1]), alt: fmtCode(m[2]) }),
   },
   {
     re: /^I didn't understand "([^"]+)"\.$/,
     key: 'scriptErr.didntUnderstand',
-    vars: (m) => ({ text: m[1] }),
+    vars: (m) => ({ text: fmtCode(m[1]) }),
   },
   {
     re: /^Add "\(\)" after "([^"]+)", for example: "function ([^"]+)\(\):"\.$/,
     key: 'scriptErr.addParens',
-    vars: (m) => ({ name: m[1] }),
+    vars: (m) => ({ name: fmtCode(m[1]) }),
   },
   {
     re: /^The amount must be a whole number, not (.+)\.$/,
@@ -136,12 +153,12 @@ const PATTERN_ERRORS: PatternEntry[] = [
   {
     re: /^Unknown function "([^"]+)\(\)"\. Define it with "function [^"]+\(\):" first\.$/,
     key: 'scriptErr.unknownFunction',
-    vars: (m) => ({ name: m[1] }),
+    vars: (m) => ({ name: fmtCode(m[1]) }),
   },
   {
     re: /^"([^"]+)\(\)" called itself too many times\.$/,
     key: 'scriptErr.tooMuchRecursion',
-    vars: (m) => ({ name: m[1] }),
+    vars: (m) => ({ name: fmtCode(m[1]) }),
   },
   {
     re: /^"for each" needs a list like \["a", "b"\], not (.+)\.$/,
@@ -151,37 +168,37 @@ const PATTERN_ERRORS: PatternEntry[] = [
   {
     re: /^"([^"]+)" has no value yet\. Set it before using it\.$/,
     key: 'scriptErr.noValueYet',
-    vars: (m) => ({ name: m[1] }),
+    vars: (m) => ({ name: fmtCode(m[1]) }),
   },
   {
     re: /^(.+) must be a number, but it is (.+)\.$/,
     key: 'scriptErr.mustBeNumber',
-    vars: (m) => ({ what: m[1], val: m[2] }),
+    vars: (m) => ({ what: fmtCode(m[1]), val: m[2] }),
   },
   {
     re: /^(.+) can't find a way to (.+)\.$/,
     key: 'scriptErr.cantFindWay',
-    vars: (m) => ({ name: m[1], target: m[2] }),
+    vars: (m) => ({ name: m[1], target: fmtPlace(m[2]) }),
   },
   {
     re: /^The (.+) has (.+), not (.+)\.$/,
     key: 'scriptErr.placeHasOther',
-    vars: (m) => ({ place: m[1], has: m[2], want: m[3] }),
+    vars: (m) => ({ place: fmtPlace(m[1]), has: m[2], want: m[3] }),
   },
   {
     re: /^The (.+) is empty\.$/,
     key: 'scriptErr.placeEmpty',
-    vars: (m) => ({ place: m[1] }),
+    vars: (m) => ({ place: fmtPlace(m[1]) }),
   },
   {
     re: /^The (.+) has no (.+)\.$/,
     key: 'scriptErr.storeHasNo',
-    vars: (m) => ({ place: m[1], kind: m[2] }),
+    vars: (m) => ({ place: fmtPlace(m[1]), kind: m[2] }),
   },
   {
     re: /^You can't pick up from the (.+)\.$/,
     key: 'scriptErr.cantPickUpFrom',
-    vars: (m) => ({ place: m[1] }),
+    vars: (m) => ({ place: fmtPlace(m[1]) }),
   },
   {
     re: /^(.+) has nothing to drop\.$/,
@@ -196,7 +213,7 @@ const PATTERN_ERRORS: PatternEntry[] = [
   {
     re: /^"([^"]+)" is a building command, not a hauler command\.$/,
     key: 'scriptErr.buildingCmdOnHauler',
-    vars: (m) => ({ cmd: m[1] }),
+    vars: (m) => ({ cmd: fmtCode(m[1]) }),
   },
   {
     re: /^(.+) is already full of (.+)\. Drop it first\.$/,
@@ -206,17 +223,17 @@ const PATTERN_ERRORS: PatternEntry[] = [
   {
     re: /^The (.+) is full\. (.+) still carries (.+)\.$/,
     key: 'scriptErr.buildingFull',
-    vars: (m) => ({ place: m[1], name: m[2], cargo: m[3] }),
+    vars: (m) => ({ place: fmtPlace(m[1]), name: m[2], cargo: m[3] }),
   },
   {
     re: /^"([^"]+)" is not a storage building \(try "hub" or "warehouse"\)\.$/,
     key: 'scriptErr.notStorageBuilding',
-    vars: (m) => ({ dest: m[1] }),
+    vars: (m) => ({ dest: fmtPlace(m[1]) }),
   },
   {
     re: /^"([^"]+)" needs one text in quotes, like ([^"]+)"([^"]+)"\)\.$/,
     key: 'scriptErr.nadiaNeedsQuotes',
-    vars: (m) => ({ name: m[1], example: `${m[2]}"${m[3]}")` }),
+    vars: (m) => ({ name: fmtCode(m[1]), example: fmtCode(`${m[2]}"${m[3]}")`) }),
   },
   {
     re: /^Nadia can bring "scrap" or "food", not "([^"]+)"\.$/,
@@ -240,7 +257,7 @@ const PATTERN_ERRORS: PatternEntry[] = [
           const cool = part.match(/^next batch in (\d+) s$/);
           if (cool) return t('scriptErr.nextBatch', { s: cool[1] }, part);
           const routed = part.match(/^routed output → (.+)$/);
-          if (routed) return t('scriptErr.routedTo', { target: routed[1] }, part);
+          if (routed) return t('scriptErr.routedTo', { target: fmtPlace(routed[1]) }, part);
           return part;
         })
         .join('، '),
@@ -248,19 +265,65 @@ const PATTERN_ERRORS: PatternEntry[] = [
   },
 ];
 
+/** Translates quoted English REBOOT Script segments inside an already-localized Arabic error string. */
+function translateQuotedCodeInArabicError(arMessage: string): string {
+  if (!isArabicCode()) return arMessage;
+  return arMessage
+    .replace(/"([A-Za-z_][^"\u0600-\u06ff]*)"/g, (_m, inner: string) => `"${translateInlineCodeToArabic(inner)}"`)
+    .replace(/\b(repeat|while|if|else|when nadia returns:)\b/g, (kw) => translateInlineCodeToArabic(kw))
+    .replace(/\[("a",\s*"b")\]/g, '["أ"، "ب"]');
+}
+
 /**
  * Translates a parser, lexer, interpreter, or sim runtime error message at the render site.
  * Always returns `message` unchanged when the active locale is English.
  */
 export function localizeScriptError(message: string): string {
   if (!message || getLocale() === 'en') return message;
+
+  // Unknown command: handle Arabic typo suggestions directly ("تقصد «شيل»؟")
+  const notCmdGuess = message.match(/^"([^"]+)" is not a command\. Did you mean "([^"]+)"\?$/);
+  if (notCmdGuess) {
+    const [, typed, guess] = notCmdGuess;
+    if (isArabicCode()) {
+      const arGuess = hasArabicLetters(typed) ? (suggestArabicCommand(typed) ?? translateInlineCodeToArabic(guess)) : translateInlineCodeToArabic(guess);
+      return `«${typed}» مش أمر معروف. تقصد «${arGuess}»؟`;
+    }
+    return `"${typed}" مش أمر معروف. قصدك "${guess}"؟`;
+  }
+  const notCmd = message.match(/^"([^"]+)" is not a command this machine knows\. Check the Library for commands\.$/);
+  if (notCmd) {
+    const typed = notCmd[1];
+    if (isArabicCode()) {
+      const arGuess = suggestArabicCommand(typed);
+      if (arGuess) return `«${typed}» مش أمر معروف. تقصد «${arGuess}»؟`;
+      return `«${typed}» مش أمر الماكينة دي تعرفه. بصّ في المكتبة على الأوامر.`;
+    }
+    return `"${typed}" مش أمر الماكينة دي تعرفه. بصّ في المكتبة على الأوامر.`;
+  }
+
   const exactKey = EXACT_ERRORS[message];
-  if (exactKey) return t(exactKey, undefined, message);
+  if (exactKey) return translateQuotedCodeInArabicError(t(exactKey, undefined, message));
   for (const entry of PATTERN_ERRORS) {
     const m = message.match(entry.re);
-    if (m) return t(entry.key, entry.vars(m), message);
+    if (m) return translateQuotedCodeInArabicError(t(entry.key, entry.vars(m), message));
   }
-  return message;
+  return translateQuotedCodeInArabicError(message);
+}
+
+/** Translates a quick-fix replacement string into Arabic when Arabic code mode is active. */
+export function localizeQuickFixReplacement(replacement: string, originalSpanText?: string): string {
+  if (!isArabicCode() || !replacement) return replacement;
+  if (replacement === ':') return ':';
+  // Missing colon fix in parser.ts replaces the last token/char with "<char>:";
+  // in Arabic column mapping that span may cover the whole Arabic word (e.g. "مرات"), so preserve the full span + ":".
+  if (replacement.length === 2 && replacement.endsWith(':') && originalSpanText) {
+    return `${originalSpanText}:`;
+  }
+  if (replacement.endsWith(' times')) {
+    return replacement.replace(/\s+times$/, ' مرات');
+  }
+  return translateInlineCodeToArabic(replacement);
 }
 
 /**
@@ -270,9 +333,14 @@ export function localizeScriptError(message: string): string {
 export function localizeQuickFixLabel(label: string): string {
   if (!label || getLocale() === 'en') return label;
   const changeTo = label.match(/^Change to "([^"]+)"$/);
-  if (changeTo) return t('scriptErr.fix.changeTo', { value: changeTo[1] }, label);
+  if (changeTo) {
+    const val = isArabicCode() ? translateInlineCodeToArabic(changeTo[1]) : changeTo[1];
+    return t('scriptErr.fix.changeTo', { value: val }, label);
+  }
   if (label === 'Add ":"') return t('scriptErr.fix.addColon', undefined, label);
   if (label === 'Remove ":"') return t('scriptErr.fix.removeColon', undefined, label);
-  if (label === 'Remove extra spaces') return t('scriptErr.fix.removeSpaces', undefined, label);
-  return label;
+  if (label === 'Add "times"') return isArabicCode() ? 'زوّد "مرات"' : 'زوّد "times"';
+  if (label === 'Remove indent' || label === 'Remove extra spaces')
+    return t('scriptErr.fix.removeSpaces', undefined, label);
+  return translateQuotedCodeInArabicError(label);
 }

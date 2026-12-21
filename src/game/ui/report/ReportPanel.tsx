@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { play } from '../../audio/sfx';
+import { castName } from '../../assistant/profile';
 import { loadVault } from '../../content/scriptVault';
-import { t, useI18n } from '../../i18n';
+import { displayPlace, t, useI18n } from '../../i18n';
+import { displayMachineName, translateSimText } from '../../i18n/content';
 import { BALANCE, BUILDING_DEFS, PROFESSION_META } from '../../sim/defs';
 import type { Building, Profession } from '../../sim/types';
 import type { GameWorld } from '../../sim/world';
@@ -36,7 +38,7 @@ function buildingDetails(world: GameWorld, b: Building): CardDetail {
       outputs: defOutputs,
       specs: [
         [t('report.bd.spec.needed'), t('report.bd.val.matLeft', { left })],
-        [t('report.bd.spec.codeName'), `“${b.name}”`],
+        [t('report.bd.spec.codeName'), `“${displayPlace(b.name)}”`],
       ],
       fillPct: pct,
       advice:
@@ -53,7 +55,7 @@ function buildingDetails(world: GameWorld, b: Building): CardDetail {
       outputs: defOutputs,
       specs: [
         [t('report.bd.spec.repair'), t('report.bd.val.matCount', { left })],
-        [t('report.bd.spec.codeName'), `“${b.name}”`],
+        [t('report.bd.spec.codeName'), `“${displayPlace(b.name)}”`],
       ],
       advice: { text: t('report.bd.adv.repairIt'), tone: 'rust' },
     };
@@ -86,7 +88,7 @@ function buildingDetails(world: GameWorld, b: Building): CardDetail {
               kits: b.stock.repairKits,
             }),
           ],
-          [t('report.bd.spec.codeName'), `“${b.name}”`],
+          [t('report.bd.spec.codeName'), `“${displayPlace(b.name)}”`],
         ],
         fillPct: pct,
         advice:
@@ -964,14 +966,31 @@ export function ReportPanel({ world }: { world: GameWorld }) {
             <div className="rep-people-list">
               {world.settlers.map((s) => {
                 const meta = PROFESSION_META[s.profession];
+                const settlerLabel =
+                  s.role !== 'settler'
+                    ? castName(s.role)
+                    : s.name === 'Nadia'
+                      ? t('cast.nadia.name', undefined, s.name)
+                      : s.name;
                 return (
                   <div key={s.id} className={`rep-person-row ${s.hungry ? 'is-hungry' : ''}`}>
                     <span className="rep-p-badge">
                       {meta.emoji} {t(`profession.${s.profession}.label`, undefined, meta.label)}
                     </span>
-                    <b>{s.name}</b>
-                    <span className="rep-p-status">{s.status}</span>
+                    <b>{settlerLabel}</b>
+                    <span className="rep-p-status">{translateSimText(s.status)}</span>
                     {s.hungry && <span className="rep-pill is-rust">{t('wl.hungry')}</span>}
+                    <button
+                      type="button"
+                      className="kit kit-cream kit-sm rep-p-find"
+                      onClick={() => {
+                        useGame.setState({ panel: null, selection: { kind: 'settler', id: s.id } });
+                        focusOn(world, { kind: 'settler', id: s.id });
+                        play('click');
+                      }}
+                    >
+                      {t('programs.find', undefined, 'Find')}
+                    </button>
                   </div>
                 );
               })}
@@ -994,7 +1013,7 @@ export function ReportPanel({ world }: { world: GameWorld }) {
                   return (
                     <div key={m.id} className="rep-truck-card">
                       <div className="rep-bld-head">
-                        <b>{m.name}</b>
+                        <b>{displayMachineName(m.name)}</b>
                         <span className={`rep-pill ${tone}`}>
                           {t(`report.machineState.${m.state}`, undefined, m.state)}
                         </span>

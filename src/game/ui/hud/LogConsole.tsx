@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { play } from '../../audio/sfx';
-import { useI18n } from '../../i18n';
+import { displayInlineCode, displayQuotedText, translateMessage, useCodeLanguage, useI18n } from '../../i18n';
+import { localizeScriptError } from '../editors/scriptErrorI18n';
 import type { GameWorld } from '../../sim/world';
 import { useGame } from '../../store';
 import { Icon } from '../Icons';
@@ -13,6 +14,7 @@ type LogFilter = 'all' | 'machine' | 'building' | 'error';
  */
 export function LogConsole({ world }: { world: GameWorld }) {
   const { t } = useI18n();
+  const codeLang = useCodeLanguage();
   const open = useGame((s) => s.consoleOpen);
   useGame((s) => s.version);
   const [filter, setFilter] = useState<LogFilter>('all');
@@ -89,8 +91,8 @@ export function LogConsole({ world }: { world: GameWorld }) {
       <div className="log-body" ref={listRef}>
         {entries.length === 0 ? (
           <div className="log-empty">
-            {t('logConsole.emptyPre')} <code>say &quot;...&quot;</code> {t('logConsole.emptyOr')}{' '}
-            <code>print &quot;...&quot;</code> {t('logConsole.emptyPost')}
+            {t('logConsole.emptyPre')} <code>{displayInlineCode('say "..."', codeLang)}</code> {t('logConsole.emptyOr')}{' '}
+            <code>{codeLang === 'ar' ? 'اكتب "..."' : 'print "..."'}</code> {t('logConsole.emptyPost')}
           </div>
         ) : (
           entries.map((e) => (
@@ -99,7 +101,11 @@ export function LogConsole({ world }: { world: GameWorld }) {
                 D{e.day} {e.clock}
               </span>
               <span className="log-src">{e.source}</span>
-              <span className="log-msg">{e.message}</span>
+              <span className="log-msg">
+                {!e.key && (e.level === 'error' || e.level === 'warn')
+                  ? localizeScriptError(e.message)
+                  : displayQuotedText(translateMessage(e.message, e.key, e.vars), false, codeLang)}
+              </span>
             </div>
           ))
         )}

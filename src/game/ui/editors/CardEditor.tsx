@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { play } from '../../audio/sfx';
-import { t, useLocale } from '../../i18n';
+import { displayCode, displayInlineCode, type CodeLanguage, displayPlace, displayQuotedText, t, useCodeLanguage, useLocale } from '../../i18n';
 import type { Machine, Program } from '../../sim/types';
 import type { GameWorld } from '../../sim/world';
 import { useGame } from '../../store';
@@ -14,6 +14,12 @@ import {
 } from './cards';
 import { Icon, type IconName } from '../Icons';
 import { checkCards, nudgeFor, type CardCoach } from '../concepts/lessons';
+
+/** With Arabic code on, a card shows the exact words the code editor uses. */
+const verbLabel = (verb: CardVerb, codeLang: CodeLanguage) =>
+  codeLang === 'ar'
+    ? displayInlineCode(VERB_LABEL[verb].toLowerCase(), codeLang)
+    : t(`cardEditor.verb.${verb}`, undefined, VERB_LABEL[verb]);
 
 const VERB_ICON: Record<CardVerb, IconName> = {
   go: 'goTo',
@@ -48,9 +54,12 @@ export function CardEditor({
   coach?: CardCoach | null;
 }) {
   useLocale();
+  const codeLang = useCodeLanguage();
   useGame((s) => s.version);
   const [cp, setCp] = useState<CardProgram>(initial);
-  const places = world.placeNames();
+  // Deduplicate pure aliases ("construction site" == "building site", "central hub" == "hub")
+  // so each actual destination appears once in the "go to" picker while distinct sites stay separate.
+  const places = world.placeNames().filter((p) => p !== 'construction site' && p !== 'central hub');
   const verbs: CardVerb[] = world.library.has('commands')
     ? ['go', 'pick', 'drop', 'wait', 'say']
     : ['go', 'pick', 'drop'];
@@ -91,7 +100,7 @@ export function CardEditor({
   const nudgeCard = coach?.showNudge ? (errorCard >= 0 ? errorCard : (check?.bad ?? -1)) : -1;
   const nudge = nudgeCard >= 0 ? nudgeFor(cp.steps) : 0;
   const repeatOn = cp.repeat !== 'off';
-  const codeLines = source.split('\n');
+  const codeLines = displayCode(source, codeLang).split('\n');
 
   return (
     <div className="cards">
@@ -166,17 +175,19 @@ export function CardEditor({
             <span className="step-icon">
               <Icon name={VERB_ICON[s.verb]} size={26} />
             </span>
-            <b className="step-verb">{t(`cardEditor.verb.${s.verb}`, undefined, VERB_LABEL[s.verb])}</b>
+            <b className="step-verb">{verbLabel(s.verb, codeLang)}</b>
             {s.verb === 'go' && (
               <select
                 value={s.place}
                 onChange={(e) => setStep(i, { place: e.target.value })}
                 aria-label={t('cardEditor.placeAria', undefined, 'Place')}
               >
-                {!places.includes(s.place ?? '') && <option value={s.place}>{s.place}</option>}
+                {!places.includes(s.place ?? '') && (
+                  <option value={s.place}>{displayPlace(s.place ?? '', codeLang)}</option>
+                )}
                 {places.map((p) => (
                   <option key={p} value={p}>
-                    {p}
+                    {displayPlace(p, codeLang)}
                   </option>
                 ))}
               </select>
@@ -206,7 +217,7 @@ export function CardEditor({
             )}
             {s.verb === 'say' && (
               <input
-                value={s.text}
+                value={displayQuotedText(s.text ?? '', false, codeLang)}
                 maxLength={30}
                 onChange={(e) => setStep(i, { text: e.target.value })}
                 aria-label={t('cardEditor.wordsAria', undefined, 'Words')}
@@ -251,7 +262,7 @@ export function CardEditor({
           <button key={v} className="kit kit-cream kit-sm" onClick={() => add(v)}>
             <Icon name="plus" size={14} />
             <Icon name={VERB_ICON[v]} size={20} />
-            {t(`cardEditor.verb.${v}`, undefined, VERB_LABEL[v])}
+            {verbLabel(v, codeLang)}
           </button>
         ))}
       </div>

@@ -1,4 +1,4 @@
-import { t, useLocale } from '../../i18n';
+import { t, useCodeLanguage, useLocale } from '../../i18n';
 import { ModelThumb, type ThumbKind } from '../terminals/BuildingThumbnail';
 
 interface FlowNode {
@@ -197,6 +197,7 @@ function FlowItem({ node, stepNum }: { node: FlowNode; stepNum?: number }) {
  */
 export function ConceptDiagram({ id }: { id: string }) {
   useLocale();
+  useCodeLanguage();
   const flow = FLOWS[id];
   if (!flow) return null;
 

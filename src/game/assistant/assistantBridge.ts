@@ -6,7 +6,7 @@
 import { useGame } from '../store';
 import type { HelpClass } from '../learningPath';
 import { inferAssistantTopic, noteAssistantQuestion } from '../report/learningJournal';
-import { t } from '../i18n';
+import { getLocale, t } from '../i18n';
 import { getOrCreatePlayerId, toProtocolProfile, type LearnerProfile } from './profile';
 import { buildTurnContext, type AssistantGameState } from './summarize';
 import { executeAssistantTool } from './toolHandlers';
@@ -116,7 +116,7 @@ export function resolveAssistantWsUrl(): string {
 export class AssistantBridge {
   readonly sessionId: string;
   private readonly url: string;
-  private readonly locale: 'ar' | 'en';
+  private locale: 'ar' | 'en';
   private readonly getState: () => AssistantGameState | null;
   private readonly getProfile: () => LearnerProfile | null;
   private readonly getPlayerId: () => string;
@@ -139,7 +139,7 @@ export class AssistantBridge {
   constructor(opts: AssistantBridgeOptions = {}) {
     this.sessionId = opts.sessionId ?? makeId();
     this.url = opts.url ?? resolveAssistantWsUrl();
-    this.locale = opts.locale ?? 'en';
+    this.locale = opts.locale ?? (getLocale() === 'ar-EG' ? 'ar' : 'en');
     this.getState = opts.getState ?? defaultGetState;
     this.getProfile = opts.getProfile ?? (() => useGame.getState().profile);
     this.getPlayerId = opts.getPlayerId ?? (() => getOrCreatePlayerId());
@@ -247,6 +247,15 @@ export class AssistantBridge {
     if (this.disposed || this.status !== 'offline') return;
     this.reconnectAttempts = 0;
     this.connect();
+  }
+
+  /** Updates the session locale and notifies the server immediately if connected. */
+  setLocale(locale: 'ar' | 'en'): void {
+    if (this.locale === locale) return;
+    this.locale = locale;
+    if (this.status === 'connected') {
+      this.sendHello();
+    }
   }
 
   /** Sends (or re-sends) the hello handshake with the latest learner profile and stable player_id. */

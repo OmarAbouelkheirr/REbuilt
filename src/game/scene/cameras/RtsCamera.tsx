@@ -278,7 +278,8 @@ export function RtsCamera({ focusRef }: { focusRef: React.MutableRefObject<THREE
         st.world.roverInput.boost = false;
       }
     }
-    if (!cine && st.screen === 'game') {
+    const canExplore = st.screen === 'game' || st.screen === 'journey';
+    if (!cine && canExplore) {
       const zoomIn = k.has('Equal') || k.has('NumpadAdd') || k.has('KeyZ') || k.has('PageUp');
       const zoomOut =
         k.has('Minus') || k.has('NumpadSubtract') || (!driving && k.has('KeyX')) || k.has('PageDown');
@@ -289,7 +290,7 @@ export function RtsCamera({ focusRef }: { focusRef: React.MutableRefObject<THREE
         zoomGoal.current = THREE.MathUtils.clamp(zoomGoal.current * Math.pow(0.45, dt), MIN_ZOOM, MAX_ZOOM);
       }
     }
-    if (!cine && !driving && st.screen === 'game') {
+    if (!cine && !driving && canExplore) {
       if (k.has('KeyD') || k.has('ArrowRight')) right += speed;
       if (k.has('KeyA') || k.has('ArrowLeft')) right -= speed;
       if (k.has('KeyS') || k.has('ArrowDown')) down += speed;

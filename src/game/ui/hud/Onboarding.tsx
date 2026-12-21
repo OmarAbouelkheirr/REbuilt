@@ -40,12 +40,12 @@ export function Onboarding() {
       experience: finalExp,
     });
     getAssistantBridge().sendHello();
-    useGame.setState({ onboardingOpen: false, briefOpen: true });
+    useGame.setState({ onboardingOpen: false, briefOpen: false });
     play('click');
   };
 
   const skipAll = () => {
-    useGame.setState({ onboardingOpen: false, briefOpen: true });
+    useGame.setState({ onboardingOpen: false, briefOpen: false });
     play('click');
   };
 

@@ -1,5 +1,6 @@
-import { useEffect } from 'react';
-import { getLocaleOption, useI18n } from './i18n';
+import { useEffect, type ReactNode } from 'react';
+import { getLocaleOption, t, useI18n } from './i18n';
+import { translateSimText } from './i18n/content';
 import { assistantEnabled, getAssistantBridge } from './assistant/assistantBridge';
 import { play, setVolume } from './audio/sfx';
 import { addPlaySeconds } from './report/learningJournal';
@@ -11,6 +12,7 @@ import { isTypingTarget } from './scene/sceneUtils';
 import { preloadGameModels } from './scene/models';
 import { useGame } from './store';
 import { focusOn, openCode, openPanel, togglePause } from './ui/actions';
+import { getHudFocusMode, isHudSlotHidden, type HudSlot } from './ui/hudFocus';
 import {
   // Removed unused ChapterBriefCard, ChapterCompleteCard, BeforeAfterCard imports (now ConceptCard).
   CommandBar,
@@ -41,6 +43,7 @@ import { AiTracePanel } from './ui/panels/AiTracePanel';
 // BeforeAfterCard is now surfaced inside ConceptCard at chapter end.
 import { WorldLabels } from './ui/hud/WorldLabels';
 import { TitleScreen } from './ui/panels/TitleScreen';
+import { JourneyScreen } from './ui/journey/JourneyScreen';
 import './ui/styles/game.css';
 import './ui/styles/rtl.css';
 
@@ -60,16 +63,20 @@ export function GameApp() {
     const root = document.documentElement;
     const localeOpt = getLocaleOption(settings.locale);
     root.lang = localeOpt.htmlLang;
+    document.title = t('title.logo', undefined, 'REBOOT');
     root.classList.toggle('is-rtl', localeOpt.dir === 'rtl');
+    root.classList.toggle('is-ar-code', settings.locale === 'ar-EG' && settings.codeLanguage === 'ar');
     root.style.setProperty('--ui-scale', String(settings.textScale));
     root.classList.toggle('easy-read', settings.dyslexicFont);
     root.classList.toggle('reduced-motion', settings.reducedMotion);
     setVolume(settings.volume);
   }, [settings]);
 
-  // Settlers speak in the UI language (their lines already carry both).
+  // Settlers and the AI assistant follow the UI language.
   useEffect(() => {
-    if (world) world.voiceContext.locale = settings.locale === 'ar-EG' ? 'ar' : 'en';
+    const shortLocale = settings.locale === 'ar-EG' ? 'ar' : 'en';
+    if (world) world.voiceContext.locale = shortLocale;
+    getAssistantBridge().setLocale(shortLocale);
   }, [world, settings.locale]);
 
   useEffect(() => {
@@ -84,14 +91,39 @@ export function GameApp() {
 
   useGameKeys(world);
 
-  if (!world) return <div className="boot">REBOOT</div>;
+  if (!world) return <div className="boot">{t('title.logo', undefined, 'REBOOT')}</div>;
   return (
     <div className={`game-root screen-${screen}`}>
       <div className="canvas-wrap">
         <GameCanvas world={world} />
       </div>
-      {screen === 'title' ? <TitleScreen /> : <GameHud world={world} />}
+      {screen === 'title' ? <TitleScreen /> : screen === 'journey' ? <JourneyScreen /> : <GameHud world={world} />}
       {panel === 'parent-report' && <ParentReportModal world={world} />}
+    </div>
+  );
+}
+
+function HudSlotLayer({
+  slot,
+  edge,
+  hidden,
+  className,
+  children,
+}: {
+  slot: HudSlot;
+  edge: 'left' | 'right' | 'top' | 'bottom' | 'fade';
+  hidden: boolean;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div
+      className={`hud-slot hud-edge-${edge} ${hidden ? 'is-hud-hidden' : ''} ${className ?? ''}`}
+      data-hud-slot={slot}
+      inert={hidden || undefined}
+      aria-hidden={hidden || undefined}
+    >
+      {children}
     </div>
   );
 }
@@ -114,77 +146,126 @@ function GameHud({ world }: { world: GameWorld }) {
       : null;
   const cinematic = useGame((s) => s.cinematic);
   const selection = useGame((s) => s.selection);
+  const minigame = useGame((s) => s.minigame);
   const briefOpen = useGame((s) => s.briefOpen);
   const onboardingOpen = useGame((s) => s.onboardingOpen);
   const chapterComplete = useGame((s) => s.chapterComplete);
+  const conceptCardOpen = useGame((s) => s.conceptCardOpen);
   const offerDeferred = useGame((s) => s.offerDeferred);
   const inOffer = useGame((s) => s.director?.s.phase === 'offer');
   const briefActive = onboardingOpen || briefOpen || Boolean(chapterComplete) || (inOffer && !offerDeferred);
-  const hasBcard = Boolean(!terminal && !panel && !briefActive && selection?.kind === 'building');
+  const focusMode = getHudFocusMode({
+    panel,
+    hasTerminal: Boolean(terminal),
+    minigame,
+    conceptCardOpen,
+    onboardingOpen,
+  });
+  const slotOpts = { hasSelection: Boolean(selection), briefActive };
+  const hide = (slot: HudSlot) => isHudSlotHidden(focusMode, slot, slotOpts);
+  const hasBcard = Boolean(selection?.kind === 'building' && !hide('bcard'));
   useGame((s) => s.version);
   return (
     <div
       className={`hud ${cinematic ? 'is-cinematic' : ''} ${terminal ? 'has-terminal' : ''} ${hasBcard ? 'has-bcard' : ''} ${world.paused && panel !== 'pause' ? 'is-paused' : ''}`}
+      data-hud-focus={focusMode}
     >
-      <WorldLabels world={world} />
+      <HudSlotLayer slot="world-labels" edge="fade" hidden={hide('world-labels')} className="hud-layer-labels">
+        <WorldLabels world={world} />
+      </HudSlotLayer>
       <Letterbox />
-      <TopBar world={world} />
-      <IncomingRequestBanner world={world} />
-      <div className="hud-left">
+      <HudSlotLayer slot="topbar" edge="top" hidden={hide('topbar')} className="hud-layer-topbar">
+        <TopBar world={world} />
+      </HudSlotLayer>
+      <HudSlotLayer slot="req-banner" edge="right" hidden={hide('req-banner')} className="hud-layer-req">
+        <IncomingRequestBanner world={world} />
+      </HudSlotLayer>
+      <div
+        className={`hud-left hud-slot hud-edge-left ${hide('goals') ? 'is-hud-hidden' : ''}`}
+        data-hud-slot="goals"
+        inert={hide('goals') || undefined}
+        aria-hidden={hide('goals') || undefined}
+      >
         <MissionTracker world={world} />
-        {!terminal && !briefActive && !panel && <Inspector world={world} />}
+        <div
+          className={`hud-slot-flow hud-edge-left ${hide('inspector') ? 'is-hud-hidden' : ''}`}
+          data-hud-slot="inspector"
+          inert={hide('inspector') || undefined}
+          aria-hidden={hide('inspector') || undefined}
+        >
+          <Inspector world={world} />
+        </div>
       </div>
-      {!terminal && !panel && !briefActive && selection?.kind === 'building' && (
-        <div className="hud-right">
+      {selection?.kind === 'building' && (
+        <div
+          className={`hud-right hud-slot hud-edge-right ${hide('bcard') ? 'is-hud-hidden' : ''}`}
+          data-hud-slot="bcard"
+          inert={hide('bcard') || undefined}
+          aria-hidden={hide('bcard') || undefined}
+        >
           <BuildingCard world={world} id={selection.id} />
         </div>
       )}
-      <Terminal world={world} />
-      <BuildingTerminal world={world} />
-      <OrdersTerminal world={world} />
+      <HudSlotLayer slot="terminal" edge="right" hidden={hide('terminal')} className="hud-layer-terminal">
+        <Terminal world={world} />
+        <BuildingTerminal world={world} />
+        <OrdersTerminal world={world} />
+      </HudSlotLayer>
       <Toasts />
       <AiTracePanel world={world} />
       {placing && (
-        <div className={`placing-hint ${placingCheck && !placingCheck.ok ? 'is-bad' : ''}`}>
-          <span className="placing-line">
-            <b>
-              {t(placing.moveId ? 'game.movePrefix' : 'game.placePrefix', {
-                label: t(`building.${placing.type}.label`, undefined, BUILDING_DEFS[placing.type].label),
-              })}
-            </b>{' '}
-            {placingCheck && !placingCheck.ok ? (
-              <>· {placingCheck.reason}</>
-            ) : (
-              <>
-                · {t('game.placeHintClick')} · <kbd>R</kbd> {t('game.placeHintRotate')} · <kbd>Esc</kbd>{' '}
-                {t('game.placeHintCancel')}
-              </>
-            )}
-          </span>
-          {!placing.moveId && <RecipeStrip type={placing.type} size="sm" />}
-        </div>
+        <HudSlotLayer slot="placing" edge="bottom" hidden={hide('placing')} className="hud-layer-placing">
+          <div className={`placing-hint ${placingCheck && !placingCheck.ok ? 'is-bad' : ''}`}>
+            <span className="placing-line">
+              <b>
+                {t(placing.moveId ? 'game.movePrefix' : 'game.placePrefix', {
+                  label: t(`building.${placing.type}.label`, undefined, BUILDING_DEFS[placing.type].label),
+                })}
+              </b>{' '}
+              {placingCheck && !placingCheck.ok ? (
+                <>· {translateSimText(placingCheck.reason ?? '')}</>
+              ) : (
+                <>
+                  · {t('game.placeHintClick')} · <kbd>R</kbd> {t('game.placeHintRotate')} · <kbd>Esc</kbd>{' '}
+                  {t('game.placeHintCancel')}
+                </>
+              )}
+            </span>
+            {!placing.moveId && <RecipeStrip type={placing.type} size="sm" />}
+          </div>
+        </HudSlotLayer>
       )}
-      {world.paused && panel !== 'pause' && (
-        <button
-          type="button"
-          className="paused-chip"
-          onClick={() => {
-            world.resume();
-            useGame.getState().bump();
-            play('click');
-          }}
-          title={t('game.pausedTitle')}
-        >
-          {t('game.pausedChip')}
-        </button>
+      {world.paused && (
+        <HudSlotLayer slot="paused-chip" edge="top" hidden={hide('paused-chip')} className="hud-layer-paused">
+          <button
+            type="button"
+            className="paused-chip"
+            onClick={() => {
+              world.resume();
+              useGame.getState().bump();
+              play('click');
+            }}
+            title={t('game.pausedTitle')}
+          >
+            {t('game.pausedChip')}
+          </button>
+        </HudSlotLayer>
       )}
-      <CommandBar world={world} />
+      <HudSlotLayer slot="commandbar" edge="bottom" hidden={hide('commandbar')} className="hud-layer-cmd">
+        <CommandBar world={world} />
+      </HudSlotLayer>
       {panel === 'build' && <BuildMenu world={world} />}
       {panel === 'programs' && <ProgramsPanel world={world} />}
       {panel === 'library' && <LibraryPanel world={world} />}
       {panel === 'report' && <ReportPanel world={world} />}
-      <LogConsole world={world} />
-      {assistantEnabled() && <AssistantPanel world={world} />}
+      <HudSlotLayer slot="console" edge="bottom" hidden={hide('console')} className="hud-layer-console">
+        <LogConsole world={world} />
+      </HudSlotLayer>
+      {assistantEnabled() && (
+        <HudSlotLayer slot="hub" edge="right" hidden={hide('hub')} className="hud-layer-hub">
+          <AssistantPanel world={world} />
+        </HudSlotLayer>
+      )}
       {panel === 'settings' && <SettingsPanel />}
       {panel === 'pause' && <PauseMenu />}
       <MiniGameModal world={world} />

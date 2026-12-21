@@ -69,8 +69,8 @@ export const GEN_STARTUP_ORDER: WorkOrderTemplate = {
       en: 'The generator keeps tripping! Start the Hub first, then the lights, then the rest.',
     },
     adult: {
-      ar: 'طلب #0 · حمل المولّد: رتّب تشغيل الأحمال (المركز ← النور ← باقي المخيم) وماتشغّلش كله مرة واحدة.',
-      en: 'Ticket #0 · Generator overload: sequence startup loads (Hub → lights → camp); avoid all-at-once.',
+      ar: 'حمل المولّد زيادة: شغّل الأحمال بالترتيب (المركز ← النور ← باقي المخيم) وماتشغّلش كله مرة واحدة.',
+      en: 'Generator overload: start the camp loads in order (Hub → lights → camp), and avoid turning everything on at once.',
     },
   },
   celebration: {
@@ -133,7 +133,7 @@ export const PUMP_SITE_ORDER: WorkOrderTemplate = {
   patterns: ['observe', 'compose'],
   blocks: [
     { id: 'ps-scrap', kind: 'sensor', icon: '🧱', label: { ar: 'روح للكومة', en: 'go to scrap pile' }, code: 'go to scrap pile' },
-    { id: 'ps-pick', kind: 'action', icon: '📦', label: { ar: 'خد خامات', en: 'pick up materials' }, code: 'pick up materials' },
+    { id: 'ps-pick', kind: 'action', icon: '📦', label: { ar: 'خد مواد', en: 'pick up materials' }, code: 'pick up materials' },
     { id: 'ps-site', kind: 'action', icon: '💧', label: { ar: 'روح لموقع البناء', en: 'go to building site' }, code: 'go to building site' },
     { id: 'ps-drop', kind: 'action', icon: '✅', label: { ar: 'نزّل الحمولة', en: 'drop all' }, code: 'drop all' },
     {
@@ -146,8 +146,8 @@ export const PUMP_SITE_ORDER: WorkOrderTemplate = {
     },
   ],
   contractPills: [
-    { ar: 'كومة ← خامات ← موقع البناء ← نزّل', en: 'scrap pile → pick up → building site → drop all' },
-    { ar: 'مبرمج: ارجع للـ Hub في الآخر', en: 'Coder: return to hub at end' },
+    { ar: 'كومة ← مواد ← موقع البناء ← نزّل', en: 'scrap pile → pick up → building site → drop all' },
+    { ar: 'وفي الآخر ارجع للمركز', en: 'Return to the Hub at the end' },
   ],
   predictPrompt: {
     ar: 'لو العربية راحت للـ Hub بدل موقع البناء، الطلمبة هتتبني؟',
@@ -167,12 +167,12 @@ export const PUMP_SITE_ORDER: WorkOrderTemplate = {
   },
   fallback: {
     kid: {
-      ar: 'قريب هنزرع والزرع محتاج مية! حطيت موقع طلمبة — وصّل له خامات بالترتيب 💧',
+      ar: 'قريب هنزرع والزرع محتاج مية! حطيت موقع طلمبة — وصّل له مواد بالترتيب 💧',
       en: 'Soon we will grow crops and they need water! Deliver materials to the Water Pump site.',
     },
     adult: {
-      ar: 'طلب #2 · موقع مضخة المياه: انقل من كومة الخردة لموقع البناء (للمبرمج: ارجع لـ hub في الآخر).',
-      en: 'Ticket #2 · Water Pump intro: haul from scrap pile to building site (coder: return to hub).',
+      ar: 'موقع مضخة المياه: انقل مواد من كومة الخردة لموقع البناء، وفي الآخر ارجع للمركز.',
+      en: 'Water Pump site: haul materials from the scrap pile to the building site, and return to the Hub at the end.',
     },
   },
   celebration: { ar: 'تسلم يا بطل! المية هتكون جاهزة قريب 💧', en: 'Thanks chief! Water will be ready soon.' },
@@ -181,7 +181,7 @@ export const PUMP_SITE_ORDER: WorkOrderTemplate = {
   eligible: (w) => w.flags.has('machine_delivered_hub') && !w.workOrders.isSolved('pump-site'),
   grade: (source, difficulty) =>
     gradeScriptOrder('water', source, [
-      { id: 'pickup', label: { ar: 'خد خامات', en: 'Pick up materials' }, test: (p) => hasCommand(p, 'pickUp') },
+      { id: 'pickup', label: { ar: 'خد مواد', en: 'Pick up materials' }, test: (p) => hasCommand(p, 'pickUp') },
       {
         id: 'to-site',
         label: { ar: 'الوجهة building site', en: 'Target building site' },
@@ -235,7 +235,7 @@ export const TWO_SITES_ORDER: WorkOrderTemplate = {
     en: 'After the first drop all, what does Cart-1 need to supply the second site?',
   },
   predictChoices: [
-    { id: 'pickup', label: { ar: '📦 تاخد خامات تاني', en: '📦 Pick up materials again' }, expected: 'PICK' },
+    { id: 'pickup', label: { ar: '📦 تاخد مواد تاني', en: '📦 Pick up materials again' }, expected: 'PICK' },
     { id: 'drop', label: { ar: '✅ تنزّل من غير ما تاخد', en: '✅ Drop with empty cargo' }, expected: 'DROP' },
   ],
   reward: {
@@ -252,11 +252,11 @@ export const TWO_SITES_ORDER: WorkOrderTemplate = {
       en: 'We have two sites waiting! Have Cart-1 deliver to both in sequence.',
     },
     adult: {
-      ar: 'اختياري · موقعين: وصّل مواد لموقعين بناء ورا بعض في نفس الترتيب.',
-      en: 'Optional · Two Sites: deliver materials to two building sites in one sequence.',
+      ar: 'عندنا موقعين بناء: وصّل مواد للموقعين ورا بعض في نفس الترتيب.',
+      en: 'Two building sites are waiting: deliver materials to both in one sequence.',
     },
   },
-  celebration: { ar: 'الموقعين اتبعتلهم خامات! 🚚', en: 'Both sites received materials!' },
+  celebration: { ar: 'الموقعين اتبعتلهم مواد! 🚚', en: 'Both sites received materials!' },
   waitingForNight: { ar: 'مستنيين الموقعين…', en: 'Waiting for both sites...' },
   cooldownSeconds: BALANCE.dayNightSeconds,
   eligible: (w) => w.workOrders.isSolved('pump-site'),
@@ -308,7 +308,7 @@ export const TRIP_COUNTER_ORDER: WorkOrderTemplate = {
   ],
   contractPills: [
     { ar: 'عدّاد يبدأ 0 ويزيد +1', en: 'Counter starts at 0 and adds 1' },
-    { ar: 'مبرمج: اقف لو الـ Hub مليان', en: 'Coder: stop if Hub is full' },
+    { ar: 'واقف لو المركز اتملى', en: 'Stop if the Hub is full' },
   ],
   predictPrompt: {
     ar: 'بعد توصيلتين حقيقيين، العربية هتقول كام؟',
@@ -332,8 +332,8 @@ export const TRIP_COUNTER_ORDER: WorkOrderTemplate = {
       en: 'I lost track of Cart-1 trips! Make it count up and announce each delivery.',
     },
     adult: {
-      ar: 'اختياري · عدّاد المشاوير: زوّد متغيّر مع كل توصيلة (من غير أرقام ثابتة)؛ المبرمج يراجع سعة المركز.',
-      en: 'Optional · Trip Counter: increment a variable per delivery (no hardcoded constants); coder checks Hub capacity.',
+      ar: 'عدّاد المشاوير: زوّد متغيّر مع كل توصيلة من غير أرقام ثابتة، وتأكد إن المركز مش مليان.',
+      en: 'Trip counter: count each delivery in a variable instead of fixed numbers, and check if the Hub is full.',
     },
   },
   celebration: { ar: 'دلوقتي شايفين كل رحلة! 📋', en: 'Now we can count every real trip!' },
@@ -438,8 +438,8 @@ export const FARM_ROUTE_ORDER: WorkOrderTemplate = {
       en: 'Food piles up in the Warehouse while folks at the Hub are hungry! Route food smartly.',
     },
     adult: {
-      ar: 'اختياري · توجيه المزرعة: لو supplies in hub < 10 وجّه لـ hub، وإلا لـ warehouse.',
-      en: 'Optional · Farm Routing: if supplies in hub < 10 route to hub, else warehouse.',
+      ar: 'توجيه المزرعة: لو الأكل في المركز أقل من 10 ودّي الإنتاج للمركز، غير كده ودّيه للمخزن.',
+      en: 'Farm routing: if supplies in the Hub are below 10, route output to the Hub; otherwise route it to the Warehouse.',
     },
   },
   celebration: { ar: 'الناس عند الـ Hub شبعانين والمخزن منظم! 🍎', en: 'Hub is stocked and Warehouse holds surplus!' },
@@ -510,7 +510,7 @@ export const TWO_CARTS_ORDER: WorkOrderTemplate = {
   ],
   contractPills: [
     { ar: 'دالة واحدة function ...():', en: 'One shared function' },
-    { ar: 'مبرمج: بـ parameters للاتنين', en: 'Coder: parameters for both carts' },
+    { ar: 'بمعاملات تشتغل للعربيتين', en: 'Parameters so both carts can reuse it' },
   ],
   predictPrompt: {
     ar: 'لو صلّحنا خطوة جوه الدالة، هتتصلّح لكام عربية؟',
@@ -534,8 +534,8 @@ export const TWO_CARTS_ORDER: WorkOrderTemplate = {
       en: 'Each cart has separate code and one keeps messing up! Make one shared function for both.',
     },
     adult: {
-      ar: 'طلب #8 · عربيتين: عرّف دالة مشتركة (للمبرمج: بمعاملات) تشتغل للعربيتين.',
-      en: 'Ticket #8 · Two Carts: define a shared function (coder: with parameters) used for both carts.',
+      ar: 'عربيتين في المخيم: عرّف دالة مشتركة بمعاملات تشتغل للعربيتين مع بعض.',
+      en: 'Two carts: define one shared function with parameters so both carts can use it.',
     },
   },
   celebration: { ar: 'العربيتين شغالين بنفس الدالة! التوصيلات اتضاعفت!', en: 'Both carts share one function — output doubled!' },
@@ -616,8 +616,8 @@ export const PUMP_POWER_ORDER: WorkOrderTemplate = {
       en: 'Solar drops at night and the pump drains power! Turn it off when battery is low.',
     },
     adult: {
-      ar: 'اختياري · كهربا المضخة: شغّالة بالنهار أو لما البطارية >= 30%، ومطفية بالليل مع بطارية ضعيفة.',
-      en: 'Optional · Pump Power: ON by day or battery >= 30%, OFF at night with low battery.',
+      ar: 'كهربا المضخة: خلّيها شغّالة بالنهار أو لما البطارية >= 30%، ومطفية بالليل لو البطارية ضعيفة.',
+      en: 'Pump power: keep it ON by day or when battery >= 30%, and OFF at night when battery is low.',
     },
   },
   celebration: { ar: 'الطلمبة بقت ذكية والبطارية مبسوطة! ☀️', en: 'Pump saves power automatically!' },
@@ -672,11 +672,11 @@ export const SITE_LIST_ORDER: WorkOrderTemplate = {
       en: 'Placed a Shelter and a Battery Bank site! Put them in a list with for each.',
     },
     adult: {
-      ar: 'طلب #9 · قائمة المواقع: خزّن المواقع في قائمة ولف عليها بـ for each (للمبرمج: تخطى المواقع اللي خلصت).',
-      en: 'Ticket #9 · Site List: store sites in a list and loop with for each (coder: skip finished sites).',
+      ar: 'قائمة المواقع: خزّن مواقع البناء في قائمة ولف عليها بحلقة for each، وتخطى المواقع اللي خلصت.',
+      en: 'Site list: store the building sites in a list, loop through them with for each, and skip finished sites.',
     },
   },
-  celebration: { ar: 'الموقعين اتوصّلهم خامات من قايمة واحدة! 🔋', en: 'Both sites supplied from a single list!' },
+  celebration: { ar: 'الموقعين اتوصّلهم مواد من قايمة واحدة! 🔋', en: 'Both sites supplied from a single list!' },
   waitingForNight: { ar: 'بنلف على المواقع…', en: 'Delivering to listed sites...' },
   cooldownSeconds: BALANCE.dayNightSeconds,
   eligible: (w) => w.flags.has('used_functions') && !w.workOrders.isSolved('site-list'),
@@ -738,8 +738,8 @@ export const WAREHOUSE_FULL_ORDER: WorkOrderTemplate = {
       en: 'The Warehouse is full and Cart-1 crashed! Wrap delivery in try / on error and go to hub.',
     },
     adult: {
-      ar: 'طلب #10 · المخزن مليان: حط التنزيل جوه try / on error وارجع لـ hub كبديل (للمبرمج: سجّل الغلط حصل فين).',
-      en: 'Ticket #10 · Warehouse Full: wrap drop in try / on error and fall back to hub (coder: log where it failed).',
+      ar: 'المخزن مليان: حط التنزيل جوه try / on error وحوّل على المركز كبديل، وسجّل المشكلة حصلت فين.',
+      en: 'Warehouse full: wrap unloading in try / on error, fall back to the Hub, and log where it failed.',
     },
   },
   celebration: { ar: 'العربية حوّدت لوحدها وكملت شغل! 🛡️', en: 'Cart-1 recovered cleanly and kept hauling!' },
@@ -798,8 +798,8 @@ export const WAREHOUSE_CALL_ORDER: WorkOrderTemplate = {
     { id: 'wc-d', kind: 'action', icon: '💬', label: { ar: 'say "ok"', en: 'say "ok"' }, code: 'say "ok"', distractor: true },
   ],
   contractPills: [
-    { ar: 'المخزن يبعت send لما الخامات تقل', en: 'Warehouse sends message when low' },
-    { ar: 'مبرمج: ابعت مرة واحدة لحد ما التوريد يوصل', en: 'Coder: send once until restocked' },
+    { ar: 'المخزن يبعت send لما المواد تقل', en: 'Warehouse sends message when low' },
+    { ar: 'يبعت مرة واحدة لحد ما التوريد يوصل', en: 'Send once until restocked' },
   ],
   predictPrompt: {
     ar: 'مين اللي بيسمع رسالة المخزن؟',
@@ -823,8 +823,8 @@ export const WAREHOUSE_CALL_ORDER: WorkOrderTemplate = {
       en: 'The Warehouse runs empty silently! Make it send a message so Cart-1 hears and comes.',
     },
     adult: {
-      ar: 'اختياري · نداء المخزن: ابعت رسالة تنبيه + when message (للمبرمج: مرة واحدة لكل إعادة تعبئة).',
-      en: 'Optional · Warehouse Call: send alert message + when message handler (coder: guard once per refill).',
+      ar: 'نداء المخزن: ابعت رسالة تنبيه لما المخزون يقل واستقبلها بـ when message مرة واحدة لكل إعادة تعبئة.',
+      en: 'Warehouse call: send an alert message when stock runs low and handle it with when message once per refill.',
     },
   },
   celebration: { ar: 'حوّل! الرسالة وصلت والعربية اتحركت! 📡', en: 'Copy! Message received and Cart-1 responded!' },
@@ -888,8 +888,8 @@ export const NADIA_EXPLORE_ORDER: WorkOrderTemplate = {
       en: 'Send me to explore the far valley, and decide what to do when I return!',
     },
     adult: {
-      ar: 'طلب #12 · التفويض: ابعت نادية للوادي البعيد وتصرّف لما ترجع.',
-      en: 'Ticket #12 · Delegation: dispatch Nadia to the far valley and handle her report on return.',
+      ar: 'ابعت نادية تستكشف الوادي البعيد، واتعامل مع تقريرها لما ترجع.',
+      en: 'Send Nadia to explore the far valley and handle her report when she returns.',
     },
   },
   celebration: { ar: 'الوادي كله على الخريطة وورشة الميكانيكي اتفتحت! 🗺️', en: 'Whole valley mapped — Garage unlocked!' },

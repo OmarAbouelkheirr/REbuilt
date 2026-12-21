@@ -384,8 +384,8 @@ export const enContent: TranslationDict = {
   // ── Dynamic simulation statuses & reasons ───────────────────────────────────
   'sim.status.ready': 'Ready',
   'sim.status.walking': 'Walking',
-  'sim.status.drivingSuv': 'Driving Scout SUV',
-  'sim.status.headingToSuv': 'Heading to Scout SUV',
+  'sim.status.drivingSuv': 'Driving Scout Buggy',
+  'sim.status.headingToSuv': 'Heading to Scout Buggy',
   'sim.status.carryingSalvage': 'Carrying salvage',
   'sim.status.waitingMaterials': 'Waiting for Materials',
   'sim.status.arriving': 'Arriving',

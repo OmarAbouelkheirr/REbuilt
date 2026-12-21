@@ -253,6 +253,32 @@ export const enEditors: TranslationDict = {
     'Far valley is too far on foot — make sure the Garage and Scout Truck are built first.',
   'ordersProg.hint.far-valley.1':
     'Once the Scout Truck is ready, send Nadia to "far valley" with your usual orders.',
+  'ordersProg.hintBlocks.order-explore.0':
+    'Drag a "send nadia to explore" block from the left tray and snap it under When Run.',
+  'ordersProg.hintBlocks.order-explore.1':
+    'Notice that pressing Run orders returns right away — Nadia walks on her own while your script finishes.',
+  'ordersProg.hintBlocks.order-explore.2':
+    'Pick "rail yard" inside the explore block and press Run orders.',
+  'ordersProg.hintBlocks.order-bring.0':
+    'Nadia only packs supplies if you tell her what to bring BEFORE she sets off.',
+  'ordersProg.hintBlocks.order-bring.1':
+    'Snap a "tell nadia to bring" block above your explore block so it runs first.',
+  'ordersProg.hintBlocks.order-bring.2':
+    'Set the bring block to "scrap" above the "rail yard" explore block.',
+  'ordersProg.hintBlocks.order-when.0':
+    'Right after explore runs, Nadia is still walking — so her finding is still "nothing".',
+  'ordersProg.hintBlocks.order-when.1':
+    'Drag out a "when nadia returns" block from the left tray so the report waits until she gets back.',
+  'ordersProg.hintBlocks.order-when.2':
+    'Snap a "say what nadia found" block inside "when nadia returns", then press Run orders and wait for her return.',
+  'ordersProg.hintBlocks.find-mechanic.0':
+    'Check the Places list for the old garage site name.',
+  'ordersProg.hintBlocks.find-mechanic.1':
+    'Pick "garage" in your explore block and watch for her report when she returns.',
+  'ordersProg.hintBlocks.far-valley.0':
+    'Far valley is too far on foot — make sure the Garage and Scout Truck are built first.',
+  'ordersProg.hintBlocks.far-valley.1':
+    'Once the Scout Truck is ready, pick "far valley" in your explore block with your return block in place.',
 
   // ── pilot.ts & PilotEditor.tsx ────────────────────────────────────────────
   'pilot.inst.Cards': 'Move cards with the arrows.',

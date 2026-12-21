@@ -8,7 +8,17 @@ import {
   type AgeBand,
   type Experience,
 } from '../../assistant/profile';
-import { LOCALE_OPTIONS, t, tp, useLocale, type Locale } from '../../i18n';
+import {
+  LOCALE_OPTIONS,
+  displayCode,
+  displayPlace,
+  t,
+  tp,
+  useCodeLanguage,
+  useLocale,
+  type CodeLanguage,
+  type Locale,
+} from '../../i18n';
 import {
   buildingIoInputs,
   buildingIoOutputs,
@@ -21,6 +31,8 @@ import {
   campBuildingIfStopped,
   chapterPresetDesc,
   chapterPresetLabel,
+  displayMachineName,
+  formatDimensions,
   libraryBody,
   libraryExampleLabel,
   libraryMistake,
@@ -411,7 +423,7 @@ export function BuildMenu({ world }: { world: GameWorld }) {
                         <div className="bstore-chips">
                           {d.powerKw !== 0 && (
                             <span className={`bstore-chip ${d.powerKw < 0 ? 'is-good' : ''}`}>
-                              ⚡ {d.powerKw < 0 ? `+${-d.powerKw} kW` : `${d.powerKw} kW`}
+                              ⚡ <span dir="ltr">{d.powerKw < 0 ? `+${-d.powerKw} kW` : `${d.powerKw} kW`}</span>
                             </span>
                           )}
                           {d.storage > 0 && (
@@ -435,7 +447,7 @@ export function BuildMenu({ world }: { world: GameWorld }) {
                             </span>
                           )}
                           <span className="bstore-chip is-dim">
-                            {d.padW}×{d.padD}m
+                            {formatDimensions(d.padW, d.padD)}
                           </span>
                         </div>
                       </div>
@@ -472,7 +484,8 @@ export function BuildMenu({ world }: { world: GameWorld }) {
                         <div>
                           <span>{t('buildMenu.sizePower', undefined, 'Size / Power')}</span>
                           <b>
-                            {d.padW}×{d.padD}m · {d.powerKw < 0 ? `+${-d.powerKw} kW` : `${d.powerKw} kW`}
+                            {formatDimensions(d.padW, d.padD)} ·{' '}
+                            <span dir="ltr">{d.powerKw < 0 ? `+${-d.powerKw} kW` : `${d.powerKw} kW`}</span>
                           </b>
                         </div>
                       </div>
@@ -529,6 +542,7 @@ const PROGRAMMABLE_BUILDINGS: BuildingType[] = ['workshop', 'farm', 'water'];
 
 export function ProgramsPanel({ world }: { world: GameWorld }) {
   const locale = useLocale();
+  const codeLang = useCodeLanguage();
   useGame((s) => s.version);
   const [tab, setTab] = useState<'scripts' | 'devices'>('devices');
   const [filter, setFilter] = useState<'all' | ScriptScope>('all');
@@ -563,7 +577,7 @@ export function ProgramsPanel({ world }: { world: GameWorld }) {
       useGame.getState().toast(
         t(
           'programs.assignedToast',
-          { name: script.name, target: world.machine(id)?.name ?? id },
+          { name: script.name, target: world.machine(id) ? displayMachineName(world.machine(id)!.name) : id },
           'Assigned "{name}" to {target}',
         ),
         'good',
@@ -725,10 +739,13 @@ export function ProgramsPanel({ world }: { world: GameWorld }) {
                             ? t('programs.scope.building', undefined, 'Building')
                             : t('programs.scope.machine', undefined, 'Machine')}{' '}
                           ·{' '}
-                          {new Date(s.updatedAt).toLocaleTimeString([], {
-                            hour: '2-digit',
-                            minute: '2-digit',
-                          })}
+                          {new Date(s.updatedAt).toLocaleTimeString(
+                            locale === 'ar-EG' ? 'ar-EG-u-nu-latn' : 'en-US',
+                            {
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            },
+                          )}
                         </small>
                       </div>
                     )}
@@ -778,7 +795,9 @@ export function ProgramsPanel({ world }: { world: GameWorld }) {
                       {t('programs.delete', undefined, 'Delete')}
                     </button>
                   </div>
-                  <pre className="repo-preview">{s.source.split('\n').slice(0, 4).join('\n')}</pre>
+                  <pre className="repo-preview">
+                    {displayCode(s.source, codeLang).split('\n').slice(0, 4).join('\n')}
+                  </pre>
                   <div className="repo-assign">
                     <label>
                       <span>{t('programs.assignTo', undefined, 'Assign to:')}</span>
@@ -797,13 +816,13 @@ export function ProgramsPanel({ world }: { world: GameWorld }) {
                             .filter((m) => m.state !== 'broken' && m.state !== 'malfunction')
                             .map((m) => (
                               <option key={m.id} value={`machine:${m.id}`}>
-                                {m.name}
+                                {displayMachineName(m.name)}
                               </option>
                             ))}
                         {s.scope === 'building' &&
                           programmableBuildings.map((b) => (
                             <option key={b.id} value={`building:${b.id}`}>
-                              {b.name}
+                              {displayPlace(b.name, codeLang)}
                             </option>
                           ))}
                       </select>
@@ -822,7 +841,7 @@ export function ProgramsPanel({ world }: { world: GameWorld }) {
               <li key={m.id} className="list-row">
                 <span className={`state-dot sd-${m.state}`} />
                 <div className="grow">
-                  <b>{m.name}</b>
+                  <b>{displayMachineName(m.name)}</b>
                   <small>
                     {t('programs.scope.machine', undefined, 'Machine')} ·{' '}
                     {p ? p.name : t('programs.noProgram', undefined, 'No program')} ·{' '}
@@ -856,7 +875,7 @@ export function ProgramsPanel({ world }: { world: GameWorld }) {
             <li key={b.id} className="list-row">
               <span className={`state-dot sd-${b.powered ? 'running' : 'idle'}`} />
               <div className="grow">
-                <b>{b.name}</b>
+                <b>{displayPlace(b.name, codeLang)}</b>
                 <small>
                   {t('programs.scope.building', undefined, 'Building')} ·{' '}
                   {b.codeSource
@@ -1025,7 +1044,7 @@ function ManualPage({
               {def.powerKw !== 0 && (
                 <span className={`lib-stat ${def.powerKw < 0 ? 'is-good' : ''}`}>
                   <Icon name="power" size={14} />{' '}
-                  {def.powerKw < 0 ? `+${-def.powerKw} kW` : `${def.powerKw} kW`}
+                  <span dir="ltr">{def.powerKw < 0 ? `+${-def.powerKw} kW` : `${def.powerKw} kW`}</span>
                 </span>
               )}
               {def.storage > 0 && (
@@ -1046,7 +1065,7 @@ function ManualPage({
                 </span>
               )}
               <span className="lib-stat">
-                {def.padW}×{def.padD}m
+                {formatDimensions(def.padW, def.padD)}
               </span>
             </div>
             {built[0] && (
@@ -1245,10 +1264,12 @@ function BuildOnDiff({
   insert: ((t: string) => void) | null;
 }) {
   useLocale();
+  const codeLang = useCodeLanguage();
   const [copied, setCopied] = useState(false);
   const afterCode = guide.after.map((l) => l.code).join('\n');
+  const displayAfterLines = displayCode(afterCode, codeLang).split('\n');
   const copyAfter = () => {
-    void navigator.clipboard?.writeText(afterCode).catch(() => undefined);
+    void navigator.clipboard?.writeText(displayCode(afterCode, codeLang)).catch(() => undefined);
     setCopied(true);
     play('click');
     window.setTimeout(() => setCopied(false), 1600);
@@ -1286,7 +1307,7 @@ function BuildOnDiff({
               <span className="doc-diff-mark" aria-hidden>
                 {line.added ? '+' : ' '}
               </span>
-              <span>{line.code || ' '}</span>
+              <span>{displayAfterLines[i] || ' '}</span>
             </span>
           ))}
         </pre>
@@ -1305,6 +1326,8 @@ function BuildOnDiff({
 
 function CodeBreakdown({ code, label }: { code: string; label: string }) {
   useLocale();
+  const codeLang = useCodeLanguage();
+  const displayLines = displayCode(code, codeLang).split('\n');
   return (
     <ol
       className="ex-lines"
@@ -1319,7 +1342,7 @@ function CodeBreakdown({ code, label }: { code: string; label: string }) {
           <li key={idx} className={`ex-row is-d${depth}`}>
             <span className="ex-ln">{idx + 1}</span>
             <div className="ex-content">
-              <code className="ex-code">{trimmed}</code>
+              <code className="ex-code">{(displayLines[idx] ?? raw).trim()}</code>
               <span className="ex-arrow" aria-hidden>
                 →
               </span>
@@ -1342,6 +1365,8 @@ function Example({
   insert: ((t: string) => void) | null;
 }) {
   useLocale();
+  const codeLang = useCodeLanguage();
+  const shownCode = displayCode(code, codeLang);
   return (
     <figure className="example">
       <figcaption>
@@ -1360,7 +1385,7 @@ function Example({
           <button
             className="kit kit-cream kit-sm"
             onClick={() => {
-              void navigator.clipboard?.writeText(code);
+              void navigator.clipboard?.writeText(shownCode);
               useGame.getState().toast(
                 t(
                   'libraryPanel.exampleCopied',
@@ -1375,7 +1400,7 @@ function Example({
           </button>
         )}
       </figcaption>
-      <pre>{code}</pre>
+      <pre>{shownCode}</pre>
     </figure>
   );
 }
@@ -1412,6 +1437,18 @@ export function SettingsPanel({ onClose }: { onClose?: () => void }) {
             ))}
           </select>
         </label>
+        {locale === 'ar-EG' && (
+          <label className="field">
+            <span>{t('settings.codeLanguage', undefined, 'Coding language')}</span>
+            <select
+              value={settings.codeLanguage}
+              onChange={(e) => update({ codeLanguage: e.target.value as CodeLanguage })}
+            >
+              <option value="ar">{t('settings.codeLanguage.ar', undefined, 'عربي')}</option>
+              <option value="en">{t('settings.codeLanguage.en', undefined, 'English (إنجليزي)')}</option>
+            </select>
+          </label>
+        )}
         <label className="field">
           <span>{t('settings.textSize', undefined, 'Text size')}</span>
           <input
@@ -1744,7 +1781,7 @@ export function PauseMenu() {
           <small className="muted">
             {t(
               'pause.lastSave',
-              { label: info.label, date: new Date(info.savedAt).toLocaleString() },
+              { label: info.label, date: new Date(info.savedAt).toLocaleString(locale === 'ar-EG' ? 'ar-EG-u-nu-latn' : 'en-US') },
               'Last save: {label} · {date}',
             )}
           </small>

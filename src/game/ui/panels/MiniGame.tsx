@@ -404,10 +404,12 @@ function LogicGatesMiniGame({ onFinish, onClose }: { onFinish: () => void; onClo
             >
               <rect width="96" height="52" rx="10" />
               <text x="48" y="22" textAnchor="middle" className="pcb-slot-title">
-                {slot1 ?? 'SLOT 1'}
+                {slot1 ?? t('mg.logic.slot', { n: 1 }, 'SLOT 1')}
               </text>
               <text x="48" y="40" textAnchor="middle" className="pcb-slot-sub">
-                {slot1 ? `out: ${s1Out}` : 'select slot'}
+                {slot1
+                  ? t('mg.logic.outVal', { val: s1Out }, 'out: {val}')
+                  : t('mg.logic.selectSlot', undefined, 'select slot')}
               </text>
             </g>
 
@@ -435,25 +437,29 @@ function LogicGatesMiniGame({ onFinish, onClose }: { onFinish: () => void; onClo
             >
               <rect width="96" height="52" rx="10" />
               <text x="48" y="22" textAnchor="middle" className="pcb-slot-title">
-                {slot2 ?? 'SLOT 2'}
+                {slot2 ?? t('mg.logic.slot', { n: 2 }, 'SLOT 2')}
               </text>
               <text x="48" y="40" textAnchor="middle" className="pcb-slot-sub">
-                {slot2 ? `out: ${s2Out}` : 'select slot'}
+                {slot2
+                  ? t('mg.logic.outVal', { val: s2Out }, 'out: {val}')
+                  : t('mg.logic.selectSlot', undefined, 'select slot')}
               </text>
             </g>
 
             {/* Output Coils */}
             {[
-              { name: 'COIL 1', lit: coil1, y: 47 },
-              { name: 'COIL 2', lit: coil2, y: 139 },
+              { n: 1, lit: coil1, y: 47 },
+              { n: 2, lit: coil2, y: 139 },
             ].map((coil) => (
-              <g key={coil.name} transform={`translate(504, ${coil.y})`}>
-                <rect width="80" height="44" rx="9" className={`pcb-coil ${coil.lit ? 'is-lit' : ''}`} />
-                <text x="40" y="20" textAnchor="middle" className="pcb-coil-title">
-                  {coil.name}
+              <g key={coil.n} transform={`translate(500, ${coil.y})`}>
+                <rect width="88" height="44" rx="9" className={`pcb-coil ${coil.lit ? 'is-lit' : ''}`} />
+                <text x="44" y="20" textAnchor="middle" className="pcb-coil-title">
+                  {t('mg.logic.coil', { n: coil.n }, `COIL ${coil.n}`)}
                 </text>
-                <text x="40" y="35" textAnchor="middle" className="pcb-coil-sub">
-                  {coil.lit ? '⚡ ON (1)' : 'OFF (0)'}
+                <text x="44" y="35" textAnchor="middle" className="pcb-coil-sub">
+                  {coil.lit
+                    ? t('mg.logic.coilOn', undefined, '⚡ ON (1)')
+                    : t('mg.logic.coilOff', undefined, 'OFF (0)')}
                 </text>
               </g>
             ))}

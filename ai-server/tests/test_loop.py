@@ -210,6 +210,15 @@ async def test_reply_language_is_set_from_the_question():
     assert "<reply_language>English</reply_language>" in provider.calls[1]["messages"][-1]["content"]
 
 
+async def test_reply_language_uses_session_locale_ar():
+    provider = ScriptedProvider([[TextChunk("ok")]])
+    agent, game = Agent(provider), Game()
+    session = Session("ar-session")
+    session.locale = "ar"
+    await agent.run_turn(session, msg("what now?"), game.send, game.call_tool)
+    assert "<reply_language>Egyptian Arabic (عامية مصرية)</reply_language>" in provider.calls[0]["messages"][-1]["content"]
+
+
 async def test_syntax_reference_is_in_system_prompt():
     provider = ScriptedProvider([[TextChunk("ok")]])
     await Agent(provider).run_turn(Session("s"), msg(), Game().send, Game().call_tool)

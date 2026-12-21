@@ -263,8 +263,8 @@ export const LAMP_NIGHT_ORDER: WorkOrderTemplate = {
       en: 'Chief! The floodlight stays ON at noon and leaves us in the dark at night — work is stuck.',
     },
     adult: {
-      ar: 'طلب #1 · كشّاف الإضاءة: شغّال بالليل · مطفي بالنهار · مطفي لو البطارية < 20%.',
-      en: 'Ticket #1 · Floodlight: ON at night · OFF by day · OFF if battery < 20%.',
+      ar: 'كشّاف الإضاءة: يشتغل بالليل، ويطفي بالنهار، ويطفي لو البطارية أقل من 20%.',
+      en: 'Floodlight control: turn ON at night, OFF by day, and OFF if battery is below 20%.',
     },
   },
   celebration: {
@@ -322,7 +322,7 @@ export const LAMP_BATTERY_ORDER: WorkOrderTemplate = {
       id: 's-materials',
       kind: 'sensor',
       icon: '🧱',
-      label: { ar: 'خامات > 10', en: 'materials > 10' },
+      label: { ar: 'مواد > 10', en: 'materials > 10' },
       code: 'materials > 10',
       distractor: true,
     },
@@ -376,8 +376,8 @@ export const LAMP_BATTERY_ORDER: WorkOrderTemplate = {
       en: 'The floodlight stayed ON and drained our battery! At what % should we turn it off even at night?',
     },
     adult: {
-      ar: 'طلب #2 · حماية بطارية الكشّاف: شغّال بالليل لما البطارية >= 10..40%، مطفي عند 5%، مطفي بالنهار.',
-      en: 'Ticket #2 · Floodlight battery guard: ON at night when battery >= 10..40%, OFF at 5%, OFF by day.',
+      ar: 'حماية بطارية الكشّاف: يشتغل بالليل لما البطارية >= 10..40%، ويطفي عند 5%، ويطفي بالنهار.',
+      en: 'Floodlight battery guard: turn ON at night when battery >= 10..40%, OFF at 5%, and OFF by day.',
     },
   },
   celebration: {
@@ -447,8 +447,8 @@ export const FARM_NIGHT_LIGHT_ORDER: WorkOrderTemplate = {
       en: 'Chief, crops crawl at night in the dark! Put a floodlight near the farm with a night rule.',
     },
     adult: {
-      ar: 'طلب #3 · نور المزرعة: حط وبرمج كشّاف إضاءة في حدود 24م من المزرعة المائية (شغّال بالليل، مطفي بالنهار).',
-      en: 'Ticket #3 · Farm Lighting: place/program a floodlight within 24m of the Hydro Farm (ON at night, OFF by day).',
+      ar: 'نور المزرعة: ابني وبرمج كشّاف إضاءة في حدود 24 متر من المزرعة المائية عشان يشتغل بالليل ويطفي بالنهار.',
+      en: 'Farm lighting: place and program a floodlight within 24m of the Hydro Farm so it turns ON at night and OFF by day.',
     },
   },
   celebration: {
@@ -490,7 +490,7 @@ export const WORKSHOP_MATERIALS_ORDER: WorkOrderTemplate = {
       id: 's-mat-gt',
       kind: 'sensor',
       icon: '🧱',
-      label: { ar: 'خامات > الحد', en: 'materials > N' },
+      label: { ar: 'مواد > الحد', en: 'materials > N' },
       code: 'materials > {threshold}',
       thresholdOptions: [10, 15, 20],
     },
@@ -527,12 +527,12 @@ export const WORKSHOP_MATERIALS_ORDER: WorkOrderTemplate = {
     },
   ],
   contractPills: [
-    { ar: 'خامات 30 ← تصنع', en: 'Materials 30 → craft' },
-    { ar: 'خامات 5 ← ماتصنعش', en: 'Materials 5 → skip' },
+    { ar: 'مواد 30 ← تصنع', en: 'Materials 30 → craft' },
+    { ar: 'مواد 5 ← ماتصنعش', en: 'Materials 5 → skip' },
     { ar: 'عُدد 6 ← ماتصنعش', en: 'Repair kits 6 → skip (kits < 4)' },
   ],
   predictPrompt: {
-    ar: 'لو الخامات 5 بس، الورشة هتعمل إيه؟',
+    ar: 'لو المواد 5 بس، الورشة هتعمل إيه؟',
     en: 'If materials drop to 5, what will the workshop do?',
   },
   predictChoices: [
@@ -543,7 +543,7 @@ export const WORKSHOP_MATERIALS_ORDER: WorkOrderTemplate = {
   reward: {
     supplies: 5,
     upgradeLabel: {
-      ar: 'توازن الخامات بين الشيلتر والورشة',
+      ar: 'توازن المواد بين الشيلتر والورشة',
       en: 'Balanced materials between Shelter and Workshop',
     },
   },
@@ -553,16 +553,16 @@ export const WORKSHOP_MATERIALS_ORDER: WorkOrderTemplate = {
   },
   fallback: {
     kid: {
-      ar: 'مارا: الورشة بتاكل كل الخامات! تيو: ومن غير عُدد العربيات هتعطل! اختار حدّ للخامات.',
+      ar: 'مارا: الورشة بتاكل كل المواد! تيو: ومن غير عُدد العربيات هتعطل! اختار حدّ للمواد.',
       en: 'Mara: The workshop eats all materials! Teo: Without kits carts break! Pick a materials threshold.',
     },
     adult: {
-      ar: 'طلب #4 · حماية الورشة: اصنع طقم تصليح بس لما المواد > الحد المطلوب (للمبرمج: and kits < 4).',
-      en: 'Ticket #4 · Workshop guard: craft repair kit only when materials > threshold (coder: and kits < 4).',
+      ar: 'حماية الورشة: اصنع طقم تصليح بس لما المواد تزيد عن الحد المطلوب وتكون الأطقم أقل من 4.',
+      en: 'Workshop guard: craft a repair kit only when materials are above the threshold and kits are under 4.',
     },
   },
   celebration: {
-    ar: 'مارا وتيو اتفقوا أخيراً! الخامات في أمان 🛠️',
+    ar: 'مارا وتيو اتفقوا أخيراً! المواد في أمان 🛠️',
     en: 'Mara and Teo finally agree — materials are balanced!',
   },
   waitingForNight: {
@@ -907,7 +907,7 @@ export class WorkOrderManager {
               ]
             : [
                 {
-                  label: { ar: 'حماية الخامات', en: 'Materials guard' },
+                  label: { ar: 'حماية المواد', en: 'Materials guard' },
                   before: 'OFF',
                   after: 'ON',
                 },
@@ -926,7 +926,7 @@ export class WorkOrderManager {
             ? { ar: 'البطارية في أمان!', en: 'Battery Protected!' }
             : tpl.id === 'farm-night-light'
               ? { ar: 'المزرعة بتنتج بالليل!', en: 'Farm Lit at Night!' }
-              : { ar: 'الخامات متوازنة!', en: 'Materials Balanced!' },
+              : { ar: 'المواد متوازنة!', en: 'Materials Balanced!' },
       metrics,
       upgradeLabel: tpl.reward.upgradeLabel,
       completedAt: world.time,

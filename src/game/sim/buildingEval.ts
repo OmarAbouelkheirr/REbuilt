@@ -182,7 +182,7 @@ export const LAMP_BATTERY_FIXTURES: readonly LampFixture[] = [
 export const WORKSHOP_MATERIALS_FIXTURES: readonly BuildingFixture[] = [
   {
     id: 'mat-30',
-    label: { ar: 'خامات 30 · عُدد 1', en: 'Materials 30 · Kits 1' },
+    label: { ar: 'مواد 30 · عُدد 1', en: 'Materials 30 · Kits 1' },
     isNight: false,
     batteryPercent: 80,
     materials: 30,
@@ -191,7 +191,7 @@ export const WORKSHOP_MATERIALS_FIXTURES: readonly BuildingFixture[] = [
   },
   {
     id: 'mat-5',
-    label: { ar: 'خامات 5 · عُدد 1', en: 'Materials 5 · Kits 1' },
+    label: { ar: 'مواد 5 · عُدد 1', en: 'Materials 5 · Kits 1' },
     isNight: false,
     batteryPercent: 80,
     materials: 5,
@@ -200,7 +200,7 @@ export const WORKSHOP_MATERIALS_FIXTURES: readonly BuildingFixture[] = [
   },
   {
     id: 'kits-6',
-    label: { ar: 'خامات 30 · عُدد 6', en: 'Materials 30 · Kits 6' },
+    label: { ar: 'مواد 30 · عُدد 6', en: 'Materials 30 · Kits 6' },
     isNight: false,
     batteryPercent: 80,
     materials: 30,

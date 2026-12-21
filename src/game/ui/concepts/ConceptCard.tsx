@@ -6,7 +6,7 @@ import { useHubSpeech } from '../../audio/useHubSpeech';
 import { profileRule } from '../../learningPath';
 import type { GameWorld } from '../../sim/world';
 import { useGame } from '../../store';
-import { t, useLocale } from '../../i18n';
+import { displayCode, t, useLocale } from '../../i18n';
 import { missionBriefLearn, missionTitle } from '../../i18n/content';
 import { openLibrary } from '../actions';
 import { ConceptDiagram } from './ConceptDiagram';
@@ -566,14 +566,23 @@ export function ConceptCard({ world }: { world: GameWorld }) {
     return () => window.clearTimeout(t);
   }, [readyKey, activeKey, unlockLeft]);
 
+  const isOpen = Boolean(activeKey && readyKey === activeKey && !cinematic && !minigame);
+
+  useEffect(() => {
+    useGame.setState({ conceptCardOpen: isOpen });
+    return () => {
+      if (useGame.getState().conceptCardOpen) useGame.setState({ conceptCardOpen: false });
+    };
+  }, [isOpen]);
+
   // The chapter outro is spoken while the chapter-end card is up (it replaced ChapterCompleteCard).
-  const outroVisible = Boolean(chapterComplete && !learnedKey && readyKey === activeKey && !cinematic && !minigame);
+  const outroVisible = Boolean(chapterComplete && !learnedKey && isOpen);
   useHubSpeech(
     (chapterComplete?.outro ?? []).map((l) => voiceIdForText(l.text)),
     outroVisible && chapterComplete ? `${chapterComplete.missionId}@${chapterComplete.completedAt}` : null,
   );
 
-  if (!activeKey || readyKey !== activeKey || cinematic || minigame) return null;
+  if (!isOpen) return null;
 
   const rawMeta = learnedKey ? CONCEPT_PROMPTS[learnedKey] : undefined;
   const meta = learnedKey
@@ -720,10 +729,11 @@ export function ConceptCard({ world }: { world: GameWorld }) {
                     const cls = ['concept-line', modeClass, isTarget ? 'is-correct' : '']
                       .filter(Boolean)
                       .join(' ');
+                    const shown = displayCode(txt);
                     return (
                       <div key={ln} className={cls}>
                         <span className="concept-line-num">{ln}</span>
-                        <code>{renderHighlightedLine(txt)}</code>
+                        <code>{shown === txt ? renderHighlightedLine(txt) : shown}</code>
                         {isTarget && (
                           <span className="concept-line-check" aria-hidden>
                             ✓

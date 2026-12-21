@@ -1,4 +1,12 @@
 ﻿import type { serialization } from 'blockly/core';
+import {
+  IDENT_RE,
+  translateNameToArabic,
+  translateNameToEnglish,
+  translatePlaceToArabic,
+  translatePlaceToEnglish,
+} from '../../../script';
+import type { CodeLanguage } from '../../i18n';
 import type { Task } from '../../learningPath';
 
 type Piece = serialization.blocks.State;
@@ -107,58 +115,75 @@ export function toolbox(rawTask: Task) {
   };
 }
 
-const IDENT = /^[A-Za-z_]\w*$/;
+const IDENT = IDENT_RE;
+const IDENT_SRC = '[A-Za-z_\\u0621-\\u064A][A-Za-z0-9_\\u0621-\\u064A\\p{Mn}]*';
+const SET_CALL_RE = new RegExp(`^set (${IDENT_SRC}) to (${IDENT_SRC})\\(\\)$`, 'u');
+const SET_LIST_RE = new RegExp(`^set (${IDENT_SRC}) to \\[(.*)\\]$`, 'u');
+const FOR_EACH_RE = new RegExp(`^for each (${IDENT_SRC}) in (${IDENT_SRC}):$`, 'u');
+const CALL_RE = new RegExp(`^(${IDENT_SRC})\\((.*)\\)$`, 'u');
+
 export const splitParams = (raw: unknown) =>
   String(raw ?? '')
-    .split(',')
+    .split(/[,،]/)
     .map((s) => s.trim())
     .filter((s) => IDENT.test(s));
 /** Place names are written as text ("scrap pile"); anything else is a variable or input name. */
-function writeArgs(raw: unknown) {
+function writeArgs(raw: unknown, codeLang: CodeLanguage = 'en') {
   return String(raw ?? '')
-    .split(',')
-    .map((s) => s.trim().replace(/^"(.*)"$/, '$1'))
+    .split(/[,،]/)
+    .map((s) => s.trim().replace(/^["«](.*)["»]$/, '$1'))
     .filter(Boolean)
-    .map((s) => (IDENT.test(s) && !places.includes(s) ? s : '"' + s + '"'))
+    .map((s) => {
+      if (codeLang === 'ar') {
+        const asPlace = translatePlaceToEnglish(s);
+        if (asPlace !== s) return '"' + asPlace + '"';
+        const asName = translateNameToEnglish(s);
+        return IDENT.test(asName) && !places.includes(asName) ? asName : '"' + asName + '"';
+      }
+      return IDENT.test(s) && !places.includes(s) ? s : '"' + s + '"';
+    })
     .join(', ');
 }
-function readArgs(raw: string) {
+function readArgs(raw: string, codeLang: CodeLanguage = 'en') {
+  const sep = codeLang === 'ar' ? '، ' : ', ';
   return raw
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean)
     .map((s) => {
       const text = s.match(/^"([^"]*)"$/)?.[1];
-      if (text !== undefined) return text;
-      if (IDENT.test(s)) return s;
+      if (text !== undefined) return codeLang === 'ar' ? translatePlaceToArabic(text) : text;
+      if (IDENT.test(s)) return codeLang === 'ar' ? translateNameToArabic(s) : s;
       throw Error('Unsupported input');
     })
-    .join(', ');
+    .join(sep);
 }
-function writeListItems(raw: unknown) {
+function writeListItems(raw: unknown, codeLang: CodeLanguage = 'en') {
   return String(raw ?? '')
-    .split(',')
-    .map((s) => s.trim().replace(/^"(.*)"$/, '$1'))
+    .split(/[,،]/)
+    .map((s) => s.trim().replace(/^["«](.*)["»]$/, '$1'))
     .filter(Boolean)
-    .map((s) => '"' + s + '"')
+    .map((s) => '"' + (codeLang === 'ar' ? translatePlaceToEnglish(s) : s) + '"')
     .join(', ');
 }
-function readListItems(raw: string) {
+function readListItems(raw: string, codeLang: CodeLanguage = 'en') {
   if (!raw.trim()) return '';
+  const sep = codeLang === 'ar' ? '، ' : ', ';
   return raw
     .split(',')
     .map((s) => {
       const text = s.trim().match(/^"([^"]+)"$/)?.[1];
       if (text === undefined) throw Error('Unsupported list item');
-      return text;
+      return codeLang === 'ar' ? translatePlaceToArabic(text) : text;
     })
-    .join(', ');
+    .join(sep);
 }
 
-function piece(line: string): Piece {
+function piece(line: string, codeLang: CodeLanguage = 'en'): Piece {
   const literal = Object.entries(literals).find(([, v]) => v === line);
   if (literal) return { type: 'cart_' + literal[0] };
   const make = (key: Kind, fields: Record<string, string | number>) => ({ type: 'cart_' + key, fields });
+  const toDispName = (n: string) => (codeLang === 'ar' ? translateNameToArabic(n) : n);
   let m: RegExpMatchArray | null;
   if (line.startsWith('go to ')) {
     const place = line.slice(6);
@@ -168,18 +193,18 @@ function piece(line: string): Piece {
     return make('say', { VALUE: line.slice(4) });
   if ((m = line.match(/^set trips to ([01])$/))) return make('set', { VALUE: Number(m[1]) });
   if ((m = line.match(/^repeat (\d+) times:$/))) return make('repeat', { VALUE: Number(m[1]) });
-  if ((m = line.match(/^set ([A-Za-z_]\w*) to ([A-Za-z_]\w*)\(\)$/)))
-    return make('let', { VAR: m[1], FN: m[2] });
-  if ((m = line.match(/^set ([A-Za-z_]\w*) to \[(.*)\]$/)))
-    return make('list', { VAR: m[1], ITEMS: readListItems(m[2]) });
-  if ((m = line.match(/^for each ([A-Za-z_]\w*) in ([A-Za-z_]\w*):$/)))
-    return make('each', { ITEM: m[1], LIST: m[2] });
+  if ((m = line.match(SET_CALL_RE)))
+    return make('let', { VAR: toDispName(m[1]), FN: toDispName(m[2]) });
+  if ((m = line.match(SET_LIST_RE)))
+    return make('list', { VAR: toDispName(m[1]), ITEMS: readListItems(m[2], codeLang) });
+  if ((m = line.match(FOR_EACH_RE)))
+    return make('each', { ITEM: toDispName(m[1]), LIST: toDispName(m[2]) });
   if ((m = line.match(/^return "([^"]+)"$/)) && places.includes(m[1])) return make('ret', { VALUE: m[1] });
-  if ((m = line.match(/^([A-Za-z_]\w*)\((.*)\)$/))) return make('call', { NAME: m[1], ARGS: readArgs(m[2]) });
+  if ((m = line.match(CALL_RE))) return make('call', { NAME: toDispName(m[1]), ARGS: readArgs(m[2], codeLang) });
   throw Error('Unsupported instruction');
 }
 
-const FUNCTION_HEADER = /^function ([A-Za-z_]\w*)\(([^)]*)\):$/;
+const FUNCTION_HEADER = new RegExp(`^function (${IDENT_SRC})\\(([^)]*)\\):$`, 'u');
 
 export interface BlockProgram {
   /** The "When Run" stack. */
@@ -189,7 +214,7 @@ export interface BlockProgram {
 }
 
 // The editor owns only the subset taught by Cart-1. Preserve comment lines with their step.
-export function readProgram(source: string): BlockProgram {
+export function readProgram(source: string, codeLang: CodeLanguage = 'en'): BlockProgram {
   const rows = source.trimEnd().split('\n');
   let i = 0;
   function chain(depth: number): Piece | undefined {
@@ -211,7 +236,7 @@ export function readProgram(source: string): BlockProgram {
         prefix += row + '\n';
         continue;
       }
-      const step = piece(text);
+      const step = piece(text, codeLang);
       if (prefix) {
         step.data = prefix;
         prefix = '';
@@ -243,7 +268,12 @@ export function readProgram(source: string): BlockProgram {
         type: 'cart_define',
         x: 26,
         y: 0,
-        fields: { NAME: header[1], PARAMS: splitParams(header[2]).join(', ') },
+        fields: {
+          NAME: codeLang === 'ar' ? translateNameToArabic(header[1]) : header[1],
+          PARAMS: splitParams(header[2])
+            .map((p) => (codeLang === 'ar' ? translateNameToArabic(p) : p))
+            .join(codeLang === 'ar' ? '، ' : ', '),
+        },
         inputs: { BODY: { block: chain(4) } },
       });
       continue;
@@ -278,10 +308,14 @@ export function readProgram(source: string): BlockProgram {
   };
 }
 
-export function writeProgram(root: Piece, defs: Piece[] = []) {
+export function writeProgram(root: Piece, defs: Piece[] = [], codeLang: CodeLanguage = 'en') {
   const rows: string[] = [],
     ids: string[] = [];
   let missing = false;
+  const toEnName = (raw: unknown) => {
+    const s = String(raw ?? '').trim();
+    return codeLang === 'ar' ? translateNameToEnglish(s) : s;
+  };
   function push(text: string, b: Piece | null) {
     rows.push(text);
     ids.push(b?.id ?? '');
@@ -294,6 +328,11 @@ export function writeProgram(root: Piece, defs: Piece[] = []) {
       const kind = b.type.slice(5) as Kind;
       const f = b.fields ?? {};
       const value = f.VALUE;
+      const callName = toEnName(f.NAME);
+      const varName = toEnName(f.VAR);
+      const fnName = toEnName(f.FN);
+      const itemName = toEnName(f.ITEM);
+      const listName = toEnName(f.LIST);
       const line =
         literals[kind] ??
         (kind === 'drive'
@@ -303,21 +342,21 @@ export function writeProgram(root: Piece, defs: Piece[] = []) {
             : kind === 'set'
               ? 'set trips to ' + value
               : kind === 'call'
-                ? f.NAME + '(' + writeArgs(f.ARGS) + ')'
+                ? callName + '(' + writeArgs(f.ARGS, codeLang) + ')'
                 : kind === 'let'
-                  ? 'set ' + f.VAR + ' to ' + f.FN + '()'
+                  ? 'set ' + varName + ' to ' + fnName + '()'
                   : kind === 'list'
-                    ? 'set ' + f.VAR + ' to [' + writeListItems(f.ITEMS) + ']'
+                    ? 'set ' + varName + ' to [' + writeListItems(f.ITEMS, codeLang) + ']'
                     : kind === 'each'
-                      ? 'for each ' + f.ITEM + ' in ' + f.LIST + ':'
+                      ? 'for each ' + itemName + ' in ' + listName + ':'
                       : kind === 'ret'
                         ? 'return "' + value + '"'
                         : 'say ' + value);
       if (
-        (kind === 'call' && !IDENT.test(String(f.NAME ?? ''))) ||
-        (kind === 'let' && (!IDENT.test(String(f.VAR ?? '')) || !IDENT.test(String(f.FN ?? '')))) ||
-        (kind === 'list' && (!IDENT.test(String(f.VAR ?? '')) || !writeListItems(f.ITEMS))) ||
-        (kind === 'each' && (!IDENT.test(String(f.ITEM ?? '')) || !IDENT.test(String(f.LIST ?? ''))))
+        (kind === 'call' && !IDENT.test(callName)) ||
+        (kind === 'let' && (!IDENT.test(varName) || !IDENT.test(fnName))) ||
+        (kind === 'list' && (!IDENT.test(varName) || !writeListItems(f.ITEMS, codeLang))) ||
+        (kind === 'each' && (!IDENT.test(itemName) || !IDENT.test(listName)))
       )
         missing = true;
       push(pad + line, b);
@@ -336,9 +375,12 @@ export function writeProgram(root: Piece, defs: Piece[] = []) {
     }
   }
   for (const d of defs) {
-    const name = String(d.fields?.NAME ?? '');
+    const name = toEnName(d.fields?.NAME);
     if (!IDENT.test(name)) missing = true;
-    push('function ' + name + '(' + splitParams(d.fields?.PARAMS).join(', ') + '):', d);
+    const params = splitParams(d.fields?.PARAMS)
+      .map((p) => (codeLang === 'ar' ? translateNameToEnglish(p) : p))
+      .join(', ');
+    push('function ' + name + '(' + params + '):', d);
     const body = d.inputs?.BODY?.block;
     if (!body) missing = true;
     emit(body, '    ');

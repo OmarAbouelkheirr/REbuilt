@@ -289,12 +289,12 @@ export const MISSIONS: MissionDef[] = [
         target: (w) => (w.hero.carrying ? buildingRef('hub')(w) : scrapNodeRef(w)),
         text: 'Gather scrap and carry it to the Central Hub',
         howTo:
-          'Click the scrap pile to gather Materials, then click the Central Hub to deliver them.',
+          'Left-click the scrap pile and press Gather (or right-click it), then deliver Materials to the Central Hub.',
         action: { kind: 'gather-deliver', building: 'hub', label: 'Gather / Deliver' },
         done: (w) => deliveredEnough(w, 'hub'),
         progress: deliverProgress('hub'),
         hints: [
-          'Click the scrap pile to pick up Materials, then click the Central Hub to deliver them.',
+          'Left-click the scrap pile and press Gather (or right-click it), then left-click the Central Hub and press Deliver (or right-click it).',
           'Or press Show on Map to see where the scrap pile is.',
         ],
       },
@@ -317,11 +317,13 @@ export const MISSIONS: MissionDef[] = [
         target: (w) => (w.hero.carrying ? buildingRef('generator')(w) : scrapNodeRef(w)),
         text: 'Carry scrap to the Generator',
         howTo:
-          'Click the scrap pile to gather Materials, then click the Generator to deliver them.',
+          'Left-click the scrap pile and press Gather (or right-click it), then deliver Materials to the Generator.',
         action: { kind: 'gather-deliver', building: 'generator', label: 'Gather / Deliver' },
         done: (w) => deliveredEnough(w, 'generator'),
         progress: deliverProgress('generator'),
-        hints: ['Pick up Materials from the scrap pile, then click the damaged Generator to deliver them.'],
+        hints: [
+          'Left-click the scrap pile and press Gather (or right-click it), then right-click the damaged Generator to deliver.',
+        ],
       },
       {
         id: 'start-gen',

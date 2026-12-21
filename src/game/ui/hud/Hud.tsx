@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { castName, interpolateHero } from '../../assistant/profile';
 import { voiceIdForText } from '../../audio/hubVoice';
-import { t, tp, translateMessage, useLocale } from '../../i18n';
+import { displayPlace, t, tp, translateMessage, useLocale } from '../../i18n';
 import {
   buildingTypeLabel,
+  displayMachineName,
   missionAct,
   missionBriefGoal,
   missionBriefLearn,
@@ -19,6 +20,8 @@ import {
   resourceLabel,
   translateSimText,
 } from '../../i18n/content';
+import { editorPath, ordersTask } from '../../learningPath';
+import { ordersHints, visibleOrdersEditor } from '../editors/ordersProgram';
 import { play } from '../../audio/sfx';
 import { useHubSpeech } from '../../audio/useHubSpeech';
 import { CAST } from '../../content/cast';
@@ -339,12 +342,12 @@ export function TopBar({ world }: { world: GameWorld }) {
                     short: Math.round(water.demand - water.produced),
                     pct: Math.round(water.pressure * 100),
                   },
-                  'Water needed / pumped: short by {short} L ({pct}% pressure). Keep a farmer at the pump or build another Water Pump.',
+                  'Water needed / available: short by {short} L ({pct}% pressure). Keep a farmer at the pump or build another Water Pump.',
                 )
               : t(
                   'hud.waterTitle',
                   { pct: Math.round(water.pressure * 100) },
-                  'Water needed / pumped ({pct}% pressure)',
+                  'Water needed / available ({pct}% pressure)',
                 )
           }
         >
@@ -355,6 +358,7 @@ export function TopBar({ world }: { world: GameWorld }) {
             <b>
               {Math.round(water.demand)}/{Math.round(water.produced)} L
             </b>
+            <small className="stat-water-sub">{t('hud.waterNeedAvail', undefined, 'Need / Avail.')}</small>
             <span className="power-bar">
               <i
                 style={{
@@ -812,15 +816,8 @@ export function ChapterBriefCard({ world }: { world: GameWorld }) {
 export function IncomingRequestBanner({ world }: { world: GameWorld }) {
   const uiLocale = useLocale();
   useGame((s) => s.version);
-  const terminal = useGame((s) => Boolean(s.terminalMachineId || s.terminalBuildingId || s.ordersOpen));
-  const selection = useGame((s) => s.selection);
-  const panel = useGame((s) => s.panel);
   const cinematic = useGame((s) => s.cinematic);
-  const minigame = useGame((s) => s.minigame);
   const profile = useGame((s) => s.profile);
-  const briefOpen = useGame((s) => s.briefOpen);
-  const onboardingOpen = useGame((s) => s.onboardingOpen);
-  const chapterComplete = useGame((s) => s.chapterComplete);
   const director = useGame((s) => s.director);
   const [collapsed, setCollapsed] = useState(false);
 
@@ -835,17 +832,7 @@ export function IncomingRequestBanner({ world }: { world: GameWorld }) {
     }
   }
   const buildObj = !tpl && curObj?.action?.kind === 'build' ? curObj : undefined;
-  if (
-    (!tpl && !buildObj) ||
-    terminal ||
-    selection ||
-    panel ||
-    cinematic ||
-    minigame ||
-    briefOpen ||
-    onboardingOpen ||
-    chapterComplete
-  ) {
+  if ((!tpl && !buildObj) || cinematic) {
     return null;
   }
 
@@ -1161,9 +1148,20 @@ function GoalList({ world, v }: { world: GameWorld; v: DirectorView }) {
         <div className="hint-bubble">
           <Icon name="hint" size={22} />
           <div>
-            {v.hints.map((h, i) => (
-              <p key={i}>{currentObj ? objectiveHint(currentObj.id, i, h) : h}</p>
-            ))}
+            {v.hints.map((h, i) => {
+              const ch9Task = currentObj ? ordersTask(v.mission?.number, currentObj.id) : null;
+              if (ch9Task) {
+                const profile = useGame.getState().profile;
+                const activeMode =
+                  visibleOrdersEditor.get(world)?.mode ??
+                  editorPath(profile, ch9Task, director.s.learningPath).start;
+                if (activeMode !== 'Code') {
+                  const blockHints = ordersHints(ch9Task, activeMode);
+                  if (blockHints[i]) return <p key={i}>{blockHints[i]}</p>;
+                }
+              }
+              return <p key={i}>{currentObj ? objectiveHint(currentObj.id, i, h) : h}</p>;
+            })}
           </div>
         </div>
       )}
@@ -1322,7 +1320,7 @@ function InspectorBody({ world, sel }: { world: GameWorld; sel: EntityRef }) {
           {t(
             'hud.heroTip',
             undefined,
-            'Right-click the ground to walk, or press V to drive the Scout SUV.',
+            'Right-click the ground to walk, or press V to drive the Scout Buggy.',
           )}
         </p>
       </>
@@ -1336,7 +1334,7 @@ function InspectorBody({ world, sel }: { world: GameWorld; sel: EntityRef }) {
       <>
         <Title
           icon="hauler"
-          title={t('hud.scoutSuv', undefined, 'Scout SUV')}
+          title={t('hud.scoutBuggy', undefined, 'Scout Buggy')}
           sub={t('hud.scoutSuvSub', undefined, 'Personal 4×4 · Fast exploration & scanner')}
         />
         <Row
@@ -1366,7 +1364,9 @@ function InspectorBody({ world, sel }: { world: GameWorld; sel: EntityRef }) {
               useGame.getState().bump();
             }}
           >
-            {r.mounted ? t('hud.exitSuv', undefined, 'Exit SUV (V)') : t('hud.driveSuv', undefined, 'Drive SUV (V)')}
+            {r.mounted
+              ? t('hud.exitSuv', undefined, 'Exit Buggy (V)')
+              : t('hud.driveSuv', undefined, 'Drive Buggy (V)')}
           </button>
           <button
             className="kit kit-cream kit-sm"
@@ -1398,12 +1398,13 @@ function InspectorBody({ world, sel }: { world: GameWorld; sel: EntityRef }) {
   if (sel.kind === 'node') {
     const n = world.node(sel.id);
     if (!n) return null;
+    const nodeTitle = locale === 'ar-EG' ? displayPlace(n.name, 'ar') : capitalize(n.name);
     return (
       <>
         <Title
           icon={RESOURCE_ICON[n.kind]}
-          title={capitalize(n.name)}
-          sub={t('hud.codeName', { name: n.name }, 'Code name: “{name}”')}
+          title={nodeTitle}
+          sub={t('hud.codeName', { name: displayPlace(n.name) }, 'Code name: “{name}”')}
         />
         <Row k={t('hud.holds', undefined, 'Holds')} v={`${Math.floor(n.amount)} ${resourceLabel(n.kind)}`} />
         <Meter value={n.amount} max={n.max} tone={n.kind === 'supplies' ? 'teal' : 'wood'} />
@@ -1503,6 +1504,11 @@ function InspectorBody({ world, sel }: { world: GameWorld; sel: EntityRef }) {
     const m = world.machine(sel.id);
     if (!m) return null;
     const prog = m.programId ? world.program(m.programId) : undefined;
+    const stopping =
+      world.hero.task.kind === 'interact' &&
+      world.hero.task.target.kind === 'machine' &&
+      world.hero.task.target.id === m.id &&
+      world.hero.task.then === 'shutdown';
     return (
       <>
         <div className="insp-title">
@@ -1510,7 +1516,7 @@ function InspectorBody({ world, sel }: { world: GameWorld; sel: EntityRef }) {
             <Icon name="hauler" size={34} />
           </span>
           <div>
-            <h3>{m.name}</h3>
+            <h3>{displayMachineName(m.name)}</h3>
             <small>
               <span className={`state-dot sd-${m.state}`} />{' '}
               {t('hud.haulerMeta', { cap: m.capacity }, 'Hauler · carries {cap}')}
@@ -1548,14 +1554,18 @@ function InspectorBody({ world, sel }: { world: GameWorld; sel: EntityRef }) {
         <div className="actions">
           {m.state === 'malfunction' && (
             <button
-              className="kit kit-rust"
+              className={`kit ${stopping ? 'kit-amber' : 'kit-rust'}`}
+              disabled={stopping}
               onClick={() => {
+                if (world.paused) world.resume();
                 world.heroShutDown(m.id);
                 play('order');
                 useGame.getState().bump();
               }}
             >
-              {t('hud.stopIt', undefined, 'Stop it')}
+              {stopping
+                ? t('hud.stoppingIt', undefined, 'Heading to stop it…')
+                : t('hud.stopIt', undefined, 'Stop it')}
             </button>
           )}
           {m.state === 'broken' && (
@@ -1648,7 +1658,7 @@ export function CommandBar({ world }: { world: GameWorld }) {
   ];
   return (
     <>
-      {world.rover.mounted && !panel && (
+      {world.rover.mounted && (
         <div
           className="rover-bar"
           role="region"

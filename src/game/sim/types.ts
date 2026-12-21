@@ -290,4 +290,6 @@ export interface LogEntry {
   sourceKind: 'machine' | 'building' | 'system';
   level: 'info' | 'warn' | 'error';
   message: string;
+  key?: string;
+  vars?: I18nVars;
 }

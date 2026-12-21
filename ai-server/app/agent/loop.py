@@ -129,6 +129,7 @@ class Agent:
                 rung=render_rung(step) if step else None,
                 mode=decision.mode if decision is not None else None,
                 player_code=player_code,
+                session_locale=session.locale,
             ),
         }
         session.history.append(user_turn)
@@ -412,7 +413,7 @@ class Agent:
                     "outcome": "retry_agent",
                 }
 
-            fallback = _guard_fallback_reply(message.text)
+            fallback = _guard_fallback_reply(message.text, session.locale)
             log.warning("guard retries exhausted (session=%s); sending safe fallback", session.id[:8])
             _uvicorn_log.warning("guard retries exhausted (session=%s); sending safe fallback", session.id[:8])
             session.history.append({"role": "assistant", "content": fallback})
@@ -563,8 +564,8 @@ def _compact_history(session: Session) -> None:
             session.history[i] = {**entry, "content": compact}
 
 
-def _guard_fallback_reply(player_text: str) -> str:
-    return GUARD_FALLBACK_AR if reply_language(player_text) != "English" else GUARD_FALLBACK_EN
+def _guard_fallback_reply(player_text: str, session_locale: str = "en") -> str:
+    return GUARD_FALLBACK_AR if reply_language(player_text, session_locale) != "English" else GUARD_FALLBACK_EN
 
 
 def _assistant_tool_turn(text: str, calls: list[ToolCall]) -> dict[str, Any]:

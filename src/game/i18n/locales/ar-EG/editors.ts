@@ -242,6 +242,32 @@ export const arEgEditors: TranslationDict = {
     'الوادي البعيد بعيد أوي عالمشي — اتأكد إن الجراج وعربية الاستكشاف اتبنوا الأول.',
   'ordersProg.hint.far-valley.1':
     'أول ما عربية الاستكشاف تجهز، ابعت نادية لـ "far valley" بنفس أوامرك.',
+  'ordersProg.hintBlocks.order-explore.0':
+    'اسحب بلوك «ابعت نادية تستكشف» من الدرج الشمال وركّبه تحت «عند التشغيل».',
+  'ordersProg.hintBlocks.order-explore.1':
+    'لاحظ إن زرار «نفّذ الأوامر» بيرجع علطول — نادية بتمشي لوحدها وإنت برنامجك بيخلص.',
+  'ordersProg.hintBlocks.order-explore.2':
+    'اختار «ساحة القطر» جوه بلوك الاستكشاف ودوس «نفّذ الأوامر».',
+  'ordersProg.hintBlocks.order-bring.0':
+    'نادية مش بتشيل موارد غير لو حطيت بلوك «قول لنادية تجيب» قبل ما تتحرك.',
+  'ordersProg.hintBlocks.order-bring.1':
+    'ركّب بلوك «قول لنادية تجيب» فوق بلوك الاستكشاف عشان يشتغل الأول.',
+  'ordersProg.hintBlocks.order-bring.2':
+    'اختار «خردة» في بلوك الإحضار فوق بلوك استكشاف «ساحة القطر».',
+  'ordersProg.hintBlocks.order-when.0':
+    'بعد ما بلوك الاستكشاف يشتغل علطول، نادية لسه ماشية — فالنتيجة لسه فاضية.',
+  'ordersProg.hintBlocks.order-when.1':
+    'اسحب بلوك «لما نادية ترجع» من الدرج عشان التقرير يستنى لحد ما ترجع.',
+  'ordersProg.hintBlocks.order-when.2':
+    'جوه بلوك «لما نادية ترجع»، ركّب بلوك «قول نادية لقت إيه»، وبعدين دوس «نفّذ الأوامر».',
+  'ordersProg.hintBlocks.find-mechanic.0':
+    'بص على قائمة الأماكن عشان تعرف اسم موقع الجراج القديم.',
+  'ordersProg.hintBlocks.find-mechanic.1':
+    'اختار «الجراج» في بلوك الاستكشاف واستنى تقريرها لما ترجع.',
+  'ordersProg.hintBlocks.far-valley.0':
+    'الوادي البعيد بعيد أوي عالمشي — اتأكد إن الجراج وعربية الاستكشاف اتبنوا الأول.',
+  'ordersProg.hintBlocks.far-valley.1':
+    'أول ما عربية الاستكشاف تجهز، اختار «الوادي البعيد» في بلوك الاستكشاف مع بلوك «لما نادية ترجع».',
 
   // ── pilot.ts & PilotEditor.tsx ────────────────────────────────────────────
   'pilot.inst.Cards': 'حرّك الكروت بالأسهم.',

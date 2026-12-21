@@ -38,6 +38,13 @@ export interface SourceLine {
 
 const OPS = ['>=', '<=', '!=', '==', '≠', '≥', '≤', '>', '<', '=', '+', '-', '*', '/'];
 
+/** Identifier start: ASCII letters, underscore, or Arabic letters (excluding digits and punctuation). */
+export const IDENT_START_RE = /[A-Za-z_\u0621-\u064A\u066E-\u066F\u0671-\u06D3\u06FA-\u06FC]/;
+/** Identifier continuation: start chars, ASCII digits, apostrophe, or Arabic combining marks. */
+export const IDENT_CONT_RE = /[A-Za-z0-9_'\u0621-\u064A\u066E-\u066F\u0671-\u06D3\u06FA-\u06FC\p{Mn}]/u;
+/** Full identifier pattern (anchored) for editors and validators. */
+export const IDENT_RE = /^[A-Za-z_\u0621-\u064A\u066E-\u066F\u0671-\u06D3\u06FA-\u06FC][A-Za-z0-9_'\u0621-\u064A\u066E-\u066F\u0671-\u06D3\u06FA-\u06FC\p{Mn}]*$/u;
+
 export function lexLine(raw: string, line: number): SourceLine {
   let indent = 0;
   let i = 0;
@@ -76,10 +83,10 @@ export function lexLine(raw: string, line: number): SourceLine {
       i = j;
       continue;
     }
-    if (/[A-Za-z_]/.test(ch)) {
+    if (IDENT_START_RE.test(ch)) {
       let j = i;
       // "nadia.explore" is one word: a dot joins a person and an order.
-      while (j < raw.length && (/[A-Za-z0-9_']/.test(raw[j]) || (raw[j] === '.' && /[A-Za-z_]/.test(raw[j + 1] ?? ''))))
+      while (j < raw.length && (IDENT_CONT_RE.test(raw[j]) || (raw[j] === '.' && IDENT_START_RE.test(raw[j + 1] ?? ''))))
         j += 1;
       const text = raw.slice(i, j);
       tokens.push({ type: 'word', text, value: text.toLowerCase(), from: i, to: j });

@@ -247,7 +247,7 @@ export function wrapInForEach(source: string, item: string, listName: string) {
 }
 /** Guided step: append one place to the first list in the script. */
 export function addToList(source: string, place: string) {
-  const m = source.match(/^set ([A-Za-z_]\w*) to \[(.*)\]$/m);
+  const m = source.match(/^set ([A-Za-z_\u0621-\u064A][A-Za-z0-9_\u0621-\u064A\p{Mn}]*) to \[(.*)\]$/mu);
   if (!m) return addList(source, 'piles', ['scrap pile', 'east scrap pile', place]);
   const inner = m[2].trim();
   const next = 'set ' + m[1] + ' to [' + (inner ? inner + ', ' : '') + '"' + place + '"]';
@@ -259,7 +259,7 @@ export function wrapInTry(
   recovery: 'wait 2 seconds' | 'say "Skipping empty pile"' = 'say "Skipping empty pile"',
 ) {
   const rows = source.trimEnd().split('\n');
-  const eachIdx = rows.findIndex((l) => /^for each [A-Za-z_]\w* in [A-Za-z_]\w*:$/.test(l.trim()));
+  const eachIdx = rows.findIndex((l) => /^for each [A-Za-z_\u0621-\u064A][A-Za-z0-9_\u0621-\u064A\p{Mn}]* in [A-Za-z_\u0621-\u064A][A-Za-z0-9_\u0621-\u064A\p{Mn}]*:$/u.test(l.trim()));
   if (eachIdx >= 0) {
     const baseIndent = rows[eachIdx].slice(0, rows[eachIdx].search(/\S/));
     const bodyIndent = baseIndent + '    ';
@@ -274,7 +274,7 @@ export function wrapInTry(
   const mainRows = main ? main.split('\n') : [];
   const head: string[] = [];
   let i = 0;
-  while (i < mainRows.length && /^set [A-Za-z_]\w* to \[/.test(mainRows[i].trim())) head.push(mainRows[i++]);
+  while (i < mainRows.length && /^set [A-Za-z_\u0621-\u064A][A-Za-z0-9_\u0621-\u064A\p{Mn}]* to \[/u.test(mainRows[i].trim())) head.push(mainRows[i++]);
   const body = mainRows.slice(i).map((l) => (l.trim() ? '    ' + l : l));
   const block = ['try:', ...body, 'on error:', '    ' + recovery].join('\n');
   const nextMain = [...head, block].join('\n');

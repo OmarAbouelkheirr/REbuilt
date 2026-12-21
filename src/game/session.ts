@@ -1,4 +1,5 @@
-import { getLocale } from './i18n';
+import { getLocale, t } from './i18n';
+import { missionTitle } from './i18n/content';
 import { startAmbience } from './audio/sfx';
 import { startOpeningFilm } from './cinematic/runtime';
 import {
@@ -51,6 +52,7 @@ function freshWorld(): { world: GameWorld; director: CampaignDirector } {
 const RESET = (): Partial<GameStore> => ({
   selection: null,
   terminalMachineId: null,
+  terminalBuildingId: null,
   panel: null,
   libraryEntry: null,
   placing: null,
@@ -374,12 +376,20 @@ interface SaveFile {
   profile?: LearnerProfile;
 }
 
+/** Saves keep their label in English; it is shown in the language the game is in now. */
+function saveLabel(label: string): string {
+  const day = /^Day (\d+)$/.exec(label);
+  if (day) return t('hud.day', { day: day[1] }, 'Day {day}');
+  const m = MISSIONS.find((x) => label === `${x.number} · ${x.title}`);
+  return m ? `${m.number} · ${missionTitle(m.id, m.title)}` : label;
+}
+
 export function saveInfo(): { savedAt: number; label: string } | null {
   try {
     const raw = window.localStorage.getItem(SAVE_KEY);
     if (!raw) return null;
     const f = JSON.parse(raw) as SaveFile;
-    return { savedAt: f.savedAt, label: f.label };
+    return { savedAt: f.savedAt, label: saveLabel(f.label) };
   } catch {
     return null;
   }

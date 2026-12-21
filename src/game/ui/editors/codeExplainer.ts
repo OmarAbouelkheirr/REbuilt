@@ -1,4 +1,4 @@
-import { t } from '../../i18n';
+import { displayInlineCode, displayPlace, displayQuotedText, t } from '../../i18n';
 
 /**
  * Pure helper that turns any single line of REBOOT Script into a concise,
@@ -11,31 +11,38 @@ export function explainCodeLine(rawLine: string): string {
 
   // Loops
   const repNum = line.match(/^repeat\s+(.+?)\s+times:$/i);
-  if (repNum) return t('codeExplainer.line.repeatNum', { count: repNum[1] });
+  if (repNum) return t('codeExplainer.line.repeatNum', { count: displayInlineCode(repNum[1]) });
   if (/^repeat\s+forever:$/i.test(line)) return t('codeExplainer.line.repeatForever');
   const repWhile = line.match(/^(?:repeat\s+)?while\s+(.+):$/i);
-  if (repWhile) return t('codeExplainer.line.repeatWhile', { cond: repWhile[1] });
+  if (repWhile) return t('codeExplainer.line.repeatWhile', { cond: displayInlineCode(repWhile[1]) });
 
   // For-each lists
   const forEach = line.match(/^for\s+each\s+(\w+)\s+in\s+(.+):$/i);
-  if (forEach) return t('codeExplainer.line.forEach', { list: forEach[2], item: forEach[1] });
+  if (forEach)
+    return t('codeExplainer.line.forEach', {
+      list: displayInlineCode(forEach[2]),
+      item: displayInlineCode(forEach[1]),
+    });
 
   // Functions & return
   const fnDef = line.match(/^function\s+(\w+)\s*\((.*?)\):$/i);
   if (fnDef) {
     const params = fnDef[2].trim();
     return params
-      ? t('codeExplainer.line.fnDefParams', { name: fnDef[1], params })
-      : t('codeExplainer.line.fnDefNoParams', { name: fnDef[1] });
+      ? t('codeExplainer.line.fnDefParams', {
+          name: displayInlineCode(fnDef[1]),
+          params: displayInlineCode(params),
+        })
+      : t('codeExplainer.line.fnDefNoParams', { name: displayInlineCode(fnDef[1]) });
   }
   const ret = line.match(/^return\s+(.+)$/i);
-  if (ret) return t('codeExplainer.line.return', { value: ret[1] });
+  if (ret) return t('codeExplainer.line.return', { value: displayInlineCode(ret[1]) });
 
   // Conditionals
   const ifStmt = line.match(/^if\s+(.+):$/i);
-  if (ifStmt) return t('codeExplainer.line.if', { cond: ifStmt[1] });
+  if (ifStmt) return t('codeExplainer.line.if', { cond: displayInlineCode(ifStmt[1]) });
   const elifStmt = line.match(/^else\s+if\s+(.+):$/i);
-  if (elifStmt) return t('codeExplainer.line.elif', { cond: elifStmt[1] });
+  if (elifStmt) return t('codeExplainer.line.elif', { cond: displayInlineCode(elifStmt[1]) });
   if (/^else:$/i.test(line)) return t('codeExplainer.line.else');
 
   // Error handling
@@ -44,33 +51,39 @@ export function explainCodeLine(rawLine: string): string {
 
   // Radio messages
   const whenMsg = line.match(/^when\s+message\s+(.+):$/i);
-  if (whenMsg) return t('codeExplainer.line.whenMsg', { msg: whenMsg[1] });
+  if (whenMsg) return t('codeExplainer.line.whenMsg', { msg: displayInlineCode(whenMsg[1]) });
   const sendMsg = line.match(/^send\s+(.+)$/i);
-  if (sendMsg) return t('codeExplainer.line.sendMsg', { msg: sendMsg[1] });
+  if (sendMsg) return t('codeExplainer.line.sendMsg', { msg: displayInlineCode(sendMsg[1]) });
 
   // Variables & lists
   const setVar = line.match(/^set\s+(\w+)\s+to\s+(.+)$/i);
   if (setVar) {
     if (setVar[2].trim().startsWith('[')) {
-      return t('codeExplainer.line.setList', { name: setVar[1], value: setVar[2] });
+      return t('codeExplainer.line.setList', {
+        name: displayInlineCode(setVar[1]),
+        value: displayInlineCode(setVar[2]),
+      });
     }
-    return t('codeExplainer.line.setVar', { name: setVar[1], value: setVar[2] });
+    return t('codeExplainer.line.setVar', {
+      name: displayInlineCode(setVar[1]),
+      value: displayInlineCode(setVar[2]),
+    });
   }
 
   // Core hauler & building commands
   const goTo = line.match(/^(?:go|move)\s+to\s+(.+)$/i);
-  if (goTo) return t('codeExplainer.line.goTo', { target: goTo[1] });
+  if (goTo) return t('codeExplainer.line.goTo', { target: displayPlace(goTo[1]) });
   const pickUp = line.match(/^pick\s+up\s+(.+)$/i);
-  if (pickUp) return t('codeExplainer.line.pickUp', { target: pickUp[1] });
+  if (pickUp) return t('codeExplainer.line.pickUp', { target: displayInlineCode(pickUp[1]) });
   if (/^drop\s+all$/i.test(line)) return t('codeExplainer.line.dropAll');
   const wait = line.match(/^wait\s+(.+)$/i);
-  if (wait) return t('codeExplainer.line.wait', { duration: wait[1] });
+  if (wait) return t('codeExplainer.line.wait', { duration: displayInlineCode(wait[1]) });
   const say = line.match(/^(?:say|print)\s+(.+)$/i);
-  if (say) return t('codeExplainer.line.say', { text: say[1] });
+  if (say) return t('codeExplainer.line.say', { text: displayQuotedText(say[1]) });
   const craft = line.match(/^craft\s+(.+)$/i);
-  if (craft) return t('codeExplainer.line.craft', { item: craft[1] });
+  if (craft) return t('codeExplainer.line.craft', { item: displayInlineCode(craft[1]) });
   const route = line.match(/^route(?:\s+output)?\s+to\s+(.+)$/i);
-  if (route) return t('codeExplainer.line.route', { target: route[1] });
+  if (route) return t('codeExplainer.line.route', { target: displayPlace(route[1]) });
   if (/^turn\s+on$/i.test(line)) return t('codeExplainer.line.turnOn');
   if (/^turn\s+off$/i.test(line)) return t('codeExplainer.line.turnOff');
   if (/^explore(?:\s+next)?$/i.test(line)) return t('codeExplainer.line.explore');
@@ -79,8 +92,11 @@ export function explainCodeLine(rawLine: string): string {
   const call = line.match(/^(\w+)\s*\((.*?)\)$/);
   if (call) {
     return call[2].trim()
-      ? t('codeExplainer.line.callParams', { name: call[1], args: call[2] })
-      : t('codeExplainer.line.callNoParams', { name: call[1] });
+      ? t('codeExplainer.line.callParams', {
+          name: displayInlineCode(call[1]),
+          args: displayInlineCode(call[2]),
+        })
+      : t('codeExplainer.line.callNoParams', { name: displayInlineCode(call[1]) });
   }
 
   return t('codeExplainer.line.default');

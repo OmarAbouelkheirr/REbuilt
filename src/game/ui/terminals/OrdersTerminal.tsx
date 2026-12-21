@@ -1,7 +1,7 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import type { EditorView } from '@codemirror/view';
 import type { Diagnostic } from '../../../script';
-import { t, useLocale } from '../../i18n';
+import { displayInlineCode, displayPlace, displayQuotedText, t, useCodeLanguage, useLocale } from '../../i18n';
 import { editorPath, ordersTask, respond, type Mode, type Offer } from '../../learningPath';
 import { assistantEnabled } from '../../assistant/assistantBridge';
 import { play } from '../../audio/sfx';
@@ -9,7 +9,7 @@ import { notifyProactiveRun } from '../../assistant/proactiveHooks';
 import { AssistantChatBody } from '../panels/AssistantPanel';
 import type { GameWorld } from '../../sim/world';
 import { useGame } from '../../store';
-import { createRebootEditor, syncAssistantLineHighlight } from '../editors/rebootEditor';
+import { createRebootEditor, insertEditorSnippet, syncAssistantLineHighlight } from '../editors/rebootEditor';
 import { Icon } from '../Icons';
 import { OrdersGuidedEditor } from '../editors/OrdersGuidedEditor';
 import {
@@ -112,12 +112,14 @@ export function OrdersTerminal({ world }: { world: GameWorld }) {
     };
   }, [open, world, task, mode]);
 
+  const codeLang = useCodeLanguage();
   useEffect(() => {
     if (!open || !codeActive || !host.current) return;
     const analyze = (src: string) => world.setOrders(src);
     const v = createRebootEditor(host.current, {
       doc: world.ordersSource,
       readOnly: false,
+      codeLanguage: codeLang,
       onChange: (src) => {
         const errs = analyze(src).filter((d) => d.severity === 'error');
         setDiag(errs[0] ?? null);
@@ -134,12 +136,7 @@ export function OrdersTerminal({ world }: { world: GameWorld }) {
     view.current = v;
     // Clicking a site beacon on the map types its name here.
     const insert = (text: string) => {
-      const sel = v.state.selection.main;
-      v.dispatch({
-        changes: { from: sel.from, to: sel.to, insert: text },
-        selection: { anchor: sel.from + text.length },
-      });
-      v.focus();
+      insertEditorSnippet(v, text);
     };
     useGame.setState({ editorInsert: insert });
     return () => {
@@ -147,7 +144,7 @@ export function OrdersTerminal({ world }: { world: GameWorld }) {
       view.current = null;
       useGame.setState({ editorInsert: null });
     };
-  }, [open, world, codeActive]);
+  }, [open, world, codeActive, codeLang]);
 
   // Structured editors own their draft. Map clicks should never rewrite it.
   useEffect(() => {
@@ -228,7 +225,7 @@ export function OrdersTerminal({ world }: { world: GameWorld }) {
     play('click');
   };
 
-  const hintList = task ? ordersHints(task) : [];
+  const hintList = task ? ordersHints(task, mode) : [];
   const revealedHints = task && hintStep.task === task ? hintStep.count : 0;
   const revealNextHint = () => {
     if (!task || revealedHints >= hintList.length) return;
@@ -241,7 +238,7 @@ export function OrdersTerminal({ world }: { world: GameWorld }) {
   const showHubTab = assistantEnabled();
 
   return (
-    <aside className="terminal" aria-label={t('orders.aria', undefined, "Nadia's orders")}>
+    <aside className="terminal orders-terminal" aria-label={t('orders.aria', undefined, "Nadia's orders")}>
       <div className="term-head">
         <div className="term-head-top">
           <span className="term-title">
@@ -393,11 +390,11 @@ export function OrdersTerminal({ world }: { world: GameWorld }) {
             )}
             <div className="orders-facts">
               <span>
-                <b>nadia.found</b> = “{world.scoutFound}”
+                <b>{displayInlineCode('nadia.found', codeLang)}</b> = “{displayQuotedText(world.scoutFound, false, codeLang)}”
               </span>
               <span>
                 {t('orders.places', undefined, 'Places:')}{' '}
-                {world.explorationSites.map((p) => `"${p.code}"${p.discovered ? ' ✓' : ''}`).join(' · ')}
+                {world.explorationSites.map((p) => `"${displayPlace(p.code, codeLang)}"${p.discovered ? ' ✓' : ''}`).join(' · ')}
               </span>
               {codeActive && (
                 <span className="orders-tip">

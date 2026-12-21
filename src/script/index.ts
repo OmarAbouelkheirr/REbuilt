@@ -2,6 +2,7 @@ export * from './ast';
 export * from './lexer';
 export * from './parser';
 export * from './interpreter';
+export * from './arabic';
 
 import type { Diagnostic } from './ast';
 import { closestMatch, parseProgram, type ParseResult } from './parser';

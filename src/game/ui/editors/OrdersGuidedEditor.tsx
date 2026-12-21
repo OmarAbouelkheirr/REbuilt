@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { t, useLocale } from '../../i18n';
+import { displayCode, t, useCodeLanguage, useLocale } from '../../i18n';
 import type { Task } from '../../learningPath';
 import type { GameWorld } from '../../sim/world';
 import { useGame } from '../../store';
@@ -30,6 +30,7 @@ export function OrdersGuidedEditor({
   onSourceChange?: (source: string) => void;
 }) {
   useLocale();
+  const codeLang = useCodeLanguage();
   const [history, setHistory] = useState<string[]>([]);
   const source = world.ordersSource;
   const rows = source.replace(/\r\n/g, '\n').split('\n');
@@ -86,7 +87,7 @@ export function OrdersGuidedEditor({
       {rows.map((raw, i) => {
         const line = raw.trim();
         const indent = raw.slice(0, raw.length - line.length);
-        if (!line || line.startsWith('#')) return <small key={i}>{line}</small>;
+        if (!line || line.startsWith('#')) return <small key={i}>{displayCode(line, codeLang)}</small>;
         const header = line === 'when nadia returns:';
         const isExplore = line.startsWith('nadia.explore(');
         const isBring = line.startsWith('nadia.bring(');
@@ -100,11 +101,11 @@ export function OrdersGuidedEditor({
           <div
             key={i}
             className={'pilot-row ' + kind + (active === i + 1 ? ' current' : '')}
-            style={{ marginLeft: indent.length * 4 }}
+            style={codeLang === 'ar' ? { marginRight: indent.length * 4 } : { marginLeft: indent.length * 4 }}
           >
             <span>{i + 1}</span>
             {header ? (
-              line
+              displayCode(line, codeLang)
             ) : (
               <>
                 <select
@@ -114,7 +115,7 @@ export function OrdersGuidedEditor({
                 >
                   {choices.map((v) => (
                     <option key={v} value={v}>
-                      {v}
+                      {displayCode(v, codeLang)}
                     </option>
                   ))}
                 </select>
@@ -160,7 +161,7 @@ export function OrdersGuidedEditor({
           </option>
           {mainChoices.map((c) => (
             <option key={c} value={c}>
-              {c}
+              {displayCode(c, codeLang)}
             </option>
           ))}
         </select>
@@ -179,7 +180,7 @@ export function OrdersGuidedEditor({
             </option>
             {returnChoices.map((c) => (
               <option key={c} value={c}>
-                {c}
+                {displayCode(c, codeLang)}
               </option>
             ))}
           </select>
@@ -191,12 +192,14 @@ export function OrdersGuidedEditor({
         <details open className="code-peek">
           <summary>{t('blocks.liveCode', undefined, 'Live code')}</summary>
           <pre>
-            {rows.map((line, i) => (
-              <span key={i} className={active === i + 1 ? 'is-on' : ''}>
-                {line}
-                {'\n'}
-              </span>
-            ))}
+            {displayCode(source, codeLang)
+              .split('\n')
+              .map((line, i) => (
+                <span key={i} className={active === i + 1 ? 'is-on' : ''}>
+                  {line}
+                  {'\n'}
+                </span>
+              ))}
           </pre>
         </details>
       )}

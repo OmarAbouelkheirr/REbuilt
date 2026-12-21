@@ -11,12 +11,13 @@ import {
   type Task,
 } from '../editors/pilot';
 import { localizeQuickFixLabel, localizeScriptError } from '../editors/scriptErrorI18n';
-import { t, tp, useLocale } from '../../i18n';
+import { displayCode, displayInlineCode, displayPlace, t, tp, useCodeLanguage, useLocale } from '../../i18n';
+import { displayMachineName } from '../../i18n/content';
 import { buildCartPrediction, shouldPredictBeforeRun } from '../editors/cartPrediction';
 import { cardsToSource } from '../editors/cards';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import type { EditorView } from '@codemirror/view';
-import { formatValue, hasErrors, type Diagnostic } from '../../../script';
+import { hasErrors, type Diagnostic } from '../../../script';
 import { play } from '../../audio/sfx';
 import { RESOURCE_LABEL } from '../../sim/defs';
 import type { Machine, Program } from '../../sim/types';
@@ -24,7 +25,14 @@ import type { GameWorld } from '../../sim/world';
 import { useGame } from '../../store';
 import { CardEditor } from '../editors/CardEditor';
 import { sourceToCards } from '../editors/cards';
-import { createRebootEditor, setExecLine, syncAssistantLineHighlight } from '../editors/rebootEditor';
+import {
+  applyEditorQuickFix,
+  createRebootEditor,
+  insertEditorSnippet,
+  setExecLine,
+  syncAssistantLineHighlight,
+  syncEditorDoc,
+} from '../editors/rebootEditor';
 import { Icon } from '../Icons';
 import { Toolbox } from '../editors/Toolbox';
 import { assistantEnabled } from '../../assistant/assistantBridge';
@@ -34,6 +42,7 @@ import { notifyProactiveRun } from '../../assistant/proactiveHooks';
 import { AssistantChatBody } from '../panels/AssistantPanel';
 import { pageOpen } from '../../content/library';
 import { cardCoach, recordRun, textCoach, type CardCoach } from '../concepts/lessons';
+import { watchName, watchResult, watchValue } from './watchText';
 
 const BlockWorkspace = lazy(() => import('../editors/BlockWorkspace'));
 
@@ -764,7 +773,7 @@ function TerminalHeader({
         <div className="term-title">
           <span className={`state-dot sd-${machine.state}`} />
           <div>
-            <strong>{machine.name}</strong>
+            <strong>{displayMachineName(machine.name)}</strong>
             <small>{stateLabel(machine.state)}</small>
           </div>
         </div>
@@ -1114,6 +1123,7 @@ function CodePane({
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
   const assistantLine = useGame((s) => s.assistantHighlightLine);
+  const codeLang = useCodeLanguage();
   const [diagInfo, setDiagInfo] = useState<{
     errors: number;
     warnings: number;
@@ -1137,6 +1147,7 @@ function CodePane({
     const v = createRebootEditor(host.current, {
       doc: program.source,
       readOnly: Boolean(program.readOnly),
+      codeLanguage: codeLang,
       onChange: (doc) => {
         if (!program.readOnly) {
           program.isTemplate = false;
@@ -1155,12 +1166,7 @@ function CodePane({
     });
     view.current = v;
     const insert = (text: string) => {
-      const sel = v.state.selection.main;
-      v.dispatch({
-        changes: { from: sel.from, to: sel.to, insert: text },
-        selection: { anchor: sel.from + text.length },
-      });
-      v.focus();
+      insertEditorSnippet(v, text);
     };
     useGame.setState({ editorInsert: program.readOnly ? null : insert });
     summarize(world.analyze(program.source, Boolean(program.readOnly)));
@@ -1171,17 +1177,13 @@ function CodePane({
     };
     // The editor owns the text after mount, so source edits must not recreate it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [program.id, program.readOnly, world]);
+  }, [program.id, program.readOnly, world, codeLang]);
 
   // Sync external updates (e.g. clicking "Load example" in LessonCoach).
   useEffect(() => {
     const v = view.current;
     if (!v) return;
-    if (v.state.doc.toString() !== program.source) {
-      v.dispatch({
-        changes: { from: 0, to: v.state.doc.length, insert: program.source },
-      });
-    }
+    syncEditorDoc(v, program.source);
   }, [program.source, version]);
 
   // Execution arrow: live line, rewind line, or error line.
@@ -1217,26 +1219,14 @@ function CodePane({
   const insertSnippet = (snippet: string) => {
     const v = view.current;
     if (!v || program.readOnly) return;
-    const sel = v.state.selection.main;
-    v.dispatch({
-      changes: { from: sel.from, to: sel.to, insert: snippet },
-      selection: { anchor: sel.from + snippet.length },
-    });
-    v.focus();
+    insertEditorSnippet(v, snippet);
     play('click');
   };
 
   const applyQuickFix = (d: Diagnostic) => {
     const v = view.current;
     if (!v || !d.fix) return;
-    const lineObj = v.state.doc.line(Math.max(1, Math.min(d.line, v.state.doc.lines)));
-    const from = lineObj.from + Math.min(d.from, lineObj.length);
-    const to = lineObj.from + Math.min(d.to, lineObj.length);
-    v.dispatch({
-      changes: { from, to, insert: d.fix.replacement },
-      selection: { anchor: from + d.fix.replacement.length },
-    });
-    v.focus();
+    applyEditorQuickFix(v, d);
     play('objective');
   };
 
@@ -1276,7 +1266,7 @@ function CodePane({
               className={`snip-btn ${s.isNew ? 'is-new' : ''}`}
               onClick={() => insertSnippet(s.code)}
             >
-              + {s.label}
+              + {codeLang === 'ar' ? (s.label === 'set var' ? 'خلّي متغيّر' : s.label === 'try / error' ? 'جرّب / مشكلة' : s.label === 'function(a, b)' ? 'دالة(أ، ب)' : displayInlineCode(s.label, codeLang)) : s.label}
             </button>
           ))}
           <button
@@ -1573,18 +1563,19 @@ function Watch({
   machine: Machine;
   rewindIndex: number | null;
 }) {
+  const codeLang = useCodeLanguage();
   const rt = machine.runtime;
   const history = rt?.history ?? [];
   const entry = rewindIndex !== null ? history[rewindIndex] : undefined;
   const listRef = useRef<HTMLOListElement>(null);
-  const sourceLines =
-    (machine.programId ? world.program(machine.programId)?.source : undefined)?.split('\n') ?? [];
+  const source = (machine.programId ? world.program(machine.programId)?.source : undefined) ?? '';
+  const sourceLines = useMemo(() => displayCode(source, codeLang).split('\n'), [source, codeLang]);
   const recent = useMemo(() => history.slice(-6).reverse(), [history, history.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const vars: Array<[string, string]> = entry
-    ? Object.entries(entry.vars).map(([k, v]) => [k, formatValue(v)])
+    ? Object.entries(entry.vars).map(([k, v]) => [watchName(k, codeLang), watchValue(v, codeLang)])
     : rt
-      ? [...rt.vars.entries()].map(([k, v]) => [k, formatValue(v)])
+      ? [...rt.vars.entries()].map(([k, v]) => [watchName(k, codeLang), watchValue(v, codeLang)])
       : [];
   const cargo = entry ? entry.object.cargo : machine.cargo;
   const cargoKind = entry ? entry.object.cargoKind : machine.cargoKind;
@@ -1612,7 +1603,7 @@ function Watch({
         </div>
         <div>
           <label>{t('term.watch.headingTo', undefined, 'Heading to')}</label>
-          <b>{target ?? '–'}</b>
+          <b>{target ? displayPlace(target, codeLang) : '–'}</b>
         </div>
         <div>
           <label>{t('term.watch.trips', undefined, 'Trips')}</label>
@@ -1654,7 +1645,7 @@ function Watch({
           <li key={h.seq}>
             <span className="h-line">{h.line}</span>
             <code className="h-code">{sourceLines[h.line - 1]?.trim() ?? ''}</code>
-            {h.result !== 'done' && <span className="h-result">{h.result}</span>}
+            {h.result !== 'done' && <span className="h-result">{watchResult(h.result, codeLang)}</span>}
           </li>
         ))}
         {history.length === 0 && (

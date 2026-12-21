@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { play } from '../../audio/sfx';
-import { useI18n } from '../../i18n';
+import { displayCode, displayPlace, useCodeLanguage, useI18n } from '../../i18n';
 import type { GameWorld } from '../../sim/world';
 import { useGame } from '../../store';
 import { Icon } from '../Icons';
@@ -9,12 +9,14 @@ import { traceProgram } from './replayTrace';
 /** Library replay: the program plays line by line while a little machine follows it on a map. */
 export function ProgramReplay({ world, code, machine }: { world: GameWorld; code: string; machine: string }) {
   const { t } = useI18n();
+  const codeLang = useCodeLanguage();
   const steps = useMemo(() => traceProgram(code), [code]);
   const places = useMemo(() => [...new Set(steps.map((s) => s.place).filter(Boolean) as string[])], [steps]);
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(true);
   const [passes, setPasses] = useState(0);
   const lines = code.split('\n');
+  const displayLines = displayCode(code, codeLang).split('\n');
   const step = steps[Math.min(index, steps.length - 1)];
 
   useEffect(() => {
@@ -46,7 +48,7 @@ export function ProgramReplay({ world, code, machine }: { world: GameWorld; code
   return (
     <div className="replay">
       <div className="replay-screen" aria-label={t('replay.programAria')}>
-        {lines.map((l, i) => (
+        {displayLines.map((l, i) => (
           <div key={i} className={`replay-line ${step.line === i + 1 ? 'is-on' : ''}`}>
             <span className="replay-no">{i + 1}</span>
             <code>{l || ' '}</code>
@@ -62,7 +64,7 @@ export function ProgramReplay({ world, code, machine }: { world: GameWorld; code
             style={{ left: `${places.length > 1 ? 12 + (i / (places.length - 1)) * 76 : 50}%` }}
           >
             <Icon name="goTo" size={22} />
-            <small>{p}</small>
+            <small>{displayPlace(p, codeLang)}</small>
           </span>
         ))}
         <span className="replay-machine" style={{ left: `${pct}%` }}>

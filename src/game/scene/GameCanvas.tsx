@@ -70,6 +70,7 @@ function SimDriver({ world }: { world: GameWorld }) {
   const hud = useRef(0);
   useFrame((_, rawDelta) => {
     const st = useGame.getState();
+    if (st.screen === 'journey') return;
     const delta = Math.min(rawDelta, 0.1);
     const blocking =
       st.panel === 'pause' ||
@@ -150,6 +151,11 @@ function GameEntities({
       if (e.button !== 0 || e.delta > 6) return;
       e.stopPropagation();
       const st = useGame.getState();
+      if (st.screen === 'journey') {
+        set({ selection: ref });
+        play('select');
+        return;
+      }
       if (st.placing) return;
       const openSameMachine = ref.kind === 'machine' && st.terminalMachineId === ref.id;
       const openSameBuilding = ref.kind === 'building' && st.terminalBuildingId === ref.id;
@@ -166,7 +172,8 @@ function GameEntities({
     (ref: EntityRef) => (e: ThreeEvent<MouseEvent>) => {
       e.stopPropagation();
       e.nativeEvent.preventDefault();
-      if (useGame.getState().placing) return;
+      const st = useGame.getState();
+      if (st.screen === 'journey' || st.placing) return;
       world.heroInteract(ref);
       const p = world.entityPosition(ref);
       if (p)
@@ -284,6 +291,7 @@ export function GameCanvas({ world }: { world: GameWorld }) {
   const reducedMotion = useGame((s) => s.settings.reducedMotion);
   // The title backdrop shows the valley itself: no fog of war or gameplay markers.
   const playing = useGame((s) => s.screen === 'game' && s.cinematic?.kind !== 'film');
+  const inJourney = useGame((s) => s.screen === 'journey');
   // The opening film's city set is mounted only while the film runs (inside Suspense, so the film
   // clock waits for its models).
   const filmOn = useGame((s) => s.cinematic?.kind === 'film');
@@ -304,6 +312,7 @@ export function GameCanvas({ world }: { world: GameWorld }) {
       },
       onPointerDown: (e) => {
         const st = useGame.getState();
+        if (st.screen === 'journey') return;
         if (e.button === 0) {
           if (st.placing) {
             e.stopPropagation();
@@ -343,12 +352,17 @@ export function GameCanvas({ world }: { world: GameWorld }) {
       onClick: (e) => {
         if (e.button !== 0 || e.delta > 6) return;
         const st = useGame.getState();
+        if (st.screen === 'journey') {
+          useGame.setState({ selection: null });
+          return;
+        }
         if (st.placing) return;
         closeTerminal(null);
       },
       onContextMenu: (e) => {
         e.nativeEvent.preventDefault();
         const st = useGame.getState();
+        if (st.screen === 'journey') return;
         if (st.placing) {
           useGame.setState({ placing: null });
           return;
@@ -422,13 +436,13 @@ export function GameCanvas({ world }: { world: GameWorld }) {
               <MachinePath world={world} />
               <DependencyLinks world={world} />
               <ExplorationBeacons world={world} />
-              <FogOfWar world={world} />
             </>
           )}
-          <PlacementGhost world={world} />
-          <RewindGhost world={world} />
+          {(playing || inJourney) && <FogOfWar world={world} />}
+          {!inJourney && <PlacementGhost world={world} />}
+          {!inJourney && <RewindGhost world={world} />}
           <LabelTap />
-          <Vfx world={world} reducedMotion={reducedMotion} />
+          {!inJourney && <Vfx world={world} reducedMotion={reducedMotion} />}
         </Fragment>
       </Suspense>
     </Canvas>

@@ -15,7 +15,7 @@ import { captureEvalSnapshot } from '../../assistant/toolHandlers';
 import { voiceIdForNudge } from '../../audio/hubVoice';
 import { play } from '../../audio/sfx';
 import { useHubSpeech } from '../../audio/useHubSpeech';
-import { t, useLocale } from '../../i18n';
+import { displayCode, displayInlineCode, t, useCodeLanguage, useLocale } from '../../i18n';
 import type { GameWorld } from '../../sim/world';
 import { useGame } from '../../store';
 import { HubFace, HubVoiceButton } from '../hud/HubVoiceButton';
@@ -110,6 +110,7 @@ function MessageBody({ message, replyArabic }: { message: ChatMessage; replyArab
   const isThinking = message.text.length === 0 && Boolean(message.streaming);
   const rtl = isThinking ? replyArabic : hasArabic(message.text);
   const segments = parseMessageSegments(message.text);
+  const codeLang = useCodeLanguage();
   return (
     <div
       className={`asst-bubble asst-${message.role} ${message.error ? 'is-error' : ''}`}
@@ -121,15 +122,15 @@ function MessageBody({ message, replyArabic }: { message: ChatMessage; replyArab
         segments.map((seg, idx) => {
           if (seg.kind === 'block') {
             return (
-              <pre key={idx} className="asst-code-block" dir="ltr">
-                <code>{seg.value}</code>
+              <pre key={idx} className="asst-code-block" dir={codeLang === 'ar' ? 'rtl' : 'ltr'}>
+                <code>{displayCode(seg.value, codeLang)}</code>
               </pre>
             );
           }
           if (seg.kind === 'inline') {
             return (
-              <code key={idx} className="asst-code-inline" dir="ltr">
-                {seg.value}
+              <code key={idx} className="asst-code-inline" dir={codeLang === 'ar' ? 'rtl' : 'ltr'}>
+                {displayInlineCode(seg.value, codeLang)}
               </code>
             );
           }
@@ -539,7 +540,7 @@ function ProactiveNudgeBubble({
     () => handsFree.getSnapshot().active,
     () => handsFree.getSnapshot().active,
   );
-  const [spokenLang] = useState<'ar' | 'en'>(() => (arabic ? 'ar' : 'en'));
+  const spokenLang: 'ar' | 'en' = arabic ? 'ar' : 'en';
   useEffect(() => {
     const { settings } = useGame.getState();
     if (!handsFreeActive && voiceId && settings.hubVoice && settings.volume > 0) {
@@ -571,18 +572,18 @@ function ProactiveNudgeBubble({
       role="status"
       aria-live="polite"
     >
-      <div className="asst-nudge-top">
+      <div className="asst-nudge-top" dir="ltr">
         {inTerminal ? (
           <span className="hv-mini" data-mood={nudge.mood ?? 'encourage'}>
             <HubFace speaking={Boolean(nudge.mood)} level={0} />
           </span>
         ) : <Badge speaker="hub" small />}
-        <p className="asst-nudge-text">{arabic ? nudge.messageAr : nudge.messageEn}</p>
+        <p className="asst-nudge-text" dir={arabic ? 'rtl' : 'ltr'}>{arabic ? nudge.messageAr : nudge.messageEn}</p>
         <button
           type="button"
           className="asst-nudge-close"
           data-testid="assistant-nudge-dismiss"
-          aria-label={arabic ? 'إغلاق الاقتراح' : 'Dismiss suggestion'}
+          aria-label={t('assistant.nudge.dismissAria', undefined, 'Dismiss suggestion')}
           onClick={onDismiss}
         >
           ✕
@@ -595,8 +596,9 @@ function ProactiveNudgeBubble({
           data-testid="assistant-nudge-accept"
           onClick={onAccept}
         >
-          {nudge.reason === 'off_course' ? (arabic ? 'ورّيني على الخريطة' : 'Show on map')
-            : arabic ? 'أيوه، ساعدني' : 'Yes, help me'}
+          {nudge.reason === 'off_course'
+            ? t('assistant.nudge.showOnMap', undefined, 'Show on map')
+            : t('assistant.nudge.yesHelp', undefined, 'Yes, help me')}
         </button>
       </div>}
     </aside>

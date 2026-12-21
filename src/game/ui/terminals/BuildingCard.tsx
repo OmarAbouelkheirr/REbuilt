@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { play } from '../../audio/sfx';
-import { t, useLocale } from '../../i18n';
+import { displayInlineCode, displayPlace, isArabicCode, t, useLocale } from '../../i18n';
+import { displayMachineName, formatDimensions } from '../../i18n/content';
+import { translatePlaceToEnglish } from '../../../script';
 import { campPageId } from '../../content/campPages';
 import { pageOpen } from '../../content/library';
 import { isCartWorkOrder } from '../../content/workOrders';
@@ -93,7 +95,10 @@ export function BuildingCard({ world, id }: { world: GameWorld; id: string }) {
         </span>
         <div>
           <h3>{buildingLabel}</h3>
-          <span className={`bcard-pill pill-${info.status}`}>{info.statusLabel}</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
+            <span className={`bcard-pill pill-${info.status}`}>{info.statusLabel}</span>
+            <span className="bstore-chip is-dim">{formatDimensions(def.padW, def.padD)}</span>
+          </div>
           <div className="bcard-code" style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '4px', flexWrap: 'wrap' }}>
             {renaming ? (
               <form
@@ -102,7 +107,7 @@ export function BuildingCard({ world, id }: { world: GameWorld; id: string }) {
                   e.preventDefault();
                   const next = renameVal.trim();
                   if (!next) return;
-                  const res = world.renameBuilding(b.id, next);
+                  const res = world.renameBuilding(b.id, isArabicCode() ? translatePlaceToEnglish(next) : next);
                   useGame
                     .getState()
                     .toast(
@@ -138,7 +143,7 @@ export function BuildingCard({ world, id }: { world: GameWorld; id: string }) {
             ) : (
               <>
                 <span>
-                  {t('bcard.name', undefined, 'Name:')} <code>{b.name}</code>
+                  {t('bcard.name', undefined, 'Name:')} <code>{displayPlace(b.name)}</code>
                 </span>
                 {b.type !== 'hub' && b.type !== 'generator' && (
                   <button
@@ -146,7 +151,7 @@ export function BuildingCard({ world, id }: { world: GameWorld; id: string }) {
                     className="kit kit-cream kit-sm"
                     style={{ padding: '1px 7px', fontSize: '0.7rem' }}
                     onClick={() => {
-                      setRenameVal(b.name);
+                      setRenameVal(displayPlace(b.name));
                       setRenaming(true);
                       play('click');
                     }}
@@ -246,7 +251,7 @@ export function BuildingCard({ world, id }: { world: GameWorld; id: string }) {
               {(() => {
                 const raw = t(
                   'bcard.fasterHint',
-                  { hauler: hauler.name, goCode: '\0GO\0', dropCode: '\0DROP\0' },
+                  { hauler: displayMachineName(hauler.name), goCode: '\0GO\0', dropCode: '\0DROP\0' },
                   `Faster: program ${hauler.name} with \0GO\0 and \0DROP\0.`,
                 );
                 const [p1, rest = ''] = raw.split('\0GO\0');
@@ -254,9 +259,9 @@ export function BuildingCard({ world, id }: { world: GameWorld; id: string }) {
                 return (
                   <>
                     {p1}
-                    <code>go to {b.name}</code>
+                    <code>{displayInlineCode(`go to ${b.name}`)}</code>
                     {p2}
-                    <code>drop all</code>
+                    <code>{displayInlineCode('drop all')}</code>
                     {p3}
                   </>
                 );
@@ -522,7 +527,7 @@ export function BuildingCard({ world, id }: { world: GameWorld; id: string }) {
         )}
         {b.state === 'construction' && b.delivered < b.required && hauler && (
           <button className="kit kit-teal" onClick={() => openCode(world, hauler.id)}>
-            {t('bcard.supplyWith', { name: hauler.name }, `Supply with ${hauler.name}`)}
+            {t('bcard.supplyWith', { name: displayMachineName(hauler.name) }, `Supply with ${hauler.name}`)}
           </button>
         )}
         {b.state === 'construction' && !world.hero.carrying && (

@@ -12,6 +12,7 @@ import { buildFloodlightScene } from '../meshes/floodlightMesh';
 import { buildGarageScene } from '../meshes/garageMesh';
 import { buildHydroFarmScene } from '../meshes/hydroFarmMesh';
 import { ASSETS, boundsOf, buildingUrl, cloneScene, useModel } from '../models';
+import { buildingTops } from '../objectiveMarker';
 import { PooledLight, type LightHandle } from '../effects/lightPool';
 import { mergedGltf, mergedTemplate, setOutlinesVisible } from '../mergedModel';
 
@@ -157,6 +158,9 @@ export function BuildingView({
     const skirtD = Math.min(def.padD, Math.max(2.2, (bb.max.z - bb.min.z) * 0.98));
     return { scene, originals, lampLenses, height, skirtW, skirtD };
   }, [b.type, gltf.scene, gltf.animations, clipPlane, def.padW, def.padD]);
+  useEffect(() => {
+    buildingTops.set(b.type, model.height);
+  }, [b.type, model.height]);
 
   const siteModel = useMemo(() => {
     const s = cloneScene(mergedGltf(site.scene, site.animations, SITE_SURFACE));

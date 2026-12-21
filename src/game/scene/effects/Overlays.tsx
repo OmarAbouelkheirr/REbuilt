@@ -13,6 +13,7 @@ import { buildFloodlightScene } from '../meshes/floodlightMesh';
 import { buildGarageScene } from '../meshes/garageMesh';
 import { buildHydroFarmScene } from '../meshes/hydroFarmMesh';
 import { labelView } from '../labelProjection';
+import { objectiveArrowHeight } from '../objectiveMarker';
 import { ASSETS, buildingUrl, cloneScene, ghostify, useModel } from '../models';
 
 const GREEN = getPaletteHex('selection-green');
@@ -90,7 +91,7 @@ export function ObjectiveMarker({ world }: { world: GameWorld }) {
       arrow.current.visible = Boolean(p);
       if (p) {
         const bob = Math.sin(clock.elapsedTime * 4.5) * 0.35;
-        arrow.current.position.set(p.x, sampleWorldHeight(p.x, p.z) + 3.6 + bob, p.z);
+        arrow.current.position.set(p.x, sampleWorldHeight(p.x, p.z) + objectiveArrowHeight(world, target!) + bob, p.z);
         arrow.current.rotation.y = clock.elapsedTime * 1.4;
       }
     }

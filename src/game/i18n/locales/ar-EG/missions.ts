@@ -25,9 +25,11 @@ export const arEgMissions: TranslationDict = {
   'mission.1.outro.1': 'استنى — العربية اللي على الطريق لسه بتلف على الفاضي! يلا نصلّحها عشان تنقلنا الحاجات.',
 
   'mission.obj.gather-hub.text': 'جمّع خردة ووصّلها للمركز الرئيسي',
-  'mission.obj.gather-hub.howTo': 'دوس على كومة الخردة عشان تشيل المواد، وبعدين دوس على المركز الرئيسي عشان توصلها.',
+  'mission.obj.gather-hub.howTo':
+    'دوس كليك شمال على كومة الخردة واضغط «جمّع» (أو كليك يمين علطول)، وبعدين وصّل المواد للمركز الرئيسي.',
   'mission.obj.gather-hub.actionLabel': 'جمّع / وصّل',
-  'mission.obj.gather-hub.hint.0': 'دوس على كومة الخردة عشان تاخد المواد، وبعدين دوس على المركز الرئيسي عشان توصلها.',
+  'mission.obj.gather-hub.hint.0':
+    'دوس كليك شمال على كومة الخردة واضغط «جمّع» (أو كليك يمين عليها)، وبعدين دوس كليك شمال على المركز الرئيسي واضغط «وصّل» (أو كليك يمين عليه).',
   'mission.obj.gather-hub.hint.1': 'أو دوس «ورّيني على الخريطة» عشان تشوف مكان كومة الخردة.',
 
   'mission.obj.boot-hub.text': 'شغّل المركز الرئيسي (تشغيل موجّه)',
@@ -36,9 +38,11 @@ export const arEgMissions: TranslationDict = {
   'mission.obj.boot-hub.hint.0': 'دوس «شغّل المركز» عشان تفتح شاشة التشغيل. امشي مع الخطوات المنوّرة — لسه مفيش كود!',
 
   'mission.obj.gather-gen.text': 'وصّل خردة للمولّد',
-  'mission.obj.gather-gen.howTo': 'دوس على كومة الخردة عشان تشيل المواد، وبعدين دوس على المولّد عشان توصلها.',
+  'mission.obj.gather-gen.howTo':
+    'دوس كليك شمال على كومة الخردة واضغط «جمّع» (أو كليك يمين علطول)، وبعدين وصّل المواد للمولّد.',
   'mission.obj.gather-gen.actionLabel': 'جمّع / وصّل',
-  'mission.obj.gather-gen.hint.0': 'خد المواد من كومة الخردة، وبعدين دوس على المولّد العطلان عشان توصلها.',
+  'mission.obj.gather-gen.hint.0':
+    'دوس كليك شمال على كومة الخردة واضغط «جمّع» (أو كليك يمين عليها)، وبعدين كليك يمين على المولّد العطلان عشان توصلها.',
 
   'mission.obj.start-gen.text': 'شغّل المولّد (تشغيل موجّه)',
   'mission.obj.start-gen.howTo': 'دوس على المولّد واضغط «شغّل المولد» عشان تحل دايرة البوابات المنطقية.',
@@ -72,10 +76,10 @@ export const arEgMissions: TranslationDict = {
   'mission.obj.order.hint.1': 'Cart-1 لازم تروح كومة الخردة وتشيل الأول قبل ما تقدر تنزّل أي حاجة في المركز.',
 
   'mission.obj.request-pump-site.text': 'طلب روث: وصّل مواد لموقع مضخة المياه',
-  'mission.obj.request-pump-site.howTo': 'طلب مضخة المياه: انقل مواد من "scrap pile" لموقع البناء (للمبرمج: ارجع لـ "hub" في الآخر).',
+  'mission.obj.request-pump-site.howTo': 'موقع مضخة المياه: انقل مواد من كومة الخردة لموقع البناء، وفي الآخر ارجع للمركز.',
   'mission.obj.request-pump-site.actionLabel': 'برمج Cart-1',
   'mission.obj.request-pump-site.hint.0': 'قريب هنزرع والزرع محتاج مية! وصّل مواد لموقع مضخة المياه.',
-  'mission.obj.request-pump-site.hint.1': 'طلب مضخة المياه: انقل مواد من "scrap pile" لموقع البناء (للمبرمج: ارجع لـ "hub" في الآخر).',
+  'mission.obj.request-pump-site.hint.1': 'موقع مضخة المياه: انقل مواد من كومة الخردة لموقع البناء، وفي الآخر ارجع للمركز.',
 
   // ── Chapter 3: Routes, Counters & Decisions ─────────────────────────────────
   'mission.3.act': 'فصل 3',
@@ -210,10 +214,10 @@ export const arEgMissions: TranslationDict = {
   'mission.obj.log-building.hint.0': 'افتح كود الورشة، زوّد `say "Kit ready"` (أو `print "Kit ready"`)، ودوس شغّل كود المبنى عشان تشوفها في شاشة السجلات!',
 
   'mission.obj.request-two-carts.text': 'طلب مارا: شارك دالة واحدة بين العربيتين',
-  'mission.obj.request-two-carts.howTo': 'طلب العربيتين: عرّف دالة مشتركة (للمبرمج: بمدخلات parameters) تشتغل على العربيتين.',
+  'mission.obj.request-two-carts.howTo': 'عربيتين في المخيم: عرّف دالة مشتركة بمعاملات تشتغل للعربيتين مع بعض.',
   'mission.obj.request-two-carts.actionLabel': 'برمج Cart-1',
   'mission.obj.request-two-carts.hint.0': 'كل عربية ليها كود لوحدها وواحدة بتغلط! اعمل دالة واحدة مشتركة للاثنين.',
-  'mission.obj.request-two-carts.hint.1': 'طلب العربيتين: عرّف دالة مشتركة (للمبرمج: بمدخلات parameters) تشتغل على العربيتين.',
+  'mission.obj.request-two-carts.hint.1': 'عربيتين في المخيم: عرّف دالة مشتركة بمعاملات تشتغل للعربيتين مع بعض.',
 
   // ── Chapter 6: Supply Network (Lists) ───────────────────────────────────────
   'mission.6.act': 'فصل 6',
@@ -243,10 +247,10 @@ export const arEgMissions: TranslationDict = {
   'mission.obj.list-sites.hint.1': 'خزّن أسماء المواقع دي في قائمة واستخدم حلقة "for each" واحدة عشان تنقل مواد لكل موقع.',
 
   'mission.obj.request-site-list.text': 'طلب مارا: موّل مواقع البناء الجديدة باستخدام قائمة وfor each',
-  'mission.obj.request-site-list.howTo': 'طلب قائمة المواقع: خزّن مواقع البناء في قائمة ولف عليها بـ for each (للمبرمج: عدّي المواقع اللي خلصت).',
+  'mission.obj.request-site-list.howTo': 'قائمة المواقع: خزّن مواقع البناء في قائمة ولف عليها بحلقة for each، وتخطى المواقع اللي خلصت.',
   'mission.obj.request-site-list.actionLabel': 'برمج Cart-1',
   'mission.obj.request-site-list.hint.0': 'حطيت موقع مأوى وموقع بنك بطاريات! حطهم في قائمة واستخدم for each.',
-  'mission.obj.request-site-list.hint.1': 'طلب قائمة المواقع: خزّن مواقع البناء في قائمة ولف عليها بـ for each (للمبرمج: عدّي المواقع اللي خلصت).',
+  'mission.obj.request-site-list.hint.1': 'قائمة المواقع: خزّن مواقع البناء في قائمة ولف عليها بحلقة for each، وتخطى المواقع اللي خلصت.',
 
   // ── Chapter 7: Never Stop (Error Handling) ──────────────────────────────────
   'mission.7.act': 'فصل 7',
@@ -266,10 +270,10 @@ export const arEgMissions: TranslationDict = {
   'mission.obj.catch-error.hint.2': 'فكّر إزاي Cart-1 تتصرف وتكمّل خدمة المخيم بدل ما تقف عند أول غلطة.',
 
   'mission.obj.request-warehouse-full.text': 'طلب تيو: اتصرف لما المخزن يتملي (try / on error ← hub)',
-  'mission.obj.request-warehouse-full.howTo': 'طلب المخزن المليان: احمي التنزيل بـ try / on error وحوّد على "hub" (للمبرمج: سجّل مكان الغلطة).',
+  'mission.obj.request-warehouse-full.howTo': 'المخزن مليان: احمي التنزيل بـ try / on error وحوّل على المركز كبديل، وسجّل مكان المشكلة.',
   'mission.obj.request-warehouse-full.actionLabel': 'برمج Cart-1',
-  'mission.obj.request-warehouse-full.hint.0': 'المخزن اتملى وCart-1 وقفت! حط التوصيل جوه try / on error وروح لـ "hub".',
-  'mission.obj.request-warehouse-full.hint.1': 'طلب المخزن المليان: احمي التنزيل بـ try / on error وحوّد على "hub" (للمبرمج: سجّل مكان الغلطة).',
+  'mission.obj.request-warehouse-full.hint.0': 'المخزن اتملى وCart-1 وقفت! حط التوصيل جوه try / on error وروح للمركز.',
+  'mission.obj.request-warehouse-full.hint.1': 'المخزن مليان: احمي التنزيل بـ try / on error وحوّل على المركز كبديل، وسجّل مكان المشكلة.',
 
   // ── Chapter 8: Radio Tower (Encoding) ───────────────────────────────────────
   'mission.8.act': 'فصل 8',
@@ -310,9 +314,9 @@ export const arEgMissions: TranslationDict = {
   'mission.9.intro.0': 'نادية عارفة الأرض بره. دوس عليها واضغط «ادّي أوامر». هتروح المكان اللي كودك بيقولها عليه.',
   'mission.9.outro.0': 'الوادي كله بقى على الخريطة، وإنت ما مشيتش خطوة واحدة فيه. ده هو التفويض. الوادي بقى بتاعك!',
 
-  'mission.obj.order-explore.text': 'مشكلة 1: محدش عارف فيه إيه بره. ابعت نادية لساحة السكة الحديد (rail yard)',
+  'mission.obj.order-explore.text': 'مشكلة 1: محدش عارف فيه إيه بره. ابعت نادية لساحة القطر (rail yard)',
   'mission.obj.order-explore.howTo': 'اختار نادية وافتح «ادّي أوامر». تروح تستكشف فين الأول؟',
-  'mission.obj.order-explore.hint.0': 'دوس على نادية (أو التقرير I ← الناس ← لاقي) واضغط «ادّي أوامر». استخدم nadia.explore(...) مع اسم ساحة السكة الحديد، وبعدين شغّل.',
+  'mission.obj.order-explore.hint.0': 'دوس على نادية (أو التقرير I ← الناس ← لاقي) واضغط «ادّي أوامر». استخدم nadia.explore(...) مع اسم ساحة القطر، وبعدين شغّل.',
   'mission.obj.order-explore.hint.1': 'هي بتمشي بالراحة (وأبطأ بالليل بالكشاف بتاعها).',
 
   'mission.obj.order-bring.text': 'مشكلة 2: شافت خردة بس رجعت إيديها فاضية. خلّيها تجيبها',

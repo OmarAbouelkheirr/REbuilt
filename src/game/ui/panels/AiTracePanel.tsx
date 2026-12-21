@@ -38,7 +38,7 @@ export function AiTracePanel({ world }: { world: GameWorld }) {
         boxShadow: '0 10px 28px rgba(0, 0, 0, 0.45)',
       }}
     >
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', direction: 'ltr' }}>
         <strong style={{ fontSize: '0.82rem', color: UI_THEME.tealLight }}>
           {t('aiTrace.title', undefined, 'AI Trace (Judges)')}
         </strong>

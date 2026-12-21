@@ -3,6 +3,7 @@ import type { ChapterId } from '../session';
 import { BUILDING_DEFS, PROFESSION_META, RESOURCE_LABEL, type BuildingType } from '../sim/defs';
 import type { MachineState, Profession } from '../sim/types';
 import type { ResourceKind } from '../../script/ast';
+import { translatePlaceToArabic } from '../../script';
 import { getLocale, hasTranslation, t } from './index';
 
 export function missionAct(missionId: string, fallback: string): string {
@@ -177,6 +178,55 @@ export function machineStateLower(state: MachineState): string {
   return t(`sim.machineState.${state}`, undefined, state);
 }
 
+const DEFAULT_MACHINE_NAMES_AR: Record<string, string> = {
+  Hauler: 'الناقلة',
+  'Cart-1': 'العربة 1',
+  'Cart-2': 'العربة 2',
+};
+
+/**
+ * Localizes default machine names ("Hauler", "Cart-1", "Cart-2") for Arabic UI display
+ * while preserving English, custom player names, code identifiers, and saved program names.
+ */
+export function displayMachineName(name: string): string {
+  if (getLocale() === 'en') return name;
+  return DEFAULT_MACHINE_NAMES_AR[name] ?? name;
+}
+
+const FEMININE_BUILDING_TYPES = new Set<BuildingType>(['water', 'farm', 'workshop', 'solar']);
+
+/** Formats a repaired-entity toast with natural Arabic entity name and grammatical verb gender. */
+export function formatRepairedToast(label: string): string {
+  if (getLocale() === 'en') {
+    return t('events.repaired', { label }, '{label} repaired');
+  }
+  const bType = BUILDING_LABEL_TO_TYPE.get(label);
+  if (bType) {
+    const localized = buildingTypeLabel(bType);
+    return FEMININE_BUILDING_TYPES.has(bType)
+      ? t('events.repairedFem', { label: localized }, '{label} repaired')
+      : t('events.repaired', { label: localized }, '{label} repaired');
+  }
+  if (DEFAULT_MACHINE_NAMES_AR[label]) {
+    return t('events.repairedFem', { label: DEFAULT_MACHINE_NAMES_AR[label] }, '{label} repaired');
+  }
+  return t('events.repaired', { label }, '{label} repaired');
+}
+
+/** Formats building footprint dimensions (e.g. "8×8m" in EN, "8 × 8 متر" with LTR numbers in AR). */
+export function formatDimensions(w: number, d: number): string {
+  if (getLocale() === 'en') return `${w}×${d}m`;
+  return `\u2066${w} × ${d}\u2069 ${t('common.meters', undefined, 'm')}`;
+}
+
+function translateTargetName(target: string): string {
+  const bType = BUILDING_LABEL_TO_TYPE.get(target);
+  if (bType) return buildingTypeLabel(bType);
+  if (DEFAULT_MACHINE_NAMES_AR[target]) return DEFAULT_MACHINE_NAMES_AR[target];
+  const arPlace = translatePlaceToArabic(target);
+  return arPlace !== target ? arPlace : target;
+}
+
 const BUILDING_LABEL_TO_TYPE = new Map<string, BuildingType>(
   (Object.keys(BUILDING_DEFS) as BuildingType[]).map((type) => [BUILDING_DEFS[type].label, type]),
 );
@@ -190,8 +240,10 @@ const SIM_EXACT_KEYS: Record<string, string> = {
   Ready: 'sim.status.ready',
   Walking: 'sim.status.walking',
   'Driving Scout SUV': 'sim.status.drivingSuv',
+  'Driving Scout Buggy': 'sim.status.drivingSuv',
   'Driving Scout 4×4': 'sim.status.drivingSuv',
   'Heading to Scout SUV': 'sim.status.headingToSuv',
+  'Heading to Scout Buggy': 'sim.status.headingToSuv',
   'Carrying salvage': 'sim.status.carryingSalvage',
   'Waiting for Materials': 'sim.status.waitingMaterials',
   Arriving: 'sim.status.arriving',
@@ -250,10 +302,10 @@ export function translateSimText(text: string): string {
     return t('sim.status.goingToBuild', { target: translateBuildingLabelText(m[1]) }, text);
   }
   if ((m = text.match(/^Repairing (.+)$/))) {
-    return t('sim.status.repairing', { target: m[1] }, text);
+    return t('sim.status.repairing', { target: displayMachineName(m[1]) }, text);
   }
   if ((m = text.match(/^Chasing (.+)$/))) {
-    return t('sim.status.chasing', { target: m[1] }, text);
+    return t('sim.status.chasing', { target: displayMachineName(m[1]) }, text);
   }
   if ((m = text.match(/^Carrying to (.+)$/))) {
     return t('sim.status.carryingTo', { target: translateBuildingLabelText(m[1]) }, text);
@@ -318,10 +370,10 @@ export function translateSimText(text: string): string {
     return t('sim.blocked.fixTakesMat', { target: translateBuildingLabelText(m[1]), count: m[2] }, text);
   }
   if ((m = text.match(/^Too close to (.+)\.$/))) {
-    return t('sim.place.tooClose', { target: translateBuildingLabelText(m[1]) }, text);
+    return t('sim.place.tooClose', { target: translateTargetName(m[1]) }, text);
   }
   if ((m = text.match(/^(.+) is in the way\.$/))) {
-    return t('sim.place.inTheWay', { target: m[1] }, text);
+    return t('sim.place.inTheWay', { target: translateTargetName(m[1]) }, text);
   }
   if ((m = text.match(/^Another building is already named "(.+)"\.$/))) {
     return t('sim.place.duplicateName', { name: m[1] }, text);

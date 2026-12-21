@@ -2,8 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { useProgress } from '@react-three/drei';
 import { play } from '../../audio/sfx';
 import { filmRuntime } from '../../cinematic/runtime';
-import { t, tp, useLocale } from '../../i18n';
+import { LOCALE_OPTIONS, t, tp, useLocale } from '../../i18n';
 import { loadGame, newGame, saveInfo } from '../../session';
+import { enterJourney } from '../../journey/sessionBridge';
+import { useGame } from '../../store';
 import { ChapterSelectPanel, SettingsPanel } from './Panels';
 import pkg from '../../../../package.json';
 
@@ -61,6 +63,9 @@ const EMPTY_SETTLE_MS = 900;
 /** The bar never passes this until loading has settled. */
 const BAR_CAP = 97;
 
+/** Show the initial asset-loading veil once per session, not again when returning from Settings or Chapters. */
+let initialVeilDone = false;
+
 /**
  * One loading bar from start to finish. Models load in several batches, and each new batch
  * raised the loader's total and pulled the raw percentage back down; the bar shown here only
@@ -70,8 +75,8 @@ function LoadingVeil() {
   useLocale();
   const { active, loaded, total } = useProgress();
   const [tipIdx] = useState(() => Math.floor(Math.random() * TIPS.length));
-  const [shown, setShown] = useState(0);
-  const [done, setDone] = useState(false);
+  const [shown, setShown] = useState(() => (initialVeilDone ? 100 : 0));
+  const [done, setDone] = useState(() => initialVeilDone);
   // Latest loader state, read by the animation loop below.
   const loader = useRef({ raw: 0, finished: false, empty: true });
   useEffect(() => {
@@ -84,6 +89,7 @@ function LoadingVeil() {
 
   // Ease the bar forward only; it reaches 100% once loading has stayed finished for a moment.
   useEffect(() => {
+    if (done) return;
     let raf = 0;
     let last = performance.now();
     let value = 0;
@@ -106,25 +112,33 @@ function LoadingVeil() {
     };
     raf = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(raf);
-  }, []);
+  }, [done]);
 
   const full = shown >= 100;
   useEffect(() => {
-    if (!full) return;
-    const t = window.setTimeout(() => setDone(true), 350);
+    if (done || !full) return;
+    const t = window.setTimeout(() => {
+      initialVeilDone = true;
+      setDone(true);
+    }, 350);
     return () => window.clearTimeout(t);
-  }, [full]);
+  }, [done, full]);
   // Never trap the player behind the veil: if a load stalls, show the menu anyway.
   useEffect(() => {
-    const t = window.setTimeout(() => setDone(true), VEIL_MAX_MS);
+    if (done) return;
+    const t = window.setTimeout(() => {
+      initialVeilDone = true;
+      setDone(true);
+    }, VEIL_MAX_MS);
     return () => window.clearTimeout(t);
-  }, []);
+  }, [done]);
   if (done) return null;
   const pct = Math.floor(shown);
   return (
     <div className={`title-loading ${full ? 'is-out' : ''}`} role="status">
       <div className="title-logo title-logo-lg">
-        REBOOT<span>{t('title.subtitle', undefined, 'Home Valley')}</span>
+        {t('title.logo', undefined, 'REBOOT')}
+        <span>{t('title.subtitle', undefined, 'Home Valley')}</span>
       </div>
       <div className="title-loadbar" aria-label={t('title.loadingAria', { pct }, 'Loading {pct}%')}>
         <i style={{ width: `${shown}%` }} />
@@ -154,7 +168,7 @@ function TitleCutVeil() {
 }
 
 export function TitleScreen() {
-  useLocale();
+  const locale = useLocale();
   const [sub, setSub] = useState<Sub>('none');
   const [leaving, setLeaving] = useState(false);
   const info = saveInfo();
@@ -219,8 +233,8 @@ export function TitleScreen() {
       <TitleCutVeil />
       <div className="title-vignette" aria-hidden />
       <aside className="title-menu">
-        <h1 className="title-logo title-logo-main" data-text="REBOOT">
-          REBOOT
+        <h1 className="title-logo title-logo-main" data-text={t('title.logo', undefined, 'REBOOT')}>
+          {t('title.logo', undefined, 'REBOOT')}
           <i className="title-cursor" aria-hidden />
           <span>{t('title.subtitle', undefined, 'Home Valley')}</span>
         </h1>
@@ -237,6 +251,15 @@ export function TitleScreen() {
               onClick={() => go(() => loadGame())}
             />
           )}
+          <MenuButton
+            label={t('journey.titleBtn', undefined, 'My Journey')}
+            hint={
+              info
+                ? t('journey.titleHint', undefined, 'Explore your saved city, code & learning evidence (read-only)')
+                : t('journey.titleHintEmpty', undefined, 'Inspect your saved city & learning progress once you save')
+            }
+            onClick={() => go(() => enterJourney())}
+          />
           <MenuButton
             primary={!info}
             label={t('title.newGame', undefined, 'New game')}
@@ -259,6 +282,24 @@ export function TitleScreen() {
 
       <footer className="title-foot">
         <span>v{pkg.version}</span>
+        <div className="title-lang-switch" role="group" aria-label={t('settings.language', undefined, 'Language / اللغة')}>
+          {LOCALE_OPTIONS.map((opt) => (
+            <button
+              key={opt.code}
+              type="button"
+              className={`title-lang-btn ${locale === opt.code ? 'is-active' : ''}`}
+              aria-pressed={locale === opt.code}
+              onClick={() => {
+                if (locale !== opt.code) {
+                  play('click');
+                  useGame.getState().updateSettings({ locale: opt.code });
+                }
+              }}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
       </footer>
 
       {sub === 'confirm-new' &&
@@ -303,9 +344,9 @@ export function TitleScreen() {
             aria-modal="true"
             onClick={(e) => e.stopPropagation()}
           >
-            <h2>Credits</h2>
+            <h2>{t('title.credits', undefined, 'Credits')}</h2>
             <div className="credits-team">
-              <span className="credits-team-kicker">Created by</span>
+              <span className="credits-team-kicker">{t('title.credits.createdBy', undefined, 'Created by')}</span>
               <ul className="credits-names">
                 <li>
                   <a
@@ -337,24 +378,28 @@ export function TitleScreen() {
                 </li>
                 <li>Moamen Mohsen Mosaad</li>
               </ul>
-              <small className="credits-team-role">Design · Engineering · AI · Narrative</small>
+              <small className="credits-team-role">
+                {t('title.credits.roles', undefined, 'Design · Engineering · AI · Narrative')}
+              </small>
             </div>
             <div className="credits-ack">
-              <span className="credits-ack-head">Third-Party Assets &amp; Tools</span>
+              <span className="credits-ack-head">
+                {t('title.credits.thirdParty', undefined, 'Third-Party Assets & Tools')}
+              </span>
               <dl>
-                <dt>3D &amp; environment</dt>
+                <dt>{t('title.credits.cat3d', undefined, '3D & environment')}</dt>
                 <dd>
                   Kiln · Kenney City Kit Industrial, Factory &amp; Car Kits · Quaternius Downtown City,
                   Modular Characters, Survival, Nature &amp; Animation Library (CC0)
                 </dd>
-                <dt>UI, VFX &amp; audio</dt>
+                <dt>{t('title.credits.catUiAudio', undefined, 'UI, VFX & audio')}</dt>
                 <dd>Kenney UI &amp; Particle Packs · Stylized VFX · CC0 SFX &amp; Ambience</dd>
-                <dt>Fonts</dt>
+                <dt>{t('title.credits.catFonts', undefined, 'Fonts')}</dt>
                 <dd>Fredoka &amp; Nunito (SIL Open Font License)</dd>
               </dl>
             </div>
             <button className="kit kit-cream" onClick={() => setSub('none')}>
-              Back
+              {t('common.back', undefined, 'Back')}
             </button>
           </div>
         </div>

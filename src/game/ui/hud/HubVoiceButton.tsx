@@ -14,57 +14,35 @@ import { play } from '../../audio/sfx';
 import { t, useLocale } from '../../i18n';
 import { useGame } from '../../store';
 
-const ERROR_TEXT: Record<Exclude<HandsFreeReason, null>, { en: string; ar: string }> = {
-  denied: {
-    en: 'Mic blocked — allow microphone access',
-    ar: 'المايك مقفول — اسمح باستخدامه',
-  },
-  'no-mic': {
-    en: 'No microphone found',
-    ar: 'مفيش مايك متصل',
-  },
-  offline: {
-    en: 'HUB voice is busy right now',
-    ar: 'صوت HUB مشغول دلوقتي',
-  },
-  'no-speech': {
-    en: 'No speech detected',
-    ar: 'مسمعتش كلام واضح',
-  },
-  'permission-revoked': {
-    en: 'Microphone disconnected',
-    ar: 'المايك اتفصل',
-  },
-  disabled: {
-    en: 'Enable HUB mic & voice in Settings',
-    ar: 'فعّل مايك وصوت HUB من الإعدادات',
-  },
-  disconnected: {
-    en: 'HUB disconnected',
-    ar: 'الاتصال بـ HUB انقطع',
-  },
-  hidden: {
-    en: 'Voice paused',
-    ar: 'الصوت اتوقف',
-  },
+const ERROR_FALLBACK: Record<Exclude<HandsFreeReason, null>, string> = {
+  denied: 'Mic blocked — allow microphone access',
+  'no-mic': 'No microphone found',
+  offline: 'HUB voice is busy right now',
+  'no-speech': 'No speech detected',
+  'permission-revoked': 'Microphone disconnected',
+  disabled: 'Enable HUB mic & voice in Settings',
+  disconnected: 'HUB disconnected',
+  hidden: 'Voice paused',
 };
 
-function phaseLabel(phase: HandsFreePhase, inSpeech: boolean): { en: string; ar: string } {
+function phaseLabel(phase: HandsFreePhase, inSpeech: boolean): string {
   switch (phase) {
     case 'connecting':
-      return { en: 'Connecting…', ar: 'بيتصل…' };
+      return t('hubVoice.phase.connecting', undefined, 'Connecting…');
     case 'listening':
-      return inSpeech ? { en: 'Hearing you…', ar: 'سامعك…' } : { en: 'Listening', ar: 'بيسمع' };
+      return inSpeech
+        ? t('hubVoice.phase.hearing', undefined, 'Hearing you…')
+        : t('hubVoice.phase.listening', undefined, 'Listening');
     case 'finalizing':
-      return { en: 'Sending…', ar: 'بيبعت…' };
+      return t('hubVoice.phase.finalizing', undefined, 'Sending…');
     case 'thinking':
-      return { en: 'Thinking…', ar: 'بيفكر…' };
+      return t('hubVoice.phase.thinking', undefined, 'Thinking…');
     case 'speaking':
-      return { en: 'Speaking', ar: 'بيتكلم' };
+      return t('hubVoice.phase.speaking', undefined, 'Speaking');
     case 'error':
-      return { en: 'Voice error', ar: 'خطأ في الصوت' };
+      return t('hubVoice.phase.error', undefined, 'Voice error');
     default:
-      return { en: 'Voice mode', ar: 'الوضع الصوتي' };
+      return t('hubVoice.phase.idle', undefined, 'Voice mode');
   }
 }
 
@@ -105,20 +83,19 @@ export function HubVoiceButton({
 
   const label = phaseLabel(snap.phase, snap.inSpeech);
 
-  const errorInfo = snap.error ? ERROR_TEXT[snap.error] : null;
+  const errorMessage = snap.error
+    ? t(`hubVoice.error.${snap.error}`, undefined, ERROR_FALLBACK[snap.error])
+    : null;
 
   return (
     <>
-      {errorInfo && (
+      {errorMessage && (
         <div
           className={`hub-voice-error card${inTerminal ? ' is-in-terminal' : ''}`}
           role="alert"
           data-testid="hub-voice-error"
         >
-          <span>{errorInfo.en}</span>
-          <span lang="ar" dir="rtl">
-            {errorInfo.ar}
-          </span>
+          <span>{errorMessage}</span>
           <button
             type="button"
             className="hub-voice-error-close"
@@ -160,8 +137,7 @@ export function HubVoiceButton({
             <HubFace speaking={talking} level={snap.phase === 'listening' ? snap.level : 0} />
             {snap.active ? (
               <span className="hub-voice-state" aria-live="polite">
-                <span className="hub-voice-state-en">{label.en}</span>
-                <span className="hub-voice-state-ar" lang="ar" dir="rtl">{label.ar}</span>
+                <span className="hub-voice-state-label">{label}</span>
               </span>
             ) : (
               <span className="hv-title">

@@ -1,5 +1,7 @@
 import { useSyncExternalStore } from 'react';
+import { localizeArabicCodeProse } from './arabicProse';
 import { fixBidi } from './bidi';
+import { isArabicCode, useCodeLanguage } from './codeLang';
 import { arEG } from './locales/ar-EG';
 import { en } from './locales/en';
 import {
@@ -15,6 +17,20 @@ import {
 
 export type { Locale, LocaleOption, PluralCategory, PluralEntry, TranslationDict, TranslationValue, TranslationVars };
 export { LOCALE_OPTIONS };
+export {
+  displayCode,
+  displayInlineCode,
+  displayPlace,
+  displayQuotedText,
+  getCodeLanguage,
+  getEffectiveCodeLanguage,
+  isArabicCode,
+  isValidCodeLanguage,
+  setCodeLanguage,
+  subscribeCodeLanguage,
+  useCodeLanguage,
+  type CodeLanguage,
+} from './codeLang';
 
 const DICTS: Record<Locale, TranslationDict> = {
   en,
@@ -69,7 +85,9 @@ function getPluralRules(locale: Locale): Intl.PluralRules {
 
 function interpolate(template: string, vars?: TranslationVars): string {
   const text = fillVars(template, vars);
-  return currentLocale === 'en' ? text : fixBidi(text);
+  if (currentLocale === 'en') return text;
+  const localized = isArabicCode() ? localizeArabicCodeProse(text) : text;
+  return fixBidi(localized);
 }
 
 function fillVars(template: string, vars?: TranslationVars): string {
@@ -181,14 +199,17 @@ export function formatPercent(fractionOrPct: number, isFraction = true): string 
 }
 
 export function useLocale(): Locale {
+  useCodeLanguage();
   return useSyncExternalStore(subscribeLocale, getLocale, getLocale);
 }
 
 export function useI18n() {
   const locale = useLocale();
+  const codeLanguage = useCodeLanguage();
   const option = getLocaleOption(locale);
   return {
     locale,
+    codeLanguage,
     dir: option.dir,
     isRtl: option.dir === 'rtl',
     t,

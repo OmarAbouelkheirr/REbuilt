@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { t, useLocale } from '../../i18n';
+import { displayCode, displayInlineCode, t, useCodeLanguage, useLocale } from '../../i18n';
 import { useGame } from '../../store';
 import type { GameWorld } from '../../sim/world';
 import type { Machine, Program } from '../../sim/types';
@@ -95,6 +95,7 @@ export function PilotEditor({
   preview?: boolean;
 }) {
   useLocale();
+  const codeLang = useCodeLanguage();
   const [history, setHistory] = useState<string[]>([]);
   const [activeChoice, setActiveChoice] = useState<GuidedHelperId | null>(null);
   const [choiceFeedback, setChoiceFeedback] = useState<string | null>(null);
@@ -112,7 +113,7 @@ export function PilotEditor({
   const replace = (i: number, line: string) => commit(rows.map((l, j) => (i === j ? line : l)).join('\n'));
   const hasLoop = rows.some((l) => l.trim().startsWith('repeat '));
   const hasForEach = rows.some((l) => l.trim().startsWith('for each '));
-  const hasList = rows.some((l) => /^set [A-Za-z_]\w* to \[/.test(l.trim()));
+  const hasList = rows.some((l) => /^set [A-Za-z_\u0621-\u064A][A-Za-z0-9_\u0621-\u064A\p{Mn}]* to \[/u.test(l.trim()));
   const hasTry = rows.some((l) => l.trim() === 'try:');
   const guard = rows.some((l) => l.trim() === 'if hub is full:');
   const fn = isFunctionTask(task);
@@ -336,7 +337,7 @@ export function PilotEditor({
                   type="button"
                   onClick={() => pickOption(currentChoice.id, opt.id)}
                 >
-                  {opt.label}
+                  {/[\u0621-\u064A]/.test(opt.label) ? opt.label : displayInlineCode(opt.label, codeLang)}
                 </button>
               ))}
             </div>
@@ -351,7 +352,7 @@ export function PilotEditor({
       {rows.map((raw, i) => {
         const line = raw.trim(),
           indent = raw.slice(0, raw.length - line.length);
-        if (!line || line.startsWith('#')) return <small key={i}>{line}</small>;
+        if (!line || line.startsWith('#')) return <small key={i}>{displayCode(line, codeLang)}</small>;
         const header = line.endsWith(':');
         const repeat = line.match(/^repeat (\d+)/);
         const options = [...new Set([...commands, line])];
@@ -369,12 +370,12 @@ export function PilotEditor({
           <div
             key={i}
             className={'pilot-row ' + kind + (active === i + 1 ? ' current' : '')}
-            style={{ marginLeft: indent.length * 4 }}
+            style={codeLang === 'ar' ? { marginRight: indent.length * 4 } : { marginLeft: indent.length * 4 }}
           >
             <span>{i + 1}</span>
             {repeat ? (
               <>
-                repeat{' '}
+                {codeLang === 'ar' ? 'كرّر ' : 'repeat '}
                 <select
                   aria-label={t('pilot.tripCountAria', undefined, 'Trip count')}
                   value={repeat[1]}
@@ -384,13 +385,17 @@ export function PilotEditor({
                     <option key={n}>{n}</option>
                   ))}
                 </select>{' '}
-                times:
+                {codeLang === 'ar'
+                  ? Number(repeat[1]) >= 3 && Number(repeat[1]) <= 10
+                    ? 'مرات:'
+                    : 'مرة:'
+                  : 'times:'}
               </>
             ) : header ? (
-              line
+              displayCode(line, codeLang)
             ) : (
               <>
-                {prefix}
+                {codeLang === 'ar' ? '' : prefix}
                 <select
                   aria-label={t('pilot.stepAria', { n: i + 1 }, 'Step ' + (i + 1))}
                   value={line}
@@ -400,7 +405,7 @@ export function PilotEditor({
                     .filter((v) => v.startsWith(prefix))
                     .map((v) => (
                       <option key={v} value={v}>
-                        {v.slice(prefix.length)}
+                        {codeLang === 'ar' ? displayCode(v, codeLang) : v.slice(prefix.length)}
                       </option>
                     ))}
                 </select>
@@ -446,7 +451,7 @@ export function PilotEditor({
         </option>
         {commands.map((c) => (
           <option key={c} value={c}>
-            {c}
+            {displayCode(c, codeLang)}
           </option>
         ))}
       </select>
@@ -455,12 +460,14 @@ export function PilotEditor({
         <details open className="code-peek">
           <summary>{t('blocks.liveCode', undefined, 'Live code')}</summary>
           <pre>
-            {rows.map((line, i) => (
-              <span key={i} className={active === i + 1 ? 'is-on' : ''}>
-                {line}
-                {'\n'}
-              </span>
-            ))}
+            {displayCode(source, codeLang)
+              .split('\n')
+              .map((line, i) => (
+                <span key={i} className={active === i + 1 ? 'is-on' : ''}>
+                  {line}
+                  {'\n'}
+                </span>
+              ))}
           </pre>
         </details>
       )}

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { play } from '../../audio/sfx';
 import { pageOpen } from '../../content/library';
 import { TOOL_GROUP_LABEL, TOOLBOX, type ToolGroup, type ToolItem } from '../../content/toolbox';
-import { useI18n } from '../../i18n';
+import { displayInlineCode, displayPlace, useCodeLanguage, useI18n } from '../../i18n';
 import type { GameWorld } from '../../sim/world';
 import { useGame } from '../../store';
 import { openLibrary } from '../actions';
@@ -28,6 +28,7 @@ export function Toolbox({
   onInsert: ((code: string) => void) | null;
 }) {
   const { t: tr } = useI18n();
+  const codeLang = useCodeLanguage();
   useGame((s) => s.version);
   const [query, setQuery] = useState('');
   const groups: ToolGroup[] =
@@ -37,11 +38,12 @@ export function Toolbox({
     if (!groups.includes(t.group)) return false;
     if (!q) return true;
     const meaning = tr(`toolbox.item.${t.id}.meaning`, undefined, t.meaning);
-    return `${t.label} ${t.meaning} ${meaning}`.toLowerCase().includes(q);
+    const labelDisp = displayInlineCode(t.label, codeLang);
+    return `${t.label} ${labelDisp} ${t.meaning} ${meaning}`.toLowerCase().includes(q);
   });
   const found = TOOLBOX.filter((t) => groups.includes(t.group) && toolUnlocked(world, t)).length;
   const total = TOOLBOX.filter((t) => groups.includes(t.group)).length;
-  const places = world.placeNames().filter((p) => !p.startsWith('central'));
+  const places = world.placeNames().filter((p) => !p.startsWith('central') && p !== 'construction site');
   const close = () => {
     useGame.setState({ toolboxOpen: false });
     play('click');
@@ -87,7 +89,7 @@ export function Toolbox({
                       }}
                       title={open ? tr('toolbox.addTitle') : tr('toolbox.notFoundTitle')}
                     >
-                      {open ? t.label : '🔒 ' + t.label}
+                      {open ? displayInlineCode(t.label, codeLang) : '🔒 ' + displayInlineCode(t.label, codeLang)}
                     </button>
                     <p>
                       {open ? meaning : tr('toolbox.notFoundDesc')}
@@ -123,7 +125,7 @@ export function Toolbox({
                     play('click');
                   }}
                 >
-                  {p}
+                  {displayPlace(p, codeLang)}
                 </button>
               ))}
             </div>

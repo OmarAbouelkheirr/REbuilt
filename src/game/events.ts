@@ -4,7 +4,14 @@ import { requestSettlerLine } from './assistant/settlerLineClient';
 import { libraryEntry } from './content/library';
 import { MISSIONS } from './content/missions';
 import { t } from './i18n';
-import { professionLabel, professionRoleDesc, resourceLabel, translateSimText } from './i18n/content';
+import {
+  displayMachineName,
+  formatRepairedToast,
+  professionLabel,
+  professionRoleDesc,
+  resourceLabel,
+  translateSimText,
+} from './i18n/content';
 import { burst, pulseRing, shakeCamera } from './scene/effects/vfxQueue';
 import { noteMissionCompleted, noteMissionStarted, noteRuntimeError } from './report/learningJournal';
 import { saveGame } from './session';
@@ -55,7 +62,7 @@ export function handleGameEvents(world: GameWorld, events: GameEvent[]): void {
         pulseRing(e.x, e.z, 'amber', 9);
         shakeCamera(0.4);
         play('repair');
-        st.toast(t('events.repaired', { label: e.label }, '{label} repaired'), 'good');
+        st.toast(formatRepairedToast(e.label), 'good');
         break;
       case 'machine-error': {
         noteRuntimeError(e.message);
@@ -67,7 +74,7 @@ export function handleGameEvents(world: GameWorld, events: GameEvent[]): void {
             t(
               'events.machineStopped',
               {
-                name: m?.name ?? t('events.aMachine', undefined, 'A machine'),
+                name: m ? displayMachineName(m.name) : t('events.aMachine', undefined, 'A machine'),
                 line: e.line,
                 msg: e.message,
               },

@@ -45,12 +45,18 @@ vi.mock('../../src/game/store', () => ({
   ),
 }));
 
+let mockedLocale: 'en' | 'ar-EG' = 'en';
+
+vi.mock('../../src/game/i18n', () => ({
+  useLocale: () => mockedLocale,
+}));
+
 import { useHubSpeech } from '../../src/game/audio/useHubSpeech';
 
 function renderHook(
   ids: Array<string | null | undefined>,
   key: string | null,
-  lang: 'en' | 'ar' = 'en',
+  lang?: 'en' | 'ar',
 ) {
   cursor = 0;
   useHubSpeech(ids, key, lang);
@@ -70,6 +76,7 @@ describe('useHubSpeech regression guards', () => {
     setVolume.mockClear();
     storeState.settings = { volume: 0.8, hubVoice: true };
     storeState.profile = { age_band: 'under_10' };
+    mockedLocale = 'en';
   });
 
   it('plays a voiced nudge once with the requested language and stops its token on unmount', () => {
@@ -125,5 +132,26 @@ describe('useHubSpeech regression guards', () => {
       enabled: false,
     });
     expect(stop).toHaveBeenCalled();
+  });
+
+  it('defaults spoken language to active UI locale when lang is omitted', () => {
+    mockedLocale = 'ar-EG';
+    renderHook(['opening.1'], 'opening-1');
+    expect(speak).toHaveBeenCalledWith(['opening.1'], {
+      lang: 'ar',
+      ageBand: 'under_10',
+      volume: 0.8,
+      enabled: true,
+    });
+
+    mockedLocale = 'en';
+    renderHook(['opening.1'], 'opening-1');
+    expect(speak).toHaveBeenCalledTimes(2);
+    expect(speak).toHaveBeenLastCalledWith(['opening.1'], {
+      lang: 'en',
+      ageBand: 'under_10',
+      volume: 0.8,
+      enabled: true,
+    });
   });
 });

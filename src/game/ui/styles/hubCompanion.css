@@ -158,8 +158,7 @@
   line-height: 1.18;
   white-space: nowrap;
 }
-.hv-console .hub-voice-state-en { font-size: 0.78rem; }
-.hv-console .hub-voice-state-ar { color: var(--signal); text-align: left; font-size: 0.8rem; }
+.hv-console .hub-voice-state-label { font-size: 0.8rem; color: var(--signal); }
 .hv-console .hub-voice-stop {
   display: grid;
   place-items: center;

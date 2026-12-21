@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { displayCode, useCodeLanguage } from '../../i18n';
 import type { GameWorld } from '../../sim/world';
 import { useGame } from '../../store';
 import { buildParentReport, type AiParentNotes, type HintBar, type SkillRow } from '../../report/parentReport';
@@ -239,12 +240,13 @@ function InteractiveCodeBlueprint({
   source: string;
   explanationAr: string[];
 }) {
+  const codeLang = useCodeLanguage();
   const [activeLine, setActiveLine] = useState<number>(0);
   const codeLines = useMemo(() => source.split('\n').filter((raw) => raw.trim().length > 0), [source]);
 
   return (
     <div className="blueprint-split">
-      <div className="blueprint-code" dir="ltr">
+      <div className="blueprint-code" dir={codeLang === 'ar' ? 'rtl' : 'ltr'}>
         <div className="blueprint-bar">
           <span className="blueprint-filename">{name}</span>
           <span className="blueprint-tag">REBOOT SCRIPT</span>
@@ -259,7 +261,7 @@ function InteractiveCodeBlueprint({
               onClick={() => setActiveLine(idx)}
             >
               <span className="bp-no">{String(idx + 1).padStart(2, '0')}</span>
-              <code>{line}</code>
+              <code>{displayCode(line)}</code>
             </button>
           ))}
         </div>
@@ -291,6 +293,7 @@ export function ParentReportModal({ world }: { world: GameWorld }) {
   const journal = useMemo(() => loadLearningJournal(), []);
   const [ai, setAi] = useState<AiParentNotes | null>(null);
   const [tab, setTab] = useState<AtlasTab>('atlas');
+  const codeLang = useCodeLanguage();
   const [tourActive, setTourActive] = useState(true);
   const [resetSignal, setResetSignal] = useState(0);
   const [replayStep, setReplayStep] = useState<number | null>(null);
@@ -404,9 +407,9 @@ export function ParentReportModal({ world }: { world: GameWorld }) {
         />
       </div>
 
-      {/* Top Floating Studio Header + Mode Tabs */}
-      <header className="atlas-topbar" dir="rtl">
-        <div className="atlas-brand">
+      {/* Top Floating Studio Header + Mode Tabs (Close button stays on far right in all locales) */}
+      <header className="atlas-topbar" dir="ltr">
+        <div className="atlas-brand" dir="rtl">
           <span className="atlas-tag">REBOOT // ATLAS</span>
           <div className="atlas-identity">
             <strong>{report.heroName}</strong>
@@ -416,7 +419,7 @@ export function ParentReportModal({ world }: { world: GameWorld }) {
           </div>
         </div>
 
-        <nav className="atlas-tabs" aria-label="أقسام التقرير">
+        <nav className="atlas-tabs" dir="rtl" aria-label="أقسام التقرير">
           <button
             type="button"
             className={tab === 'atlas' ? 'is-active' : ''}
@@ -441,11 +444,11 @@ export function ParentReportModal({ world }: { world: GameWorld }) {
         </nav>
 
         <div className="atlas-top-actions">
-          <button type="button" className="atlas-btn atlas-btn-amber" onClick={() => window.print()}>
+          <button type="button" className="atlas-btn atlas-btn-amber" dir="rtl" onClick={() => window.print()}>
             <IconPrint />
             <span>حفظ PDF</span>
           </button>
-          <button type="button" className="atlas-btn" onClick={close}>
+          <button type="button" className="atlas-btn" dir="rtl" onClick={close}>
             <IconClose />
             <span>إغلاق</span>
           </button>
@@ -712,7 +715,9 @@ export function ParentReportModal({ world }: { world: GameWorld }) {
           {report.proud && (
             <section className="cert-section">
               <h2>{report.labels.proudHeadingAr}: {report.proud.name}</h2>
-              <pre className="cert-code" dir="ltr">{report.proud.source}</pre>
+              <pre className="cert-code" dir={codeLang === 'ar' ? 'rtl' : 'ltr'}>
+                {displayCode(report.proud.source, codeLang)}
+              </pre>
             </section>
           )}
 

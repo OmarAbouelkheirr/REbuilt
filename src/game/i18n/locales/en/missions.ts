@@ -25,9 +25,11 @@ export const enMissions: TranslationDict = {
   'mission.1.outro.1': 'Wait — that hauler on the road is still looping! Let’s fix it so it can haul for us.',
 
   'mission.obj.gather-hub.text': 'Gather scrap and carry it to the Central Hub',
-  'mission.obj.gather-hub.howTo': 'Click the scrap pile to gather Materials, then click the Central Hub to deliver them.',
+  'mission.obj.gather-hub.howTo':
+    'Left-click the scrap pile and press Gather (or right-click it), then deliver Materials to the Central Hub.',
   'mission.obj.gather-hub.actionLabel': 'Gather / Deliver',
-  'mission.obj.gather-hub.hint.0': 'Click the scrap pile to pick up Materials, then click the Central Hub to deliver them.',
+  'mission.obj.gather-hub.hint.0':
+    'Left-click the scrap pile and press Gather (or right-click it), then left-click the Central Hub and press Deliver (or right-click it).',
   'mission.obj.gather-hub.hint.1': 'Or press Show on Map to see where the scrap pile is.',
 
   'mission.obj.boot-hub.text': 'Boot the Central Hub (guided startup)',
@@ -36,9 +38,11 @@ export const enMissions: TranslationDict = {
   'mission.obj.boot-hub.hint.0': 'Press "Boot Hub" to open the guided startup sequence. Follow the glowing steps — no coding needed yet!',
 
   'mission.obj.gather-gen.text': 'Carry scrap to the Generator',
-  'mission.obj.gather-gen.howTo': 'Click the scrap pile to gather Materials, then click the Generator to deliver them.',
+  'mission.obj.gather-gen.howTo':
+    'Left-click the scrap pile and press Gather (or right-click it), then deliver Materials to the Generator.',
   'mission.obj.gather-gen.actionLabel': 'Gather / Deliver',
-  'mission.obj.gather-gen.hint.0': 'Pick up Materials from the scrap pile, then click the damaged Generator to deliver them.',
+  'mission.obj.gather-gen.hint.0':
+    'Left-click the scrap pile and press Gather (or right-click it), then right-click the damaged Generator to deliver.',
 
   'mission.obj.start-gen.text': 'Start the Generator (guided startup)',
   'mission.obj.start-gen.howTo': 'Click the Generator and press Start Generator to solve its logic gate circuit.',
@@ -72,10 +76,10 @@ export const enMissions: TranslationDict = {
   'mission.obj.order.hint.1': 'Cart-1 has to be at the scrap pile and pick up before it can drop anything at the hub.',
 
   'mission.obj.request-pump-site.text': "Ruth's request: Deliver materials to the Water Pump site",
-  'mission.obj.request-pump-site.howTo': 'Ticket #2 · Water Pump intro: haul from scrap pile to building site (coder: return to hub).',
+  'mission.obj.request-pump-site.howTo': 'Water Pump site: haul materials from the scrap pile to the building site, and return to the Hub at the end.',
   'mission.obj.request-pump-site.actionLabel': 'Program Cart-1',
   'mission.obj.request-pump-site.hint.0': 'Soon we will grow crops and they need water! Deliver materials to the Water Pump site.',
-  'mission.obj.request-pump-site.hint.1': 'Ticket #2 · Water Pump intro: haul from scrap pile to building site (coder: return to hub).',
+  'mission.obj.request-pump-site.hint.1': 'Water Pump site: haul materials from the scrap pile to the building site, and return to the Hub at the end.',
 
   // ── Chapter 3: Routes, Counters & Decisions ─────────────────────────────────
   'mission.3.act': 'Chapter 3',
@@ -105,10 +109,10 @@ export const enMissions: TranslationDict = {
   'mission.obj.conditions.hint.1': 'Check before dropping: "if hub is full:" then wait or stop, "else:" drop all.',
 
   'mission.obj.request-lamp-night.text': "Teo's request: Program the Floodlight: ON at night, OFF by day",
-  'mission.obj.request-lamp-night.howTo': 'Ticket #1 · Floodlight: ON at night · OFF by day · OFF if battery < 20%.',
+  'mission.obj.request-lamp-night.howTo': 'Floodlight control: turn ON at night, OFF by day, and OFF if battery is below 20%.',
   'mission.obj.request-lamp-night.actionLabel': 'Open Building Code',
   'mission.obj.request-lamp-night.hint.0': 'Chief! The floodlight stays ON at noon and leaves us in the dark at night — work is stuck.',
-  'mission.obj.request-lamp-night.hint.1': 'Ticket #1 · Floodlight: ON at night · OFF by day · OFF if battery < 20%.',
+  'mission.obj.request-lamp-night.hint.1': 'Floodlight control: turn ON at night, OFF by day, and OFF if battery is below 20%.',
 
   // ── Chapter 4: Solve Camp Problems ──────────────────────────────────────────
   'mission.4.act': 'Chapter 4',
@@ -157,10 +161,10 @@ export const enMissions: TranslationDict = {
   'mission.obj.night-lamp.hint.1': 'Click the Floodlight → Program. Use the + buttons: "if is_night", "turn on", "else", "turn off", then ▶ Run.',
 
   'mission.obj.request-farm-night-light.text': "Ruth's request: Light the Hydro Farm at night (≤ 24m Floodlight rule)",
-  'mission.obj.request-farm-night-light.howTo': 'Ticket #3 · Farm Lighting: place/program a floodlight within 24m of the Hydro Farm (ON at night, OFF by day).',
+  'mission.obj.request-farm-night-light.howTo': 'Farm lighting: place and program a floodlight within 24m of the Hydro Farm so it turns ON at night and OFF by day.',
   'mission.obj.request-farm-night-light.actionLabel': 'Open Building Code',
   'mission.obj.request-farm-night-light.hint.0': 'Chief, crops crawl at night in the dark! Put a floodlight near the farm with a night rule.',
-  'mission.obj.request-farm-night-light.hint.1': 'Ticket #3 · Farm Lighting: place/program a floodlight within 24m of the Hydro Farm (ON at night, OFF by day).',
+  'mission.obj.request-farm-night-light.hint.1': 'Farm lighting: place and program a floodlight within 24m of the Hydro Farm so it turns ON at night and OFF by day.',
 
   // ── Chapter 5: Buildings, Functions & Logs ──────────────────────────────────
   'mission.5.act': 'Chapter 5',
@@ -210,10 +214,10 @@ export const enMissions: TranslationDict = {
   'mission.obj.log-building.hint.0': 'Open Workshop Code, add `say "Kit ready"` (or `print "Kit ready"`), and press Run Building Code to see it appear in the Log Console!',
 
   'mission.obj.request-two-carts.text': "Mara's request: Share one function across both carts",
-  'mission.obj.request-two-carts.howTo': 'Ticket #8 · Two Carts: define a shared function (coder: with parameters) used for both carts.',
+  'mission.obj.request-two-carts.howTo': 'Two carts: define one shared function with parameters so both carts can use it.',
   'mission.obj.request-two-carts.actionLabel': 'Program Cart-1',
   'mission.obj.request-two-carts.hint.0': 'Each cart has separate code and one keeps messing up! Make one shared function for both.',
-  'mission.obj.request-two-carts.hint.1': 'Ticket #8 · Two Carts: define a shared function (coder: with parameters) used for both carts.',
+  'mission.obj.request-two-carts.hint.1': 'Two carts: define one shared function with parameters so both carts can use it.',
 
   // ── Chapter 6: Supply Network (Lists) ───────────────────────────────────────
   'mission.6.act': 'Chapter 6',
@@ -243,10 +247,10 @@ export const enMissions: TranslationDict = {
   'mission.obj.list-sites.hint.1': 'Store those site names in a list and use one "for each" loop to haul materials to each site.',
 
   'mission.obj.request-site-list.text': "Mara's request: Supply the new building sites using a list and for each",
-  'mission.obj.request-site-list.howTo': 'Ticket #9 · Site List: store sites in a list and loop with for each (coder: skip finished sites).',
+  'mission.obj.request-site-list.howTo': 'Site list: store the building sites in a list, loop through them with for each, and skip finished sites.',
   'mission.obj.request-site-list.actionLabel': 'Program Cart-1',
   'mission.obj.request-site-list.hint.0': 'Placed a Shelter and a Battery Bank site! Put them in a list with for each.',
-  'mission.obj.request-site-list.hint.1': 'Ticket #9 · Site List: store sites in a list and loop with for each (coder: skip finished sites).',
+  'mission.obj.request-site-list.hint.1': 'Site list: store the building sites in a list, loop through them with for each, and skip finished sites.',
 
   // ── Chapter 7: Never Stop (Error Handling) ──────────────────────────────────
   'mission.7.act': 'Chapter 7',
@@ -266,10 +270,10 @@ export const enMissions: TranslationDict = {
   'mission.obj.catch-error.hint.2': 'Think about how Cart-1 can recover and keep serving the camp instead of stopping on the first error.',
 
   'mission.obj.request-warehouse-full.text': "Teo's request: Recover when the Warehouse is full (try / on error → hub)",
-  'mission.obj.request-warehouse-full.howTo': 'Ticket #10 · Warehouse Full: wrap drop in try / on error and fall back to hub (coder: log where it failed).',
+  'mission.obj.request-warehouse-full.howTo': 'Warehouse full: wrap unloading in try / on error, fall back to the Hub, and log where it failed.',
   'mission.obj.request-warehouse-full.actionLabel': 'Program Cart-1',
   'mission.obj.request-warehouse-full.hint.0': 'The Warehouse is full and Cart-1 crashed! Wrap delivery in try / on error and go to hub.',
-  'mission.obj.request-warehouse-full.hint.1': 'Ticket #10 · Warehouse Full: wrap drop in try / on error and fall back to hub (coder: log where it failed).',
+  'mission.obj.request-warehouse-full.hint.1': 'Warehouse full: wrap unloading in try / on error, fall back to the Hub, and log where it failed.',
 
   // ── Chapter 8: Radio Tower (Encoding) ───────────────────────────────────────
   'mission.8.act': 'Chapter 8',
@@ -294,10 +298,10 @@ export const enMissions: TranslationDict = {
   'mission.obj.nadia-dawn.hint.0': 'Scout Nadia is on her way to the Hub. Watch for her arrival and welcome her to camp!',
 
   'mission.obj.request-lamp-battery.text': "Teo's request: Protect the battery: turn off the Floodlight when battery is low",
-  'mission.obj.request-lamp-battery.howTo': 'Ticket #2 · Floodlight battery guard: ON at night when battery >= 10..40%, OFF at 5%, OFF by day.',
+  'mission.obj.request-lamp-battery.howTo': 'Floodlight battery guard: turn ON at night when battery >= 10..40%, OFF at 5%, and OFF by day.',
   'mission.obj.request-lamp-battery.actionLabel': 'Open Building Code',
   'mission.obj.request-lamp-battery.hint.0': 'The floodlight stayed ON and drained our battery! At what % should we turn it off even at night?',
-  'mission.obj.request-lamp-battery.hint.1': 'Ticket #2 · Floodlight battery guard: ON at night when battery >= 10..40%, OFF at 5%, OFF by day.',
+  'mission.obj.request-lamp-battery.hint.1': 'Floodlight battery guard: turn ON at night when battery >= 10..40%, OFF at 5%, and OFF by day.',
 
   // ── Chapter 9: Outer Valley (Delegation) ────────────────────────────────────
   'mission.9.act': 'Chapter 9',
@@ -336,9 +340,9 @@ export const enMissions: TranslationDict = {
   'mission.obj.far-valley.hint.0': 'Reuse your explore + "when nadia returns:" pattern with the "far valley" destination.',
 
   'mission.obj.request-nadia-explore.text': "Nadia's request: Send Nadia to explore the far valley and handle when nadia returns",
-  'mission.obj.request-nadia-explore.howTo': 'Ticket #12 · Delegation: dispatch Nadia to the far valley and handle her report on return.',
+  'mission.obj.request-nadia-explore.howTo': 'Send Nadia to explore the far valley and handle her report when she returns.',
   'mission.obj.request-nadia-explore.hint.0': 'Send me to explore the far valley, and decide what to do when I return!',
-  'mission.obj.request-nadia-explore.hint.1': 'Ticket #12 · Delegation: dispatch Nadia to the far valley and handle her report on return.',
+  'mission.obj.request-nadia-explore.hint.1': 'Send Nadia to explore the far valley and handle her report when she returns.',
 
   // ── Side Requests ───────────────────────────────────────────────────────────
   'request.cart2.title': 'The hauler by the scrap',

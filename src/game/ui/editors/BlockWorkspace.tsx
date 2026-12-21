@@ -3,7 +3,17 @@ import * as B from 'blockly/core';
 import * as ar from 'blockly/msg/ar';
 import * as en from 'blockly/msg/en';
 import { useEffect, useRef, useState } from 'react';
-import { getLocale, t, useLocale, type Locale } from '../../i18n';
+import { IDENT_RE, translateNameToArabic, translatePlaceToArabic } from '../../../script';
+import {
+  displayCode,
+  getEffectiveCodeLanguage,
+  getLocale,
+  t,
+  useCodeLanguage,
+  useLocale,
+  type CodeLanguage,
+  type Locale,
+} from '../../i18n';
 import type { Task } from '../../learningPath';
 import type { GameWorld } from '../../sim/world';
 import type { Machine, Program } from '../../sim/types';
@@ -38,39 +48,78 @@ function applyBlocklyLocale(locale: Locale) {
 
 const dropdown = (options: string[][]) => ({ type: 'field_dropdown', name: 'VALUE', options });
 const text = (name: string, value: string) => ({ type: 'field_input', name, text: value, spellcheck: false });
-const placeLabel = (p: string) => (p === 'hub' ? 'Hub' : p);
+const placeLabel = (p: string, codeLang: CodeLanguage = 'en') =>
+  codeLang === 'ar' ? translatePlaceToArabic(p) : p === 'hub' ? 'Hub' : p;
+
+/** Pure-Arabic block labels (dropping English parentheticals) when Arabic code mode is on. */
+// A bracket alone in its own label has no Arabic beside it, so the marks tell the browser to mirror it.
+const AR_CODE_BLOCK_LABELS: Record<string, string> = {
+  whenRun: 'عند التشغيل',
+  define: 'دالة %1 \u200F(\u200F %2 \u200F)\u200F',
+  drive: 'روح %1',
+  drivePrefix: 'روح',
+  collect: 'شيل مواد',
+  drop: 'نزّل الكل',
+  repeat: 'كرّر %1 مرات',
+  forever: 'كرّر على طول',
+  check: 'لو المركز مليان',
+  else: 'غير كده',
+  stop: 'اقف',
+  wait: 'استنى 2 ثانية',
+  set: 'خلّي المشاوير تبقى %1',
+  count: 'زوّد المشاوير بـ 1',
+  say: 'قول %1',
+  call: 'نفّذ %1 \u200F(\u200F %2 \u200F)\u200F',
+  let: 'خلّي %1 يبقى ناتج %2',
+  ret: 'رجّع %1',
+  list: 'خلّي %1 تبقى قائمة \u200F[\u200F %2 \u200F]\u200F',
+  each: 'لكل %1 في %2',
+  try: 'جرّب',
+  onError: 'لو حصلت مشكلة',
+};
+
 /** Construction sites that exist right now ("solar 2 site"), refreshed when the workspace opens. */
 let liveSites: string[] = [];
-let registeredCartLocale: Locale | null = null;
+let registeredCartKey: string | null = null;
 
-/** Registers (or refreshes) Cart-1 Blockly blocks using the active locale's labels. */
-export function registerCartBlocks(locale: Locale = getLocale()) {
-  if (registeredCartLocale === locale && B.Blocks.cart_run) return;
-  registeredCartLocale = locale;
+/** Registers (or refreshes) Cart-1 Blockly blocks using the active locale & code language. */
+export function registerCartBlocks(
+  locale: Locale = getLocale(),
+  codeLang: CodeLanguage = getEffectiveCodeLanguage(),
+) {
+  const regKey = `${locale}:${codeLang}`;
+  if (registeredCartKey === regKey && B.Blocks.cart_run) return;
+  registeredCartKey = regKey;
   applyBlocklyLocale(locale);
+  const isArCode = codeLang === 'ar';
+  const lbl = (key: string, fallback: string) =>
+    isArCode && AR_CODE_BLOCK_LABELS[key] ? AR_CODE_BLOCK_LABELS[key] : t(`blocks.${key}`, undefined, fallback);
   delete B.Blocks.cart_run;
   delete B.Blocks.cart_define;
   for (const key of Object.keys(parts)) delete B.Blocks['cart_' + key];
   const definitions = Object.entries(parts).map(([key, [label, group]]) => {
     const args0 =
       key === 'drive'
-        ? [dropdown(places.map((p) => [placeLabel(p), p]))]
+        ? [dropdown(places.map((p) => [placeLabel(p, codeLang), p]))]
         : key === 'call'
-          ? [text('NAME', 'bring_scrap'), text('ARGS', '')]
+          ? [text('NAME', isArCode ? 'هات_الخردة' : 'bring_scrap'), text('ARGS', '')]
           : key === 'let'
-            ? [text('VAR', 'dest'), text('FN', 'pick_dest')]
+            ? [text('VAR', isArCode ? 'على_فين' : 'dest'), text('FN', isArCode ? 'اختار_المكان' : 'pick_dest')]
             : key === 'list'
-              ? [text('VAR', 'piles'), text('ITEMS', 'scrap pile, east scrap pile')]
+              ? [
+                  text('VAR', isArCode ? 'الأكوام' : 'piles'),
+                  text('ITEMS', isArCode ? 'كومة الخردة، كومة الخردة الشرقية' : 'scrap pile, east scrap pile'),
+                ]
               : key === 'each'
-                ? [text('ITEM', 'pile'), text('LIST', 'piles')]
+                ? [text('ITEM', isArCode ? 'كومة' : 'pile'), text('LIST', isArCode ? 'الأكوام' : 'piles')]
                 : key === 'ret'
-                  ? [dropdown(places.map((p) => [placeLabel(p), p]))]
+                  ? [dropdown(places.map((p) => [placeLabel(p, codeLang), p]))]
                   : key === 'say'
                     ? [
                         dropdown([
-                          ['trips', 'trips'],
-                          ['Trip done!', '"Trip done!"'],
-                          ['Skipping empty pile', '"Skipping empty pile"'],
+                          [isArCode ? 'المشاوير' : 'trips', 'trips'],
+                          [isArCode ? 'المشوار خلص!' : 'Trip done!', '"Trip done!"'],
+                          [isArCode ? 'بفوّت كومة فاضية' : 'Skipping empty pile', '"Skipping empty pile"'],
                         ]),
                       ]
                     : key === 'set' || key === 'repeat'
@@ -92,13 +141,13 @@ export function registerCartBlocks(locale: Locale = getLocale()) {
     const otherwise =
       key === 'check'
         ? {
-            message2: t('blocks.else', undefined, 'else'),
+            message2: lbl('else', 'else'),
             message3: '%1',
             args3: [{ type: 'input_statement', name: 'OTHER' }],
           }
         : key === 'try'
           ? {
-              message2: t('blocks.onError', undefined, 'on error'),
+              message2: lbl('onError', 'on error'),
               message3: '%1',
               args3: [{ type: 'input_statement', name: 'OTHER' }],
             }
@@ -106,7 +155,7 @@ export function registerCartBlocks(locale: Locale = getLocale()) {
     return {
       type: 'cart_' + key,
       colour: colours[group],
-      message0: t(`blocks.${key}`, undefined, label),
+      message0: lbl(key, label),
       args0,
       ...body,
       ...otherwise,
@@ -118,15 +167,15 @@ export function registerCartBlocks(locale: Locale = getLocale()) {
   B.common.defineBlocksWithJsonArray([
     {
       type: 'cart_run',
-      message0: t('blocks.whenRun', undefined, 'When Run'),
+      message0: lbl('whenRun', 'When Run'),
       colour: colours.run,
       nextStatement: null,
       hat: 'cap',
     },
     {
       type: 'cart_define',
-      message0: t('blocks.define', undefined, defineLabel[0]),
-      args0: [text('NAME', 'bring_scrap'), text('PARAMS', '')],
+      message0: lbl('define', defineLabel[0]),
+      args0: [text('NAME', isArCode ? 'هات_الخردة' : 'bring_scrap'), text('PARAMS', '')],
       message1: '%1',
       args1: [{ type: 'input_statement', name: 'BODY' }],
       colour: colours[defineLabel[1]],
@@ -136,7 +185,7 @@ export function registerCartBlocks(locale: Locale = getLocale()) {
     ...definitions,
   ]);
   // Inside a function, "drive to" also offers the function's inputs (source, dest).
-  const drivePrefix = t('blocks.drivePrefix', undefined, 'drive to');
+  const drivePrefix = lbl('drivePrefix', 'drive to');
   B.Blocks.cart_drive = {
     init(this: B.Block) {
       this.appendDummyInput()
@@ -149,12 +198,15 @@ export function registerCartBlocks(locale: Locale = getLocale()) {
             );
             const loopVars = (ws?.getBlocksByType('cart_each', false) ?? [])
               .map((b) => String(b.getFieldValue('ITEM') ?? '').trim())
-              .filter((v) => /^[A-Za-z_]\w*$/.test(v));
+              .filter((v) => IDENT_RE.test(v));
             const current = this.getValue();
             const named = [...places, ...liveSites];
-            return [...new Set([...named, ...inputs, ...loopVars, ...(current ? [current] : [])])].map(
-              (p) => [named.includes(p) || isSiteName(p) ? placeLabel(p) : '(' + p + ')', p],
-            );
+            return [...new Set([...named, ...inputs, ...loopVars, ...(current ? [current] : [])])].map((p) => [
+              named.includes(p) || isSiteName(p)
+                ? placeLabel(p, codeLang)
+                : '(' + (isArCode ? translateNameToArabic(p) : p) + ')',
+              p,
+            ]);
           }),
           'VALUE',
         );
@@ -275,6 +327,7 @@ function wrapInTry(ws: B.WorkspaceSvg) {
 const definedFunctions = (ws: B.Workspace) => ws.getTopBlocks(true).filter((b) => b.type === 'cart_define');
 export default function BlockWorkspace({ world, program, machine, task, preview }: Props) {
   const locale = useLocale();
+  const codeLang = useCodeLanguage();
   const host = useRef<HTMLDivElement>(null);
   const handle = useRef<B.WorkspaceSvg | null>(null);
   const lineIds = useRef<string[]>([]);
@@ -288,9 +341,12 @@ export default function BlockWorkspace({ world, program, machine, task, preview 
   useEffect(() => {
     const node = host.current!;
     liveSites = constructionSites(world);
-    registerCartBlocks(locale);
+    registerCartBlocks(locale, codeLang);
+    const isArCode = codeLang === 'ar';
     const ws = B.inject(node, {
       renderer: 'zelos',
+      rtl: isArCode,
+      toolboxPosition: isArCode ? 'end' : 'start',
       toolbox: toolbox(task),
       sounds: false,
       media: import.meta.env.DEV ? '/node_modules/blockly/media/' : '/blockly-media/',
@@ -314,13 +370,13 @@ export default function BlockWorkspace({ world, program, machine, task, preview 
     let root: B.Block | undefined;
     const saved = program.blockDraft;
     try {
-      if (saved && saved.source === program.source) {
+      if (!isArCode && saved && saved.source === program.source) {
         B.serialization.workspaces.load(saved.state, ws);
         root = ws.getTopBlocks(false).find((b) => b.type === 'cart_run');
       }
       if (!root) {
         ws.clear();
-        const read = readProgram(program.source);
+        const read = readProgram(program.source, codeLang);
         // Functions first, so "drive to (source)" finds its input when the call sites load.
         for (const def of read.defs) B.serialization.blocks.append(def, ws);
         root = B.serialization.blocks.append(read.root, ws);
@@ -340,7 +396,7 @@ export default function BlockWorkspace({ world, program, machine, task, preview 
       const defs = definedFunctions(ws)
         .map((d) => B.serialization.blocks.save(d))
         .filter((d): d is NonNullable<typeof d> => !!d);
-      const out = writeProgram(stack, defs);
+      const out = writeProgram(stack, defs, codeLang);
       lineIds.current = out.ids;
       setCanWrap(
         task === 'conditions'
@@ -385,7 +441,7 @@ export default function BlockWorkspace({ world, program, machine, task, preview 
       handle.current = null;
       ws.dispose();
     };
-  }, [program, world, task, locale]);
+  }, [program, world, task, locale, codeLang]);
   useEffect(() => {
     handle.current?.highlightBlock(lineIds.current[active - 1] ?? null);
   }, [active, program.source]);
@@ -509,12 +565,14 @@ export default function BlockWorkspace({ world, program, machine, task, preview 
         <details className="code-peek" open>
           <summary>{t('blocks.liveCode', undefined, 'Live code')}</summary>
           <pre>
-            {program.source.split('\n').map((s, i) => (
-              <span key={i} className={active === i + 1 ? 'is-on' : ''}>
-                {s}
-                {'\n'}
-              </span>
-            ))}
+            {displayCode(program.source, codeLang)
+              .split('\n')
+              .map((s, i) => (
+                <span key={i} className={active === i + 1 ? 'is-on' : ''}>
+                  {s}
+                  {'\n'}
+                </span>
+              ))}
           </pre>
         </details>
       )}
