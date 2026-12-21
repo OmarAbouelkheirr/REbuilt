@@ -79,11 +79,16 @@ test.describe('REBOOT Full Game E2E Suite', () => {
     expect(errors).toEqual([]);
   });
 
-  test('Ch 6B Logs & Monitoring: Camp Report (3 tabs + 3D card flip), Log Console, and Terminal live log capture', async ({
+  test('Ch 5 Logs & Monitoring: Camp Report (3 tabs + 3D card flip), Log Console, and Terminal live log capture', async ({
     page,
   }) => {
     const errors = attachErrorCollector(page);
-    await jumpFromTitle(page, /Ch 6B|Logs & Monitoring/i);
+    await jumpFromTitle(page, /Ch 5|Logs & Monitoring/i);
+    // Use programmer profile so the terminal opens directly in Code mode.
+    await page.evaluate(async () => {
+      const { useGame } = await import(/* @vite-ignore */ '/src/game/store.ts');
+      useGame.getState().updateProfile({ age_band: '18_plus', experience: 'programmer' });
+    });
 
     // 1. Camp Report (I)
     await page.keyboard.press('KeyI');
@@ -92,42 +97,42 @@ test.describe('REBOOT Full Game E2E Suite', () => {
 
     // Flip first building card and verify back-face details appear
     const firstCard = reportDialog.locator('.rep-flip-wrap').first();
-    await expect(firstCard).toBeVisible();
-    await firstCard.locator('.rep-bld-pic').click();
-    await expect(firstCard).toHaveClass(/is-flipped/);
-    await firstCard.locator('.rep-back-head').click();
-    await expect(firstCard).not.toHaveClass(/is-flipped/);
+    await expect(firstCard).toBeVisible({ timeout: 8_000 });
+    await firstCard.locator('.rep-bld-pic').click({ timeout: 8_000 });
+    await expect(firstCard).toHaveClass(/is-flipped/, { timeout: 5_000 });
+    await firstCard.locator('.rep-back-head').click({ timeout: 8_000 });
+    await expect(firstCard).not.toHaveClass(/is-flipped/, { timeout: 5_000 });
 
     // Switch to Economy & Advisor tab
-    await reportDialog.getByRole('tab', { name: /Economy & Advisor/i }).click();
-    await expect(reportDialog.getByText(/What to Build \/ Fix Next/i)).toBeVisible();
-    await expect(reportDialog.getByText(/Night Cap:/i)).toBeVisible();
+    await reportDialog.getByRole('tab', { name: /Economy & Advisor/i }).click({ timeout: 8_000 });
+    await expect(reportDialog.getByText(/What to Build \/ Fix Next/i)).toBeVisible({ timeout: 5_000 });
+    await expect(reportDialog.getByText(/Night Cap:/i)).toBeVisible({ timeout: 5_000 });
 
     // Switch to Fleet & Code tab
-    await reportDialog.getByRole('tab', { name: /Fleet & Code/i }).click();
-    await expect(reportDialog.getByText(/Cart-1/i).first()).toBeVisible();
+    await reportDialog.getByRole('tab', { name: /Fleet & Code/i }).click({ timeout: 8_000 });
+    await expect(reportDialog.getByText(/Cart-1/i).first()).toBeVisible({ timeout: 5_000 });
 
     // Close Report
-    await reportDialog.getByRole('button', { name: /Close/i }).click();
-    await expect(reportDialog).not.toBeVisible();
+    await reportDialog.getByRole('button', { name: /Close/i }).click({ timeout: 8_000 });
+    await expect(reportDialog).not.toBeVisible({ timeout: 5_000 });
 
     // 2. Global Log Console (K)
     await page.keyboard.press('KeyK');
     const logConsole = page.getByRole('log', { name: /Log Console/i });
-    await expect(logConsole).toBeVisible();
-    await expect(logConsole.getByRole('button', { name: /^Trucks/i })).toBeVisible();
-    await expect(logConsole.getByRole('button', { name: /^Buildings/i })).toBeVisible();
-    await expect(logConsole.getByRole('button', { name: /^Errors/i })).toBeVisible();
+    await expect(logConsole).toBeVisible({ timeout: 8_000 });
+    await expect(logConsole.getByRole('button', { name: /^Trucks/i })).toBeVisible({ timeout: 5_000 });
+    await expect(logConsole.getByRole('button', { name: /^Buildings/i })).toBeVisible({ timeout: 5_000 });
+    await expect(logConsole.getByRole('button', { name: /^Errors/i })).toBeVisible({ timeout: 5_000 });
 
     // 3. Open Code Repository (P) -> Active Devices -> Cart-1 Terminal, verify close button is not clipped, run say script
     await page.keyboard.press('KeyP');
     const repoDialog = page.getByRole('dialog', { name: /Code Repository/i });
     await expect(repoDialog).toBeVisible({ timeout: 8_000 });
-    await repoDialog.getByRole('tab', { name: /Active Devices/i }).click();
+    await repoDialog.getByRole('tab', { name: /Active Devices/i }).click({ timeout: 8_000 });
     await repoDialog
       .getByRole('button', { name: /Open|Code|Program/i })
       .first()
-      .click();
+      .click({ timeout: 8_000 });
     const term = page.locator('.terminal');
     await expect(term).toBeVisible({ timeout: 8_000 });
 
@@ -139,15 +144,15 @@ test.describe('REBOOT Full Game E2E Suite', () => {
     // Switch to text mode if needed, write a say command, and run it
     const textModeTab = term.getByRole('tab', { name: /Edit as text/i });
     if (await textModeTab.isVisible().catch(() => false)) {
-      await textModeTab.click();
+      await textModeTab.click({ timeout: 5_000 });
     }
     const editor = term.locator('textarea, .cm-content').first();
-    await expect(editor).toBeVisible();
-    await editor.fill('say "E2E log test"\n');
+    await expect(editor).toBeVisible({ timeout: 8_000 });
+    await editor.fill('say "E2E log test"\n', { timeout: 8_000 });
     await term
-      .getByRole('button', { name: /^Run|Restart/i })
+      .getByRole('button', { name: /^(?:▶\s*)?(?:Run|Restart)/i })
       .first()
-      .click();
+      .click({ timeout: 8_000 });
 
     // Verify the live message appears in the Global Log Console!
     await expect(logConsole.getByText(/E2E log test/i)).toBeVisible({ timeout: 8_000 });

@@ -1,0 +1,339 @@
+import type { LibraryCategory } from '../content/library';
+import type { ChapterId } from '../session';
+import { BUILDING_DEFS, PROFESSION_META, RESOURCE_LABEL, type BuildingType } from '../sim/defs';
+import type { MachineState, Profession } from '../sim/types';
+import type { ResourceKind } from '../../script/ast';
+import { getLocale, hasTranslation, t } from './index';
+
+export function missionAct(missionId: string, fallback: string): string {
+  return t(`mission.${missionId}.act`, undefined, fallback);
+}
+
+export function missionTitle(missionId: string, fallback: string): string {
+  return t(`mission.${missionId}.title`, undefined, fallback);
+}
+
+export function missionPitch(missionId: string, fallback: string): string {
+  return t(`mission.${missionId}.pitch`, undefined, fallback);
+}
+
+export function missionBriefProblem(missionId: string, fallback: string): string {
+  return t(`mission.${missionId}.brief.problem`, undefined, fallback);
+}
+
+export function missionBriefGoal(missionId: string, fallback: string): string {
+  return t(`mission.${missionId}.brief.goal`, undefined, fallback);
+}
+
+export function missionBriefLearn(missionId: string, fallback: string): string {
+  return t(`mission.${missionId}.brief.learn`, undefined, fallback);
+}
+
+export function missionIntroText(missionId: string, index: number, fallback: string): string {
+  return t(`mission.${missionId}.intro.${index}`, undefined, fallback);
+}
+
+export function missionOutroText(missionId: string, index: number, fallback: string): string {
+  return t(`mission.${missionId}.outro.${index}`, undefined, fallback);
+}
+
+export function objectiveText(objectiveId: string, fallback: string): string {
+  return t(`mission.obj.${objectiveId}.text`, undefined, fallback);
+}
+
+export function objectiveHowTo(objectiveId: string, fallback: string): string {
+  if (!fallback) return '';
+  const howToKey = `mission.obj.${objectiveId}.howTo`;
+  if (hasTranslation(howToKey)) return t(howToKey, undefined, fallback);
+  return t(`mission.obj.${objectiveId}.hint.0`, undefined, fallback);
+}
+
+export function objectiveHint(objectiveId: string, index: number, fallback: string): string {
+  return t(`mission.obj.${objectiveId}.hint.${index}`, undefined, fallback);
+}
+
+export function objectiveActionLabel(objectiveId: string, fallback: string): string {
+  return t(`mission.obj.${objectiveId}.actionLabel`, undefined, fallback);
+}
+
+export function requestTitle(requestId: string, fallback: string): string {
+  return t(`request.${requestId}.title`, undefined, fallback);
+}
+
+export function requestText(requestId: string, fallback: string): string {
+  return t(`request.${requestId}.text`, undefined, fallback);
+}
+
+export function requestReward(requestId: string, fallback: string): string {
+  return t(`request.${requestId}.reward`, undefined, fallback);
+}
+
+export function libraryCategoryLabel(category: LibraryCategory, fallback: string): string {
+  return t(`library.category.${category}`, undefined, fallback);
+}
+
+export function libraryTitle(entryId: string, fallback: string): string {
+  return t(`library.${entryId}.title`, undefined, fallback);
+}
+
+export function librarySummary(entryId: string, fallback: string): string {
+  return t(`library.${entryId}.summary`, undefined, fallback);
+}
+
+export function libraryWhen(entryId: string, fallback: string): string {
+  return t(`library.${entryId}.when`, undefined, fallback);
+}
+
+export function librarySource(entryId: string, fallback: string): string {
+  return t(`library.${entryId}.source`, undefined, fallback);
+}
+
+export function libraryBody(entryId: string, index: number, fallback: string): string {
+  return t(`library.${entryId}.body.${index}`, undefined, fallback);
+}
+
+export function libraryExampleLabel(entryId: string, index: number, fallback: string): string {
+  return t(`library.${entryId}.ex.${index}`, undefined, fallback);
+}
+
+export function libraryMistake(entryId: string, index: number, fallback: string): string {
+  return t(`library.${entryId}.mistake.${index}`, undefined, fallback);
+}
+
+export function libraryMoreTitle(entryId: string, fallback: string): string {
+  return t(`library.${entryId}.more.title`, undefined, fallback);
+}
+
+export function libraryMoreBody(entryId: string, index: number, fallback: string): string {
+  return t(`library.${entryId}.more.body.${index}`, undefined, fallback);
+}
+
+export function libraryMoreExampleLabel(entryId: string, index: number, fallback: string): string {
+  return t(`library.${entryId}.more.ex.${index}`, undefined, fallback);
+}
+
+export function campBuildingIfStopped(type: BuildingType, fallback: string): string {
+  return t(`campPage.${type}.ifStopped`, undefined, fallback);
+}
+
+export function secondExampleLabel(entryId: string, fallback: string): string {
+  return t(`codeExplainer.second.${entryId}.label`, undefined, fallback);
+}
+
+export function buildOnFromLabel(entryId: string, fallback: string): string {
+  return t(`codeExplainer.buildOn.${entryId}.fromLabel`, undefined, fallback);
+}
+
+export function buildOnTip(entryId: string, fallback: string): string {
+  return t(`codeExplainer.buildOn.${entryId}.tip`, undefined, fallback);
+}
+
+export function buildOnWatchOut(entryId: string, fallback: string): string {
+  return t(`codeExplainer.buildOn.${entryId}.watchOut`, undefined, fallback);
+}
+
+export function chapterPresetLabel(id: ChapterId, fallback: string): string {
+  return t(`chapterPreset.${id}.label`, undefined, fallback);
+}
+
+export function chapterPresetDesc(id: ChapterId, fallback: string): string {
+  return t(`chapterPreset.${id}.desc`, undefined, fallback);
+}
+
+export function resourceLabel(kind: ResourceKind): string {
+  return t(`resource.${kind}`, undefined, RESOURCE_LABEL[kind]);
+}
+
+export function buildingTypeLabel(type: BuildingType): string {
+  return t(`building.${type}.label`, undefined, BUILDING_DEFS[type].label);
+}
+
+export function buildingIoInputs(type: BuildingType): string {
+  return t(`building.${type}.io.inputs`, undefined, BUILDING_DEFS[type].io.inputs);
+}
+
+export function buildingIoProcess(type: BuildingType): string {
+  return t(`building.${type}.io.process`, undefined, BUILDING_DEFS[type].io.process);
+}
+
+export function buildingIoOutputs(type: BuildingType): string {
+  return t(`building.${type}.io.outputs`, undefined, BUILDING_DEFS[type].io.outputs);
+}
+
+export function buildingIoRouteTo(type: BuildingType): string {
+  return t(`building.${type}.io.routeTo`, undefined, BUILDING_DEFS[type].io.routeTo);
+}
+
+export function professionLabel(p: Profession): string {
+  return t(`profession.${p}.label`, undefined, PROFESSION_META[p].label);
+}
+
+export function professionRoleDesc(p: Profession): string {
+  return t(`profession.${p}.roleDesc`, undefined, PROFESSION_META[p].roleDesc);
+}
+
+export function machineStateLower(state: MachineState): string {
+  if (getLocale() === 'en') return state;
+  return t(`sim.machineState.${state}`, undefined, state);
+}
+
+const BUILDING_LABEL_TO_TYPE = new Map<string, BuildingType>(
+  (Object.keys(BUILDING_DEFS) as BuildingType[]).map((type) => [BUILDING_DEFS[type].label, type]),
+);
+
+function translateBuildingLabelText(label: string): string {
+  const bType = BUILDING_LABEL_TO_TYPE.get(label);
+  return bType ? buildingTypeLabel(bType) : label;
+}
+
+const SIM_EXACT_KEYS: Record<string, string> = {
+  Ready: 'sim.status.ready',
+  Walking: 'sim.status.walking',
+  'Driving Scout SUV': 'sim.status.drivingSuv',
+  'Driving Scout 4×4': 'sim.status.drivingSuv',
+  'Heading to Scout SUV': 'sim.status.headingToSuv',
+  'Carrying salvage': 'sim.status.carryingSalvage',
+  'Waiting for Materials': 'sim.status.waitingMaterials',
+  Arriving: 'sim.status.arriving',
+  'Settling in': 'sim.status.settlingIn',
+  Resting: 'sim.status.resting',
+  Resident: 'sim.status.resident',
+  'Resident (hungry)': 'sim.status.residentHungry',
+  'No room to store it': 'sim.status.noRoom',
+  'Hauling Food from Farm': 'sim.status.haulingFoodFromFarm',
+  'Hauling Repair Kit': 'sim.status.haulingRepairKit',
+  'Carrying Materials to site': 'sim.status.carryingMaterialsToSite',
+  'Carrying Materials to Workshop': 'sim.status.carryingMaterialsToWorkshop',
+  'Fetching Materials': 'sim.status.fetchingMaterials',
+  'Site needs Materials': 'sim.status.siteNeedsMaterials',
+  'Back at camp': 'sim.status.backAtCamp',
+  'Heading home': 'sim.status.headingHome',
+  'Stopped: Food ran out!': 'sim.skip.foodRanOut',
+  "Can't find a way there.": 'sim.blocked.noPath',
+  'Your hands are full. Deliver what you carry first.': 'sim.blocked.handsFull',
+  'You are carrying as much as you can.': 'sim.blocked.maxCarry',
+  'Building not found.': 'sim.place.notFound',
+  'Core valley landmarks cannot be renamed.': 'sim.place.cannotRenameLandmark',
+  'Name must be at least 2 letters/numbers.': 'sim.place.nameTooShort',
+  'Keep building names under 24 characters.': 'sim.place.nameTooLong',
+  'The ground here is too steep, on a road, or blocked by terrain.': 'sim.place.badGround',
+  'Fixed valley landmarks cannot be moved.': 'sim.place.cannotMoveLandmark',
+  'No orders: the Workshop makes nothing. Add "craft repair kit".': 'sim.bcode.workshopNoOrders',
+};
+
+/** Translates simulation-produced status/reason strings at render time while leaving sim English untouched. */
+export function translateSimText(text: string): string {
+  if (getLocale() === 'en' || !text) return text;
+  const exactKey = SIM_EXACT_KEYS[text];
+  if (exactKey) return t(exactKey, undefined, text);
+
+  let m: RegExpMatchArray | null;
+  if ((m = text.match(/^Going to (.+)$/))) {
+    return t('sim.status.goingTo', { target: translateBuildingLabelText(m[1]) }, text);
+  }
+  if ((m = text.match(/^Delivering to (.+)$/))) {
+    return t('sim.status.deliveringTo', { target: translateBuildingLabelText(m[1]) }, text);
+  }
+  if ((m = text.match(/^Fixing the (.+)$/))) {
+    return t('sim.status.fixing', { target: translateBuildingLabelText(m[1]) }, text);
+  }
+  if ((m = text.match(/^Building (.+) \(hungry · slow\)$/))) {
+    return t('sim.status.buildingHungry', { target: translateBuildingLabelText(m[1]) }, text);
+  }
+  if ((m = text.match(/^Building the (.+)$/)) || (m = text.match(/^Building (.+)$/))) {
+    return t('sim.status.building', { target: translateBuildingLabelText(m[1]) }, text);
+  }
+  if ((m = text.match(/^Helping build (.+)$/))) {
+    return t('sim.status.helpingBuild', { target: translateBuildingLabelText(m[1]) }, text);
+  }
+  if ((m = text.match(/^Going to build the (.+)$/))) {
+    return t('sim.status.goingToBuild', { target: translateBuildingLabelText(m[1]) }, text);
+  }
+  if ((m = text.match(/^Repairing (.+)$/))) {
+    return t('sim.status.repairing', { target: m[1] }, text);
+  }
+  if ((m = text.match(/^Chasing (.+)$/))) {
+    return t('sim.status.chasing', { target: m[1] }, text);
+  }
+  if ((m = text.match(/^Carrying to (.+)$/))) {
+    return t('sim.status.carryingTo', { target: translateBuildingLabelText(m[1]) }, text);
+  }
+  if ((m = text.match(/^Carrying Materials to the (.+) site$/))) {
+    return t('sim.status.carryingMaterialsToBuildingSite', { target: translateBuildingLabelText(m[1]) }, text);
+  }
+  if ((m = text.match(/^Carrying (materials|supplies|repairKits) to the (.+)$/))) {
+    return t(
+      'sim.status.carryingResourceTo',
+      { resource: resourceLabel(m[1] as ResourceKind), target: m[2] },
+      text,
+    );
+  }
+  if ((m = text.match(/^Hauling (materials|supplies|repairKits) to (.+)$/))) {
+    return t(
+      'sim.status.haulingResourceTo',
+      { resource: resourceLabel(m[1] as ResourceKind), target: m[2] },
+      text,
+    );
+  }
+  if ((m = text.match(/^Working at the (.+)$/))) {
+    return t('sim.status.workingAt', { target: translateBuildingLabelText(m[1]) }, text);
+  }
+  if ((m = text.match(/^Waiting for power at the (.+)$/))) {
+    return t('sim.status.waitingPowerAt', { target: translateBuildingLabelText(m[1]) }, text);
+  }
+  if ((m = text.match(/^Gathering (.+)$/))) {
+    return t('sim.status.gathering', { target: m[1] }, text);
+  }
+  if ((m = text.match(/^Salvaging at the (.+)$/))) {
+    return t('sim.status.salvagingAt', { target: m[1] }, text);
+  }
+  if ((m = text.match(/^Waiting \((worker|engineer|farmer|scout|mechanic)\)$/))) {
+    return t('sim.status.waitingProf', { prof: professionLabel(m[1] as Profession) }, text);
+  }
+  if ((m = text.match(/^Exploring: (.+) \(driving\)$/))) {
+    return t('sim.status.exploringDriving', { site: m[1] }, text);
+  }
+  if ((m = text.match(/^Exploring: (.+)$/))) {
+    return t('sim.status.exploring', { site: m[1] }, text);
+  }
+  if ((m = text.match(/^Searching the (.+)$/))) {
+    return t('sim.status.searching', { site: m[1] }, text);
+  }
+  if ((m = text.match(/^The (.+) is empty\.$/))) {
+    return t('sim.blocked.pileEmpty', { target: m[1] }, text);
+  }
+  if ((m = text.match(/^(.+) can't take that\.$/))) {
+    return t('sim.blocked.cantTake', { target: translateBuildingLabelText(m[1]) }, text);
+  }
+  if ((m = text.match(/^(.+) needs (\d+) Repair Kit\. A Workshop makes them\.$/))) {
+    return t('sim.blocked.needsRepairKit', { name: m[1], count: m[2] }, text);
+  }
+  if ((m = text.match(/^(.+) needs (\d+) Materials to repair\. Gather some from a scrap pile\.$/))) {
+    return t('sim.blocked.needsRepairMat', { name: m[1], count: m[2] }, text);
+  }
+  if ((m = text.match(/^Carry (\d+) Materials from the scrap pile to the (.+) first\.$/))) {
+    return t('sim.blocked.carryFirst', { count: m[1], target: translateBuildingLabelText(m[2]) }, text);
+  }
+  if ((m = text.match(/^Fixing the (.+) takes (\d+) Materials\. Gather some from a scrap pile\.$/))) {
+    return t('sim.blocked.fixTakesMat', { target: translateBuildingLabelText(m[1]), count: m[2] }, text);
+  }
+  if ((m = text.match(/^Too close to (.+)\.$/))) {
+    return t('sim.place.tooClose', { target: translateBuildingLabelText(m[1]) }, text);
+  }
+  if ((m = text.match(/^(.+) is in the way\.$/))) {
+    return t('sim.place.inTheWay', { target: m[1] }, text);
+  }
+  if ((m = text.match(/^Another building is already named "(.+)"\.$/))) {
+    return t('sim.place.duplicateName', { name: m[1] }, text);
+  }
+  if ((m = text.match(/^Stopped: (.+) left the camp\.$/))) {
+    return t('sim.skip.settlerLeft', { name: m[1] }, text);
+  }
+  if ((m = text.match(/^Fix (\d+) error\(s\) first\.$/))) {
+    return t('sim.bcode.fixErrors', { count: m[1] }, text);
+  }
+  if ((m = text.match(/^Line (\d+): (.+)$/))) {
+    return t('orders.lineError', { line: m[1], msg: m[2] }, text);
+  }
+  return text;
+}

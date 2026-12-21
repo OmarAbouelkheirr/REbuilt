@@ -42,7 +42,7 @@ export const COMMAND_CANONICAL: Record<CommandName, string> = {
   explore: 'explore next',
 };
 
-/** Orders people take (Chapter 11 delegation): "nadia.explore(...)", "nadia.bring(...)", "nadia.found". */
+/** Orders people take (Chapter 9 delegation): "nadia.explore(...)", "nadia.bring(...)", "nadia.found". */
 export const PERSON_ORDERS = ['nadia.explore', 'nadia.bring', 'nadia.found'];
 
 /** Adds a diagnostic when a "person.order" name is not one the game knows. */

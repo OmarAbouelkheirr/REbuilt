@@ -1,5 +1,7 @@
 # بلان اللعبة (TypeScript / React)
 
+> **Historical document** — current reference lives in [`docs/tech/ai-assistant/README.md`](README.md).
+
 > البلان المقابل: [AI_PLAN.md](AI_PLAN.md). الأرقام نفس الأرقام: `GAME-N` بيتعمل مع `AI-N`.
 > النظرة العامة والقرارات والعقد المشترك في [README.md](README.md).
 

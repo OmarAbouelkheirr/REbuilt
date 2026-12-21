@@ -1,5 +1,5 @@
-import { visibleOrdersEditor } from '../ui/ordersProgram';
-import { visibleEditor } from '../ui/pilot';
+import { visibleOrdersEditor } from '../ui/editors/ordersProgram';
+import { visibleEditor } from '../ui/editors/pilot';
 /**
  * Tool handlers for the AI assistant.
  * Read tools (GAME-1) and visual signal tools (GAME-3) from shared/assistant-tools.json.
@@ -8,7 +8,7 @@ import { visibleEditor } from '../ui/pilot';
  */
 import { allPages, pageOpen } from '../content/library';
 import { useGame } from '../store';
-import { sourceToCards } from '../ui/cards';
+import { sourceToCards } from '../ui/editors/cards';
 import {
   buildTurnContext,
   buildingSource,

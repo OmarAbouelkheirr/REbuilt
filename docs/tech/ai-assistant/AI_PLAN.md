@@ -1,5 +1,7 @@
 # بلان الـ AI (سيرفر Python)
 
+> **Historical document** — current reference lives in [`docs/tech/ai-assistant/README.md`](README.md).
+
 > البلان المقابل: [GAME_PLAN.md](GAME_PLAN.md). الأرقام نفس الأرقام: `AI-N` بيتعمل مع `GAME-N`.
 > النظرة العامة والقرارات والعقد المشترك في [README.md](README.md).
 

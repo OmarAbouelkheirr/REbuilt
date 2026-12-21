@@ -171,7 +171,7 @@ test('Chapter 2 chooses Cards, Blocks or Code on the repaired hauler', async ({ 
   }
 });
 
-test('Chapter 4 shows Cards with building site option for an under-10 first-time player on water', async ({
+test('Chapter 4 shows Cards (no text editor) with building site option for an under-10 first-time player on water', async ({
   page,
 }) => {
   test.setTimeout(120000);
@@ -193,11 +193,10 @@ test('Chapter 4 shows Cards with building site option for an under-10 first-time
     world.dialogue = [];
     openCode(world, world.machines.find((m: { name: string }) => m.name === 'Cart-1').id);
   });
-  const active = page.locator('.pilot-tabs [aria-selected=true]');
-  await expect(active).toHaveText('Cards', { timeout: 15000 });
-  await expect(
-    page.locator('.pilot-tabs [role=tab]').filter({ hasText: /^(Blocks|Guided|Code)$/ }),
-  ).toHaveCount(0);
+  // Ch4's water step programs the pump, so Cart-1 is free editing: Cards, and no text editor for this learner.
+  const tabs = page.locator('.mode-tabs [role=tab]');
+  await expect(tabs.filter({ hasText: 'Cards' })).toHaveCount(1, { timeout: 15000 });
+  await expect(tabs.filter({ hasText: /Edit as text|^\s*Code\s*$|Blocks|Guided/ })).toHaveCount(0);
   await expect(page.locator('.cards select[aria-label="Place"]').first()).toContainText('building site');
   expect(errors).toEqual([]);
 });
@@ -235,7 +234,41 @@ test('Chapter 5 lets an under-10 first-time player build a function with blocks'
     page.locator('.pilot-tabs [role=tab]').filter({ hasText: /^(Cards|Guided|Code)$/ }),
   ).toHaveCount(0);
   await page.locator('.cart-intro button').click({ timeout: 20000 });
-  await page.getByText('Turn route into a function', { exact: true }).click();
+  // The helper only adds an empty define frame and a loose call: the player moves the route in.
+  await page.getByText('Add a function block', { exact: true }).click();
+  await page.getByRole('button', { name: 'Fit', exact: true }).click();
+  const canvas = page.locator('.blocklyWorkspace > .blocklyBlockCanvas').first();
+  const drag = async (from: { x: number; y: number }, to: { x: number; y: number }) => {
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(from.x + 30, from.y + 5);
+    await page.mouse.move(to.x, to.y, { steps: 10 });
+    await page.mouse.up();
+  };
+  // The route's first block is "drive to scrap pile": grab its "drive to" label on that row, near the left edge.
+  const routeField = await canvas.getByText('scrap pile', { exact: true }).first().boundingBox({ timeout: 8000 });
+  const defineLabel = await canvas.getByText('define', { exact: true }).first().boundingBox({ timeout: 8000 });
+  if (!routeField || !defineLabel) throw Error('Missing route or define block');
+  const driveLabels = await Promise.all(
+    (await canvas.getByText('drive to', { exact: true }).all()).map((l) => l.boundingBox()),
+  );
+  const routeStart = driveLabels.find((b) => b && Math.abs(b.y + b.height / 2 - (routeField.y + routeField.height / 2)) < 8);
+  if (!routeStart) throw Error('Missing first drive block');
+  await drag(
+    { x: routeStart.x + 3, y: routeStart.y + 5 },
+    { x: defineLabel.x + 18, y: defineLabel.y + defineLabel.height + 18 },
+  );
+  await page.getByRole('button', { name: 'Fit', exact: true }).click();
+  // Snap the loose "do bring_scrap()" under When Run, using the blocks' own outlines.
+  const block = (text: string) =>
+    canvas.locator('g.blocklyDraggable', { has: page.getByText(text, { exact: true }) }).last();
+  const callBox = await block('do').boundingBox({ timeout: 8000 });
+  const runBox = await canvas
+    .locator(':scope > g', { has: page.getByText('When Run', { exact: true }) })
+    .first()
+    .boundingBox({ timeout: 8000 });
+  if (!callBox || !runBox) throw Error('Missing call or When Run block');
+  await drag({ x: callBox.x + 4, y: callBox.y + 8 }, { x: runBox.x + 4, y: runBox.y + runBox.height + 8 });
   const source = () =>
     page.evaluate(async () => {
       const { useGame } = await import(/* @vite-ignore */ '/src/game/store.ts');
@@ -251,6 +284,8 @@ test('Chapter 5 lets an under-10 first-time player build a function with blocks'
   await expect(page.locator('.cart-notice')).toHaveCount(0);
   await page.locator('.cart-lab').screenshot({ path: test.info().outputPath('function-blocks.png') });
   await page.locator('.terminal .run-btn').click();
+  await expect(page.locator('.pilot-predict')).toBeVisible();
+  await page.locator('.pilot-predict .snip-btn').first().click();
   await waitForCompletion(page, 'func-define');
   expect(errors).toEqual([]);
 });
@@ -304,6 +339,8 @@ test('Chapter 6 lets an under-10 first-time player loop over a list of piles wit
   await expect(page.locator('.cart-notice')).toHaveCount(0);
   await page.locator('.cart-lab').screenshot({ path: test.info().outputPath('list-blocks.png') });
   await page.locator('.terminal .run-btn').click();
+  await expect(page.locator('.pilot-predict')).toBeVisible();
+  await page.locator('.pilot-predict .snip-btn').first().click();
   await waitForCompletion(page, 'use-lists');
   expect(errors).toEqual([]);
 });
@@ -343,12 +380,8 @@ test('Chapter 7 lets an under-10 first-time player handle empty-pile failure wit
   await expect(page.locator('.cart-notice')).toContainText('Fill the empty slots before running.');
   await page.getByRole('button', { name: 'Fit', exact: true }).click();
   const stack = page.locator('.blocklyWorkspace > .blocklyBlockCanvas').first();
-  await stack.getByText('scrap pile, east scrap pile', { exact: true }).click({ timeout: 10000 });
-  await page
-    .locator('.blocklyHtmlInput')
-    .fill('roadside scrap, scrap pile, east scrap pile', { timeout: 6000 });
-  await page.keyboard.press('Enter');
-  await page.getByRole('button', { name: 'Fit', exact: true }).click();
+  // Chapter 7 starts with roadside scrap (soon empty) first in the list.
+  await expect(stack.getByText('roadside scrap, scrap pile, east scrap pile', { exact: true })).toBeVisible();
   const sayPiece = page.locator('.blocklyFlyout').getByText('say', { exact: true }).first();
   const onErrorLabel = stack.getByText('on error', { exact: true }).first();
   const from = await sayPiece.boundingBox({ timeout: 8000 });
@@ -380,6 +413,8 @@ test('Chapter 7 lets an under-10 first-time player handle empty-pile failure wit
   await expect(page.locator('.cart-notice')).toHaveCount(0);
   await page.locator('.cart-lab').screenshot({ path: test.info().outputPath('error-blocks.png') });
   await page.locator('.terminal .run-btn').click();
+  await expect(page.locator('.pilot-predict')).toBeVisible();
+  await page.locator('.pilot-predict .snip-btn').first().click();
   expect(await waitForCompletion(page, 'catch-error')).toMatchObject({ caught: true, recovered: true });
   expect(errors).toEqual([]);
 });

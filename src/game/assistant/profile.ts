@@ -3,6 +3,7 @@
  * Matches `LearnerProfile` in ai-server/app/protocol.py (extra="forbid").
  */
 import { CAST } from '../content/cast';
+import { t } from '../i18n';
 import type { DialogueLine } from '../sim/types';
 
 export type AgeBand = 'under_10' | '10_13' | '14_17' | '18_plus';
@@ -87,7 +88,7 @@ export function castName(
     const clean = sanitizePlayerName(profile?.name);
     if (clean) return clean;
   }
-  return CAST[speaker].name;
+  return t(`cast.${speaker}.name`, undefined, CAST[speaker].name);
 }
 
 /** Replaces `{hero}` placeholders in dialogue lines with the active hero name. */

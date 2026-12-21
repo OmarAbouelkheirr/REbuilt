@@ -21,7 +21,7 @@ import { BUILDING_ALLOWED_COMMANDS } from '../../src/game/sim/buildingEval';
 import { BUILDING_DEFS } from '../../src/game/sim/defs';
 import { GameWorld } from '../../src/game/sim/world';
 import { buildTerrainOracle } from '../../src/game/terrain';
-import { buildBuildingIntro } from '../../src/game/ui/BuildingIntroCard';
+import { buildBuildingIntro } from '../../src/game/ui/terminals/BuildingIntroCard';
 
 describe('Part 3 work order catalog contract', () => {
   it('assigns exactly one mandatory work order to chapters 2..9 (none for Ch1) with full metadata', () => {
@@ -159,5 +159,82 @@ describe('Part 3 sim mechanics', () => {
     expect(BUILDING_DEFS.warehouse.programmable).toBe(true);
     expect(BUILDING_ALLOWED_COMMANDS.warehouse?.has('send')).toBe(true);
     expect(BUILDING_ALLOWED_COMMANDS.warehouse?.has('say')).toBe(true);
+  });
+});
+
+describe('Phase 1 anti-cheat AST & spatial grading', () => {
+  it('rejects comment-only cheats across all script-based work orders (G3)', () => {
+    const cases: Array<{ tpl: (typeof WORK_ORDER_TEMPLATES)[number]; cheat: string }> = [
+      { tpl: GEN_STARTUP_ORDER, cheat: '# turn on hub\n# turn on lamp\n# turn on camp\nwait 1 seconds' },
+      { tpl: PUMP_SITE_ORDER, cheat: '# pick up materials\n# go to building site\n# drop all\nwait 1 seconds' },
+      { tpl: TWO_SITES_ORDER, cheat: '# go to building site\n# drop all\n# drop all\nwait 1 seconds' },
+      { tpl: TRIP_COUNTER_ORDER, cheat: '# set trips to 0\n# set trips to trips + 1\n# say trips\nwait 1 seconds' },
+      { tpl: FARM_ROUTE_ORDER, cheat: '# if supplies in hub < 10:\n# route output to hub\n# route output to warehouse\nwait 1 seconds' },
+      { tpl: TWO_CARTS_ORDER, cheat: '# function haul():\n# haul()\n# haul()\nwait 1 seconds' },
+      { tpl: SITE_LIST_ORDER, cheat: '# set sites to ["a", "b"]\n# for each site in sites:\nwait 1 seconds' },
+      { tpl: WAREHOUSE_FULL_ORDER, cheat: '# try:\n# on error:\n# go to hub\nwait 1 seconds' },
+      { tpl: WAREHOUSE_CALL_ORDER, cheat: '# send "low"\n# when message "low":\nwait 1 seconds' },
+      { tpl: NADIA_EXPLORE_ORDER, cheat: '# nadia.explore("far valley")\n# when nadia returns:\nwait 1 seconds' },
+    ];
+    for (const c of cases) {
+      expect(c.tpl.grade(c.cheat, 'blocks').ok, `${c.tpl.id} should reject comments`).toBe(false);
+    }
+  });
+
+  it('rejects single-call function cheats and accepts alternative names in two-carts (F38)', () => {
+    expect(TWO_CARTS_ORDER.grade('function haul():\n    go to scrap pile\nhaul()', 'blocks').ok).toBe(false);
+    expect(
+      TWO_CARTS_ORDER.grade(
+        'function deliver():\n    go to scrap pile\n    pick up materials\n    go to warehouse\n    drop all\ndeliver()\ndeliver()',
+        'blocks',
+      ).ok,
+    ).toBe(true);
+    expect(
+      TWO_CARTS_ORDER.grade(
+        'function deliver(src, dst):\n    go to src\n    go to dst\ndeliver("scrap pile", "warehouse")\ndeliver("east scrap pile", "warehouse")',
+        'coder',
+      ).ok,
+    ).toBe(true);
+  });
+
+  it('requires far valley and when nadia returns in nadia-explore (F31)', () => {
+    expect(NADIA_EXPLORE_ORDER.grade('nadia.explore("depot")\nwhen nadia returns:\n    say nadia.found', 'blocks').ok).toBe(false);
+    expect(NADIA_EXPLORE_ORDER.grade('nadia.explore("far valley")', 'blocks').ok).toBe(false);
+    expect(NADIA_EXPLORE_ORDER.grade('nadia.explore("far valley")\nwhen nadia returns:\n    say nadia.found', 'blocks').ok).toBe(true);
+  });
+
+  it('requires a floodlight within 24m of the farm for farm-night-light (F12)', () => {
+    const w = new GameWorld(buildTerrainOracle());
+    w.flags.add('used_conditionals');
+    w.flags.add('done_night-lamp');
+    w.workOrders.restore({ active: null, cooldowns: {}, solvedIds: ['lamp-night'], completedIds: [] });
+    w.addBuilding('farm', 0, 0, 0, 'operational');
+    w.addBuilding('lamp', 30, 0, 0, 'operational');
+    expect(w.workOrders.offer(w, 'farm-night-light', 'blocks')?.id).toBe('farm-night-light');
+
+    const tooFar = w.gradeWorkOrder('if is_night:\n    turn on\nelse:\n    turn off');
+    expect(tooFar?.ok).toBe(false);
+    expect(tooFar?.failedIds).toContain('near-farm');
+    expect(w.workOrders.isSolved('farm-night-light')).toBe(false);
+
+    w.addBuilding('lamp', 10, 0, 0, 'operational');
+    const nearOk = w.gradeWorkOrder('if is_night:\n    turn on\nelse:\n    turn off');
+    expect(nearOk?.ok).toBe(true);
+    expect(w.workOrders.isSolved('farm-night-light')).toBe(true);
+  });
+
+  it('checks alternative valid solutions for pump-site, site-list, and warehouse-full', () => {
+    expect(
+      PUMP_SITE_ORDER.grade('go to east scrap pile\npick up materials\ngo to building site\ndrop all', 'blocks').ok,
+    ).toBe(true);
+    expect(
+      SITE_LIST_ORDER.grade('for each target in ["shelter site", "battery bank site"]:\n    go to target', 'blocks').ok,
+    ).toBe(true);
+    expect(
+      WAREHOUSE_FULL_ORDER.grade('try:\n    go to warehouse\n    drop all\non error:\n    say "full"\n    go to hub\n    drop all', 'blocks').ok,
+    ).toBe(true);
+    expect(
+      WAREHOUSE_FULL_ORDER.grade('try:\n    go to warehouse\non error:\n    say "hub"', 'blocks').ok,
+    ).toBe(false);
   });
 });

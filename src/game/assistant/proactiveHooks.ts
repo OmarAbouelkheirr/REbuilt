@@ -1,6 +1,6 @@
 import type { GameWorld } from '../sim/world';
 import { useGame } from '../store';
-import { TEXT_LESSONS } from '../ui/lessons';
+import { TEXT_LESSONS } from '../ui/concepts/lessons';
 import { getProactiveCoach } from './proactiveCoach';
 
 export interface SimpleDiagnostic {

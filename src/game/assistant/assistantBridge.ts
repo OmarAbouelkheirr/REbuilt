@@ -6,6 +6,7 @@
 import { useGame } from '../store';
 import type { HelpClass } from '../learningPath';
 import { inferAssistantTopic, noteAssistantQuestion } from '../report/learningJournal';
+import { t } from '../i18n';
 import { getOrCreatePlayerId, toProtocolProfile, type LearnerProfile } from './profile';
 import { buildTurnContext, type AssistantGameState } from './summarize';
 import { executeAssistantTool } from './toolHandlers';
@@ -376,7 +377,10 @@ export class AssistantBridge {
         break;
       }
       case 'error': {
-        const text = typeof msg.message === 'string' ? msg.message : 'Assistant error.';
+        const text =
+          typeof msg.message === 'string'
+            ? msg.message
+            : t('assistant.genericError', undefined, 'Assistant error.');
         this.lastError = text;
         this.finishStreaming(true, text);
         this.notify();
@@ -458,7 +462,11 @@ export class AssistantBridge {
 
   private scheduleReconnect(): void {
     this.clearReconnectTimer();
-    const delay = Math.min(this.reconnectMaxMs, this.reconnectBaseMs * Math.pow(2, this.reconnectAttempts));
+    // Offline play is normal: after a few failures, retry every 2 minutes so the console stays quiet (F40).
+    const delay =
+      this.reconnectAttempts >= 3
+        ? Math.max(this.reconnectMaxMs, 120_000)
+        : Math.min(this.reconnectMaxMs, this.reconnectBaseMs * Math.pow(2, this.reconnectAttempts));
     this.reconnectAttempts += 1;
     this.reconnectTimer = setTimeout(() => {
       this.reconnectTimer = null;

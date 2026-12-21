@@ -70,36 +70,46 @@ export interface ObjectiveSpec {
 export const OBJECTIVE_SPECS: readonly ObjectiveSpec[] = [
   // Chapter 2 — Sequence
   { chapter: '2', id: 'order', concept: 'sequence', cart1: true },
+  { chapter: '2', id: 'request-pump-site', concept: 'sequence', cart1: true, reuses: 'sequence' },
   // Chapter 3 — Loops, Variables, Conditionals
   { chapter: '3', id: 'loop', concept: 'loop', cart1: true, reuses: 'sequence' },
   { chapter: '3', id: 'variables', concept: 'variable', cart1: true, reuses: 'loop' },
   { chapter: '3', id: 'conditions', concept: 'condition', cart1: true, reuses: 'loop' },
-  // Chapter 4 — Camp building supply routes (Sequence + Loop reuse) & Farm night lighting
-  { chapter: '4', id: 'water', concept: 'sequence', cart1: true, reuses: 'loop' },
-  { chapter: '4', id: 'farm', concept: 'sequence', cart1: true, reuses: 'loop' },
-  { chapter: '4', id: 'warehouse', concept: 'sequence', cart1: true, reuses: 'loop' },
-  { chapter: '4', id: 'shelter', concept: 'sequence', cart1: true, reuses: 'loop' },
-  { chapter: '4', id: 'solar', concept: 'sequence', cart1: true, reuses: 'loop' },
-  { chapter: '4', id: 'workshop', concept: 'sequence', cart1: true, reuses: 'loop' },
+  { chapter: '3', id: 'request-lamp-night', concept: 'condition', cart1: false },
+  // Chapter 4 — Camp building supply routes & Farm night lighting
+  { chapter: '4', id: 'water', concept: 'sequence', cart1: false, reuses: 'loop' },
+  { chapter: '4', id: 'farm', concept: 'sequence', cart1: false, reuses: 'loop' },
+  { chapter: '4', id: 'warehouse', concept: 'sequence', cart1: false, reuses: 'loop' },
+  { chapter: '4', id: 'shelter', concept: 'sequence', cart1: false, reuses: 'loop' },
+  { chapter: '4', id: 'solar', concept: 'sequence', cart1: false, reuses: 'loop' },
+  { chapter: '4', id: 'workshop', concept: 'sequence', cart1: false, reuses: 'loop' },
   { chapter: '4', id: 'night-lamp', concept: 'condition', cart1: false },
+  { chapter: '4', id: 'request-farm-night-light', concept: 'condition', cart1: false },
   // Chapter 5 — Functions & Logs
   { chapter: '5', id: 'func-define', concept: 'function', cart1: true, reuses: 'sequence' },
   { chapter: '5', id: 'func-params', concept: 'function', cart1: true, reuses: 'function' },
   { chapter: '5', id: 'func-return', concept: 'function', cart1: true, reuses: 'condition' },
+  { chapter: '5', id: 'log-machine', concept: 'function', cart1: true, reuses: 'function' },
+  { chapter: '5', id: 'log-building', concept: 'function', cart1: false },
+  { chapter: '5', id: 'request-two-carts', concept: 'function', cart1: true, reuses: 'function' },
   // Chapter 6 — Lists
   { chapter: '6', id: 'use-lists', concept: 'list', cart1: true, reuses: 'function' },
   { chapter: '6', id: 'grow-list', concept: 'list', cart1: true, reuses: 'list' },
   { chapter: '6', id: 'list-sites', concept: 'list', cart1: true, reuses: 'list' },
+  { chapter: '6', id: 'request-site-list', concept: 'list', cart1: true, reuses: 'list' },
   // Chapter 7 — Error handling
   { chapter: '7', id: 'catch-error', concept: 'error', cart1: true, reuses: 'list' },
+  { chapter: '7', id: 'request-warehouse-full', concept: 'error', cart1: true, reuses: 'error' },
   // Chapter 8 — Radio / Encoding & Messages (non-Cart-1)
   { chapter: '8', id: 'decode-radio', concept: 'encoding', cart1: false },
+  { chapter: '8', id: 'request-lamp-battery', concept: 'condition', cart1: false },
   // Chapter 9 — Delegation (non-Cart-1)
   { chapter: '9', id: 'order-explore', concept: 'delegation', cart1: false },
   { chapter: '9', id: 'order-bring', concept: 'delegation', cart1: false },
   { chapter: '9', id: 'order-when', concept: 'delegation', cart1: false },
   { chapter: '9', id: 'find-mechanic', concept: 'delegation', cart1: false },
   { chapter: '9', id: 'far-valley', concept: 'delegation', cart1: false },
+  { chapter: '9', id: 'request-nadia-explore', concept: 'delegation', cart1: false },
 ] as const;
 
 const SPEC_BY_ID: ReadonlyMap<string, ObjectiveSpec> = new Map(OBJECTIVE_SPECS.map((s) => [s.id, s]));
@@ -117,7 +127,7 @@ export function objectiveConcept(chapter?: string, id?: string): Concept | null 
   return spec.concept;
 }
 
-/** Returns the adaptive Nadia orders task id when Chapter 11 has adaptive editors enabled, else null. */
+/** Returns the adaptive Nadia orders task id when Chapter 9 has adaptive editors enabled, else null. */
 export function ordersTask(chapter?: string, id?: string): Task | null {
   if (!chapter || !id || !ADAPTIVE_CHAPTERS[chapter]) return null;
   const spec = SPEC_BY_ID.get(id);

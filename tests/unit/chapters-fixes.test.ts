@@ -3,8 +3,8 @@ import { CampVoiceRuntime, type VoiceObservation } from '../../src/game/content/
 import { createCampaignWorld } from '../../src/game/content/scenario';
 import { buildTerrainOracle } from '../../src/game/terrain';
 import { useGame } from '../../src/game/store';
-import { detectConceptLines } from '../../src/game/ui/ConceptCard';
-import { isExpertProfile, resolveShowCardsTab, resolveTextMode } from '../../src/game/ui/Terminal';
+import { detectConceptLines } from '../../src/game/ui/concepts/ConceptCard';
+import { isExpertProfile, resolveShowCardsTab, resolveTextMode } from '../../src/game/ui/terminals/Terminal';
 
 function makeWorld() {
   return createCampaignWorld(buildTerrainOracle());

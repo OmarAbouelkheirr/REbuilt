@@ -7,6 +7,7 @@ import {
   parseProgram,
   ScriptRuntime,
   type CommandName,
+  type Expr,
   type Program,
   type ScriptHost,
   type Stmt,
@@ -473,20 +474,199 @@ export function gradePumpPowerProgram(source: string): BuildingGradeResult {
   return gradeBuildingProgram('water', source, PUMP_POWER_FIXTURES);
 }
 
-/** Grades a script-based work order via structural AST/source checks (used for machine/delegation orders). */
+/** Walks every statement in a statement list recursively. */
+export function walkStmts(stmts: readonly Stmt[], fn: (stmt: Stmt) => void): void {
+  for (const s of stmts) {
+    fn(s);
+    switch (s.kind) {
+      case 'funcDef':
+      case 'repeat':
+      case 'forever':
+      case 'while':
+      case 'forEach':
+      case 'when':
+        walkStmts(s.body, fn);
+        break;
+      case 'try':
+        walkStmts(s.body, fn);
+        walkStmts(s.onError, fn);
+        break;
+      case 'if':
+        walkStmts(s.then, fn);
+        walkStmts(s.otherwise, fn);
+        break;
+    }
+  }
+}
+
+/** Walks an expression tree recursively. */
+export function walkExprs(expr: Expr | undefined, fn: (e: Expr) => void): void {
+  if (!expr) return;
+  fn(expr);
+  switch (expr.kind) {
+    case 'not':
+    case 'neg':
+      walkExprs(expr.operand, fn);
+      break;
+    case 'bin':
+      walkExprs(expr.left, fn);
+      walkExprs(expr.right, fn);
+      break;
+    case 'list':
+      for (const item of expr.items) walkExprs(item, fn);
+      break;
+    case 'call':
+      for (const arg of expr.args) walkExprs(arg, fn);
+      break;
+  }
+}
+
+/** True if any statement in `program` matches `pred`. */
+export function hasStmt(program: Program, pred: (stmt: Stmt) => boolean): boolean {
+  let found = false;
+  walkStmts(program.body, (s) => {
+    if (!found && pred(s)) found = true;
+  });
+  return found;
+}
+
+/** True if `program` contains any command matching `cmd`. */
+export function hasCommand(program: Program, cmd: CommandName | readonly CommandName[]): boolean {
+  const wanted = typeof cmd === 'string' ? [cmd] : cmd;
+  return hasStmt(program, (s) => s.kind === 'command' && wanted.includes(s.command));
+}
+
+/** True if any expression inside `program` matches `pred`. */
+export function hasExpr(program: Program, pred: (expr: Expr) => boolean): boolean {
+  let found = false;
+  const check = (e: Expr | undefined) => {
+    if (found) return;
+    walkExprs(e, (sub) => {
+      if (!found && pred(sub)) found = true;
+    });
+  };
+  walkStmts(program.body, (s) => {
+    if (found) return;
+    switch (s.kind) {
+      case 'command':
+        check(s.placeExpr);
+        check(s.amount);
+        check(s.value);
+        break;
+      case 'call':
+        for (const a of s.args) check(a);
+        break;
+      case 'return':
+        check(s.value);
+        break;
+      case 'repeat':
+        check(s.count);
+        break;
+      case 'while':
+        check(s.cond);
+        break;
+      case 'forEach':
+        check(s.list);
+        break;
+      case 'if':
+        check(s.cond);
+        break;
+      case 'set':
+        check(s.value);
+        break;
+    }
+  });
+  return found;
+}
+
+/** Counts call sites (never the `function name(...)` definition header) for `funcName`. */
+export function countCalls(program: Program, funcName: string): number {
+  const target = funcName.toLowerCase();
+  let count = 0;
+  walkStmts(program.body, (s) => {
+    if (s.kind === 'call' && s.name.toLowerCase() === target) {
+      count += 1;
+    }
+    const checkExpr = (e: Expr | undefined) =>
+      walkExprs(e, (sub) => {
+        if (sub.kind === 'call' && sub.name.toLowerCase() === target) count += 1;
+      });
+    switch (s.kind) {
+      case 'command':
+        checkExpr(s.placeExpr);
+        checkExpr(s.amount);
+        checkExpr(s.value);
+        break;
+      case 'call':
+        for (const a of s.args) checkExpr(a);
+        break;
+      case 'return':
+        checkExpr(s.value);
+        break;
+      case 'repeat':
+        checkExpr(s.count);
+        break;
+      case 'while':
+        checkExpr(s.cond);
+        break;
+      case 'forEach':
+        checkExpr(s.list);
+        break;
+      case 'if':
+        checkExpr(s.cond);
+        break;
+      case 'set':
+        checkExpr(s.value);
+        break;
+    }
+  });
+  return count;
+}
+
+/** Strips `# ...` line comments outside quotes (for non-AST target words like `gen-startup`). */
+export function stripScriptComments(source: string): string {
+  return source
+    .split(/\r?\n/)
+    .map((line) => {
+      let quote: '"' | "'" | null = null;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (quote) {
+          if (ch === '\\') i += 1;
+          else if (ch === quote) quote = null;
+        } else if (ch === '"' || ch === "'") {
+          quote = ch;
+        } else if (ch === '#') {
+          return line.slice(0, i);
+        }
+      }
+      return line;
+    })
+    .join('\n');
+}
+
+export interface AstScriptCheck {
+  id: string;
+  label: { ar: string; en: string };
+  test: (program: Program, strippedSource: string) => boolean;
+}
+
+/** Grades a script-based work order via the parsed AST (comments are dropped by the lexer). */
 export function gradeScriptOrder(
   buildingType: BuildingType,
   source: string,
-  checks: ReadonlyArray<{ id: string; label: { ar: string; en: string }; test: (src: string) => boolean }>,
+  checks: ReadonlyArray<AstScriptCheck>,
 ): BuildingGradeResult {
-  const s = source.trim();
-  const parsed = s ? parseProgram(s) : null;
+  const stripped = stripScriptComments(source).trim();
+  const parsed = stripped ? parseProgram(source) : null;
   const syntaxError =
     parsed && hasErrors(parsed.diagnostics)
       ? parsed.diagnostics.find((d) => d.severity === 'error')?.message ?? 'Syntax error'
       : undefined;
+  const program = parsed?.program ?? null;
+  const hasRealCode = Boolean(program && program.body.length > 0 && !syntaxError);
   const fixtures: FixtureResult[] = checks.map((c) => {
-    const pass = Boolean(s && !syntaxError && c.test(s));
+    const pass = Boolean(hasRealCode && program && c.test(program, stripped));
     return {
       id: c.id,
       label: c.label,
@@ -500,7 +680,7 @@ export function gradeScriptOrder(
   });
   const failedIds = fixtures.filter((f) => !f.pass).map((f) => f.id);
   return {
-    ok: !syntaxError && failedIds.length === 0,
+    ok: hasRealCode && !syntaxError && failedIds.length === 0,
     buildingType,
     syntaxError,
     unsupportedCommands: [],

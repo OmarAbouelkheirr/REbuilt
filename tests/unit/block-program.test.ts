@@ -9,7 +9,7 @@ import {
   toolbox,
   writeProgram,
   writeStack,
-} from '../../src/game/ui/blockProgram';
+} from '../../src/game/ui/editors/blockProgram';
 
 it('round-trips the Cart-1 programs and nested control flow without dropping comments', () => {
   const programs = [
@@ -256,4 +256,13 @@ it('offers try/on error, say, list, and loop blocks in Chapter 8', () => {
   expect(types).toEqual(
     expect.arrayContaining(['cart_try', 'cart_say', 'cart_list', 'cart_each', 'cart_forever']),
   );
+});
+
+it('gives settler requests and monitor steps the blocks their answer needs', () => {
+  const types = (task: string) => toolbox(task).contents.map((b) => b.type);
+  expect(types('request-two-carts')).toEqual(expect.arrayContaining(['cart_define', 'cart_call']));
+  expect(types('request-site-list')).toEqual(expect.arrayContaining(['cart_list', 'cart_each']));
+  expect(types('request-warehouse-full')).toContain('cart_try');
+  expect(types('log-machine')).toEqual(expect.arrayContaining(['cart_say', 'cart_define', 'cart_call']));
+  expect(types('request-pump-site')).not.toContain('cart_repeat');
 });

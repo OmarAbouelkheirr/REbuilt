@@ -26,12 +26,12 @@ import {
   swapOrderLines,
   visibleOrdersEditor,
   writeOrdersProgram,
-} from '../../src/game/ui/ordersProgram';
+} from '../../src/game/ui/editors/ordersProgram';
 import {
   buildTowerPresentation,
   resolveTowerState,
   towerAudience,
-} from '../../src/game/ui/towerPresentation';
+} from '../../src/game/ui/terminals/towerPresentation';
 import { parseProgram } from '../../src/script';
 import { GameWorld } from '../../src/game/sim/world';
 import { buildTerrainOracle } from '../../src/game/terrain';

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CART1_SHUFFLED } from '../../src/game/content/scenario';
-import { sourceToCards } from '../../src/game/ui/cards';
-import { checkCards, machineSays, nudgeFor } from '../../src/game/ui/lessons';
+import { sourceToCards } from '../../src/game/ui/editors/cards';
+import { checkCards, machineSays, nudgeFor } from '../../src/game/ui/concepts/lessons';
 
 const steps = (src: string) => sourceToCards(src)!.steps;
 const SOLVED = 'go to scrap pile\npick up materials\ngo to hub\ndrop all';

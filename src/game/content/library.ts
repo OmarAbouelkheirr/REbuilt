@@ -44,10 +44,10 @@ export const LIBRARY: LibraryEntry[] = [
     category: 'guide',
     source: 'Starting the Generator',
     summary:
-      'The Generator is your main 60 kW plant (only 1 exists). Build Solar Arrays (+20 kW each) to expand power.',
+      'The Generator is your main 60 kW plant (only 1 exists). Build Solar Arrays (+25 kW each) to expand power.',
     body: [
       'Every building — including Shelters, Pumps, Farms, and Workshops — draws power from the grid.',
-      'The heavy Generator produces 60 kW, but you cannot build a second one. When demand gets close to 60 kW, build Solar Arrays (+20 kW each) to keep everything running.',
+      'The heavy Generator produces 60 kW, but you cannot build a second one. When demand gets close to 60 kW, build Solar Arrays (+25 kW each) to keep everything running.',
       'If demand exceeds supply, non-Hub buildings lose power and stop producing!',
     ],
     examples: [],
@@ -230,7 +230,7 @@ export const LIBRARY: LibraryEntry[] = [
     examples: [
       {
         label: 'Supply a construction site directly',
-        code: 'repeat 3 times:\n    go to scrap pile\n    pick up materials\n    go to warehouse\n    drop all',
+        code: 'repeat 3 times:\n    go to scrap pile\n    pick up materials\n    go to building site\n    drop all',
       },
     ],
   },
@@ -417,6 +417,20 @@ export const LIBRARY: LibraryEntry[] = [
         code: 'if food < 10:\n    send "need food"\n\nwhen message "need food":\n    go to supply cache\n    pick up food\n    go to hub\n    drop all',
       },
     ],
+  },
+  {
+    id: 'encoding',
+    title: 'Encoding (letters as numbers)',
+    category: 'concept',
+    source: 'Chapter 8 · Radio Tower',
+    summary: 'Computers store every letter as a number. A=1, B=2 … Z=26. A cipher shifts those numbers.',
+    body: [
+      'Letter code: A=1 B=2 C=3 D=4 E=5 F=6 G=7 H=8 I=9 J=10 K=11 L=12 M=13 N=14 O=15 P=16 Q=17 R=18 S=19 T=20 U=21 V=22 W=23 X=24 Y=25 Z=26.',
+      'Decoding means going back: 8 · 9 → H · I → "HI".',
+      'A shift cipher moves every letter by the same amount. Shifted by 1, "HI" becomes "IJ". Move each letter back by 1 to read it.',
+      'Real computers do the same with bigger tables (ASCII, Unicode): "A" is stored as 65.',
+    ],
+    examples: [],
   },
   {
     id: 'delegation',

@@ -264,7 +264,7 @@ export type GameEvent =
   | { type: 'tier'; tier: SettlementTier }
   | { type: 'hub-boot' }
   | { type: 'minigame-ready'; buildingId: string; kind: 'hub' | 'generator' | 'radio' }
-  | { type: 'toast'; text: string; tone: 'info' | 'good' | 'warn' }
+  | { type: 'toast'; text: string; tone: 'info' | 'good' | 'warn'; key?: string; vars?: I18nVars }
   | { type: 'say'; machineId: string; text: string }
   | { type: 'impact'; x: number; z: number; strength: number }
   | { type: 'work-order-offered'; orderId: string; speaker: 'teo' | 'ruth' | 'mara' | 'nadia'; fallbackText: string }
@@ -273,9 +273,13 @@ export type GameEvent =
 
 export type SettlementTier = 'none' | 'camp' | 'outpost';
 
+export type I18nVars = Record<string, string | number | boolean | null | undefined>;
+
 export interface DialogueLine {
   speaker: 'hub' | 'hero' | 'mara' | 'teo' | 'ruth' | 'settler';
   text: string;
+  key?: string;
+  vars?: I18nVars;
 }
 
 export interface LogEntry {

@@ -3,10 +3,12 @@ import { play } from './audio/sfx';
 import { requestSettlerLine } from './assistant/settlerLineClient';
 import { libraryEntry } from './content/library';
 import { MISSIONS } from './content/missions';
-import { burst, pulseRing, shakeCamera } from './scene/vfxQueue';
+import { t } from './i18n';
+import { professionLabel, professionRoleDesc, resourceLabel, translateSimText } from './i18n/content';
+import { burst, pulseRing, shakeCamera } from './scene/effects/vfxQueue';
 import { noteMissionCompleted, noteMissionStarted, noteRuntimeError } from './report/learningJournal';
 import { saveGame } from './session';
-import { BUILDING_DEFS, PROFESSION_META, RESOURCE_LABEL } from './sim/defs';
+import { BUILDING_DEFS, PROFESSION_META } from './sim/defs';
 import type { GameEvent } from './sim/types';
 import type { GameWorld } from './sim/world';
 import { useGame } from './store';
@@ -23,7 +25,7 @@ export function handleGameEvents(world: GameWorld, events: GameEvent[]): void {
   for (const e of events) {
     switch (e.type) {
       case 'delivered':
-        st.floater(e.x, e.z, `+${e.amount} ${RESOURCE_LABEL[e.kind]}`, RESOURCE_COLOR[e.kind]);
+        st.floater(e.x, e.z, `+${e.amount} ${resourceLabel(e.kind)}`, RESOURCE_COLOR[e.kind]);
         burst('sparkle', e.x, e.z);
         if (e.by === 'hero' || world.machine(e.by)) play('deliver');
         break;
@@ -53,7 +55,7 @@ export function handleGameEvents(world: GameWorld, events: GameEvent[]): void {
         pulseRing(e.x, e.z, 'amber', 9);
         shakeCamera(0.4);
         play('repair');
-        st.toast(`${e.label} repaired`, 'good');
+        st.toast(t('events.repaired', { label: e.label }, '{label} repaired'), 'good');
         break;
       case 'machine-error': {
         noteRuntimeError(e.message);
@@ -61,7 +63,18 @@ export function handleGameEvents(world: GameWorld, events: GameEvent[]): void {
         play('error');
         // With its code panel open, the panel already shows the stuck card and explains it.
         if (st.terminalMachineId !== e.machineId)
-          st.toast(`${m?.name ?? 'A machine'} stopped on line ${e.line}: ${e.message}`, 'warn');
+          st.toast(
+            t(
+              'events.machineStopped',
+              {
+                name: m?.name ?? t('events.aMachine', undefined, 'A machine'),
+                line: e.line,
+                msg: e.message,
+              },
+              '{name} stopped on line {line}: {msg}',
+            ),
+            'warn',
+          );
         break;
       }
       case 'machine-done': {
@@ -74,15 +87,24 @@ export function handleGameEvents(world: GameWorld, events: GameEvent[]): void {
           const meta = PROFESSION_META[s.profession];
           st.toast(
             s.canWork
-              ? `${meta.emoji} ${s.name} the ${meta.label} arrived · ${meta.roleDesc}`
-              : `${s.name} has arrived in the valley.`,
+              ? t(
+                  'events.settlerArrivedWorker',
+                  {
+                    emoji: meta.emoji,
+                    name: s.name,
+                    role: professionLabel(s.profession),
+                    desc: professionRoleDesc(s.profession),
+                  },
+                  '{emoji} {name} the {role} arrived · {desc}',
+                )
+              : t('events.settlerArrivedResident', { name: s.name }, '{name} has arrived in the valley.'),
             'good',
           );
         }
         break;
       }
       case 'hero-blocked':
-        st.toast(e.message, 'warn');
+        st.toast(translateSimText(e.message), 'warn');
         play('error');
         break;
       case 'unlock': {
@@ -155,7 +177,7 @@ export function handleGameEvents(world: GameWorld, events: GameEvent[]): void {
         useGame.setState({ minigame: e.kind });
         break;
       case 'toast':
-        st.toast(e.text, e.tone);
+        st.toast(e.text, e.tone, e.key, e.vars);
         break;
       case 'say':
         play('dialogue');
@@ -170,7 +192,10 @@ export function handleGameEvents(world: GameWorld, events: GameEvent[]): void {
         useGame.setState({ selection: e.target });
         if (e.target.kind === 'settler') {
           const s = world.settler(e.target.id);
-          if (s) world.say([{ speaker: s.role, text: settlerChat(world, s.id) }]);
+          if (s) {
+            const chat = settlerChat(world, s.id);
+            world.say([{ speaker: s.role, text: chat.text, key: chat.key, vars: chat.vars }]);
+          }
         }
         break;
       }
@@ -225,12 +250,38 @@ export function buildingLabel(world: GameWorld, id: string): string {
 }
 
 /** A short line from a settler that reflects how they are doing. */
-function settlerChat(world: GameWorld, id: string): string {
+function settlerChat(
+  world: GameWorld,
+  id: string,
+): { text: string; key: string; vars?: Record<string, string> } {
   const s = world.settler(id)!;
-  if (s.hungry) return 'I can\u2019t remember the last proper meal. Supplies, please.';
-  if (!s.homeId) return 'Sleeping under the sky gets old fast. A shelter would help.';
-  if (s.morale > 75) return 'Lights on, food in the store, a roof. Feels like a real place again.';
-  if (world.power.demand > world.power.produced)
-    return 'The lights keep flickering. Do we have enough power?';
-  return `${s.status}. Things are getting better, slowly.`;
+  if (s.hungry) {
+    return {
+      text: 'I can\u2019t remember the last proper meal. Supplies, please.',
+      key: 'events.settlerChat.hungry',
+    };
+  }
+  if (!s.homeId) {
+    return {
+      text: 'Sleeping under the sky gets old fast. A shelter would help.',
+      key: 'events.settlerChat.noHome',
+    };
+  }
+  if (s.morale > 75) {
+    return {
+      text: 'Lights on, food in the store, a roof. Feels like a real place again.',
+      key: 'events.settlerChat.happy',
+    };
+  }
+  if (world.power.demand > world.power.produced) {
+    return {
+      text: 'The lights keep flickering. Do we have enough power?',
+      key: 'events.settlerChat.powerLow',
+    };
+  }
+  return {
+    text: `${s.status}. Things are getting better, slowly.`,
+    key: 'events.settlerChat.default',
+    vars: { status: translateSimText(s.status) },
+  };
 }

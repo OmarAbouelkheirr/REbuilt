@@ -58,19 +58,19 @@ with what the player *does*, and make the hero shot **"same hauler, only the cod
 | 4 | 0:07–0:09 | Black → the valley, 3 weeks later | Opening film, valley reveal | **REBUILD FROM ZERO** |
 | **ACT 2 — You code it back** (beat drop) ||||
 | 5 | 0:09–0:12 | Hub binary puzzle being solved | Ch 1 → click the Central Hub | **CRACK THE SYSTEM** |
-| 6 | 0:12–0:14 | Logic-gates puzzle, generator powering on | Ch 2 → Generator mini-game | **POWER THE CAMP** |
-| 7 | 0:14–0:17 | Card editor: drag cards, Repeat wraps them → real code appears | Ch 3 → Hauler → card program | **CARDS…** |
-| 8 | 0:17–0:19 | Same program as text; typing a line, press Run | Ch 4 → Cart-1 code (`C`) | **…TO REAL CODE** |
-| 9 | 0:19–0:21 | Hauler drives the route the code describes | Ch 4, after Run, speed `3` | **WATCH IT RUN** |
-| 10 | 0:21–0:25 | **Split screen (E6), the hero shot.** Left: Cart-1 with the "problem program" (loop with no way out, hub overflowing, red error). Right: same cart, one line changed (`until` / `if storage is full: stop`), camp running. Badge `VS`. Then both end states side by side | Ch 4: record the same start twice, once with each program, speed `3` | **SAME CART.** · small: *only the code changed* |
+| 6 | 0:12–0:14 | Logic-gates puzzle, generator powering on | Ch 1 → Generator mini-game | **POWER THE CAMP** |
+| 7 | 0:14–0:17 | Card editor: drag cards, Repeat wraps them → real code appears | Ch 2 → Hauler → card program | **CARDS…** |
+| 8 | 0:17–0:19 | Same program as text; typing a line, press Run | Ch 3 → Cart-1 code (`C`) | **…TO REAL CODE** |
+| 9 | 0:19–0:21 | Hauler drives the route the code describes | Ch 3, after Run, speed `3` | **WATCH IT RUN** |
+| 10 | 0:21–0:25 | **Split screen (E6), the hero shot.** Left: Cart-1 with the "problem program" (loop with no way out, hub overflowing, red error). Right: same cart, one line changed (`if hub is full: stop`), camp running. Badge `VS`. Then both end states side by side | Ch 3: record the same start twice, once with each program, speed `3` | **SAME CART.** · small: *only the code changed* |
 | **ACT 3 — Build a living valley** (beat drop) ||||
-| 11 | 0:23–0:25 | Shop (`B`) → place Hydro Farm / Solar, it builds | Ch 5 or Free Play | **BUILD** |
-| 12 | 0:25–0:27 | Building terminal: Workshop code with a function | Ch 6 → Workshop terminal | **PROGRAM BUILDINGS** |
-| 13 | 0:27–0:29 | Camp Report (`I`): economy numbers + Advisor | Ch 6B Logs preset → `I` | **RUN THE ECONOMY** |
-| 14 | 0:29–0:31 | Log Console (`K`) scrolling live output | Ch 6B → `K` | **MONITOR EVERYTHING** |
-| 15 | 0:31–0:33 | Several haulers on a supply network at speed `3` | Ch 7 Supply Network | **SCALE IT** |
-| 16 | 0:33–0:35 | Scout Buggy (`V`): boost (`Shift`), lights (`N`), scan (`G`) | Ch 10 Radio / Free Play | **DRIVE OUT** |
-| 17 | 0:35–0:37 | Nadia's orders, `when nadia returns:` firing | Ch 11 Outer Valley | **DELEGATE** |
+| 11 | 0:23–0:25 | Shop (`B`) → place Hydro Farm / Solar, it builds | Ch 4 or Free Play | **BUILD** |
+| 12 | 0:25–0:27 | Building terminal: Workshop code with a function | Ch 5 → Workshop terminal | **PROGRAM BUILDINGS** |
+| 13 | 0:27–0:29 | Camp Report (`I`): economy numbers + Advisor | Ch 5 → `I` | **RUN THE ECONOMY** |
+| 14 | 0:29–0:31 | Log Console (`K`) scrolling live output | Ch 5 → `K` | **MONITOR EVERYTHING** |
+| 15 | 0:31–0:33 | Several haulers on a supply network at speed `3` | Ch 6 Supply Network | **SCALE IT** |
+| 16 | 0:33–0:35 | Scout Buggy (`V`): boost (`Shift`), lights (`N`), scan (`G`) | Ch 8 Radio / Free Play | **DRIVE OUT** |
+| 17 | 0:35–0:37 | Nadia's orders, `when nadia returns:` firing | Ch 9 Outer Valley | **DELEGATE** |
 | **ACT 4 — The AI** (slow down, let it read) ||||
 | 18 | 0:37–0:41 | Ask HUB (`?`) a real question about the camp; it answers using game state | Any mid chapter + AI server | **ASK THE AI** · small: *it reads your city* |
 | 19 | 0:41–0:44 | HUB answering **in Arabic** (RTL text, LTR code block) | Same, ask in Arabic | **IT SPEAKS YOUR LANGUAGE** |

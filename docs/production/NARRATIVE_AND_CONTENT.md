@@ -1,5 +1,7 @@
 # REBOOT — Narrative, Missions, Progression & Balancing
 
+> **Historical document** — current design lives in [`docs/chapter-authoring.md`](../chapter-authoring.md) and [`src/game/content/missions.ts`](../../src/game/content/missions.ts).
+
 > **Status: PLANNING — not approved.** This expands design [Revision 5](../design/GAME_DESIGN_PLAN.md) (§2 story, §6 concepts, §7 Library, §11 missions) into production-level detail. **Where this conflicts with the design plan, the design plan wins** until both are updated together.
 
 ## 1. Story bible (summary)

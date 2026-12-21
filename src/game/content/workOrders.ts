@@ -263,7 +263,7 @@ export const LAMP_NIGHT_ORDER: WorkOrderTemplate = {
       en: 'Chief! The floodlight stays ON at noon and leaves us in the dark at night — work is stuck.',
     },
     adult: {
-      ar: 'Ticket #1 · Floodlight: ON at night · OFF by day · OFF if battery < 20%.',
+      ar: 'طلب #1 · كشّاف الإضاءة: شغّال بالليل · مطفي بالنهار · مطفي لو البطارية < 20%.',
       en: 'Ticket #1 · Floodlight: ON at night · OFF by day · OFF if battery < 20%.',
     },
   },
@@ -376,7 +376,7 @@ export const LAMP_BATTERY_ORDER: WorkOrderTemplate = {
       en: 'The floodlight stayed ON and drained our battery! At what % should we turn it off even at night?',
     },
     adult: {
-      ar: 'Ticket #2 · Floodlight battery guard: ON at night when battery >= 10..40%, OFF at 5%, OFF by day.',
+      ar: 'طلب #2 · حماية بطارية الكشّاف: شغّال بالليل لما البطارية >= 10..40%، مطفي عند 5%، مطفي بالنهار.',
       en: 'Ticket #2 · Floodlight battery guard: ON at night when battery >= 10..40%, OFF at 5%, OFF by day.',
     },
   },
@@ -447,7 +447,7 @@ export const FARM_NIGHT_LIGHT_ORDER: WorkOrderTemplate = {
       en: 'Chief, crops crawl at night in the dark! Put a floodlight near the farm with a night rule.',
     },
     adult: {
-      ar: 'Ticket #3 · Farm Lighting: place/program a floodlight within 24m of the Hydro Farm (ON at night, OFF by day).',
+      ar: 'طلب #3 · نور المزرعة: حط وبرمج كشّاف إضاءة في حدود 24م من المزرعة المائية (شغّال بالليل، مطفي بالنهار).',
       en: 'Ticket #3 · Farm Lighting: place/program a floodlight within 24m of the Hydro Farm (ON at night, OFF by day).',
     },
   },
@@ -464,17 +464,11 @@ export const FARM_NIGHT_LIGHT_ORDER: WorkOrderTemplate = {
   eligible: (world) => {
     if (!world.workOrders.isSolved('lamp-night')) return false;
     if (world.workOrders.isSolved('farm-night-light')) return false;
+    // Do not offer before the Floodlight step so it does not hijack the HUD during earlier Ch4 objectives (F11).
+    if (!world.flags.has('done_night-lamp')) return false;
     const farm = world.buildings.find((b) => b.type === 'farm' && b.state === 'operational');
     if (!farm) return false;
-    if (world.flags.has('done_night-lamp')) return true;
-    const hasLitLamp = world.buildings.some(
-      (b) =>
-        b.type === 'lamp' &&
-        b.state === 'operational' &&
-        distSq(b, farm) <= LAMP_LIGHT_RADIUS_SQ &&
-        world.lampHasNightRule(b),
-    );
-    return !hasLitLamp;
+    return true;
   },
   grade: (source, difficulty) => gradeLampProgram(source, { includeExpert: difficulty === 'coder' }),
 };
@@ -563,7 +557,7 @@ export const WORKSHOP_MATERIALS_ORDER: WorkOrderTemplate = {
       en: 'Mara: The workshop eats all materials! Teo: Without kits carts break! Pick a materials threshold.',
     },
     adult: {
-      ar: 'Ticket #4 · Workshop guard: craft repair kit only when materials > threshold (coder: and kits < 4).',
+      ar: 'طلب #4 · حماية الورشة: اصنع طقم تصليح بس لما المواد > الحد المطلوب (للمبرمج: and kits < 4).',
       en: 'Ticket #4 · Workshop guard: craft repair kit only when materials > threshold (coder: and kits < 4).',
     },
   },
@@ -803,6 +797,28 @@ export class WorkOrderManager {
     const tpl = getWorkOrderTemplate(this.active.id);
     if (!tpl) return null;
     const result = tpl.grade(source, this.active.difficulty);
+    if (tpl.id === 'farm-night-light') {
+      const farm = world.buildings.find((b) => b.type === 'farm' && b.state === 'operational');
+      const nearLamp =
+        farm !== undefined &&
+        world.buildings.some(
+          (b) => b.type === 'lamp' && b.state === 'operational' && distSq(b, farm) <= LAMP_LIGHT_RADIUS_SQ,
+        );
+      if (!nearLamp) {
+        result.fixtures.push({
+          id: 'near-farm',
+          label: { ar: 'كشاف جنب المزرعة (≤ 24م)', en: 'Floodlight within 24m of Hydro Farm' },
+          isNight: true,
+          batteryPercent: 80,
+          startOn: false,
+          expectedOn: true,
+          actualOn: false,
+          pass: false,
+        });
+        result.failedIds.push('near-farm');
+        result.ok = false;
+      }
+    }
     this.active.failedFixtureIds = [...result.failedIds];
     if (result.ok) {
       this.solvedIds.add(this.active.id);

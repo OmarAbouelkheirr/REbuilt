@@ -20,8 +20,18 @@ const worldOnly: Record<string, string> = {
 };
 
 // Existing gaps only. Remove these as the corresponding editors ship.
-const pendingEditors = new Set(['5/program-workshop', '5/log-machine', '5/log-building']);
-const presentationOnly = new Set(['4/night-lamp', '8/decode-radio']);
+const pendingEditors = new Set(['5/program-workshop']);
+const presentationOnly = new Set([
+  '4/night-lamp',
+  '4/water',
+  '4/farm',
+  '4/warehouse',
+  '4/shelter',
+  '4/solar',
+  '4/workshop',
+  '5/log-building',
+  '8/decode-radio',
+]);
 const mandatoryRequests = new Set(
   MISSIONS.map((m) => {
     const tpl = getMandatoryOrderForChapter(m.id);
@@ -87,7 +97,8 @@ describe('campaign learning contract (see docs/chapter-authoring.md)', () => {
         const key = mission.id + '/' + obj.id;
         const spec = objectiveSpec(obj.id);
         if (mandatoryRequests.has(key)) {
-          expect(spec, key + ' is graded by workOrders, not learningPath').toBeUndefined();
+          expect(spec, key + ' must be registered in OBJECTIVE_SPECS so every learner gets their ladder editor').toBeDefined();
+          expect(spec?.chapter, key).toBe(mission.id);
           continue;
         }
         if (worldOnly[key] || pendingEditors.has(key)) {

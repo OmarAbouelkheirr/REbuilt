@@ -333,6 +333,7 @@ describe('Phase E: ط2 lamp-battery, ط3 farm-night-light, ط4 workshop-material
     const voices = new CampVoiceRuntime();
     const em = voices.evaluate(w, { locale: 'en' });
     expect(em?.observationId).toBe('dark-farm');
+    w.flags.add('done_night-lamp');
     expect(w.workOrders.offer(w, FARM_NIGHT_LIGHT_ORDER.id, 'blocks')?.id).toBe('farm-night-light');
 
     // Place a lamp near the farm with a valid night rule.

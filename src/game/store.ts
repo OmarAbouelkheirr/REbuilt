@@ -7,10 +7,11 @@ import {
   saveStoredProfile,
   type LearnerProfile,
 } from './assistant/profile';
+import { isValidLocale, setLocale, type Locale } from './i18n';
 import type { CampaignDirector, HighlightId } from './content/missions';
 import type { BeforeAfterSummary } from './content/workOrders';
 import type { BuildingType } from './sim/defs';
-import type { DialogueLine, EntityRef } from './sim/types';
+import type { DialogueLine, EntityRef, I18nVars } from './sim/types';
 import type { GameWorld } from './sim/world';
 
 export type Panel = 'library' | 'programs' | 'build' | 'report' | 'settings' | 'pause' | 'requests' | 'parent-report' | null;
@@ -20,6 +21,8 @@ export interface Toast {
   text: string;
   tone: 'info' | 'good' | 'warn';
   at: number;
+  key?: string;
+  vars?: I18nVars;
 }
 
 export interface Floater {
@@ -47,6 +50,7 @@ export interface Settings {
   hubChatVoice: boolean;
   /** Show the mic button so the player can talk to HUB. */
   hubMic: boolean;
+  locale: Locale;
 }
 
 const SETTINGS_KEY = 'reboot-game-settings';
@@ -63,11 +67,24 @@ function loadSettings(): Settings {
     hubVoice: true,
     hubChatVoice: false,
     hubMic: true,
+    locale: 'en',
   };
   try {
     const raw = window.localStorage.getItem(SETTINGS_KEY);
-    return raw ? { ...defaults, ...(JSON.parse(raw) as Partial<Settings>) } : defaults;
+    if (!raw) {
+      setLocale(defaults.locale);
+      return defaults;
+    }
+    const parsed = JSON.parse(raw) as Partial<Settings>;
+    const merged: Settings = {
+      ...defaults,
+      ...parsed,
+      locale: isValidLocale(parsed.locale) ? parsed.locale : defaults.locale,
+    };
+    setLocale(merged.locale);
+    return merged;
   } catch {
+    setLocale(defaults.locale);
     return defaults;
   }
 }
@@ -103,7 +120,7 @@ export interface GameStore {
   terminalMachineId: string | null;
   /** Programmable building whose code is open in the building terminal. */
   terminalBuildingId: string | null;
-  /** Nadia's orders editor (Chapter 11). */
+  /** Nadia's orders editor (Chapter 9). */
   ordersOpen: boolean;
   panel: Panel;
   libraryEntry: string | null;
@@ -165,7 +182,7 @@ export interface GameStore {
   settings: Settings;
   set: (patch: Partial<GameStore>) => void;
   bump: () => void;
-  toast: (text: string, tone?: Toast['tone']) => void;
+  toast: (text: string, tone?: Toast['tone'], key?: string, vars?: I18nVars) => void;
   floater: (x: number, z: number, text: string, color: string) => void;
   updateSettings: (patch: Partial<Settings>) => void;
   updateProfile: (patch: Partial<LearnerProfile>) => void;
@@ -216,12 +233,12 @@ export const useGame = create<GameStore>()((set, get) => ({
   settings: loadSettings(),
   set: (patch) => set(patch),
   bump: () => set((s) => ({ version: s.version + 1 })),
-  toast: (text, tone = 'info') => {
+  toast: (text, tone = 'info', key, vars) => {
     const now = performance.now();
     const cur = get().toasts;
     // Max 1 visible toast at a time, 3s lifetime, no duplicate active text.
     if (cur.some((x) => x.text === text && now - x.at < 3000)) return;
-    const t: Toast = { id: toastId++, text, tone, at: now };
+    const t: Toast = { id: toastId++, text, tone, at: now, key, vars };
     set({ toasts: [t] });
   },
   floater: (x, z, text, color) => {
@@ -235,6 +252,8 @@ export const useGame = create<GameStore>()((set, get) => ({
   },
   updateSettings: (patch) => {
     const next = { ...get().settings, ...patch };
+    if (!isValidLocale(next.locale)) next.locale = 'en';
+    setLocale(next.locale);
     try {
       window.localStorage.setItem(SETTINGS_KEY, JSON.stringify(next));
       window.localStorage.setItem('reboot-quality-preset', next.quality);

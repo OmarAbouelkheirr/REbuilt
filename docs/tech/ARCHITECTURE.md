@@ -6,19 +6,27 @@ REBOOT is structured specifically for this game — lean, readable, and free of 
 
 ```text
 src/
+├── script/         # REBOOT Script lexer, parser, AST, and interpreter (ZERO React/Three.js imports)
 ├── sim/            # Independent TypeScript simulation core (ZERO React/Three.js imports)
-│                   # FixedTimestepRunner, SimEventBus, SimCommandQueue, core types
-├── render/         # Shared rendering utilities used by BOTH Asset Previewer and future game:
+│                   # FixedTimestepRunner, SimEventBus, SimCommandQueue, pathfinding, core types
+├── render/         # Shared rendering utilities used by BOTH Asset Previewer and game:
 │                   # camera.ts (isometric auto-framing), gltfLoader.ts (Meshopt),
 │                   # lighting.tsx (tokens-driven daylight rig), outlines.ts (charcoal edges)
 ├── style/          # tokens.json (single source of truth) + typed tokens.ts
 ├── assets/         # assetManifest.json (generated runtime GLB manifest)
-├── world/          # Procedural terrain, placement rules, and provisional settlement layouts
+├── world/          # Procedural terrain, placement rules, and settlement layouts
+├── game/           # Game entry modules:
+│   ├── assistant/  # HUB client bridge, summarizer, profile, proactive hooks, live voice
+│   ├── audio/      # SFX, ambience, and pre-generated character voice playback
+│   ├── cinematic/  # Opening film and camera runtime
+│   ├── content/    # Campaign missions (Ch 1–9), library, work orders, voices, scenario
+│   ├── report/     # Learning journal and parent progress report
+│   ├── scene/      # 3D scene split into cameras/, city/, effects/, entities/, meshes/
+│   ├── sim/        # GameWorld, building defs, AST/fixture grading, work-order runtime
+│   └── ui/         # React UI split into concepts/, editors/, fonts/, hud/, kit/, panels/, report/, styles/, terminals/
 ├── previewer/      # Standalone Isometric 3D Asset Previewer
 └── main.tsx        # Entry point
 ```
-
-Additional gameplay folders (`src/programming/`, `src/ui/`, `src/audio/`, `src/persistence/`, etc.) will be created **only when their corresponding features are actually implemented**.
 
 The world preview and both provisional settlement layouts share construction checks for slope, road buffers, blocked props, and playable bounds. Footprints add elevation spread and spacing checks.
 

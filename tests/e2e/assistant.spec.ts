@@ -38,7 +38,8 @@ function stopFakeAiServer(proc: ChildProcessWithoutNullStreams) {
   // On Windows killing uv alone leaves its Python workers alive.
   if (process.platform === 'win32') {
     const result = spawnSync('taskkill.exe', ['/PID', String(proc.pid), '/T', '/F'], { windowsHide: true });
-    if (result.status !== 0) throw new Error('Could not stop the test AI server');
+    // 128 = the process already exited (uv/python can end before teardown): nothing left to stop.
+    if (result.status !== 0 && result.status !== 128) throw new Error('Could not stop the test AI server');
   } else {
     proc.kill();
   }

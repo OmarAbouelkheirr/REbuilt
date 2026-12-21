@@ -1,5 +1,7 @@
 # REBOOT — Project Review & Game Design / Development Plan
 
+> **Historical document** — current design lives in [`docs/chapter-authoring.md`](../chapter-authoring.md) and [`src/game/content/missions.ts`](../../src/game/content/missions.ts).
+
 > **Status: DRAFT FOR REVIEW (Revision 5) — nothing in this document is approved or implemented.** Revisions 3–5 apply the user's feedback and decisions of 2026-12-07 (see Part B, "Revision history").
 > Written 2026-12-07 against commit `e0390ce`. Once approved, this becomes the game vision authority. The visual style authority stays `docs/style/VISUAL_STYLE_LOCK.md`, and asset approvals stay in the catalog.
 

@@ -9,7 +9,8 @@ import {
   type HelpClass,
   type LearningPath,
 } from '../learningPath';
-import { parseProgram } from '../../script';
+import { hasErrors, parseProgram } from '../../script';
+import { hasCommand } from '../sim/buildingEval';
 import { noteHintUsed } from '../report/learningJournal';
 import { BUILDING_DEFS } from '../sim/defs';
 import type { DialogueLine, EntityRef, GameEvent, Profession } from '../sim/types';
@@ -117,9 +118,9 @@ function applyLesson(w: GameWorld, l: PendingLesson): void {
   const m = cart1(w);
   if (!m) return;
   if (l.fillHub) {
-    // Fill the Hub to the brim so the next run really hits a full store.
+    // Fill the Hub completely so `if hub is full:` triggers before `drop all` overflows.
     const hub = w.buildings.find((b) => b.type === 'hub');
-    if (hub) hub.stock.materials += Math.max(0, w.freeSpace(hub) - 1);
+    if (hub) hub.stock.materials += w.freeSpace(hub);
   }
   if (m.state === 'running') w.stopMachine(m.id);
   // The player's own code is the starting point: never overwrite it with pre-written lesson code.
@@ -180,7 +181,16 @@ const buildingRef =
 const operational = (w: GameWorld, type: BuildingKind) =>
   w.buildings.filter((b) => b.type === type && b.state === 'operational').length;
 const programmed = (w: GameWorld, type: BuildingKind) =>
-  w.buildings.some((b) => b.type === type && b.state === 'operational' && Boolean(b.codeSource?.trim()));
+  w.buildings.some((b) => {
+    if (b.type !== type || b.state !== 'operational' || !b.codeSource?.trim()) return false;
+    const res = parseProgram(b.codeSource);
+    if (hasErrors(res.diagnostics) || res.program.body.length === 0) return false;
+    if (type === 'water') return hasCommand(res.program, ['craft', 'route', 'turnOn', 'turnOff']);
+    if (type === 'farm') return hasCommand(res.program, ['craft', 'route']);
+    if (type === 'warehouse') return hasCommand(res.program, ['route', 'send', 'say']);
+    if (type === 'workshop') return hasCommand(res.program, ['craft', 'route']);
+    return true;
+  });
 /** Construction progress of the first building of a type: [percent done, 100]. */
 const buildProgress =
   (type: BuildingKind) =>
@@ -279,13 +289,13 @@ export const MISSIONS: MissionDef[] = [
         target: (w) => (w.hero.carrying ? buildingRef('hub')(w) : scrapNodeRef(w)),
         text: 'Gather scrap and carry it to the Central Hub',
         howTo:
-          'Right-click the scrap pile to gather Materials, then right-click the Central Hub to deliver them.',
+          'Click the scrap pile to gather Materials, then click the Central Hub to deliver them.',
         action: { kind: 'gather-deliver', building: 'hub', label: 'Gather / Deliver' },
         done: (w) => deliveredEnough(w, 'hub'),
         progress: deliverProgress('hub'),
         hints: [
           'Click the scrap pile to pick up Materials, then click the Central Hub to deliver them.',
-          'Or press the button on this card to walk there automatically.',
+          'Or press Show on Map to see where the scrap pile is.',
         ],
       },
       {
@@ -307,7 +317,7 @@ export const MISSIONS: MissionDef[] = [
         target: (w) => (w.hero.carrying ? buildingRef('generator')(w) : scrapNodeRef(w)),
         text: 'Carry scrap to the Generator',
         howTo:
-          'Right-click the scrap pile to gather Materials, then right-click the Generator to deliver them.',
+          'Click the scrap pile to gather Materials, then click the Generator to deliver them.',
         action: { kind: 'gather-deliver', building: 'generator', label: 'Gather / Deliver' },
         done: (w) => deliveredEnough(w, 'generator'),
         progress: deliverProgress('generator'),
@@ -320,7 +330,7 @@ export const MISSIONS: MissionDef[] = [
         howTo: 'Click the Generator and press Start Generator to solve its logic gate circuit.',
         action: { kind: 'minigame', building: 'generator', label: 'Start Generator' },
         done: (w) => operational(w, 'generator') >= 1,
-        hints: ['Press "Start Generator" and follow the 2 glowing switches to bring 60 kW online.'],
+        hints: ['Press "Start Generator", then pick the right Logic Gate chip (AND / OR / XOR) for each broken slot so both coils get 1.'],
         onDone: (w) => {
           w.stabilizeGenerator();
           w.unlock('guide-power');
@@ -524,7 +534,7 @@ export const MISSIONS: MissionDef[] = [
       problem:
         'Settlers are getting hungry, the Hub fills up at 80 items, and power is nearing its 60 kW limit.',
       goal: 'Build Water Pump, Hydro Farm, Warehouse, Shelter, Solar Array, and Workshop.',
-      learn: 'Building Dependencies & Logistics (routing Cart-1 to supply building sites).',
+      learn: 'Building Dependencies & Logistics (programming each building so the camp runs itself).',
     },
     intro: [
       {
@@ -537,7 +547,7 @@ export const MISSIONS: MissionDef[] = [
         id: 'water',
         target: buildingRef('water'),
         text: 'Ruth: Food is low → build & program the Water Pump',
-        howTo: 'Build a Water Pump from the Shop (B), then click it → Program and run its code.',
+        howTo: 'Click your Water Pump (or build one from the Shop, B), then open Program and run its code.',
         highlight: 'build',
         action: { kind: 'build', building: 'water', label: 'Build' },
         done: (w) => programmed(w, 'water'),
@@ -605,13 +615,13 @@ export const MISSIONS: MissionDef[] = [
       {
         id: 'solar',
         target: buildingRef('solar'),
-        text: 'Teo: Power is near 60 kW → build a Solar Array (+20 kW)',
+        text: `Teo: Power is near 60 kW → build a Solar Array (+${-BUILDING_DEFS.solar.powerKw} kW by day)`,
         highlight: 'build',
         action: { kind: 'build', building: 'solar', label: 'Build' },
         done: (w) => operational(w, 'solar') >= 1,
         progress: buildProgress('solar'),
         hints: [
-          'Generator = 1 heavy main plant (60 kW). Solar Array = buildable +20 kW expansion power (20 Materials).',
+          `Generator = 1 heavy main plant (60 kW). Solar Array = +${-BUILDING_DEFS.solar.powerKw} kW daytime power (${BUILDING_DEFS.solar.cost} Materials).`,
         ],
         onDone: (w) => {
           w.flags.add('bp-workshop');
@@ -633,8 +643,16 @@ export const MISSIONS: MissionDef[] = [
         text: 'Ruth: Night slows dark buildings by 50% → build a Floodlight and program it with if is_night:',
         highlight: 'build',
         action: { kind: 'build', building: 'lamp', label: 'Build Floodlight' },
-        done: (w) =>
-          w.buildings.some((b) => b.type === 'lamp' && b.state === 'operational' && w.lampHasNightRule(b)),
+        done: (w) => {
+          const farm = w.buildings.find((b) => b.type === 'farm' && b.state === 'operational');
+          return w.buildings.some(
+            (b) =>
+              b.type === 'lamp' &&
+              b.state === 'operational' &&
+              w.lampHasNightRule(b) &&
+              (!farm || (b.x - farm.x) ** 2 + (b.z - farm.z) ** 2 <= 24 * 24),
+          );
+        },
         hints: [
           'Shop (B) → Floodlight (6 Materials, 6 kW) near your Farm or Workshop.',
           'Click the Floodlight → Program. Use the + buttons: "if is_night", "turn on", "else", "turn off", then ▶ Run.',
@@ -867,10 +885,10 @@ export const MISSIONS: MissionDef[] = [
       w.flags.delete('picked_scrap_pile');
       w.flags.delete('picked_east_scrap_pile');
       w.flags.delete('picked_north_scrap_pile');
-      // Real scarcity: the main pile is nearly used up when this chapter starts.
+      // Real scarcity: scrap no longer grows back, while keeping enough for the lesson (F21).
       const main = w.nodes.find((n) => n.name === 'scrap pile');
       if (main) {
-        main.amount = Math.min(main.amount, 8);
+        main.amount = Math.max(main.amount, 24);
         main.regenPerDay = 0;
       }
       w.unlock('bp-solar');
@@ -890,8 +908,9 @@ export const MISSIONS: MissionDef[] = [
             Number(w.flags.has('picked_north_scrap_pile'));
           return w.flags.has('used_lists') && w.flags.has('list_delivery') && pickedCount >= 2;
         },
+        howTo: 'Put two scrap piles in a list, then use a "for each" loop so Cart-1 visits both.',
         hints: [
-          'Write: set piles to ["scrap pile", "east scrap pile"] then "for each pile in piles:" and inside it haul from pile to warehouse!',
+          'Use a list of scrap piles and a "for each" loop so the same haul steps visit every pile in the list.',
           'Wait for Cart-1 to actually visit both piles and deliver.',
         ],
       },
@@ -906,8 +925,9 @@ export const MISSIONS: MissionDef[] = [
           w.programs.some(
             (p) => !p.readOnly && /north scrap pile/.test(p.source) && /for each/.test(p.source),
           ),
+        howTo: 'Add a third pile to your existing list without writing a second loop.',
         hints: [
-          'Only the list changes: set piles to ["scrap pile", "east scrap pile", "north scrap pile"]. The loop stays the same!',
+          'Only update the list so it includes the new north scrap pile; keep your loop unchanged.',
         ],
       },
       {
@@ -917,9 +937,10 @@ export const MISSIONS: MissionDef[] = [
         highlight: 'build',
         action: { kind: 'open-code', label: 'Edit Code' },
         done: (w) => [...w.flags].filter((f) => f.startsWith('list_site_')).length >= 2,
+        howTo: 'Place two buildings, put their site names in a list, and loop over them.',
         hints: [
-          'Place 2 buildings (B). Each new site has a code name on its card, like "solar 2 site".',
-          'set sites to ["solar 2 site", "shelter 3 site"]\nfor each site in sites:\n    haul("north scrap pile", site)',
+          'Place 2 buildings (B). Each new site has a code name on its card.',
+          'Store those site names in a list and use one "for each" loop to haul materials to each site.',
         ],
         onDone: (w) => {
           w.workOrders.offer(w, 'site-list');
@@ -970,10 +991,11 @@ export const MISSIONS: MissionDef[] = [
         highlight: 'code',
         action: { kind: 'open-code', label: 'Edit Cart-1' },
         done: (w) => w.flags.has('caught_runtime_error') && w.flags.has('recovered_delivery'),
+        howTo: 'Include the empty "roadside scrap" pile in your list and protect your haul with try / on error.',
         hints: [
-          'Keep your existing functions & piles list! Put "roadside scrap" first in your list: set piles to ["roadside scrap", "scrap pile", "east scrap pile"].',
-          'Inside your "for each pile in piles:" loop, wrap haul(pile, pick_dest()) in "try:", and under "on error:" write say "Pile empty, trying next!" — or wrap a direct route in try/on error.',
-          'Pro tip: return "building site" from pick_dest() (and wrap in repeat forever:) so Cart-1 supplies every new building site & warehouse automatically!',
+          'Put "roadside scrap" in your piles list so Cart-1 hits the empty pile first.',
+          'Wrap the haul step in "try:", and put a recovery step (like say or wait) under "on error:".',
+          'Think about how Cart-1 can recover and keep serving the camp instead of stopping on the first error.',
         ],
       },
       mandatoryRequestObjective('7'),
@@ -989,7 +1011,7 @@ export const MISSIONS: MissionDef[] = [
     id: '8',
     number: '8',
     act: 'Chapter 8',
-    title: 'Radio Tower (Encoding & Messages)',
+    title: 'Radio Tower (Encoding)',
     giver: 'hub',
     pitch: 'Build a Comm Tower and decode a night radio signal to summon a Scout from beyond the ridge.',
     brief: {
@@ -1005,7 +1027,9 @@ export const MISSIONS: MissionDef[] = [
     ],
     onStart(w) {
       w.flags.add('bp-comms');
-      w.unlock('messages');
+      w.unlock('encoding');
+      // Start Ch8 right before dusk so the radio signal arrives within ~1 minute with no fast-forward (F27).
+      w.setClockTo(17.4);
     },
     objectives: [
       {
@@ -1016,27 +1040,27 @@ export const MISSIONS: MissionDef[] = [
         action: { kind: 'build', building: 'comms', label: 'Build Comm Tower' },
         done: (w) => operational(w, 'comms') >= 1 && w.buildings.some((b) => b.type === 'comms' && b.powered),
         progress: buildProgress('comms'),
+        howTo: 'Open the Shop (B) and build a powered Comm Tower (24 Materials, 12 kW).',
         hints: [
-          'Open the Shop (B) → Comm Tower (26 Materials, 15 kW). Make sure your power grid can supply it.',
+          'Open the Shop (B) → Comm Tower (24 Materials, 12 kW). Make sure your power grid can supply it.',
         ],
       },
       {
         id: 'decode-radio',
         target: buildingRef('comms'),
-        text: 'Step 2: Signals only come at night. Fast-forward, then decode the signal at the Comm Tower',
+        text: 'Step 2: Wait for dusk, then decode the incoming signal at the Comm Tower',
         waitFor: 'night',
         done: (w) => w.flags.has('radio_decoded') && w.flags.has('scout_unlocked'),
         hints: [
-          'Press ⏭ 🌙 at the top to fast-forward to night. When "A radio signal is coming in" shows, click the Comm Tower → "📻 Decode signal".',
-          'Stage 1: each number is one letter, counted from Z (1=Z, 2=Y, 3=X…). Stage 2: every letter moved by the same amount: turn the wheel until it reads as a job.',
+          'Sunset arrives shortly after Chapter 8 begins. When "A radio signal is coming in" shows, click the Comm Tower → "📻 Decode signal".',
+          'Stage 1: each number is one letter, counted from A (1=A, 2=B, 3=C…). The Library page "Encoding" has the table. Stage 2: every letter moved by the same amount: turn the wheel until it reads as a job.',
         ],
       },
       {
         id: 'nadia-dawn',
-        text: 'Step 3: The survivor walks in at dawn. Fast-forward to morning',
-        waitFor: 'morning',
+        text: 'Step 3: Nadia hears your signal and walks into camp',
         done: (w) => w.settlers.some((s) => s.profession === 'scout'),
-        hints: ['Press ⏭ ☀️ at the top. Every night after this, a new signal brings one more survivor.'],
+        hints: ['Scout Nadia is on her way to the Hub. Watch for her arrival and welcome her to camp!'],
         onDone: (w) => {
           w.unlock('bp-solar');
           w.flags.add('bp-solar');
@@ -1081,10 +1105,10 @@ export const MISSIONS: MissionDef[] = [
         howTo: 'Select Nadia and open Give orders. Where should she scout first?',
         text: 'Problem 1: Nobody knows what is out there. Order Nadia to the rail yard',
         highlight: 'code',
-        done: (w) => w.flags.has('nadia_trip_done'),
+        done: (w) => w.flags.has('nadia_explored_rail_yard'),
         hints: [
-          'Click Nadia (or Report, I → People → Find), press "Give orders", write:\nnadia.explore("rail yard")\nthen Run.',
-          'She walks slowly (slower at night with her torch). Fast-forward if you like.',
+          'Click Nadia (or Report, I → People → Find) and press "Give orders". Use nadia.explore(...) with the rail yard site name, then Run.',
+          'She walks slowly (slower at night with her torch).',
         ],
       },
       {
@@ -1093,7 +1117,7 @@ export const MISSIONS: MissionDef[] = [
         text: 'Problem 2: She saw scrap but came back empty. Make her bring it',
         highlight: 'code',
         done: (w) => w.flags.has('nadia_brought'),
-        hints: ['Add one line before explore:\nnadia.bring("scrap")\nnadia.explore("rail yard")'],
+        hints: ['Add a nadia.bring("scrap") line before exploring the rail yard.'],
       },
       {
         id: 'order-when',
@@ -1103,7 +1127,7 @@ export const MISSIONS: MissionDef[] = [
         done: (w) => w.flags.has('nadia_when_returns'),
         hints: [
           'Your code does not wait for Nadia, so nadia.found is still "nothing" right after explore.',
-          'nadia.explore("depot")\n\nwhen nadia returns:\n    say nadia.found',
+          'Use a "when nadia returns:" block to say nadia.found after she gets back.',
         ],
       },
       {
@@ -1112,7 +1136,7 @@ export const MISSIONS: MissionDef[] = [
         text: 'Someone is stuck at the old garage. Send Nadia there',
         highlight: 'code',
         done: (w) => w.flags.has('mechanic_unlocked'),
-        hints: ['nadia.explore("garage")'],
+        hints: ['Send Nadia to explore the "garage" site name.'],
       },
       {
         id: 'build-truck',
@@ -1130,7 +1154,11 @@ export const MISSIONS: MissionDef[] = [
         text: 'Same code, new place: send Nadia to the far valley',
         highlight: 'code',
         done: (w) => w.flags.has('discovered_poi-far-valley'),
-        hints: ['nadia.explore("far valley")\n\nwhen nadia returns:\n    say nadia.found'],
+        hints: ['Reuse your explore + "when nadia returns:" pattern with the "far valley" destination.'],
+        onDone: (w) => {
+          w.flags.add('done_far-valley');
+          w.workOrders.offer(w, 'nadia-explore');
+        },
       },
       mandatoryRequestObjective('9'),
     ],
@@ -1154,7 +1182,7 @@ interface RequestDef {
   grant(w: GameWorld, d: CampaignDirector): void;
 }
 
-const REQUESTS: RequestDef[] = [
+export const REQUESTS: RequestDef[] = [
   {
     id: 'cart2',
     giver: 'teo',
@@ -1318,7 +1346,7 @@ export class CampaignDirector implements Director {
     this.s.hintLevel = 0;
     this.s.stuckSeconds = 0;
     this.s.nudged = false;
-    w.dialogue = m.intro.slice(0, 1);
+    w.dialogue = m.intro.slice(0, 1).map((line, i) => ({ ...line, key: `mission.${m.id}.intro.${i}` }));
     w.resetMissionDialogueLog(w.dialogue);
     m.onStart?.(w, this);
     for (const r of REQUESTS)
@@ -1425,6 +1453,7 @@ export class CampaignDirector implements Director {
         const next = MISSIONS[this.s.missionIndex];
         if (!next) {
           this.s.phase = 'free';
+          w.unlock('messages');
           for (const r of REQUESTS)
             if (r.opensAfterStartOf === 'free' && !this.s.requests[r.id]) this.s.requests[r.id] = 'open';
         } else if (next.autoStart) this.startMission(w, this.s.missionIndex);
@@ -1509,7 +1538,7 @@ export class CampaignDirector implements Director {
       w.settlers.length < 16
     ) {
       this.arrive(w, 1);
-      w.toast('A new settler heard about the valley and is on the way.', 'good');
+      w.toast('A new settler heard about the valley and is on the way.', 'good', 'mission.newSettler');
     }
   }
 
@@ -1524,7 +1553,7 @@ export class CampaignDirector implements Director {
       if (row) row.errors++;
     }
     if (e.type === 'machine-error' && /is full/.test(e.message)) w.unlock('storage-full');
-    if (e.type === 'tier' && e.tier === 'camp') w.toast('Settlement tier: Camp', 'good');
+    if (e.type === 'tier' && e.tier === 'camp') w.toast('Settlement tier: Camp', 'good', 'mission.tierCamp');
   }
 
   view(w: GameWorld): DirectorView {

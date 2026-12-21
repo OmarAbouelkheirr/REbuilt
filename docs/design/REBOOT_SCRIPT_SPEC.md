@@ -1,6 +1,6 @@
-# REBOOT Script: language spec v0.1 (N-02)
+# REBOOT Script: language spec
 
-REBOOT Script is the language machines run in the game. It reads like short English instructions but behaves like real code: lines run in order, blocks are set by indentation, and the same mistakes real programmers make produce the same bugs. Implementation: [`src/script/`](../../src/script/) (lexer, parser, interpreter). Tests: [`tests/unit/script.test.ts`](../../tests/unit/script.test.ts).
+REBOOT Script is the language machines, buildings, and Nadia's orders run in the game. It reads like short English instructions but behaves like real code: lines run in order, blocks are set by indentation, and the same mistakes real programmers make produce the same bugs. Implementation: [`src/script/`](../../src/script/) (lexer, parser, interpreter). Tests: [`tests/unit/script.test.ts`](../../tests/unit/script.test.ts).
 
 ## 1. Design rules
 
@@ -12,33 +12,65 @@ REBOOT Script is the language machines run in the game. It reads like short Engl
 | Deterministic | The same program in the same world state always does the same thing (20 Hz fixed tick). |
 | Learnable errors | Every diagnostic says what is wrong in plain words, where, and (when possible) offers a one-click fix. |
 
-**Cards first.** New players write programs as step cards ([`src/game/ui/cards.ts`](../../src/game/ui/cards.ts)): one card is one line, and the Repeat control is a `repeat …:` line with the cards indented under it. Cards and text are always the same program. "Edit as text" unlocks after the first loop; code the cards cannot show (if, while, nesting) opens as text.
+**Adaptive editor ladder.** New players start on the rung matching their age and experience — **Cards → Blocks → Blocks with code preview → Guided → Code** ([`src/game/learningPath.ts`](../../src/game/learningPath.ts)) — and move up when they demonstrate mastery. All rungs compile to the same REBOOT Script program.
 
-## 2. Vocabulary (v0.1, Act 1)
+## 2. Vocabulary
+
+### Hauler & general commands
 
 | Command | Canonical form | Accepted forms |
 | --- | --- | --- |
 | Move | `go to <place>` | go back to, move to, drive to, travel to, head to, return to, walk to |
-| Load | `pick up materials` / `pick up food` / `pick up 1 food` | load, take, collect, grab, get; `supplies` = `food` |
+| Load | `pick up materials` / `pick up food` / `pick up 1 food` | load, take, collect, grab, get; `supplies` = `food` = `water` |
 | Unload | `drop all` | drop off, put down, drop, unload, deliver |
 | Pause | `wait 2 seconds` | wait for, sleep |
-| Speak | `say "Hello"` | print, show |
+| Speak / log | `say "Hello"` | print, show |
+| Stop | `stop` | stops the program |
 
-**Places** are the script names of buildings and resource piles in the world ("hub", "scrap pile", "warehouse 2"). Clicking an object while the editor is open inserts its name.
+### Building commands (Chapters 4–5+)
 
-**Blocks and expressions:**
-
-| Form | Concept | Unlocked by |
+| Command | Canonical form | Notes |
 | --- | --- | --- |
-| `repeat N times:` | Loops | Library: Loops (Chapter 3, after Cart-1's first delivery) |
-| `repeat forever:`, `while <check>:` | Loops (More) | Using a loop successfully |
-| `if <check>:` / `else if <check>:` / `else:` | Conditionals | Library: Storage full (Act 1 insight) |
-| `set <name> to <value>` | Variables | Parsed in v0.1; taught later |
-| `stop` | Ends the program | Always |
+| Produce | `pump water` · `grow food` · `craft repair kit` · `craft supplies` | `craft`, `produce`, `grow`, `pump`, `make` share the same verb |
+| Route output | `route output to warehouse` | Also `send output to`, `output to`, `route to` |
+| Power switch | `turn on` · `turn off` | Also `switch on`, `switch off` (used by Floodlights and controllable buildings) |
 
-Checks: `<place> is full`, `<place> is not empty`, `cargo > 0`, `supplies in hub < 10`, combined with `and` / `or` / `not`. Numbers and quoted text are values.
+### Delegation orders for Nadia (Chapter 9)
 
-Keywords from later acts (`when`, `function`, `for`, `try`) are recognised and answered with: *"…is a real programming keyword, but you haven't found it in the Library yet."*
+| Form | Meaning |
+| --- | --- |
+| `nadia.explore("rail yard")` | Sends Nadia to explore a site without blocking the next line |
+| `nadia.bring("scrap")` | Tells Nadia what to carry back from her trip |
+| `say nadia.found` | Reads what Nadia found (`"nothing"` until she returns) |
+| `when nadia returns:` | Runs each time Nadia arrives back in camp |
+
+### Messages (Free Play / advanced)
+
+| Form | Meaning |
+| --- | --- |
+| `send "need food"` | Broadcasts a message across the camp (requires powered Comm Tower) |
+| `when message "need food":` | Runs when a matching message is broadcast |
+
+**Places** are the script names of buildings, resource piles, and exploration sites (`hub`, `warehouse`, `scrap pile`, `east scrap pile`, `north scrap pile`, `roadside scrap`, `battery bank`, `floodlight`, smart targets `scraps` and `building site`, and Nadia's sites `rail yard`, `depot`, `garage`, `convoy`, `far valley`).
+
+### Blocks, expressions & campaign chapters
+
+| Form | Concept | Introduced in |
+| --- | --- | --- |
+| `go to`, `pick up`, `drop all`, `wait`, `say` | Sequence | Chapter 2 — Fix the Hauler |
+| `repeat N times:`, `repeat forever:`, `while <check>:` | Loops | Chapter 3 — Routes, Counters & Decisions |
+| `set <name> to <value>` | Variables | Chapter 3 — Routes, Counters & Decisions |
+| `if <check>:` / `else if <check>:` / `else:` | Conditionals | Chapter 3 — Routes, Counters & Decisions |
+| Building commands (`pump`, `grow`, `craft`, `route output to`, `turn on`/`off`) | Building code | Chapters 4–5 |
+| `function name(a, b):` / `return <value>` | Functions | Chapter 5 — Buildings, Functions & Logs |
+| `say` / `print` in Report & Logs | Monitoring | Chapter 5 — Buildings, Functions & Logs |
+| `set xs to ["a", "b"]` / `for each x in xs:` | Lists | Chapter 6 — Supply Network |
+| `try:` / `on error:` | Error handling | Chapter 7 — Never Stop |
+| *(Radio decoding puzzle, no code)* | Encoding | Chapter 8 — Radio Tower (Encoding) |
+| `nadia.explore(...)` / `nadia.bring(...)` / `nadia.found` / `when nadia returns:` | Delegation | Chapter 9 — Outer Valley |
+| `send "..."` / `when message "...":` | Messages | Free Play / advanced |
+
+**Sensors & checks:** `<place> is full`, `<place> is empty`, `cargo is empty`, `cargo is full`, `materials in hub`, `materials`, `battery_percent` (0–100), `is_night` (18:00–06:00), `is_day` (06:00–18:00), combined with `and`, `or`, `not`, and comparisons (`>`, `<`, `>=`, `<=`, `=`, `!=`). Numbers, booleans, lists, and quoted text are values.
 
 ## 3. Diagnostics style
 

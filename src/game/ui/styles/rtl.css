@@ -1,0 +1,537 @@
+/* REBOOT Egyptian Arabic (ar-EG) RTL typography & bidi overrides.
+   Every non-@font-face rule MUST be scoped under `html.is-rtl` so English is 100% untouched.
+   Layout positions and flex/grid order stay identical to English (page dir stays ltr);
+   only Arabic text runs read right-to-left with proper bidi isolation for REBOOT Script code. */
+
+@font-face {
+  font-family: 'Cairo';
+  src: url('../fonts/cairo-arabic.woff2') format('woff2');
+  font-weight: 200 1000;
+  /* Same line height as Nunito, so Arabic never makes a panel taller than English. */
+  ascent-override: 101.1%;
+  descent-override: 35.3%;
+  line-gap-override: 0%;
+  font-style: normal;
+  font-display: swap;
+  unicode-range:
+    U+0600-06FF, U+0750-077F, U+0870-088E, U+0890-0891, U+0897-08E1, U+08E3-08FF,
+    U+200C-200E, U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC,
+    U+102E0-102FB, U+10E60-10E7E, U+10EC2-10EC4, U+10EFC-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F,
+    U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B,
+    U+1EE42, U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57,
+    U+1EE59, U+1EE5B, U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72,
+    U+1EE74-1EE77, U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3,
+    U+1EEA5-1EEA9, U+1EEAB-1EEBB, U+1EEF0-1EEF1;
+}
+
+/* ---------- 1. Font stack & global Arabic shaping hygiene ---------- */
+
+html.is-rtl {
+  --font: 'Cairo', 'Nunito', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+  --font-display: 'Cairo', 'Fredoka', 'Nunito', 'Segoe UI', sans-serif;
+  /* Cairo only covers Arabic letters, so code itself keeps the mono font. */
+  --font-mono: 'Cairo', 'JetBrains Mono', 'Cascadia Mono', Consolas, monospace;
+}
+
+/* Every text run finds its own direction, so full stops and arrows land on the correct side.
+   Blocks stay on the left like English unless a rule below (or a component) aligns them. */
+html.is-rtl body {
+  text-align: left;
+}
+
+html:where(.is-rtl) :where(
+  p, li, h1, h2, h3, h4, h5, h6, span, b, strong, small, em, label, button, td, th, summary, div
+) {
+  unicode-bidi: plaintext;
+}
+
+html:where(.is-rtl) p {
+  text-align: right;
+}
+
+/* Easy-read mode must keep Cairo and never add letter-spacing to Arabic (breaks cursive joining). */
+html.is-rtl.easy-read body {
+  letter-spacing: 0;
+  word-spacing: 0.08em;
+  font-family: 'Cairo', Verdana, 'Segoe UI', sans-serif;
+}
+
+/* Kill letter-spacing and uppercase on Arabic UI text (preserves joined letters).
+   Excludes the English REBOOT logo text, credits overlay, and code editors. */
+html.is-rtl :where(
+  .label,
+  .kit,
+  .kit-sq,
+  .goal-ribbon small,
+  .speech-body b,
+  .paused-chip,
+  .watch-grid label,
+  .rewind label,
+  .title-logo span,
+  .title-logo-main span,
+  .title-btn b,
+  .minigame-head h2,
+  .guide-badge,
+  .bin-meter-box small,
+  .bcard-why b,
+  .bcard-block h4,
+  .tbx-group h4,
+  .learned-pop small,
+  .rcp-tag,
+  .bt-prob-tag,
+  .brief-head small,
+  .brief-label,
+  .save-pill,
+  .coach-badge,
+  .lib-flow-head span,
+  .lib-callout b,
+  .rep-io-bar small,
+  .cd-title,
+  .doc-sec-head,
+  .sb-step-num,
+  .rep-flow-tbl th,
+  .bstore-io-box small,
+  .bstore-lock-badge,
+  .cc-title small,
+  .cc-next-preview small,
+  .film-caption b,
+  .film-insert-title,
+  .film-map-label,
+  .doc-buildon-col-head,
+  .doc-diff-legend,
+  .doc-diff-btn,
+  .bt-intro-badge,
+  .bt-io-pill small,
+  .bt-ba-kicker,
+  .req-tag,
+  .req-banner-kicker
+) {
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* Higher specificity overrides for lazily-loaded component stylesheets (conceptCard.css, pilot.css, blockWorkspace.css, hubCompanion.css). */
+html.is-rtl .concept-card .concept-kicker,
+html.is-rtl .concept-card .concept-code-bar small,
+html.is-rtl .tower-status .tower-badge,
+html.is-rtl .cart-board .blocklyText {
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+html.is-rtl .concept-card .concept-kicker {
+  font-family: var(--font-display);
+}
+
+html.is-rtl .concept-card .concept-heading {
+  line-height: 1.3;
+}
+
+html.is-rtl .concept-card .concept-continue-btn {
+  line-height: 1.25;
+}
+
+/* Prevent HUB offline/status pill from overflowing its fixed width in Arabic. */
+html.is-rtl .hv-console .hv-title {
+  width: auto;
+  min-width: 5.9rem;
+  gap: 0.35rem;
+  direction: rtl;
+  unicode-bidi: isolate;
+}
+
+/* ---------- 2. RTL text direction & natural reading alignment ----------
+   Layout containers keep dir=ltr; only text blocks and prose use direction: rtl. */
+
+html.is-rtl :where(
+  /* Title & loading */
+  .title-logo span,
+  .title-logo-main span,
+  .title-loading p,
+  .title-loading-tip,
+  .title-sub,
+  .title-tagline,
+  /* Mission tracker & goals */
+  .goal-ribbon,
+  .goal-learn-line,
+  .goal-checklist .goal-text,
+  .goal-checklist .goal-text span,
+  .goal-title,
+  .goal-hint,
+  .goal-sub,
+  .goal-step,
+  .goal-howto,
+  .goal-empty,
+  .mission-title,
+  .mission-sub,
+  .mission-pitch,
+  /* Speech, toasts, banners, discovery */
+  .speech-body,
+  .speech-body span,
+  .toast,
+  .req-banner-body,
+  .req-banner-title,
+  .req-banner-msg,
+  .req-banner-kicker,
+  .discovery-toast,
+  .learned-pop,
+  /* Chapter brief & complete cards */
+  .brief-card p,
+  .brief-head h2,
+  .brief-head small,
+  .brief-list li,
+  .cc-card p,
+  .cc-title,
+  .cc-next-preview,
+  /* Inspector & BuildingCard */
+  .inspector-head,
+  .inspector-sub,
+  .inspector-status,
+  .inspector-note,
+  .inspector-line,
+  .bcard-head,
+  .bcard-desc,
+  .bcard-why,
+  .bcard-note,
+  .bcard-block h4,
+  .bcard-block p,
+  .bcard-block li,
+  /* Shop / BuildMenu */
+  .bstore-name,
+  .bstore-desc,
+  .bstore-tagline,
+  .bstore-back-desc,
+  .bstore-back-body,
+  .bstore-back-body p,
+  .bstore-back-body li,
+  .bstore-back-specs span,
+  .bstore-back-specs b,
+  .bstore-back-warn,
+  .bstore-tip,
+  .bstore-lock-msg,
+  /* Panels: Settings, Pause, Chapters, Library, Programs, Report */
+  .sheet-head h2,
+  .sheet-head small,
+  .toggle span,
+  .field span,
+  .field select,
+  .profile-section h3,
+  .profile-section h4,
+  .profile-section label,
+  .profile-section p,
+  .profile-section small,
+  .sheet-body > p.muted,
+  .setting-row label,
+  .setting-row small,
+  .setting-desc,
+  .chapter-card h3,
+  .chapter-card p,
+  .chapter-card small,
+  .lib-page,
+  .lib-page h2,
+  .lib-page h3,
+  .lib-page p,
+  .lib-page li,
+  .lib-callout,
+  .doc-sec-head,
+  .doc-explain,
+  .prog-row-title,
+  .prog-row-desc,
+  .prog-row small,
+  .prog-meta,
+  .rep-pill,
+  .rep-summary,
+  .rep-advice,
+  .rep-advice li,
+  .rep-bld-desc,
+  .rep-bld-tip,
+  .rep-bld-meta,
+  .rep-back-body,
+  /* Terminals, Pilot, Blocks intro, Orders */
+  .terminal-head h2,
+  .terminal-head small,
+  .mode-tabs button,
+  .term-coach,
+  .term-coach p,
+  .term-coach-ex,
+  .orders-why,
+  .orders-facts,
+  .orders-tip,
+  .orders-said,
+  .bt-intro-wrap,
+  .bt-card-label,
+  .term-hint,
+  .term-error,
+  .term-status,
+  .term-watch .history,
+  .term-watch .muted,
+  .pilot-coach,
+  .pilot-choice-feedback,
+  .pilot-predict-note,
+  .pilot-invite,
+  .cart-intro,
+  .cart-notice,
+  .orders-hint-text,
+  .bt-desc,
+  .bt-goal,
+  .bt-prob-desc,
+  .bt-ba-desc,
+  .tower-headline,
+  .tower-detail,
+  /* Concept card prose */
+  .concept-heading,
+  .concept-prompt,
+  .concept-reveal-copy,
+  .concept-summary-line,
+  .ch1-caption,
+  /* HUB Assistant */
+  .asst-msg,
+  .asst-nudge,
+  .asst-welcome,
+  .asst-empty,
+  .asst-offline,
+  .asst-offline h3,
+  .asst-offline p,
+  .asst-embedded-offline,
+  .asst-embedded-offline strong,
+  .asst-embedded-offline p,
+  .asst-input,
+  /* Film & onboarding */
+  .film-caption,
+  .onboard-card p,
+  .onboard-card h2,
+  /* World labels & placing hint */
+  .wl-pill,
+  .wl-problem,
+  .wl-build-title,
+  .wl-build-sub,
+  .placing-line
+) {
+  direction: rtl;
+  unicode-bidi: isolate;
+}
+
+/* World speech bubbles may hold English chatter or Arabic text; plaintext picks direction per bubble. */
+html.is-rtl .wl-bubble {
+  unicode-bidi: plaintext;
+  text-align: center;
+}
+
+/* Right-align multi-line prose blocks so Arabic paragraphs start cleanly on the right. */
+html.is-rtl :where(
+  .goal-checklist .goal-text,
+  .goal-title,
+  .goal-hint,
+  .goal-sub,
+  .goal-howto,
+  .speech-body,
+  .req-banner-body,
+  .brief-card p,
+  .brief-list li,
+  .inspector-status,
+  .inspector-note,
+  .bcard-desc,
+  .bcard-why,
+  .bcard-block p,
+  .bcard-block li,
+  .bstore-desc,
+  .bstore-back-desc,
+  .bstore-back-body,
+  .bstore-back-warn,
+  .bstore-tip,
+  .toggle span,
+  .profile-section h4,
+  .profile-section p,
+  .profile-section small,
+  .sheet-body > p.muted,
+  .term-coach,
+  .term-coach p,
+  .orders-why,
+  .orders-facts,
+  .orders-tip,
+  .bt-intro-wrap,
+  .bt-card-label,
+  .setting-desc,
+  .chapter-card p,
+  .lib-page p,
+  .lib-page li,
+  .lib-callout,
+  .term-watch .muted,
+  .pilot-coach,
+  .pilot-choice-feedback,
+  .pilot-predict-note,
+  .pilot-invite,
+  .cart-intro,
+  .orders-hint-text,
+  .bt-desc,
+  .bt-goal,
+  .bt-prob-desc,
+  .tower-headline,
+  .tower-detail,
+  .concept-prompt,
+  .concept-reveal-copy,
+  .concept-summary-line,
+  .asst-msg,
+  .asst-nudge,
+  .asst-input,
+  .rep-advice li
+) {
+  text-align: right;
+  line-height: 1.5;
+}
+
+/* Keep centered elements centered even when RTL. */
+html.is-rtl :where(
+  .title-logo span,
+  .title-logo-main span,
+  .title-loading p,
+  .title-loading-tip,
+  .title-sub,
+  .title-tagline,
+  .pause h2,
+  .pause small,
+  .asst-offline,
+  .asst-offline h3,
+  .asst-offline p,
+  .asst-embedded-offline,
+  .asst-embedded-offline strong,
+  .asst-embedded-offline p,
+  .ch1-caption,
+  .wl-pill,
+  .wl-problem,
+  .film-caption,
+  .paused-chip
+) {
+  direction: rtl;
+  unicode-bidi: isolate;
+  text-align: center;
+}
+
+/* Buttons, tabs, badges, chips: bidi-isolate Arabic text without clipping ascenders/descenders. */
+html.is-rtl :where(
+  button,
+  .cmd,
+  .tab,
+  .mode-tabs button,
+  .sheet-tabs button,
+  .lib-nav button,
+  .pilot-tools button,
+  .pilot-choice-options button,
+  .cart-tools button,
+  .concept-chip,
+  .tower-steps li,
+  .title-btn
+) {
+  unicode-bidi: isolate;
+  line-height: 1.35;
+}
+
+/* Pilot choice options and list-like buttons read naturally right-aligned in Arabic. */
+html.is-rtl .pilot-choice-options button {
+  direction: rtl;
+  text-align: right;
+}
+
+/* Pilot invite accent bar stays clean without clipping. */
+html.is-rtl .pilot-invite {
+  border-left: 0;
+  border-right: 3px solid #87decc;
+}
+
+/* Cart intro numbered list padding on the right for RTL list markers. */
+html.is-rtl .cart-intro ol {
+  padding-left: 0;
+  padding-right: 1.35rem;
+}
+
+/* HUB voice state Arabic subtitle */
+html.is-rtl .hv-console .hub-voice-state-ar {
+  direction: rtl;
+  text-align: right;
+}
+
+/* ---------- 3. REBOOT Script code, chips & technical tokens stay strictly LTR ---------- */
+
+html.is-rtl :where(
+  code,
+  pre,
+  kbd,
+  .cm-editor,
+  .cm-content,
+  .cm-scroller,
+  .code-peek pre,
+  .code-line,
+  .concept-code-frame,
+  .concept-lines,
+  .concept-line,
+  .concept-line code,
+  .guided .pilot-row,
+  .guided select,
+  .tbx-chip,
+  .tbx-code,
+  .bin-code,
+  .radio-word-input,
+  .doc-code,
+  .doc-diff-code,
+  .log-console,
+  .log-line,
+  .ai-trace
+) {
+  direction: ltr;
+  unicode-bidi: isolate;
+  text-align: left;
+  font-family: var(--font-mono);
+}
+
+html.is-rtl kbd {
+  text-align: center;
+}
+
+/* CodeMirror inside easy-read keeps LTR mono and readable spacing. */
+html.is-rtl.easy-read .cm-content {
+  direction: ltr;
+  font-family: var(--font-mono);
+}
+
+/* Inline numbers/counters and resource chips stay clean LTR so +/- and units never flip. */
+html.is-rtl :where(
+  .topbar-res,
+  .res-pill,
+  .rcp-item,
+  .rcp-cost,
+  .ch1-bits-row,
+  .concept-stat b,
+  .concept-serial
+) {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+/* ---------- 4. Rows keep the English order ----------
+   direction: rtl on a flex row would also swap its icon and text. Reversing the row undoes that, so the
+   text still reads right-to-left but nothing moves. */
+
+html.is-rtl :is(
+  .wl-pill,
+  .profile-section .field,
+  .profile-section .toggle,
+  .bcard-head,
+  .bcard-block li,
+  .mode-tabs button,
+  .term-coach .coach-head-row,
+  .term-coach .coach-quote,
+  .term-coach .coach-line,
+  .term-coach .coach-actions-row,
+  .term-coach button
+) {
+  flex-direction: row-reverse;
+}
+
+/* Progress bars fill from the same side as in English. */
+html.is-rtl .bar {
+  direction: ltr;
+}
+
+html.is-rtl .term-coach :is(.coach-head-row, .coach-quote, .coach-line, .coach-actions-row, button) {
+  direction: rtl;
+}

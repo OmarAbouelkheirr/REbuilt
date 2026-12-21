@@ -25,15 +25,18 @@ import { CART1_SHUFFLED } from '../../src/game/content/scenario';
 import {
   addList,
   addToList,
+  applyGuidedChoice,
   canStructure,
   guardDrop,
+  guidedChoice,
   lessonGoal,
   lessonTip,
   repeatRoute,
   swapSteps,
   wrapInForEach,
   wrapInTry,
-} from '../../src/game/ui/pilot';
+  type GuidedHelperId,
+} from '../../src/game/ui/editors/pilot';
 import { parseProgram } from '../../src/script';
 
 const p = (
@@ -81,8 +84,9 @@ describe('Concept tagging and adaptive chapter switch', () => {
     expect(pilotTask('3', 'variables')).toBe('variables');
     expect(pilotTask('3', 'conditions')).toBe('conditions');
 
+    // Ch4 building objectives are BuildingTerminal lessons, not Cart-1 tasks (F3).
     for (const id of ['water', 'farm', 'warehouse', 'shelter', 'solar', 'workshop']) {
-      expect(pilotTask('4', id)).toBe(id);
+      expect(pilotTask('4', id)).toBeNull();
       expect(objectiveConcept('4', id)).toBe('sequence');
       expect(supportsCards(id)).toBe(true);
     }
@@ -94,7 +98,12 @@ describe('Concept tagging and adaptive chapter switch', () => {
     // Non-adaptive chapters / non-Cart-1 steps
     expect(pilotTask('1', 'boot-hub')).toBeNull();
     expect(pilotTask('1', 'start-gen')).toBeNull();
-    expect(pilotTask('5', 'log-machine')).toBeNull();
+    // Phase 2: log-machine and programmable mandatory requests are now on the ladder.
+    expect(pilotTask('5', 'log-machine')).toBe('log-machine');
+    expect(pilotTask('2', 'request-pump-site')).toBe('request-pump-site');
+    expect(pilotTask('5', 'request-two-carts')).toBe('request-two-carts');
+    expect(pilotTask('6', 'request-site-list')).toBe('request-site-list');
+    expect(pilotTask('7', 'request-warehouse-full')).toBe('request-warehouse-full');
 
     // Chapters 5–9 renumbered sequentially
     expect(objectiveConcept('5', 'func-define')).toBe('function');
@@ -543,5 +552,57 @@ describe('Structured editor helpers and Chapter 5 routes', () => {
       start: 'Blocks',
       available: ['Blocks'],
     });
+  });
+
+  it('requires a right choice on every Guided helper and rejects wrong picks without editing code', () => {
+    const route = 'go to scrap pile\npick up materials\ngo to hub\ndrop all';
+    const fnSrc = 'function bring_scrap():\n    go to scrap pile\n    pick up materials\n    go to hub\n    drop all\n\nbring_scrap()';
+    const listSrc = 'set piles to ["scrap pile", "east scrap pile"]\nfor each pile in piles:\n    go to pile\n    pick up materials\n    go to hub\n    drop all';
+    const realSites = ['solar 2 site', 'shelter 2 site'];
+
+    const cases: Array<[GuidedHelperId, string, string[]]> = [
+      ['func-define', route, []],
+      ['func-params', fnSrc, []],
+      ['func-return', fnSrc, []],
+      ['piles-list', route, []],
+      ['piles-loop', 'set piles to ["scrap pile", "east scrap pile"]\n' + route, []],
+      ['grow-list', listSrc, []],
+      ['sites-list', route, realSites],
+      ['sites-loop', 'set sites to ["solar 2 site", "shelter 2 site"]\n' + route, realSites],
+      ['try-error', listSrc, []],
+    ];
+
+    for (const [id, src, sites] of cases) {
+      const choice = guidedChoice(id, sites);
+      const wrong = choice.options.filter((o) => !o.correct);
+      const right = choice.options.filter((o) => o.correct);
+      expect(wrong.length, `${id} wrong options`).toBeGreaterThanOrEqual(1);
+      expect(right.length, `${id} right options`).toBeGreaterThanOrEqual(1);
+
+      for (const w of wrong) {
+        const res = applyGuidedChoice(id, w.id, src, sites);
+        expect(res.ok, `${id}:${w.id}`).toBe(false);
+        if (!res.ok) expect(res.reason.length).toBeGreaterThan(10);
+      }
+
+      for (const r of right) {
+        const res = applyGuidedChoice(id, r.id, src, sites);
+        expect(res.ok, `${id}:${r.id}`).toBe(true);
+        if (res.ok) {
+          expect(res.next).not.toBe(src);
+          expect(parseProgram(res.next).diagnostics).toEqual([]);
+        }
+      }
+    }
+
+    // sites-list uses real world construction sites, never hard-coded fake names.
+    const sitesChoice = guidedChoice('sites-list', ['battery bank site', 'workshop 2 site']);
+    const rightSiteOpt = sitesChoice.options.find((o) => o.correct)!;
+    expect(rightSiteOpt.label).toBe('["battery bank site", "workshop 2 site"]');
+    const applied = applyGuidedChoice('sites-list', rightSiteOpt.id, route, ['battery bank site', 'workshop 2 site']);
+    expect(applied.ok).toBe(true);
+    if (applied.ok) {
+      expect(applied.next).toContain('set sites to ["battery bank site", "workshop 2 site"]');
+    }
   });
 });

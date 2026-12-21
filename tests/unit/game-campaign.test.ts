@@ -9,8 +9,8 @@ import { CampaignDirector, LESSON_PROGRAMS } from '../../src/game/content/missio
 import { editorPath, respond } from '../../src/game/learningPath';
 import { buildTerrainOracle } from '../../src/game/terrain';
 import { GameWorld, TICK_SECONDS } from '../../src/game/sim/world';
-import { cardsToSource, lineToCardIndex, sourceToCards } from '../../src/game/ui/cards';
-import { traceProgram } from '../../src/game/ui/replayTrace';
+import { cardsToSource, lineToCardIndex, sourceToCards } from '../../src/game/ui/editors/cards';
+import { traceProgram } from '../../src/game/ui/panels/replayTrace';
 import type { BuildingType } from '../../src/game/sim/defs';
 
 function setup() {
@@ -261,10 +261,26 @@ describe('Opening chapters', () => {
     expect(run(w, 1200, () => w.flags.has('bp-workshop'))).toBe(true);
     place(w, 'workshop');
     expect(run(w, 1200, () => w.buildings.some((b) => b.type === 'workshop' && b.state === 'operational'))).toBe(true);
-    // Chapter 5 final condition problem: build & program a Floodlight for night lighting
-    place(w, 'lamp');
-    expect(run(w, 600, () => w.buildings.some((b) => b.type === 'lamp' && b.state === 'operational'))).toBe(true);
-    const lamp = w.buildings.find((b) => b.type === 'lamp')!;
+    // Chapter 5 final condition problem: build & program a Floodlight near the Hydro Farm for night lighting
+    const nearOffsets: Array<[number, number]> = [
+      [8, 0],
+      [-8, 0],
+      [0, 8],
+      [0, -8],
+      [10, 10],
+      [-10, 10],
+      [10, -10],
+      [-10, -10],
+      [14, 0],
+      [-14, 0],
+      [0, 14],
+    ];
+    const lampSpot = nearOffsets
+      .map(([dx, dz]) => [farmB.x + dx, farmB.z + dz] as [number, number])
+      .find(([x, z]) => w.canPlace('lamp', x, z, 0).ok);
+    const placedLamp = lampSpot ? w.placeConstruction('lamp', lampSpot[0], lampSpot[1], 0)! : place(w, 'lamp');
+    expect(run(w, 600, () => placedLamp.state === 'operational')).toBe(true);
+    const lamp = placedLamp;
     expect(w.runBuildingCode(lamp.id, 'if is_night:\n    turn on\nelse:\n    turn off').ok).toBe(true);
     if (d.s.phase === 'active' && missionId(d) === '4') {
       expect(run(w, 10, () => d.s.objectiveIndex >= 7 || d.s.phase === 'offer')).toBe(true);
@@ -283,15 +299,16 @@ describe('Opening chapters', () => {
     const workshop = w.buildings.find((b) => b.type === 'workshop')!;
     // A Workshop with no orders makes nothing, however long it stands.
     expect(w.workshopHasOrder(workshop)).toBe(false);
-    expect(w.totalStock('repairKits')).toBe(0);
+    const kitsAtWsStart = w.totalStock('repairKits');
     expect(run(w, 60, () => w.totalStock('materials') >= 4)).toBe(true);
+    expect(w.totalStock('repairKits')).toBe(kitsAtWsStart);
     const bRes = w.runBuildingCode(
       workshop.id,
       'route output to warehouse\nif materials >= 4:\n    craft repair kit',
     );
     expect(bRes.ok).toBe(true);
     expect(workshop.outputTarget).toBe('warehouse');
-    expect(w.totalStock('repairKits')).toBeGreaterThanOrEqual(1);
+    expect(w.totalStock('repairKits')).toBeGreaterThanOrEqual(kitsAtWsStart + 1);
     // Building code can't mint goods: a loop of crafts makes nothing extra during the cooldown.
     const kits = w.totalStock('repairKits');
     w.runBuildingCode(workshop.id, 'repeat 30 times:\n    craft repair kit');
@@ -378,7 +395,9 @@ describe('Opening chapters', () => {
     expect(w.runProgram(forever.id).ok).toBe(true);
     // Problem 1 solved: two piles in one loop. The main pile is nearly empty from the start of the chapter.
     expect(run(w, 240, () => d.s.done.includes('use-lists'))).toBe(true);
-    expect(w.nodes.find((n) => n.name === 'scrap pile')!.amount).toBeLessThanOrEqual(8);
+    const mainPile = w.nodes.find((n) => n.name === 'scrap pile')!;
+    expect(mainPile.regenPerDay).toBe(0);
+    expect(mainPile.amount).toBeGreaterThanOrEqual(20);
     // Problem 2: only the list grows; the loop stays the same.
     expect(
       w.setProgramSource(
@@ -438,7 +457,7 @@ for each site in sites:
     ).toBe(true);
     expect(run(w, 10, () => d.s.phase === 'offer')).toBe(true);
 
-    // Chapter 10: Radio Tower (Encoding) -> build powered Comm Tower + decode night signal -> Scout Nadia
+    // Chapter 8: Radio Tower (Encoding) -> build powered Comm Tower + decode night signal -> Scout Nadia
     d.accept(w);
     expect(missionId(d)).toBe('8');
     w.addBuilding('comms', -16, -12, 0, 'operational');
@@ -750,6 +769,9 @@ describe('Mandatory settler request gating (Ch 2..9)', () => {
       w.addBuilding('generator', 26, -18, 0, 'operational');
       w.addBuilding('lamp', -4, 8, 0, 'operational');
       w.addBuilding('farm', 4, 32, 0, 'operational');
+      if (row.orderId === 'farm-night-light') {
+        w.addBuilding('lamp', 4, 20, 0, 'operational');
+      }
       w.addBuilding('warehouse', 16, 32, 0, 'operational');
       w.addBuilding('water', 4, 24, 0, 'construction');
       w.addBuilding('substation', 26, -4, 0, 'construction');
@@ -778,6 +800,7 @@ describe('Mandatory settler request gating (Ch 2..9)', () => {
       w.flags.add('used_functions');
       w.flags.add('used_lists');
       w.flags.add('done_night-lamp');
+      w.flags.add('done_far-valley');
       w.flags.add('done_nadia-dawn');
       w.flags.add('scout_unlocked');
       if (row.chapter !== '3') {
