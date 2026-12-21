@@ -290,8 +290,34 @@ export function TitleScreen() {
             <div className="credits-team">
               <span className="credits-team-kicker">Created by</span>
               <ul className="credits-names">
-                <li>Nour Eldeen Mahmoud</li>
-                <li>Omar Abo Elkheir Ramadan</li>
+                <li>
+                  <a
+                    className="credits-link"
+                    href="https://www.linkedin.com/in/nour-eldeen-eg/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Nour Eldeen Mahmoud on LinkedIn"
+                  >
+                    <span>Nour Eldeen Mahmoud</span>
+                    <span className="credits-linkedin-badge" aria-hidden="true">
+                      in
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a
+                    className="credits-link"
+                    href="https://www.linkedin.com/in/omar-abouelkhier-eg/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Omar Abo Elkheir Ramadan on LinkedIn"
+                  >
+                    <span>Omar Abo Elkheir Ramadan</span>
+                    <span className="credits-linkedin-badge" aria-hidden="true">
+                      in
+                    </span>
+                  </a>
+                </li>
                 <li>Moamen Mohsen Mosaad</li>
               </ul>
               <small className="credits-team-role">Design · Engineering · AI · Narrative</small>
