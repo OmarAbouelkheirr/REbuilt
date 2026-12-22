@@ -128,7 +128,7 @@ function HudSlotLayer({
   );
 }
 
-function GameHud({ world }: { world: GameWorld }) {
+export function GameHud({ world }: { world: GameWorld }) {
   const { t } = useI18n();
   const panel = useGame((s) => s.panel);
   const terminal = useGame((s) => s.terminalMachineId || s.terminalBuildingId || s.ordersOpen);
@@ -279,7 +279,7 @@ function GameHud({ world }: { world: GameWorld }) {
 }
 
 /** Global keyboard shortcuts (ignored while typing in the editor or a field). */
-function useGameKeys(world: GameWorld | null) {
+export function useGameKeys(world: GameWorld | null) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const st = useGame.getState();
