@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { castName, interpolateHero } from '../../assistant/profile';
-import { voiceIdForText } from '../../audio/hubVoice';
+import { getHubVoice, voiceIdForText } from '../../audio/hubVoice';
 import { displayPlace, t, tp, translateMessage, useLocale } from '../../i18n';
 import {
   buildingTypeLabel,
@@ -1843,15 +1843,41 @@ export function UnlockBanner() {
  * keeps the voice on its own.
  */
 export function StoryVoice({ world }: { world: GameWorld }) {
+  const uiLocale = useLocale();
   useGame((s) => s.version);
   const briefOpen = useGame((s) => s.briefOpen);
   const onboardingOpen = useGame((s) => s.onboardingOpen);
   const cinematic = useGame((s) => s.cinematic);
   const director = useGame((s) => s.director);
+  const volume = useGame((s) => s.settings.volume);
+  const enabled = useGame((s) => s.settings.hubVoice);
   const line = world.dialogue[0];
   const visible = Boolean(line && !briefOpen && !onboardingOpen && !cinematic && director?.s.phase !== 'offer');
-  const spokenLine = visible && line ? line.text : null;
-  useHubSpeech([spokenLine && voiceIdForText(spokenLine)], spokenLine);
+
+  const playedRef = useRef(new WeakSet<DialogueLine>());
+
+  useEffect(() => {
+    if (!visible || !line) return;
+    if (playedRef.current.has(line)) return;
+    const id = voiceIdForText(line.text);
+    if (!id) return;
+    playedRef.current.add(line);
+    const { settings, profile } = useGame.getState();
+    const voice = getHubVoice();
+    const token = voice.speak([id], {
+      lang: uiLocale === 'ar-EG' ? 'ar' : 'en',
+      ageBand: profile?.age_band ?? null,
+      volume: settings.volume,
+      enabled: settings.hubVoice,
+    });
+    return () => voice.stop(token);
+  }, [visible, line, uiLocale]);
+
+  useEffect(() => {
+    if (!enabled) getHubVoice().stop();
+    else getHubVoice().setVolume(volume);
+  }, [volume, enabled]);
+
   return null;
 }
 
