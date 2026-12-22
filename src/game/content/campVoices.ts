@@ -4,6 +4,8 @@
  * to learn about a problem, and never chats back (questions go to the HUB assistant).
  * Pure TypeScript: no React or Three.js.
  */
+import type { AgeBand } from '../assistant/profile';
+import { WORK_ORDER_AGE_TONES } from './workOrderAgeTones';
 import { gradeLampBatteryProgram, gradeWorkshopProgram } from '../sim/buildingEval';
 import { BALANCE } from '../sim/defs';
 import type { Building, CharacterClip, Settler } from '../sim/types';
@@ -17,6 +19,7 @@ export interface VoiceContext {
   editorOpen?: boolean;
   lessonRunning?: boolean;
   locale?: VoiceLocale;
+  ageBand?: AgeBand | null;
 }
 
 export interface DebateTurn {
@@ -542,7 +545,14 @@ export class CampVoiceRuntime {
         };
       }
 
-      const text = isReminder && obs.reminderText ? obs.reminderText[locale] : obs.text[locale];
+      const agedOrderText =
+        !isReminder && obs.workOrderId && ctx.ageBand
+          ? WORK_ORDER_AGE_TONES[obs.workOrderId]?.[ctx.ageBand]?.[locale]
+          : undefined;
+      const text =
+        isReminder && obs.reminderText
+          ? obs.reminderText[locale]
+          : (agedOrderText ?? obs.text[locale]);
       const duration = obs.tier === 'mutter' ? 3.5 : 6.5;
       const settler = this.findSettler(world, obs.speaker);
 

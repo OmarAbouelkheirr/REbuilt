@@ -126,6 +126,8 @@ Limits of this comparison:
 | `results/` | v1 and v2 reports, raw outputs, grades, CPU benchmark, comparison |
 | `V2_ERROR_ANALYSIS.md` | Failure analysis and v3 plan |
 
+**Published model:** [huggingface.co/dev3mora/reboot-hub-tutor](https://huggingface.co/dev3mora/reboot-hub-tutor) has the GGUF, the LoRA adapter, and a model card with the exact prompt format. Run it with `llama-server -hf dev3mora/reboot-hub-tutor`.
+
 Large files live outside the repo on `E:\REBOOT-ML`:
 - `models/` holds the base model.
 - `adapters/hub-tutor-v2` holds the v2 adapter.

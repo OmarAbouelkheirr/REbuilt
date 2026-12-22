@@ -6,7 +6,7 @@ import {
   PROLOGUE_HAULER_CODE,
 } from '../../src/game/content/scenario';
 import { CampaignDirector, LESSON_PROGRAMS } from '../../src/game/content/missions';
-import { editorPath, respond } from '../../src/game/learningPath';
+import { editorPath, syncAutoPromotion } from '../../src/game/learningPath';
 import { buildTerrainOracle } from '../../src/game/terrain';
 import { GameWorld, TICK_SECONDS } from '../../src/game/sim/world';
 import { cardsToSource, lineToCardIndex, sourceToCards } from '../../src/game/ui/editors/cards';
@@ -161,13 +161,14 @@ describe('Opening chapters', () => {
     expect(w.runProgram(prog.id).ok).toBe(true);
     expect(run(w, 400, () => d.s.objectiveIndex >= 1)).toBe(true);
     expect(w.flags.has('text_editing')).toBe(true);
-    // 2 consecutive >= 85 ('order', 'loop') below soft ceiling -> offers Blocks (level 1).
+    // 2 consecutive >= 85 ('order', 'loop') below soft ceiling -> auto-promotes to Blocks (level 1).
     expect(editorPath(child, 'variables', d.s.learningPath)).toMatchObject({
+      level: 1,
       start: 'Blocks',
       preview: false,
-      offer: { level: 1, label: 'Blocks', direction: 'up' },
+      promoted: { level: 1, label: 'Blocks', mode: 'Blocks' },
     });
-    respond(d.s.learningPath, child, 'variables', 'accept');
+    syncAutoPromotion(d.s.learningPath, child, 'variables');
     expect(w.library.has('variables')).toBe(true);
 
     // Lessons never overwrite the player's own code: Cart-1 keeps the program they wrote.

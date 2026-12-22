@@ -1,4 +1,13 @@
-import { editorPath, pilotTask, profileRule, respond, supportsCards, type Offer } from '../../learningPath';
+import {
+  editorPath,
+  pilotTask,
+  profileRule,
+  respond,
+  supportsCards,
+  syncAutoPromotion,
+  type AutoPromotion,
+  type Offer,
+} from '../../learningPath';
 import { PilotEditor } from '../editors/PilotEditor';
 import {
   canStructure,
@@ -300,6 +309,29 @@ function learnedCompletions(world: GameWorld) {
   return { commands, keywords, places: [...new Set(places)], conditions, resources };
 }
 
+function promotedNotice(promoted: AutoPromotion, choices: readonly Mode[]): string {
+  if (promoted.label === 'Preview') {
+    return t(
+      'term.promoted.preview',
+      undefined,
+      '🎉 Level up! Live code preview is now unlocked alongside your blocks!',
+    );
+  }
+  const prev = promoted.previousMode && choices.includes(promoted.previousMode) ? promoted.previousMode : null;
+  if (prev) {
+    return t(
+      'term.promoted.withFallback',
+      { mode: modeLabel(promoted.mode), prev: modeLabel(prev) },
+      `🎉 Level up! You unlocked ${promoted.mode} — and you can switch back to ${prev} anytime above.`,
+    );
+  }
+  return t(
+    'term.promoted.noFallback',
+    { mode: modeLabel(promoted.mode) },
+    `🎉 Level up! You unlocked ${promoted.mode}!`,
+  );
+}
+
 function offerPrompt(offer: Offer): string {
   if (offer.direction === 'down') {
     if (offer.label === 'Cards')
@@ -411,6 +443,15 @@ export function Terminal({ world }: { world: GameWorld }) {
   const structured = !!program && canStructure(program.source);
   const path = director?.s.learningPath;
   const route = task && path ? editorPath(profile, task, path) : null;
+  const promoted = route?.promoted && !director?.s.pendingLesson ? route.promoted : undefined;
+  const [dismissedPromo, setDismissedPromo] = useState<string | null>(null);
+  const promoKey = promoted ? `${key}/${promoted.level}` : null;
+  useEffect(() => {
+    if (!task || !path || !promoted) return;
+    if (syncAutoPromotion(path, profile, task)) {
+      useGame.getState().bump();
+    }
+  }, [task, path, profile, promoted]);
   const unlocked = route?.available ?? [];
   const fits = (m: Mode) => m === 'Code' || (m === 'Cards' ? allowCards : structured);
   const allowed = unlocked.filter(fits);
@@ -509,13 +550,31 @@ export function Terminal({ world }: { world: GameWorld }) {
       )}
       <aside className="terminal" aria-label={t('term.aria', { name: machine.name }, `${machine.name} code`)}>
         <TerminalHeader world={world} machine={machine} program={program} />
-        {task && mode && !assistantOpen && (mode !== 'Code' || offer || canReopen || suggestion || wanted !== mode) && (
+        {task &&
+          mode &&
+          !assistantOpen &&
+          (mode !== 'Code' || offer || canReopen || suggestion || wanted !== mode || (promoted && dismissedPromo !== promoKey)) && (
           <div className="pilot-coach">
             {mode !== 'Code' && (
               <>
                 <strong>{lessonGoal(task, mode)}</strong>{' '}
                 {needsHelp || director?.s.hintLevel ? lessonTip(task) : lessonInstruction(mode)}
               </>
+            )}
+            {promoted && dismissedPromo !== promoKey && (
+              <div
+                className="pilot-invite"
+                role="status"
+                aria-label={t('term.promoted.aria', undefined, 'Editor level up')}
+              >
+                <strong>HUB{profile.name ? '  /  ' + profile.name : ''}</strong>
+                {promotedNotice(promoted, choices)}
+                <div>
+                  <button type="button" onClick={() => setDismissedPromo(promoKey)}>
+                    {t('learned.gotIt', undefined, 'Got it')}
+                  </button>
+                </div>
+              </div>
             )}
             {suggestion && choices.includes(suggestion) && (
               <button onClick={() => select(suggestion)}>

@@ -4,7 +4,7 @@ import { BUILDING_DEFS, PROFESSION_META, RESOURCE_LABEL, type BuildingType } fro
 import type { MachineState, Profession } from '../sim/types';
 import type { ResourceKind } from '../../script/ast';
 import { translatePlaceToArabic } from '../../script';
-import { getLocale, hasTranslation, t } from './index';
+import { ageToneKey, getAgeBand, getLocale, hasTranslation, t, tAge } from './index';
 
 export function missionAct(missionId: string, fallback: string): string {
   return t(`mission.${missionId}.act`, undefined, fallback);
@@ -15,42 +15,46 @@ export function missionTitle(missionId: string, fallback: string): string {
 }
 
 export function missionPitch(missionId: string, fallback: string): string {
-  return t(`mission.${missionId}.pitch`, undefined, fallback);
+  return tAge(`mission.${missionId}.pitch`, undefined, fallback);
 }
 
 export function missionBriefProblem(missionId: string, fallback: string): string {
-  return t(`mission.${missionId}.brief.problem`, undefined, fallback);
+  return tAge(`mission.${missionId}.brief.problem`, undefined, fallback);
 }
 
 export function missionBriefGoal(missionId: string, fallback: string): string {
-  return t(`mission.${missionId}.brief.goal`, undefined, fallback);
+  return tAge(`mission.${missionId}.brief.goal`, undefined, fallback);
 }
 
 export function missionBriefLearn(missionId: string, fallback: string): string {
-  return t(`mission.${missionId}.brief.learn`, undefined, fallback);
+  return tAge(`mission.${missionId}.brief.learn`, undefined, fallback);
 }
 
 export function missionIntroText(missionId: string, index: number, fallback: string): string {
-  return t(`mission.${missionId}.intro.${index}`, undefined, fallback);
+  return tAge(`mission.${missionId}.intro.${index}`, undefined, fallback);
 }
 
 export function missionOutroText(missionId: string, index: number, fallback: string): string {
-  return t(`mission.${missionId}.outro.${index}`, undefined, fallback);
+  return tAge(`mission.${missionId}.outro.${index}`, undefined, fallback);
 }
 
 export function objectiveText(objectiveId: string, fallback: string): string {
-  return t(`mission.obj.${objectiveId}.text`, undefined, fallback);
+  return tAge(`mission.obj.${objectiveId}.text`, undefined, fallback);
 }
 
 export function objectiveHowTo(objectiveId: string, fallback: string): string {
   if (!fallback) return '';
   const howToKey = `mission.obj.${objectiveId}.howTo`;
+  const band = getAgeBand();
+  if (band && hasTranslation(ageToneKey(howToKey, band))) {
+    return tAge(howToKey, undefined, fallback, band);
+  }
   if (hasTranslation(howToKey)) return t(howToKey, undefined, fallback);
-  return t(`mission.obj.${objectiveId}.hint.0`, undefined, fallback);
+  return tAge(`mission.obj.${objectiveId}.hint.0`, undefined, fallback, band);
 }
 
 export function objectiveHint(objectiveId: string, index: number, fallback: string): string {
-  return t(`mission.obj.${objectiveId}.hint.${index}`, undefined, fallback);
+  return tAge(`mission.obj.${objectiveId}.hint.${index}`, undefined, fallback);
 }
 
 export function objectiveActionLabel(objectiveId: string, fallback: string): string {
@@ -58,11 +62,11 @@ export function objectiveActionLabel(objectiveId: string, fallback: string): str
 }
 
 export function requestTitle(requestId: string, fallback: string): string {
-  return t(`request.${requestId}.title`, undefined, fallback);
+  return tAge(`request.${requestId}.title`, undefined, fallback);
 }
 
 export function requestText(requestId: string, fallback: string): string {
-  return t(`request.${requestId}.text`, undefined, fallback);
+  return tAge(`request.${requestId}.text`, undefined, fallback);
 }
 
 export function requestReward(requestId: string, fallback: string): string {

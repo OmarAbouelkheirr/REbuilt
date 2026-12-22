@@ -2,7 +2,15 @@ import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import type { EditorView } from '@codemirror/view';
 import type { Diagnostic } from '../../../script';
 import { displayInlineCode, displayPlace, displayQuotedText, t, useCodeLanguage, useLocale } from '../../i18n';
-import { editorPath, ordersTask, respond, type Mode, type Offer } from '../../learningPath';
+import {
+  editorPath,
+  ordersTask,
+  respond,
+  syncAutoPromotion,
+  type AutoPromotion,
+  type Mode,
+  type Offer,
+} from '../../learningPath';
 import { assistantEnabled } from '../../assistant/assistantBridge';
 import { play } from '../../audio/sfx';
 import { notifyProactiveRun } from '../../assistant/proactiveHooks';
@@ -25,6 +33,29 @@ import { localizeScriptError } from '../editors/scriptErrorI18n';
 import '../styles/pilot.css';
 
 const OrdersBlockWorkspace = lazy(() => import('../editors/OrdersBlockWorkspace'));
+
+function ordersPromotedNotice(promoted: AutoPromotion, choices: readonly Mode[]): string {
+  if (promoted.label === 'Preview') {
+    return t(
+      'term.promoted.preview',
+      undefined,
+      '🎉 Level up! Live code preview is now unlocked alongside your blocks!',
+    );
+  }
+  const prev = promoted.previousMode && choices.includes(promoted.previousMode) ? promoted.previousMode : null;
+  if (prev) {
+    return t(
+      'term.promoted.withFallback',
+      { mode: modeLabel(promoted.mode), prev: modeLabel(prev) },
+      `🎉 Level up! You unlocked ${promoted.mode} — and you can switch back to ${prev} anytime above.`,
+    );
+  }
+  return t(
+    'term.promoted.noFallback',
+    { mode: modeLabel(promoted.mode) },
+    `🎉 Level up! You unlocked ${promoted.mode}!`,
+  );
+}
 
 function ordersOfferPrompt(offer: Offer): string {
   if (offer.direction === 'down') {
@@ -87,8 +118,18 @@ export function OrdersTerminal({ world }: { world: GameWorld }) {
   const task = ordersTask(director?.mission?.id, objectiveId);
   const path = director?.s.learningPath;
   const route = task && path ? editorPath(profile, task, path) : null;
+  const promoted = route?.promoted;
+  const [dismissedPromo, setDismissedPromo] = useState<string | null>(null);
   const structured = !!task && ordersCanShow(world.ordersSource);
   const key = [task ?? 'free', profile.age_band, profile.experience].join('/');
+  const promoKey = promoted ? `${key}/${promoted.level}` : null;
+
+  useEffect(() => {
+    if (!open || !task || !path || !promoted) return;
+    if (syncAutoPromotion(path, profile, task)) {
+      useGame.getState().bump();
+    }
+  }, [open, task, path, profile, promoted]);
 
   const unlocked: Mode[] = route ? route.available.filter((m) => m !== 'Cards') : ['Code'];
   const choices: Mode[] = structured ? unlocked : ['Code'];
@@ -291,6 +332,21 @@ export function OrdersTerminal({ world }: { world: GameWorld }) {
             <p className="orders-hint-text" role="status">
               {hintList[revealedHints - 1]}
             </p>
+          )}
+          {promoted && dismissedPromo !== promoKey && (
+            <div
+              className="pilot-invite"
+              role="status"
+              aria-label={t('term.promoted.aria', undefined, 'Editor level up')}
+            >
+              <strong>HUB{profile.name ? '  /  ' + profile.name : ''}</strong>
+              {ordersPromotedNotice(promoted, choices)}
+              <div>
+                <button type="button" onClick={() => setDismissedPromo(promoKey)}>
+                  {t('learned.gotIt', undefined, 'Got it')}
+                </button>
+              </div>
+            </div>
           )}
           {offer ? (
             <div

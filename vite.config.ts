@@ -105,9 +105,16 @@ export default defineConfig(({ mode }) => {
     ],
     cacheDir: './.kiln/tmp/vite',
     publicDir: isGame ? false : 'public',
+    // Only the real pages are dependency-scan entries. Without this, Vite also scans every HTML file
+    // in the tree, including the extension pages inside the presentation's browser profile.
+    optimizeDeps: {
+      entries: ['index.html', 'game.html', 'presentation.html'],
+    },
     server: {
       port: 5173,
       open: false,
+      // The presentation browser keeps its profile in .kiln/tmp. Watching it reloads the page on every profile write.
+      watch: { ignored: ['**/.kiln/**'] },
     },
     build,
   };

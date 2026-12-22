@@ -2,7 +2,8 @@
  * Work-order engine and template registry (Phase C + Phase E: ط1, ط2, ط3, ط4).
  * Pure TypeScript: no React or Three.js.
  */
-import type { LearnerProfile } from '../assistant/profile';
+import type { AgeBand, LearnerProfile } from '../assistant/profile';
+import { WORK_ORDER_AGE_TONES } from './workOrderAgeTones';
 import { editorPath, profileRule, type LearningPath } from '../learningPath';
 import {
   gradeLampBatteryProgram,
@@ -640,7 +641,12 @@ export function getWorkOrderFallbackText(
   template: WorkOrderTemplate,
   difficulty: WorkOrderDifficulty,
   locale: VoiceLocale,
+  ageBand?: AgeBand | null,
 ): string {
+  if (ageBand) {
+    const aged = WORK_ORDER_AGE_TONES[template.id]?.[ageBand]?.[locale];
+    if (aged) return aged;
+  }
   const bucket = difficulty === 'kid' ? template.fallback.kid : template.fallback.adult;
   return bucket[locale];
 }
@@ -775,7 +781,12 @@ export class WorkOrderManager {
         validationOk: true,
         validationReason: 'offline_fallback_initial',
         gradedBy: 'simulation',
-        linePreview: getWorkOrderFallbackText(tpl, difficulty, world.voiceContext.locale ?? 'en'),
+        linePreview: getWorkOrderFallbackText(
+          tpl,
+          difficulty,
+          world.voiceContext.locale ?? 'en',
+          world.voiceContext.ageBand,
+        ),
       },
     ];
     return this.active;

@@ -7,8 +7,8 @@ import {
   ordersTask,
   pilotTask,
   recordCompletion,
-  respond,
   supportsCards,
+  syncAutoPromotion,
   type Evidence,
   type LearningPath,
 } from '../../src/game/learningPath';
@@ -97,25 +97,23 @@ describe('Phase 5: Chapter 8 and 9 learningPath integration', () => {
     expect(expertStart.start).toBe('Code');
     expect(expertStart.preview).toBe(true);
 
-    // Progression offer after 2 clean completions below soft ceiling
+    // Auto-promotion after 2 clean completions below soft ceiling
     const teenPath = newPath();
     const teenFirst = editorPath(teenBlocks, 'order-explore', teenPath);
-    expect(teenFirst.offer).toBeUndefined();
+    expect(teenFirst.promoted).toBeUndefined();
     complete(teenPath, 'order-explore');
     complete(teenPath, 'order-bring');
-    const teenOffer = editorPath(teenBlocks, 'order-when', teenPath);
-    expect(teenOffer.offer?.direction).toBe('up');
+    const teenPromoted = editorPath(teenBlocks, 'order-when', teenPath);
+    expect(teenPromoted.promoted).toMatchObject({ level: 4, mode: 'Code', previousMode: 'Guided' });
+    expect(teenPromoted.start).toBe('Code');
+    expect(teenPromoted.available).toEqual(['Guided', 'Code']);
 
-    // Deferral ("Maybe later") persists cooldown and exposes canReopen on the same task
-    respond(teenPath, teenBlocks, 'order-when', 'later');
-    const deferred = editorPath(teenBlocks, 'order-when', teenPath);
-    expect(deferred.offer).toBeUndefined();
-    expect(deferred.canReopen).toBe(true);
-
-    // Migration preserves explore evidence & decisions across save/load
+    // Persisting auto-promotion survives save/load
+    expect(syncAutoPromotion(teenPath, teenBlocks, 'order-when')).toBe(true);
     const roundTripped = migratePath(JSON.parse(JSON.stringify(teenPath)));
     expect(roundTripped.evidence['order-explore']?.completed).toBe(true);
-    expect(roundTripped.decisions[Object.keys(teenPath.decisions)[0]]?.later).toBe('order-when');
+    expect(roundTripped.decisions[Object.keys(teenPath.decisions)[0]]?.level).toBe(4);
+    expect(roundTripped.decisions[Object.keys(teenPath.decisions)[0]]?.promotedTask).toBe('order-when');
   });
 });
 

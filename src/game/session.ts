@@ -44,6 +44,7 @@ const SAVE_KEY = 'reboot-save-v2-slot-1';
 function freshWorld(): { world: GameWorld; director: CampaignDirector } {
   const world = createCampaignWorld(buildTerrainOracle());
   world.voiceContext.locale = getLocale() === 'ar-EG' ? 'ar' : 'en';
+  world.voiceContext.ageBand = useGame.getState().profile.age_band;
   const director = new CampaignDirector();
   world.director = director;
   return { world, director };

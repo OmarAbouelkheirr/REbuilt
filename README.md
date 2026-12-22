@@ -243,7 +243,7 @@ We also fine-tuned **our own tutor model** for HUB's easy, repetitive questions:
 - **Good replies rose from 32% to 68%** on 150 new questions, in a blind A/B test against the base model. It now says "I don't have that detail" instead of inventing one (1 → 39 of 50 questions).
 - **Faster and cheaper than the cloud on the same 120 questions:** 1.6 s against 2.6 s, and near-zero cost against about $1.70 per 1,000 questions. It still has limits: programming concepts stay with the cloud.
 
-It is not wired into the game yet. Details, results and how to chat with it: [`ml/hub-tutor`](ml/hub-tutor/README.md).
+It is not wired into the game yet. Model: [huggingface.co/dev3mora/reboot-hub-tutor](https://huggingface.co/dev3mora/reboot-hub-tutor). Details, results and how to chat with it: [`ml/hub-tutor`](ml/hub-tutor/README.md).
 
 ### How we test the learning experience
 

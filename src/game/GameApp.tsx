@@ -72,12 +72,16 @@ export function GameApp() {
     setVolume(settings.volume);
   }, [settings]);
 
-  // Settlers and the AI assistant follow the UI language.
+  // Settlers and the AI assistant follow the UI language and learner age band.
+  const profileAgeBand = useGame((s) => s.profile.age_band);
   useEffect(() => {
     const shortLocale = settings.locale === 'ar-EG' ? 'ar' : 'en';
-    if (world) world.voiceContext.locale = shortLocale;
+    if (world) {
+      world.voiceContext.locale = shortLocale;
+      world.voiceContext.ageBand = profileAgeBand;
+    }
     getAssistantBridge().setLocale(shortLocale);
-  }, [world, settings.locale]);
+  }, [world, settings.locale, profileAgeBand]);
 
   useEffect(() => {
     const id = window.setInterval(() => {

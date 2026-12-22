@@ -16,6 +16,7 @@ import {
   respond,
   routeKey,
   supportsCards,
+  syncAutoPromotion,
   type Evidence,
   type LearningPath,
 } from '../../src/game/learningPath';
@@ -167,53 +168,63 @@ describe('Rule 1 — Starting level and soft ceiling by age and experience', () 
 });
 
 describe('Rule 2 — One rung at a time (never skip)', () => {
-  it('offers strictly level + 1 across every promotion', () => {
+  it('auto-promotes strictly level + 1 across every promotion and keeps the previous mode open', () => {
     const teen = p('10_13', 'first_time'); // start 0, ceiling 2
     const path = newPath();
     complete(path, 'order');
     complete(path, 'loop');
-    // 0 -> 1 (Blocks)
-    expect(editorPath(teen, 'variables', path).offer).toMatchObject({
+    // 0 -> 1 (Blocks) automatically, with Cards still available on Cards-supported tasks
+    const promo1 = editorPath(teen, 'variables', path);
+    expect(promo1).toMatchObject({
       level: 1,
-      label: 'Blocks',
-      direction: 'up',
+      start: 'Blocks',
+      promoted: { level: 1, label: 'Blocks', mode: 'Blocks' },
     });
-    respond(path, teen, 'variables', 'accept');
-    // Never show two offers on the same objective
-    expect(editorPath(teen, 'variables', path).offer).toBeUndefined();
+    expect(syncAutoPromotion(path, teen, 'variables')).toBe(true);
+    // Persisted: never chains a second promotion on the same objective
+    expect(syncAutoPromotion(path, teen, 'variables')).toBe(false);
 
-    // A new rung must be proven on its own: variables alone is not enough for the next offer.
+    // A new rung must be proven on its own: variables alone is not enough for the next promotion.
     complete(path, 'variables');
-    expect(editorPath(teen, 'conditions', path).offer).toBeUndefined();
+    expect(editorPath(teen, 'conditions', path)).toMatchObject({ level: 1, promoted: undefined });
 
-    // Two completions at Blocks -> 1 -> 2 (Preview)
+    // Two completions at Blocks -> 1 -> 2 (Preview) automatically
     complete(path, 'conditions');
-    expect(editorPath(teen, 'water', path).offer).toMatchObject({
+    expect(editorPath(teen, 'water', path)).toMatchObject({
       level: 2,
-      label: 'Preview',
-      direction: 'up',
+      start: 'Blocks',
+      preview: true,
+      promoted: { level: 2, label: 'Preview', mode: 'Blocks' },
     });
-    respond(path, teen, 'water', 'accept');
+    expect(syncAutoPromotion(path, teen, 'water')).toBe(true);
 
-    // Now at ceiling 2: three high scores at this rung, but all in Chapter 5 -> no offer yet.
+    // Now at ceiling 2: three high scores at this rung, but all in Chapter 4 -> no promotion yet.
     complete(path, 'water');
     complete(path, 'farm');
     complete(path, 'warehouse');
-    expect(editorPath(teen, 'shelter', path).offer).toBeUndefined();
+    expect(editorPath(teen, 'shelter', path)).toMatchObject({ level: 2, promoted: undefined });
   });
 
-  it('does not chain offers from scores earned before the last level change', () => {
+  it('does not chain promotions from scores earned before the last level change', () => {
     const teen = p('14_17', 'first_time'); // start 1, ceiling 3
     const path = newPath();
     complete(path, 'order');
     complete(path, 'loop');
-    expect(editorPath(teen, 'variables', path).offer).toMatchObject({ level: 2 });
-    respond(path, teen, 'variables', 'accept');
+    expect(editorPath(teen, 'variables', path)).toMatchObject({
+      level: 2,
+      promoted: { level: 2, label: 'Preview' },
+    });
+    syncAutoPromotion(path, teen, 'variables');
     complete(path, 'variables');
     // loop + variables are both >= 85, but loop was earned on the old rung.
-    expect(editorPath(teen, 'conditions', path).offer).toBeUndefined();
+    expect(editorPath(teen, 'conditions', path)).toMatchObject({ level: 2, promoted: undefined });
     complete(path, 'conditions');
-    expect(editorPath(teen, 'water', path).offer).toMatchObject({ level: 3, label: 'Guided' });
+    expect(editorPath(teen, 'water', path)).toMatchObject({
+      level: 3,
+      start: 'Guided',
+      available: ['Blocks', 'Guided'],
+      promoted: { level: 3, label: 'Guided', mode: 'Guided', previousMode: 'Blocks' },
+    });
   });
 });
 
@@ -294,25 +305,25 @@ describe('Rule 3 — New concept starts one rung easier', () => {
   });
 });
 
-describe('Rule 4 — Readiness, soft ceiling, cooldown, step-down, and no duplicate offers', () => {
-  it('requires two consecutive >= 85 objectives below soft ceiling', () => {
+describe('Rule 4 — Readiness, soft ceiling, cooldown, step-down, and 2-tab safety net', () => {
+  it('requires two consecutive >= 85 objectives below soft ceiling to auto-promote', () => {
     const path = newPath();
     complete(path, 'order');
-    // Only 1 completed -> no offer
-    expect(editorPath(child, 'loop', path).offer).toBeUndefined();
+    // Only 1 completed -> no promotion
+    expect(editorPath(child, 'loop', path)).toMatchObject({ level: 0, promoted: undefined });
 
-    // 2nd completed with score < 85 -> still no offer
+    // 2nd completed with score < 85 -> still no promotion
     complete(path, 'loop', { ...clean, reused: false }); // 75
-    expect(editorPath(child, 'variables', path).offer).toBeUndefined();
+    expect(editorPath(child, 'variables', path)).toMatchObject({ level: 0, promoted: undefined });
 
-    // Two in a row >= 85 -> offers level 1 (Blocks)
+    // Two in a row >= 85 -> auto-promotes to level 1 (Blocks)
     const path2 = newPath();
     complete(path2, 'order');
     complete(path2, 'loop', { ...clean, errors: 1, runs: 2 }); // 100
-    expect(editorPath(child, 'variables', path2).offer).toMatchObject({
+    expect(editorPath(child, 'variables', path2)).toMatchObject({
       level: 1,
-      label: 'Blocks',
-      direction: 'up',
+      start: 'Blocks',
+      promoted: { level: 1, label: 'Blocks', mode: 'Blocks' },
     });
   });
 
@@ -322,58 +333,66 @@ describe('Rule 4 — Readiness, soft ceiling, cooldown, step-down, and no duplic
     path.decisions[routeKey(child)] = { level: 1 };
 
     // 2 clean across 2 chapters -> NOT enough at soft ceiling
-    complete(path, 'order'); // Ch3
-    complete(path, 'loop'); // Ch4
-    expect(editorPath(child, 'variables', path).offer).toBeUndefined();
+    complete(path, 'order'); // Ch2
+    complete(path, 'loop'); // Ch3
+    expect(editorPath(child, 'variables', path)).toMatchObject({ level: 1, promoted: undefined });
 
-    // 3 clean in ONE chapter only (Ch4) -> NOT enough
+    // 3 clean in ONE chapter only (Ch3) -> NOT enough
     const oneChapter = newPath();
     oneChapter.decisions[routeKey(child)] = { level: 1 };
-    complete(oneChapter, 'loop'); // Ch4
-    complete(oneChapter, 'variables'); // Ch4
-    complete(oneChapter, 'conditions'); // Ch4
-    expect(editorPath(child, 'water', oneChapter).offer).toBeUndefined();
+    complete(oneChapter, 'loop'); // Ch3
+    complete(oneChapter, 'variables'); // Ch3
+    complete(oneChapter, 'conditions'); // Ch3
+    expect(editorPath(child, 'water', oneChapter)).toMatchObject({ level: 1, promoted: undefined });
 
-    // 3 clean across 2 chapters (Ch3 + Ch4) -> allowed! Child breaks past soft ceiling to Preview (2)
-    complete(path, 'variables'); // Ch4 -> last 3: order(3), loop(4), variables(4)
-    expect(editorPath(child, 'conditions', path).offer).toMatchObject({
+    // 3 clean across 2 chapters (Ch2 + Ch3) -> allowed! Child breaks past soft ceiling to Preview (2)
+    complete(path, 'variables'); // Ch3 -> last 3: order(2), loop(3), variables(3)
+    expect(editorPath(child, 'conditions', path)).toMatchObject({
       level: 2,
-      label: 'Preview',
-      direction: 'up',
+      preview: true,
+      promoted: { level: 2, label: 'Preview', mode: 'Blocks' },
     });
   });
 
-  it('enforces a two-objective cooldown after Maybe later and allows reopen on the same objective', () => {
+  it('enforces a two-objective cooldown after Maybe later on step-down and allows reopen on the same objective', () => {
+    const teen = p('14_17', 'blocks'); // start 3 (Guided)
     const path = newPath();
-    complete(path, 'order');
-    complete(path, 'loop');
-    expect(editorPath(child, 'variables', path).offer?.label).toBe('Blocks');
+    complete(path, 'order', struggling);
+    complete(path, 'loop', struggling);
+    complete(path, 'variables', struggling);
+    expect(editorPath(teen, 'water', path).offer?.label).toBe('Preview');
 
-    respond(path, child, 'variables', 'later');
+    respond(path, teen, 'water', 'later');
     // Same objective: offer hidden, canReopen true
-    expect(editorPath(child, 'variables', path)).toMatchObject({ offer: undefined, canReopen: true });
+    expect(editorPath(teen, 'water', path)).toMatchObject({ offer: undefined, canReopen: true });
 
     // Reopen works on the same objective
-    respond(path, child, 'variables', 'reopen');
-    expect(editorPath(child, 'variables', path).offer?.label).toBe('Blocks');
+    respond(path, teen, 'water', 'reopen');
+    expect(editorPath(teen, 'water', path).offer?.label).toBe('Preview');
 
     // Click Maybe later again, then complete 1 objective -> still in cooldown (no offer, no reopen)
-    respond(path, child, 'variables', 'later');
-    complete(path, 'variables');
-    expect(editorPath(child, 'conditions', path)).toMatchObject({ offer: undefined, canReopen: false });
+    respond(path, teen, 'water', 'later');
+    complete(path, 'water', struggling);
+    expect(editorPath(teen, 'farm', path)).toMatchObject({ offer: undefined, canReopen: false });
 
-    // Complete 2nd objective -> cooldown expires -> offer returns!
-    complete(path, 'conditions');
-    expect(editorPath(child, 'water', path).offer?.label).toBe('Blocks');
+    // Complete 2nd objective -> cooldown expires -> step-down offer returns!
+    complete(path, 'farm', struggling);
+    expect(editorPath(teen, 'warehouse', path).offer?.label).toBe('Preview');
   });
 
-  it('shows only the current rung, never lower or unreached rungs', () => {
+  it('keeps the promoted mode active while leaving the previous mode open as a fallback tab (never unreached rungs)', () => {
     const path = newPath();
     complete(path, 'order');
     complete(path, 'loop');
-    respond(path, child, 'water', 'accept'); // level 0 -> 1
-    // After accepting Blocks, the child sees only Blocks (no Cards, Guided or Code)
+    syncAutoPromotion(path, child, 'water'); // level 0 -> 1 (Blocks)
+    // On a Cards-supported concept ('water' is sequence), child starts in Blocks AND can switch back to Cards (never Guided/Code)
     expect(editorPath(child, 'water', path)).toMatchObject({
+      level: 1,
+      start: 'Blocks',
+      available: ['Cards', 'Blocks'],
+    });
+    // On a non-Cards concept ('variables'), floor stays Blocks (no Cards, no Guided/Code)
+    expect(editorPath(child, 'variables', path)).toMatchObject({
       level: 1,
       start: 'Blocks',
       available: ['Blocks'],

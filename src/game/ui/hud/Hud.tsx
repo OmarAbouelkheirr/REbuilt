@@ -848,7 +848,7 @@ export function IncomingRequestBanner({ world }: { world: GameWorld }) {
     const dirState = world.director as { s?: { learningPath?: import('../../learningPath').LearningPath } } | null;
     const difficulty = resolveBuildingDifficulty(profile, dirState?.s?.learningPath);
     const voiceLocale = uiLocale === 'ar-EG' ? 'ar' : (world.voiceContext.locale ?? 'en');
-    body = getWorkOrderFallbackText(tpl, difficulty, voiceLocale);
+    body = getWorkOrderFallbackText(tpl, difficulty, voiceLocale, profile.age_band);
     cta = workOrderActionLabel(tpl, world);
     onCta = () => openWorkOrderRequest(world, tpl);
 

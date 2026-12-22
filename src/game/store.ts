@@ -10,6 +10,7 @@ import {
 import {
   isValidCodeLanguage,
   isValidLocale,
+  setAgeBand,
   setCodeLanguage,
   setLocale,
   type CodeLanguage,
@@ -207,6 +208,12 @@ export interface GameStore {
 
 let toastId = 1;
 
+function loadInitialProfile(): LearnerProfile {
+  const loaded = loadStoredProfile();
+  setAgeBand(loaded.age_band);
+  return loaded;
+}
+
 export const useGame = create<GameStore>()((set, get) => ({
   screen: 'title',
   world: null,
@@ -230,7 +237,7 @@ export const useGame = create<GameStore>()((set, get) => ({
   onboardingOpen: false,
   aiTraceOpen: false,
   beforeAfterCard: null,
-  profile: loadStoredProfile(),
+  profile: loadInitialProfile(),
   toasts: [],
   floaters: [],
   unlockBanner: null,
@@ -284,6 +291,9 @@ export const useGame = create<GameStore>()((set, get) => ({
   },
   updateProfile: (patch) => {
     const next = saveStoredProfile(normalizeProfile({ ...get().profile, ...patch }));
+    setAgeBand(next.age_band);
+    const w = get().world;
+    if (w) w.voiceContext.ageBand = next.age_band;
     set({ profile: next });
   },
 }));

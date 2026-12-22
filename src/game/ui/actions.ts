@@ -1,6 +1,6 @@
 import { play } from '../audio/sfx';
 import type { ObjectiveAction } from '../content/missions';
-import { isCartWorkOrder, type WorkOrderTemplate } from '../content/workOrders';
+import { getWorkOrderFallbackText, isCartWorkOrder, type WorkOrderTemplate } from '../content/workOrders';
 import { getLocale, t } from '../i18n';
 import { buildingTypeLabel } from '../i18n/content';
 import { BUILDING_DEFS } from '../sim/defs';
@@ -141,7 +141,9 @@ export function openWorkOrderRequest(world: GameWorld, tpl: WorkOrderTemplate): 
       play('click');
       return;
     }
-    const hintText = getLocale() === 'ar-EG' ? tpl.fallback.adult.ar : tpl.fallback.adult.en;
+    const ageBand = useGame.getState().profile.age_band;
+    const voiceLocale = getLocale() === 'ar-EG' ? 'ar' : 'en';
+    const hintText = getWorkOrderFallbackText(tpl, ageBand === 'under_10' ? 'kid' : 'blocks', voiceLocale, ageBand);
     showObjectiveOnMap(world, { kind: 'building', id: b.id }, hintText);
     return;
   }
@@ -152,7 +154,9 @@ export function openWorkOrderRequest(world: GameWorld, tpl: WorkOrderTemplate): 
   }
   const target = world.buildings.find((x) => x.type === tpl.building);
   if (target) {
-    const hintText = getLocale() === 'ar-EG' ? tpl.fallback.adult.ar : tpl.fallback.adult.en;
+    const ageBand = useGame.getState().profile.age_band;
+    const voiceLocale = getLocale() === 'ar-EG' ? 'ar' : 'en';
+    const hintText = getWorkOrderFallbackText(tpl, ageBand === 'under_10' ? 'kid' : 'blocks', voiceLocale, ageBand);
     showObjectiveOnMap(world, { kind: 'building', id: target.id }, hintText);
   }
 }

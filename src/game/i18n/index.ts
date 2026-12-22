@@ -1,4 +1,6 @@
 import { useSyncExternalStore } from 'react';
+import type { AgeBand } from '../assistant/profile';
+import { ageToneKey, getAgeBand, useAgeBand } from './ageTone';
 import { localizeArabicCodeProse } from './arabicProse';
 import { fixBidi } from './bidi';
 import { isArabicCode, useCodeLanguage } from './codeLang';
@@ -17,6 +19,15 @@ import {
 
 export type { Locale, LocaleOption, PluralCategory, PluralEntry, TranslationDict, TranslationValue, TranslationVars };
 export { LOCALE_OPTIONS };
+export {
+  AGE_BANDS,
+  ageToneKey,
+  getAgeBand,
+  isValidAgeBand,
+  setAgeBand,
+  subscribeAgeBand,
+  useAgeBand,
+} from './ageTone';
 export {
   displayCode,
   displayInlineCode,
@@ -130,6 +141,30 @@ export function t(key: string, vars?: TranslationVars, fallback?: string): strin
   return interpolate(fallback ?? key, vars);
 }
 
+/**
+ * Age-adapted translation lookup. When an age band is active (either passed explicitly
+ * or from the learner profile), checks `${key}@${band}` in the active locale first
+ * (for both English and Arabic), falling back to standard `t(key, vars, fallback)`.
+ */
+export function tAge(
+  key: string,
+  vars?: TranslationVars,
+  fallback?: string,
+  ageBand?: AgeBand | null,
+): string {
+  const band = ageBand === undefined ? getAgeBand() : ageBand;
+  if (band) {
+    const agedKey = ageToneKey(key, band);
+    const active = DICTS[currentLocale];
+    if (active && Object.prototype.hasOwnProperty.call(active, agedKey)) {
+      const raw = active[agedKey];
+      if (typeof raw === 'string') return interpolate(raw, vars);
+      if (raw && typeof raw === 'object') return interpolate(raw.other, vars);
+    }
+  }
+  return t(key, vars, fallback);
+}
+
 export function tp(key: string, count: number, vars?: TranslationVars): string {
   const mergedVars: TranslationVars = { ...vars, count };
   const activeDict = DICTS[currentLocale];
@@ -185,7 +220,7 @@ export function resolveI18nVars(vars?: TranslationVars): TranslationVars | undef
 /** Translates a simulation-produced message when a key is present, falling back to its English text. */
 export function translateMessage(text: string, key?: string, vars?: TranslationVars): string {
   if (!key) return text;
-  return t(key, resolveI18nVars(vars), text);
+  return tAge(key, resolveI18nVars(vars), text);
 }
 
 export function formatNumber(value: number, options?: Intl.NumberFormatOptions): string {
@@ -200,19 +235,23 @@ export function formatPercent(fractionOrPct: number, isFraction = true): string 
 
 export function useLocale(): Locale {
   useCodeLanguage();
+  useAgeBand();
   return useSyncExternalStore(subscribeLocale, getLocale, getLocale);
 }
 
 export function useI18n() {
   const locale = useLocale();
   const codeLanguage = useCodeLanguage();
+  const ageBand = useAgeBand();
   const option = getLocaleOption(locale);
   return {
     locale,
     codeLanguage,
+    ageBand,
     dir: option.dir,
     isRtl: option.dir === 'rtl',
     t,
+    tAge,
     tp,
     tc,
     formatNumber,

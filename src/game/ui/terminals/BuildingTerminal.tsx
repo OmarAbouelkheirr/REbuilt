@@ -521,7 +521,7 @@ export function BuildingTerminal({ world }: { world: GameWorld }) {
   const c2 = world.machines.find((m) => m.name === 'Cart-2');
   const kits = world.totalStock('repairKits');
   const quoteText = orderTpl
-    ? getWorkOrderFallbackText(orderTpl, difficulty, locale)
+    ? getWorkOrderFallbackText(orderTpl, difficulty, locale, profile.age_band)
     : b.type === 'workshop' && c2 && c2.state === 'broken' && c2.repairKits > 0
       ? kits >= c2.repairKits
         ? t(

@@ -77,11 +77,9 @@ test('Child can defer or accept a preview without unlocking text editors in Chap
   await expect(page.locator('.cart-intro')).toHaveCount(0);
   await expect(tab('Guided')).toHaveCount(0);
   await expect(tab('Code')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Maybe later' }).click({ timeout: 15000 });
-  await expect(page.locator('.code-peek')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Review HUB suggestion' }).click();
-  await page.getByRole('button', { name: 'Try it' }).click();
-  await expect(page.locator('.code-peek')).toBeVisible();
+  // After 2 clean completions below soft ceiling, live code preview auto-unlocks with a level-up banner.
+  await expect(page.locator('.code-peek')).toBeVisible({ timeout: 15000 });
+  await page.getByRole('button', { name: 'Got it' }).click({ timeout: 10000 });
   const snapBlock = async (label: string, target: string, after = false) => {
     const piece = page.locator('.blocklyFlyout').getByText(label, { exact: true }).first();
     const row = stack.getByText(target, { exact: true }).first();

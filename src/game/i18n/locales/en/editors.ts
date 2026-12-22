@@ -540,6 +540,10 @@ export const enEditors: TranslationDict = {
   'term.offer.up.Guided':
     'You are solving these smoothly! Want to try filling in parts of the code?',
   'term.offer.up.Code': 'Ready to edit the whole program yourself?',
+  'term.promoted.aria': 'Editor level up',
+  'term.promoted.withFallback': '🎉 Level up! You unlocked {mode} — and you can switch back to {prev} anytime above.',
+  'term.promoted.preview': '🎉 Level up! Live code preview is now unlocked alongside your blocks!',
+  'term.promoted.noFallback': '🎉 Level up! You unlocked {mode}!',
   'term.getMoreHelp': 'Get more help · {mode}',
   'term.hubSuggestionAria': 'HUB suggestion',
   'term.tryIt': 'Try it',

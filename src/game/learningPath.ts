@@ -179,11 +179,13 @@ export interface RouteDecision {
   accepted?: Upgrade;
   /** Legacy task where an upgrade was accepted (migrated into `handledTask`). */
   acceptedAt?: Task;
-  /** Objective where an offer was accepted (prevents two offers for the same objective). */
+  /** Objective where an offer or auto-promotion was applied (prevents double changes on the same objective). */
   handledTask?: Task;
-  /** Completed adaptive objective count at the time of the last accepted offer. */
+  /** Objective where the player was most recently auto-promoted (shows the unlock banner during that objective). */
+  promotedTask?: Task;
+  /** Completed adaptive objective count at the time of the last level change. */
   acceptedAtCount?: number;
-  /** Objective where the player deferred an offer with "Maybe later". */
+  /** Objective where the player deferred a step-down offer with "Maybe later". */
   later?: Task;
   /** Completed adaptive objective count at the time of "Maybe later" (2-objective cooldown). */
   laterAtCount?: number;
@@ -305,6 +307,7 @@ export function migratePath(raw: unknown): LearningPath {
       base.decisions[key] = {
         ...(level !== undefined ? { level } : {}),
         ...(handledTask ? { handledTask } : {}),
+        ...(typeof dec.promotedTask === 'string' ? { promotedTask: dec.promotedTask } : {}),
         ...(typeof dec.acceptedAtCount === 'number' ? { acceptedAtCount: dec.acceptedAtCount } : {}),
         ...(later ? { later } : {}),
         ...(laterAtCount !== undefined ? { laterAtCount } : {}),
@@ -387,6 +390,14 @@ export interface Offer {
   direction: 'up' | 'down';
 }
 
+export interface AutoPromotion {
+  level: Level;
+  label: RungLabel;
+  mode: Mode;
+  /** Previous distinct mode kept open as a fallback tab (if different from `mode` and allowed by concept floor). */
+  previousMode: Mode | null;
+}
+
 export interface EditorPathResult {
   available: Mode[];
   start: Mode;
@@ -394,7 +405,10 @@ export interface EditorPathResult {
   level: Level;
   effectiveLevel: Level;
   score: number;
+  /** Step-down offer (only shown when the learner struggles across 3 consecutive objectives). */
   offer?: Offer;
+  /** Non-null when the learner earned an automatic level-up (for banner display and persistence). */
+  promoted?: AutoPromotion;
   later: boolean;
   canReopen: boolean;
 }
@@ -423,6 +437,15 @@ function modesForRange(lowest: Level, highest: Level): Mode[] {
   return out;
 }
 
+function previousDistinctMode(targetLevel: Level, conceptFloor: Level): Mode | null {
+  const currentMode = LADDER[targetLevel].mode;
+  for (let l = targetLevel - 1; l >= conceptFloor; l--) {
+    const m = LADDER[l].mode;
+    if (m !== currentMode) return m;
+  }
+  return null;
+}
+
 export function editorPath(profile: LearnerProfile, task: Task, path: LearningPath): EditorPathResult {
   const rule = profileRule(profile);
   const decision = path.decisions[routeKey(profile)];
@@ -440,23 +463,49 @@ export function editorPath(profile: LearnerProfile, task: Task, path: LearningPa
       effectiveLevel: 4,
       score: lastScore,
       offer: undefined,
+      promoted: undefined,
       later: false,
       canReopen: false,
     };
   }
 
-  const level = currentLevel(rule, decision);
+  const baseLevel = currentLevel(rule, decision);
   const spec = SPEC_BY_ID.get(task);
   const concept = spec?.concept;
   const conceptCompleted = concept ? history.some((id) => SPEC_BY_ID.get(id)?.concept === concept) : true;
   const cardsAllowed = supportsCards(task);
-  const canUseCardsFloor = cardsAllowed && (rule.startLevel === 0 || level === 0);
+  const canUseCardsFloor = cardsAllowed && (rule.startLevel === 0 || baseLevel === 0);
   const conceptFloor: Level = canUseCardsFloor ? 0 : 1;
 
   const handledTask = decision?.handledTask ?? decision?.acceptedAt;
-  const optedIntoThisTask = handledTask === task;
+  const acceptedAtCount = decision?.acceptedAtCount;
+  const alreadyHandled =
+    handledTask === task || (acceptedAtCount !== undefined && completedCount <= acceptedAtCount);
 
-  // Rule 3: first objective of an uncompleted concept starts one rung easier, never below conceptFloor.
+  // Rule 2 & Rule 4: evaluate automatic upward promotion (level + 1) or step-down offer (level - 1).
+  // Only objectives completed since the last level change count, so a new rung must be
+  // proven on its own before the next promotion (no chained promotions from older scores).
+  const since = Math.min(acceptedAtCount ?? 0, completedCount);
+  const recent = history.slice(since);
+  const scores = recent.map((id) => readiness(path.evidence[id]));
+
+  let earnedUp = false;
+  if (baseLevel < 4 && !alreadyHandled) {
+    const atOrAboveCeiling = baseLevel >= rule.softCeiling;
+    if (!atOrAboveCeiling) {
+      earnedUp = scores.length >= 2 && scores.slice(-2).every((s) => s >= HIGH_SCORE);
+    } else if (scores.length >= 3 && scores.slice(-3).every((s) => s >= HIGH_SCORE)) {
+      const chapters = new Set(recent.slice(-3).map((id) => SPEC_BY_ID.get(id)?.chapter ?? id));
+      earnedUp = chapters.size >= 2;
+    }
+  }
+
+  const level: Level = earnedUp ? ((baseLevel + 1) as Level) : baseLevel;
+  const justPromoted = earnedUp || decision?.promotedTask === task;
+  const optedIntoThisTask = handledTask === task || justPromoted;
+
+  // Rule 3: first objective of an uncompleted concept starts one rung easier, never below conceptFloor,
+  // unless the learner just earned a promotion on this task.
   const effectiveLevel = (
     !conceptCompleted && !optedIntoThisTask
       ? Math.max(level - 1, conceptFloor)
@@ -465,66 +514,81 @@ export function editorPath(profile: LearnerProfile, task: Task, path: LearningPa
 
   const rung = LADDER[effectiveLevel];
   const highest = Math.max(level, effectiveLevel) as Level;
-  // Show only the editor that fits this learner right now (the current rung, plus the next rung
-  // once it is unlocked by an accepted upgrade). Lower rungs come back only through a step-down offer.
-  const available = modesForRange(effectiveLevel, highest);
+  const startMode = rung.mode;
+  const prevMode = previousDistinctMode(effectiveLevel, conceptFloor);
 
-  // Rule 2 & Rule 4: evaluate upgrade (level + 1) or step-down (level - 1) offer.
-  // Only objectives completed since the last level change count, so a new rung must be
-  // proven on its own before the next offer (no chained offers from older scores).
-  let rawOffer: Offer | undefined;
-  const since = Math.min(decision?.acceptedAtCount ?? 0, completedCount);
-  const recent = history.slice(since);
-  const scores = recent.map((id) => readiness(path.evidence[id]));
-
-  if (level < 4) {
-    const atOrAboveCeiling = level >= rule.softCeiling;
-    let eligibleUp = false;
-    if (!atOrAboveCeiling) {
-      eligibleUp = scores.length >= 2 && scores.slice(-2).every((s) => s >= HIGH_SCORE);
-    } else if (scores.length >= 3 && scores.slice(-3).every((s) => s >= HIGH_SCORE)) {
-      const chapters = new Set(recent.slice(-3).map((id) => SPEC_BY_ID.get(id)?.chapter ?? id));
-      eligibleUp = chapters.size >= 2;
-    }
-    if (eligibleUp) {
-      const nextLevel = (level + 1) as Level;
-      const nextRung = LADDER[nextLevel];
-      rawOffer = { level: nextLevel, label: nextRung.label, mode: nextRung.mode, direction: 'up' };
-    }
+  // Keep the new/current mode active AND keep the single previous mode open right beside it
+  // so the learner can switch back anytime without losing confidence (at most 2 tabs).
+  const available: Mode[] = [];
+  if (prevMode) available.push(prevMode);
+  for (const m of modesForRange(effectiveLevel, highest)) {
+    if (!available.includes(m)) available.push(m);
   }
 
-  if (!rawOffer && level > 0 && level - 1 >= conceptFloor) {
+  const promoted: AutoPromotion | undefined = justPromoted
+    ? {
+        level,
+        label: LADDER[level].label,
+        mode: LADDER[level].mode,
+        previousMode: previousDistinctMode(level, conceptFloor),
+      }
+    : undefined;
+
+  let rawDownOffer: Offer | undefined;
+  if (!earnedUp && baseLevel > 0 && baseLevel - 1 >= conceptFloor) {
     if (scores.length >= 3 && scores.slice(-3).every((s) => s < LOW_SCORE)) {
-      const prevLevel = (level - 1) as Level;
+      const prevLevel = (baseLevel - 1) as Level;
       const prevRung = LADDER[prevLevel];
-      rawOffer = { level: prevLevel, label: prevRung.label, mode: prevRung.mode, direction: 'down' };
+      rawDownOffer = { level: prevLevel, label: prevRung.label, mode: prevRung.mode, direction: 'down' };
     }
   }
-
-  const acceptedAtCount = decision?.acceptedAtCount;
-  const alreadyHandled =
-    handledTask === task || (acceptedAtCount !== undefined && completedCount <= acceptedAtCount);
 
   const laterAtCount =
     decision?.laterAtCount ?? (decision?.later ? completedCount : undefined);
   const inCooldown = laterAtCount !== undefined && completedCount < laterAtCount + LATER_COOLDOWN;
 
-  const offer = rawOffer && !alreadyHandled && !inCooldown ? rawOffer : undefined;
+  const offer = rawDownOffer && !alreadyHandled && !inCooldown ? rawDownOffer : undefined;
   const canReopen = Boolean(
-    rawOffer && !alreadyHandled && inCooldown && decision?.later === task && laterAtCount === completedCount,
+    rawDownOffer && !alreadyHandled && inCooldown && decision?.later === task && laterAtCount === completedCount,
   );
 
   return {
     available,
-    start: rung.mode,
+    start: startMode,
     preview: rung.preview,
     level,
     effectiveLevel,
     score: lastScore,
     offer,
+    promoted,
     later: canReopen,
     canReopen,
   };
+}
+
+/**
+ * Persists an earned automatic upward promotion into `path.decisions` so the new rung survives
+ * save/reload and subsequent promotions require fresh mastery on the new rung.
+ * Returns true if a new promotion was persisted.
+ */
+export function syncAutoPromotion(path: LearningPath, profile: LearnerProfile, task: Task): boolean {
+  const rule = profileRule(profile);
+  if (rule.freeSwitch) return false;
+  const key = routeKey(profile);
+  const existing = path.decisions[key];
+  const baseLevel = currentLevel(rule, existing);
+  const route = editorPath(profile, task, path);
+  if (!route.promoted || route.level <= baseLevel) return false;
+
+  const entry = (path.decisions[key] ??= {});
+  const history = completedHistory(path);
+  entry.level = route.level;
+  entry.handledTask = task;
+  entry.promotedTask = task;
+  entry.acceptedAtCount = history.length;
+  entry.later = undefined;
+  entry.laterAtCount = undefined;
+  return true;
 }
 
 export function respond(
@@ -549,6 +613,7 @@ export function respond(
   if (answer === 'accept') {
     entry.level = offer.level;
     entry.handledTask = task;
+    entry.promotedTask = undefined;
     entry.acceptedAtCount = history.length;
     entry.later = undefined;
     entry.laterAtCount = undefined;
