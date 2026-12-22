@@ -55,14 +55,33 @@ export function writeCatalog(catalog) {
   syncPreviewCatalog(catalog);
 }
 
+const SLEEP_ARRAY = new Int32Array(new SharedArrayBuffer(4));
+
+function sleepSync(ms) {
+  Atomics.wait(SLEEP_ARRAY, 0, 0, ms);
+}
+
 export function writeAtomically(path, bytes) {
   mkdirSync(dirname(path), { recursive: true });
   const temporary = join(dirname(path), `.${basename(path)}.${randomUUID()}.tmp`);
   try {
     writeFileSync(temporary, bytes);
-    renameSync(temporary, path);
+    let lastError = null;
+    for (let attempt = 0; attempt < 12; attempt += 1) {
+      try {
+        renameSync(temporary, path);
+        lastError = null;
+        break;
+      } catch (err) {
+        const code = err && typeof err === 'object' ? err.code : '';
+        if (code !== 'EPERM' && code !== 'EBUSY' && code !== 'EACCES') throw err;
+        lastError = err;
+        sleepSync(15 * (attempt + 1));
+      }
+    }
+    if (lastError) throw lastError;
   } finally {
-    rmSync(temporary, { force: true });
+    rmSync(temporary, { force: true, maxRetries: 5, retryDelay: 25 });
   }
 }
 

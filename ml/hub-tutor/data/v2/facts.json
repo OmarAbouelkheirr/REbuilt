@@ -1,0 +1,1226 @@
+{
+  "order": {
+    "kind": "clarify",
+    "task": "Fix Cart-1's scrambled steps so it brings Materials from the scrap pile to the Central Hub.",
+    "facts": [
+      {
+        "text": "Cart-1's current steps are in the wrong order, so its delivery trip fails.",
+        "source": "src/game/i18n/locales/en/missions.ts:55"
+      },
+      {
+        "text": "Open Cart-1's program by clicking Cart-1 and pressing Program, then press Run and watch where it gets stuck.",
+        "source": "src/game/i18n/locales/en/missions.ts:69"
+      },
+      {
+        "text": "A machine runs its steps one at a time from top to bottom.",
+        "source": "src/game/i18n/locales/en/library.ts:116"
+      },
+      {
+        "text": "Every step depends on where Cart-1 is and what it is carrying at that moment.",
+        "source": "src/game/i18n/locales/en/missions.ts:71"
+      },
+      {
+        "text": "When Cart-1 fails a step, it stops and shows a '?' with the reason in plain words.",
+        "source": "src/game/i18n/locales/en/library.ts:141"
+      }
+    ]
+  },
+  "loop": {
+    "kind": "clarify",
+    "task": "Make Cart-1 deliver 16 Materials to the Central Hub without repeating the same trip by hand.",
+    "facts": [
+      {
+        "text": "The camp needs 16 Materials delivered to the Central Hub.",
+        "source": "src/game/i18n/locales/en/missions.ts:84"
+      },
+      {
+        "text": "Cart-1 only carries 4 Materials per trip.",
+        "source": "src/game/i18n/locales/en/missions.ts:82"
+      },
+      {
+        "text": "Press Run once and count how many Materials a single trip brings to the Hub.",
+        "source": "src/game/i18n/locales/en/missions.ts:91"
+      },
+      {
+        "text": "Right now one run only completes 1 trip, and then Cart-1 stops.",
+        "source": "src/game/ui/concepts/lessons.ts:199"
+      },
+      {
+        "text": "When the same routine happens again and again, you can describe it once and have Cart-1 run it multiple times.",
+        "source": "src/game/i18n/locales/en/library.ts:153"
+      }
+    ]
+  },
+  "variables": {
+    "kind": "clarify",
+    "task": "Make Cart-1 count its deliveries to the Central Hub out loud.",
+    "facts": [
+      {
+        "text": "Ruth wants to know how many trips Cart-1 has made to the Central Hub.",
+        "source": "src/game/ui/concepts/lessons.ts:248"
+      },
+      {
+        "text": "Press Run and listen: right now Cart-1 says 'Trip done!' after each drop, but never the trip number.",
+        "source": "src/game/i18n/locales/en/missions.ts:97"
+      },
+      {
+        "text": "Cart-1 does not remember earlier trips, so every trip sounds the same.",
+        "source": "src/game/i18n/locales/en/missions.ts:82"
+      },
+      {
+        "text": "The goal is reached when Cart-1 says a trip number that grows with every Hub delivery.",
+        "source": "src/game/ui/concepts/lessons.ts:250"
+      },
+      {
+        "text": "Cart-1 speaks through a speech bubble you can watch while it runs.",
+        "source": "src/game/ui/concepts/lessons.ts:250"
+      }
+    ]
+  },
+  "conditions": {
+    "kind": "clarify",
+    "task": "Stop Cart-1 from crashing when it tries to unload into a full Central Hub.",
+    "facts": [
+      {
+        "text": "The Central Hub is almost full (it holds 80 items total) and Cart-1 crashes when there is no room left.",
+        "source": "src/game/ui/concepts/lessons.ts:254"
+      },
+      {
+        "text": "Press Run and watch what happens at the moment Cart-1 arrives at a full Hub.",
+        "source": "src/game/i18n/locales/en/missions.ts:102"
+      },
+      {
+        "text": "Right now Cart-1 tries to unload blindly without checking whether the Hub has free space.",
+        "source": "src/game/ui/concepts/lessons.ts:255"
+      },
+      {
+        "text": "When a store is full, unloading fails and Cart-1 stops with a '?' error.",
+        "source": "src/game/i18n/locales/en/library.ts:169"
+      },
+      {
+        "text": "Cart-1 does the same thing on every arrival, whether the Hub has room or not.",
+        "source": "src/game/ui/concepts/lessons.ts:256"
+      }
+    ]
+  },
+  "func-define": {
+    "kind": "clarify",
+    "task": "Group Cart-1's haul steps into one named reusable job and run it.",
+    "facts": [
+      {
+        "text": "Cart-1's current route copy-pastes the same haul steps multiple times, which is messy to edit.",
+        "source": "src/game/i18n/locales/en/missions.ts:163"
+      },
+      {
+        "text": "Grouping the haul steps under one name lets you run that job before and after other tasks.",
+        "source": "src/game/i18n/locales/en/missions.ts:183"
+      },
+      {
+        "text": "When the steps live in one named place, improving them later updates every use at once.",
+        "source": "src/game/i18n/locales/en/missions.ts:183"
+      },
+      {
+        "text": "Defining a named job only saves the recipe; Cart-1 will not run it until you actually call it.",
+        "source": "src/game/i18n/locales/en/library.ts:214"
+      },
+      {
+        "text": "Look through Cart-1's program first to spot which steps belong to one single haul trip.",
+        "source": "src/game/ui/concepts/lessons.ts:259"
+      }
+    ]
+  },
+  "func-params": {
+    "kind": "clarify",
+    "task": "Upgrade Cart-1's hauling job with inputs so one recipe serves both scrap piles.",
+    "facts": [
+      {
+        "text": "Right now the hauling recipe is fixed to a single scrap pile and a single destination.",
+        "source": "src/game/i18n/locales/en/missions.ts:188"
+      },
+      {
+        "text": "Cart-1 needs to haul from both the main scrap pile and the east scrap pile without duplicating the recipe.",
+        "source": "src/game/i18n/locales/en/missions.ts:186"
+      },
+      {
+        "text": "Giving the recipe input slots lets the same steps work for any pile and any destination you pass in.",
+        "source": "src/game/i18n/locales/en/library.ts:220"
+      },
+      {
+        "text": "The hauling steps stay the same each trip; only the pickup pile and drop-off place change.",
+        "source": "src/game/ui/concepts/lessons.ts:264"
+      },
+      {
+        "text": "Check which fixed place names inside your current recipe are locking it to one route.",
+        "source": "src/game/i18n/locales/en/library.ts:292"
+      }
+    ]
+  },
+  "func-return": {
+    "kind": "clarify",
+    "task": "Add a helper job that chooses the best drop-off store and hands that choice to Cart-1's haul job.",
+    "facts": [
+      {
+        "text": "Typing one fixed drop-off store by hand breaks as soon as that store fills up.",
+        "source": "src/game/i18n/locales/en/missions.ts:193"
+      },
+      {
+        "text": "Keep your existing hauling job, and add a helper job that picks between the Warehouse and the Central Hub.",
+        "source": "src/game/i18n/locales/en/missions.ts:194"
+      },
+      {
+        "text": "A helper job can hand its chosen answer back to the caller so you can save it and pass it into hauling.",
+        "source": "src/game/i18n/locales/en/library.ts:227"
+      },
+      {
+        "text": "Sometimes the Hub has room and sometimes it does not, so one fixed store is not always the right one.",
+        "source": "src/game/ui/concepts/lessons.ts:267"
+      },
+      {
+        "text": "Watch how the helper's answer connects to the destination input of your haul job.",
+        "source": "src/game/i18n/locales/en/library.ts:295"
+      }
+    ]
+  },
+  "use-lists": {
+    "kind": "clarify",
+    "task": "Make Cart-1 gather from two scrap piles in one clean loop using a list.",
+    "facts": [
+      {
+        "text": "The main scrap pile is running low and scrap no longer grows back in Chapter 6.",
+        "source": "src/game/i18n/locales/en/missions.ts:219"
+      },
+      {
+        "text": "Right now Cart-1 only visits one pile unless you copy-paste extra haul calls.",
+        "source": "src/game/i18n/locales/en/missions.ts:217"
+      },
+      {
+        "text": "A collection can hold multiple pile names in one place so a single loop visits each pile in turn.",
+        "source": "src/game/i18n/locales/en/missions.ts:227"
+      },
+      {
+        "text": "Keep your existing hauling and store-picking helpers and let the loop feed each pile into them.",
+        "source": "src/game/ui/concepts/lessons.ts:271"
+      },
+      {
+        "text": "Press Run and watch whether Cart-1 actually visits both piles and delivers from them.",
+        "source": "src/game/i18n/locales/en/missions.ts:228"
+      }
+    ]
+  },
+  "catch-error": {
+    "kind": "clarify",
+    "task": "Protect Cart-1's hauling so hitting the empty roadside scrap pile does not stop deliveries.",
+    "facts": [
+      {
+        "text": "Roadside scrap is now completely empty, and an unprotected hauler crashes the moment it tries to pick up there.",
+        "source": "src/game/i18n/locales/en/missions.ts:253"
+      },
+      {
+        "text": "You must include roadside scrap in your piles list to test that Cart-1 recovers from a real failure.",
+        "source": "src/game/i18n/locales/en/missions.ts:261"
+      },
+      {
+        "text": "Without protection, one empty pile halts the whole supply line so Cart-1 never reaches the other piles.",
+        "source": "src/game/i18n/locales/en/missions.ts:253"
+      },
+      {
+        "text": "Keep your existing haul helpers and piles list, and add a backup plan around the risky hauling step.",
+        "source": "src/game/i18n/locales/en/missions.ts:254"
+      },
+      {
+        "text": "Watch what happens to the remaining piles after Cart-1 hits the empty one.",
+        "source": "src/game/i18n/locales/en/library.ts:300"
+      }
+    ]
+  },
+  "order-explore": {
+    "kind": "clarify",
+    "task": "Give Scout Nadia an order to explore the rail yard beyond camp.",
+    "facts": [
+      {
+        "text": "Five places beyond camp are unknown, and Nadia only goes where her orders tell her.",
+        "source": "src/game/i18n/locales/en/missions.ts:294"
+      },
+      {
+        "text": "Click Nadia (or open Report with I, go to People, and click Find) then press Give orders.",
+        "source": "src/game/i18n/locales/en/missions.ts:302"
+      },
+      {
+        "text": "Your first target for Nadia to scout is the rail yard.",
+        "source": "src/game/i18n/locales/en/missions.ts:300"
+      },
+      {
+        "text": "Press Run orders after writing her instructions, and watch her head out.",
+        "source": "src/game/i18n/locales/en/missions.ts:302"
+      },
+      {
+        "text": "Nadia walks slowly on foot, and even slower at night with her torch.",
+        "source": "src/game/i18n/locales/en/missions.ts:303"
+      }
+    ]
+  },
+  "order-bring": {
+    "kind": "clarify",
+    "task": "Update Nadia's orders so she brings scrap back from the rail yard instead of returning empty-handed.",
+    "facts": [
+      {
+        "text": "On her last trip to the rail yard, Nadia spotted scrap but came back empty-handed.",
+        "source": "src/game/i18n/locales/en/missions.ts:305"
+      },
+      {
+        "text": "Nadia only carries items home when her orders tell her what to pack before she leaves.",
+        "source": "src/game/i18n/locales/en/missions.ts:306"
+      },
+      {
+        "text": "Click Nadia and open Give orders to see and change what she is told to do.",
+        "source": "src/game/i18n/locales/en/missions.ts:307"
+      },
+      {
+        "text": "Her current orders say where to go, but nothing about what to carry.",
+        "source": "src/game/i18n/locales/en/library.ts:258"
+      },
+      {
+        "text": "Press Run orders and watch whether she carries scrap back to camp this time.",
+        "source": "src/game/i18n/locales/en/missions.ts:306"
+      }
+    ]
+  },
+  "order-when": {
+    "kind": "clarify",
+    "task": "Make Nadia report what she found after she gets back instead of announcing nothing right away.",
+    "facts": [
+      {
+        "text": "Right now checking Nadia's finding immediately after sending her out reports 'nothing'.",
+        "source": "src/game/i18n/locales/en/missions.ts:309"
+      },
+      {
+        "text": "Your script does not pause while Nadia walks out; the next line runs right away while she is still on the road.",
+        "source": "src/game/i18n/locales/en/library.ts:255"
+      },
+      {
+        "text": "Her finding only updates once she finishes scouting and returns to camp.",
+        "source": "src/game/i18n/locales/en/library.ts:257"
+      },
+      {
+        "text": "Watch the timing of when she leaves versus when her report becomes ready.",
+        "source": "src/game/i18n/locales/en/missions.ts:310"
+      },
+      {
+        "text": "The goal is to hear her real finding, not 'nothing'.",
+        "source": "src/game/ui/concepts/lessons.ts:369"
+      }
+    ]
+  },
+  "gather-hub": {
+    "kind": "step",
+    "task": "Gather scrap by hand and deliver 3 Materials to the Central Hub.",
+    "facts": [
+      {
+        "text": "The Central Hub is dark and needs 3 Materials delivered before you can boot it.",
+        "source": "src/game/content/scenario.ts:51"
+      },
+      {
+        "text": "Left-click the scrap pile and press Gather (or right-click the scrap pile) to pick up Materials.",
+        "source": "src/game/i18n/locales/en/missions.ts:28"
+      },
+      {
+        "text": "Left-click the Central Hub and press Deliver (or right-click the Hub) to drop off Materials you are carrying.",
+        "source": "src/game/i18n/locales/en/missions.ts:31"
+      },
+      {
+        "text": "Your character can carry up to 3 Materials at a time.",
+        "source": "src/game/sim/defs.ts:378"
+      },
+      {
+        "text": "If you cannot find the scrap pile, press Show on Map on the goal card.",
+        "source": "src/game/i18n/locales/en/missions.ts:32"
+      },
+      {
+        "text": "Once 3 Materials are delivered, you can boot the Central Hub and HUB moves back in.",
+        "source": "src/game/i18n/locales/en/missions.ts:22"
+      }
+    ]
+  },
+  "boot-hub": {
+    "kind": "step",
+    "task": "Run the guided startup on the Central Hub.",
+    "facts": [
+      {
+        "text": "Click the Central Hub in the world and press Boot Hub.",
+        "source": "src/game/i18n/locales/en/missions.ts:35"
+      },
+      {
+        "text": "Follow the glowing steps in the guided startup sequence; no coding is needed yet.",
+        "source": "src/game/i18n/locales/en/missions.ts:37"
+      },
+      {
+        "text": "The Central Hub stores up to 80 items, uses 10 kW of power, and lets you see and program machines.",
+        "source": "src/game/sim/defs.ts:74"
+      },
+      {
+        "text": "Finishing Boot Hub opens the Library and leads to repairing the Generator next.",
+        "source": "src/game/content/missions.ts:311"
+      }
+    ]
+  },
+  "gather-gen": {
+    "kind": "step",
+    "task": "Gather scrap and deliver 2 Materials to the damaged Generator.",
+    "facts": [
+      {
+        "text": "The damaged Generator needs 2 Materials delivered before you can start it.",
+        "source": "src/game/content/scenario.ts:53"
+      },
+      {
+        "text": "Left-click the scrap pile and press Gather (or right-click it) to pick up Materials.",
+        "source": "src/game/i18n/locales/en/missions.ts:41"
+      },
+      {
+        "text": "Right-click the damaged Generator (or click it and press Deliver) to drop off Materials.",
+        "source": "src/game/i18n/locales/en/missions.ts:44"
+      },
+      {
+        "text": "Your character carries up to 3 Materials per trip, so 1 trip from the scrap pile is enough for all 2 Materials.",
+        "source": "src/game/sim/defs.ts:378"
+      },
+      {
+        "text": "After delivering 2 Materials, you will run the Generator's guided startup to restore 60 kW of power.",
+        "source": "src/game/i18n/locales/en/missions.ts:19"
+      }
+    ]
+  },
+  "start-gen": {
+    "kind": "step",
+    "task": "Start the Generator by solving its logic gate circuit.",
+    "facts": [
+      {
+        "text": "Click the Generator and press Start Generator to open its guided startup.",
+        "source": "src/game/i18n/locales/en/missions.ts:47"
+      },
+      {
+        "text": "Pick the right Logic Gate chip (AND, OR, or XOR) for each broken slot so both coils receive 1.",
+        "source": "src/game/i18n/locales/en/missions.ts:49"
+      },
+      {
+        "text": "The Generator is the valley's only heavy main power plant and produces 60 kW of power.",
+        "source": "src/game/sim/defs.ts:96"
+      },
+      {
+        "text": "Starting the Generator brings Mara, Teo, and Ruth into camp and unlocks power and construction guides.",
+        "source": "src/game/content/missions.ts:340"
+      },
+      {
+        "text": "Next in Chapter 2, you will stop and fix the runaway hauler looping on the road.",
+        "source": "src/game/i18n/locales/en/missions.ts:24"
+      }
+    ]
+  },
+  "stop": {
+    "kind": "step",
+    "task": "Stop the runaway hauler looping on the road.",
+    "facts": [
+      {
+        "text": "Click the runaway Hauler on the valley road, then press Stop it in the inspector.",
+        "source": "src/game/i18n/locales/en/missions.ts:61"
+      },
+      {
+        "text": "The hauler is stuck repeating two road moves forever because of its old MERIDIAN route program.",
+        "source": "src/game/i18n/locales/en/library.ts:146"
+      },
+      {
+        "text": "You must stop the hauler before you can repair or reprogram it.",
+        "source": "src/game/i18n/locales/en/missions.ts:57"
+      },
+      {
+        "text": "After stopping it, the next step is repairing it for 2 Materials.",
+        "source": "src/game/i18n/locales/en/missions.ts:65"
+      }
+    ]
+  },
+  "repair": {
+    "kind": "step",
+    "task": "Repair the stopped hauler so it can be programmed.",
+    "facts": [
+      {
+        "text": "Click the stopped Hauler on the road and press Repair.",
+        "source": "src/game/i18n/locales/en/missions.ts:65"
+      },
+      {
+        "text": "Repairing this hauler costs 2 Materials (no Repair Kit is needed for Cart-1).",
+        "source": "src/game/content/scenario.ts:69"
+      },
+      {
+        "text": "If Repair is unavailable, make sure you have stopped the hauler first and have 2 Materials in camp or in hand.",
+        "source": "src/game/i18n/locales/en/missions.ts:65"
+      },
+      {
+        "text": "Once repaired, the hauler becomes Cart-1 and you will fix its scrambled delivery steps next.",
+        "source": "src/game/i18n/locales/en/missions.ts:55"
+      }
+    ]
+  },
+  "water": {
+    "kind": "step",
+    "task": "Build and program a Water Pump so Hydro Farms have clean water.",
+    "facts": [
+      {
+        "text": "Open the Shop (B) and place a Water Pump; it costs 18 Materials, uses 8 kW of power, and has 1 Farmer job slot.",
+        "source": "src/game/sim/defs.ts:179"
+      },
+      {
+        "text": "Wait for builders to finish constructing the site, or right-click the site to help build by hand.",
+        "source": "src/game/i18n/locales/en/library.ts:180"
+      },
+      {
+        "text": "Once operational, click the Water Pump, press Program, write 'pump water' (or a status rule), and press Run.",
+        "source": "src/game/i18n/locales/en/missions.ts:122"
+      },
+      {
+        "text": "A Water Pump is required before a Hydro Farm can grow Food (Power -> Water -> Food).",
+        "source": "src/game/i18n/locales/en/library.ts:95"
+      },
+      {
+        "text": "If the objective stays incomplete after building, check that you also opened Program on the Water Pump and pressed Run.",
+        "source": "src/game/content/missions.ts:555"
+      }
+    ]
+  },
+  "farm": {
+    "kind": "step",
+    "task": "Build and program a Hydro Farm to grow Food for settlers.",
+    "facts": [
+      {
+        "text": "Open the Shop (B) and place a Hydro Farm; it costs 16 Materials, uses 8 kW of power, and has 2 Farmer job slots.",
+        "source": "src/game/sim/defs.ts:201"
+      },
+      {
+        "text": "Once built, click the Hydro Farm, press Program, write 'grow food' or 'route output to hub', and press Run.",
+        "source": "src/game/i18n/locales/en/missions.ts:128"
+      },
+      {
+        "text": "A Hydro Farm depends on Power, a worker, and an operational powered Water Pump to grow Food.",
+        "source": "src/game/i18n/locales/en/library.ts:89"
+      },
+      {
+        "text": "Hungry settlers lose morale and move and build at 55% speed; you can haul emergency Food from the supply cache in the meantime.",
+        "source": "src/game/i18n/locales/en/library.ts:88"
+      },
+      {
+        "text": "If the farm is built but the goal is not done, make sure you opened its Program editor and pressed Run.",
+        "source": "src/game/content/missions.ts:571"
+      }
+    ]
+  },
+  "warehouse": {
+    "kind": "step",
+    "task": "Build and program a Warehouse to add 240 storage.",
+    "facts": [
+      {
+        "text": "Open the Shop (B) and place a Warehouse; it costs 24 Materials, uses 6 kW of power, and adds 240 storage.",
+        "source": "src/game/sim/defs.ts:157"
+      },
+      {
+        "text": "The Central Hub only holds 80 items, so a Warehouse gives haulers extra drop-off space when the Hub fills up.",
+        "source": "src/game/i18n/locales/en/missions.ts:112"
+      },
+      {
+        "text": "Once built, click the Warehouse, press Program, add a line like say \"Warehouse ready\", and press Run.",
+        "source": "src/game/i18n/locales/en/missions.ts:134"
+      },
+      {
+        "text": "To build faster, you can program Cart-1 with 'go to building site' and 'drop all' so it delivers 4 Materials per trip.",
+        "source": "src/game/i18n/locales/en/missions.ts:133"
+      },
+      {
+        "text": "If the goal has not completed after construction finishes, remember to open Program on the Warehouse and press Run.",
+        "source": "src/game/content/missions.ts:588"
+      }
+    ]
+  },
+  "shelter": {
+    "kind": "step",
+    "task": "Build a Shelter so new settlers have beds.",
+    "facts": [
+      {
+        "text": "Open the Shop (B) and place a Shelter on clear flat ground (R rotates).",
+        "source": "src/game/i18n/locales/en/library.ts:178"
+      },
+      {
+        "text": "A Shelter costs 14 Materials, uses 8 kW of power, and houses 3 settlers.",
+        "source": "src/game/sim/defs.ts:138"
+      },
+      {
+        "text": "Newcomers only arrive when there is a free bed, and each arrives with a fixed job (Worker, Farmer, or Engineer).",
+        "source": "src/game/i18n/locales/en/missions.ts:138"
+      },
+      {
+        "text": "A Shelter does not need building code; the goal completes as soon as construction finishes.",
+        "source": "src/game/content/missions.ts:604"
+      },
+      {
+        "text": "Settlers eat Food regularly, so keep Food stocked as your population grows.",
+        "source": "src/game/i18n/locales/en/library.ts:88"
+      }
+    ]
+  },
+  "solar": {
+    "kind": "step",
+    "task": "Build a Solar Array to add 25 kW of daytime power.",
+    "facts": [
+      {
+        "text": "Open the Shop (B) and place a Solar Array; it costs 20 Materials and adds 25 kW of daytime power.",
+        "source": "src/game/sim/defs.ts:224"
+      },
+      {
+        "text": "There is only 1 Generator in the valley (60 kW), and you cannot build a second Generator.",
+        "source": "src/game/i18n/locales/en/library.ts:82"
+      },
+      {
+        "text": "Solar Arrays produce 25 kW during daylight (06:00 to 18:00) and 0 kW at night.",
+        "source": "src/game/sim/defs.ts:231"
+      },
+      {
+        "text": "To keep extra solar power available at night, pair Solar Arrays with a Battery Bank (22 Materials, stores 200 kWh, discharges up to 30 kW).",
+        "source": "src/game/sim/defs.ts:242"
+      },
+      {
+        "text": "If camp power demand exceeds supply, non-Hub buildings lose power and stop producing.",
+        "source": "src/game/i18n/locales/en/library.ts:83"
+      }
+    ]
+  },
+  "workshop": {
+    "kind": "step",
+    "task": "Build a Workshop so the camp can craft Repair Kits.",
+    "facts": [
+      {
+        "text": "Open the Shop (B) and place a Workshop on clear flat ground.",
+        "source": "src/game/i18n/locales/en/missions.ts:146"
+      },
+      {
+        "text": "A Workshop costs 28 Materials, uses 15 kW of power, and has 2 Engineer job slots.",
+        "source": "src/game/sim/defs.ts:263"
+      },
+      {
+        "text": "A Workshop turns 2 Materials into 1 Repair Kit, which you need to fix broken machines like Cart-2.",
+        "source": "src/game/i18n/locales/en/library.ts:57"
+      },
+      {
+        "text": "If the Workshop is not powered after building, check your power grid since it draws 15 kW.",
+        "source": "src/game/sim/defs.ts:265"
+      },
+      {
+        "text": "In Chapter 5, you will program the Workshop to craft a Repair Kit and fix Cart-2.",
+        "source": "src/game/i18n/locales/en/missions.ts:166"
+      }
+    ]
+  },
+  "night-lamp": {
+    "kind": "step",
+    "task": "Build a Floodlight near your Hydro Farm and program it to turn on at night and off by day.",
+    "facts": [
+      {
+        "text": "Night slows unlit buildings by 50%; a Floodlight keeps nearby workers at 100% speed at night.",
+        "source": "src/game/i18n/locales/en/missions.ts:148"
+      },
+      {
+        "text": "Open the Shop (B) and place a Floodlight within 24m of your Hydro Farm; it costs 6 Materials and uses 6 kW when ON.",
+        "source": "src/game/content/missions.ts:643"
+      },
+      {
+        "text": "Once built, click the Floodlight, press Program, and add an 'if is_night:' rule that runs 'turn on' at night and 'turn off' in 'else:', then press Run.",
+        "source": "src/game/i18n/locales/en/missions.ts:151"
+      },
+      {
+        "text": "You can use the + buttons in the Floodlight editor to insert 'if is_night', 'turn on', 'else', and 'turn off'.",
+        "source": "src/game/i18n/locales/en/missions.ts:151"
+      },
+      {
+        "text": "If the goal does not complete, check that the Floodlight is finished, within 24m of the Hydro Farm, and its night rule is running.",
+        "source": "src/game/content/missions.ts:643"
+      }
+    ]
+  },
+  "program-workshop": {
+    "kind": "step",
+    "task": "Program the Workshop to craft a Repair Kit.",
+    "facts": [
+      {
+        "text": "Click the operational Workshop and press Program (or Give order on the goal card).",
+        "source": "src/game/content/missions.ts:694"
+      },
+      {
+        "text": "Add 'craft repair kit' to the Workshop code and press Run.",
+        "source": "src/game/i18n/locales/en/missions.ts:173"
+      },
+      {
+        "text": "Crafting 1 Repair Kit consumes 2 Materials and requires the Workshop to have 15 kW of power and an Engineer.",
+        "source": "src/game/sim/defs.ts:273"
+      },
+      {
+        "text": "The goal completes once the Workshop is programmed and at least 1 Repair Kit is crafted.",
+        "source": "src/game/content/missions.ts:701"
+      },
+      {
+        "text": "Next you will use that Repair Kit to fix Cart-2 east of the Central Hub.",
+        "source": "src/game/i18n/locales/en/missions.ts:176"
+      }
+    ]
+  },
+  "fix-cart2": {
+    "kind": "step",
+    "task": "Use a Repair Kit to repair Cart-2 east of the Central Hub.",
+    "facts": [
+      {
+        "text": "Cart-2 is the broken hauler located east of the Central Hub.",
+        "source": "src/game/i18n/locales/en/missions.ts:178"
+      },
+      {
+        "text": "Click Cart-2 and press Repair (or click Repair on the goal card).",
+        "source": "src/game/content/missions.ts:712"
+      },
+      {
+        "text": "Repairing Cart-2 costs 1 Repair Kit and 0 Materials.",
+        "source": "src/game/content/scenario.ts:74"
+      },
+      {
+        "text": "If Repair is unavailable, make sure your Workshop has finished crafting at least 1 Repair Kit.",
+        "source": "src/game/i18n/locales/en/missions.ts:166"
+      },
+      {
+        "text": "Fixing Cart-2 unlocks the Building Code and Functions pages in the Library.",
+        "source": "src/game/content/missions.ts:715"
+      }
+    ]
+  },
+  "open-report": {
+    "kind": "step",
+    "task": "Open the Report window and inspect Goods Movement.",
+    "facts": [
+      {
+        "text": "Click Report in the bottom bar, or press the I key on your keyboard.",
+        "source": "src/game/i18n/locales/en/missions.ts:198"
+      },
+      {
+        "text": "The Report shows every building's IN -> OUT goods movement and overall camp economy status.",
+        "source": "src/game/i18n/locales/en/missions.ts:198"
+      },
+      {
+        "text": "Use Report to see where Food is going and spot shortages or idle buildings.",
+        "source": "src/game/i18n/locales/en/missions.ts:196"
+      },
+      {
+        "text": "Opening Report completes this objective; next you will add live logging to Cart-1 and open Logs (K).",
+        "source": "src/game/content/missions.ts:785"
+      }
+    ]
+  },
+  "log-machine": {
+    "kind": "step",
+    "task": "Make Cart-1 log each trip and open the Log Console.",
+    "facts": [
+      {
+        "text": "Open Cart-1's code editor, add a line like say \"Haul done\" (or print \"Haul done\"), and press Run.",
+        "source": "src/game/i18n/locales/en/missions.ts:202"
+      },
+      {
+        "text": "Then click Logs in the bottom bar (or press K) to open the Log Console.",
+        "source": "src/game/i18n/locales/en/missions.ts:202"
+      },
+      {
+        "text": "Both Cart-1 logging a message and opening the Log Console (K) are required to finish this step.",
+        "source": "src/game/content/missions.ts:796"
+      },
+      {
+        "text": "The Log Console shows live messages from say and print lines across machines and buildings.",
+        "source": "src/game/content/missions.ts:775"
+      }
+    ]
+  },
+  "log-building": {
+    "kind": "step",
+    "task": "Add a log message to the Workshop code so crafting appears in the Log Console.",
+    "facts": [
+      {
+        "text": "Click the Workshop and open its Building Code editor (or press Edit Workshop on the goal card).",
+        "source": "src/game/content/missions.ts:805"
+      },
+      {
+        "text": "Add a line like say \"Kit ready\" (or print \"Kit ready\") to the Workshop code.",
+        "source": "src/game/i18n/locales/en/missions.ts:206"
+      },
+      {
+        "text": "Press Run Building Code so the Workshop runs the log line and prints it in the Log Console (K).",
+        "source": "src/game/i18n/locales/en/missions.ts:206"
+      },
+      {
+        "text": "Make sure the Workshop is operational and has no syntax errors in its script so the log line executes.",
+        "source": "src/game/i18n/locales/en/library.ts:187"
+      }
+    ]
+  },
+  "grow-list": {
+    "kind": "step",
+    "task": "Add 'north scrap pile' to Cart-1's existing piles list without writing a second loop.",
+    "facts": [
+      {
+        "text": "Open Cart-1's code editor and add \"north scrap pile\" to your existing scrap piles list.",
+        "source": "src/game/i18n/locales/en/missions.ts:230"
+      },
+      {
+        "text": "Do not write a second loop; keep your existing 'for each' loop unchanged so it visits the new pile automatically.",
+        "source": "src/game/i18n/locales/en/missions.ts:233"
+      },
+      {
+        "text": "Press Run and wait for Cart-1 to actually visit and pick up from north scrap pile.",
+        "source": "src/game/content/missions.ts:868"
+      },
+      {
+        "text": "North scrap pile starts with 70 Materials and is located north of the Hub.",
+        "source": "src/game/content/scenario.ts:60"
+      },
+      {
+        "text": "If the goal does not complete, check the exact spelling \"north scrap pile\" inside your list and make sure Cart-1 reaches it.",
+        "source": "src/game/content/missions.ts:870"
+      }
+    ]
+  },
+  "list-sites": {
+    "kind": "step",
+    "task": "Place two buildings, put their site names in a list, and have Cart-1 supply both in one loop.",
+    "facts": [
+      {
+        "text": "Open the Shop (B) and place 2 new buildings on the map.",
+        "source": "src/game/i18n/locales/en/missions.ts:238"
+      },
+      {
+        "text": "Each new construction site shows its exact code name on its card (or click the site in the world to insert its name).",
+        "source": "src/game/i18n/locales/en/missions.ts:238"
+      },
+      {
+        "text": "Open Cart-1's code, store those two site names in a list, and use one 'for each' loop to haul Materials to each site.",
+        "source": "src/game/i18n/locales/en/missions.ts:239"
+      },
+      {
+        "text": "Press Run and wait for Cart-1 to deliver Materials to both listed construction sites.",
+        "source": "src/game/content/missions.ts:882"
+      },
+      {
+        "text": "If a site finishes building before Cart-1 arrives, it stops being an active construction site.",
+        "source": "src/game/i18n/locales/en/missions.ts:242"
+      }
+    ]
+  },
+  "build-comms": {
+    "kind": "step",
+    "task": "Build and power a Comm Tower so the camp can receive night radio signals.",
+    "facts": [
+      {
+        "text": "Open the Shop (B) and place a Comm Tower; it costs 24 Materials and uses 12 kW of power.",
+        "source": "src/game/sim/defs.ts:283"
+      },
+      {
+        "text": "The Comm Tower must be both finished and powered to complete this step.",
+        "source": "src/game/content/missions.ts:957"
+      },
+      {
+        "text": "If it has no power after finishing, check your grid and build a Solar Array (20 Materials, +25 kW by day) or Battery Bank.",
+        "source": "src/game/i18n/locales/en/missions.ts:276"
+      },
+      {
+        "text": "Once powered, the Comm Tower lets you receive and decode the night radio transmission in the next step.",
+        "source": "src/game/i18n/locales/en/missions.ts:270"
+      },
+      {
+        "text": "A powered Comm Tower also enables machine-to-machine radio messages ('send' and 'when message').",
+        "source": "src/game/i18n/locales/en/library.ts:61"
+      }
+    ]
+  },
+  "decode-radio": {
+    "kind": "step",
+    "task": "Wait for dusk and decode the incoming radio signal at the Comm Tower.",
+    "facts": [
+      {
+        "text": "Incoming radio signals are only clear after sunset; Chapter 8 starts right before dusk so sunset arrives shortly.",
+        "source": "src/game/content/missions.ts:948"
+      },
+      {
+        "text": "When 'A radio signal is coming in' appears, click the Comm Tower and press Decode signal.",
+        "source": "src/game/i18n/locales/en/missions.ts:279"
+      },
+      {
+        "text": "Stage 1 uses a number-to-letter code (1=A, 2=B, 3=C ... 26=Z); the Library page 'Encoding' has the full table.",
+        "source": "src/game/i18n/locales/en/missions.ts:280"
+      },
+      {
+        "text": "Stage 2 is a Caesar shift cipher where every letter moved by the same amount; turn the wheel until it reads as a job.",
+        "source": "src/game/i18n/locales/en/missions.ts:280"
+      },
+      {
+        "text": "Decoding the signal guides Scout Nadia to your camp in the next step.",
+        "source": "src/game/i18n/locales/en/missions.ts:272"
+      }
+    ]
+  },
+  "nadia-dawn": {
+    "kind": "step",
+    "task": "Watch for Scout Nadia to walk into camp and welcome her.",
+    "facts": [
+      {
+        "text": "Scout Nadia heard your decoded radio signal and is walking into camp toward the Central Hub.",
+        "source": "src/game/i18n/locales/en/missions.ts:283"
+      },
+      {
+        "text": "You do not need to build or code anything for this step; just wait and watch for her arrival.",
+        "source": "src/game/i18n/locales/en/missions.ts:283"
+      },
+      {
+        "text": "This objective completes automatically as soon as Nadia joins camp as your Scout.",
+        "source": "src/game/content/missions.ts:975"
+      },
+      {
+        "text": "Nadia knows the outer valley beyond the ridge, and in Chapter 9 you will give her exploration orders in code.",
+        "source": "src/game/i18n/locales/en/missions.ts:273"
+      }
+    ]
+  },
+  "find-mechanic": {
+    "kind": "step",
+    "task": "Send Nadia to explore the old garage so she can rescue the stranded mechanic.",
+    "facts": [
+      {
+        "text": "Someone is stuck at the old garage beyond camp and needs Nadia to find them.",
+        "source": "src/game/i18n/locales/en/missions.ts:313"
+      },
+      {
+        "text": "Click Nadia (or open Report with I -> People -> Find) and press Give orders.",
+        "source": "src/game/i18n/locales/en/missions.ts:302"
+      },
+      {
+        "text": "Send Nadia to explore the \"garage\" site name (nadia.explore(\"garage\")) and press Run orders.",
+        "source": "src/game/i18n/locales/en/missions.ts:315"
+      },
+      {
+        "text": "Wait for Nadia to walk to the old garage and return; she walks slower at night.",
+        "source": "src/game/i18n/locales/en/missions.ts:303"
+      },
+      {
+        "text": "Finding the mechanic (Jules) unlocks building the Garage and Scout Truck next.",
+        "source": "src/game/i18n/locales/en/missions.ts:319"
+      }
+    ]
+  },
+  "build-truck": {
+    "kind": "step",
+    "task": "Build a Garage and then build the Scout Truck so Nadia can reach the far valley.",
+    "facts": [
+      {
+        "text": "The far valley is too far for Nadia to walk on foot, so she needs the Scout Truck.",
+        "source": "src/game/i18n/locales/en/missions.ts:317"
+      },
+      {
+        "text": "First open the Shop (B) and build a Garage; it costs 28 Materials, uses 12 kW of power, and has 1 Mechanic job slot.",
+        "source": "src/game/sim/defs.ts:305"
+      },
+      {
+        "text": "Mechanic Jules works at the Garage once it is built.",
+        "source": "src/game/i18n/locales/en/missions.ts:319"
+      },
+      {
+        "text": "Click the finished Garage and press 'Build Scout Truck', which costs 30 Materials and 4 Repair Kits.",
+        "source": "src/game/i18n/locales/en/missions.ts:319"
+      },
+      {
+        "text": "If 'Build Scout Truck' is unavailable, check that you have 30 Materials and 4 Repair Kits in stock and 12 kW power for the Garage.",
+        "source": "src/game/sim/defs.ts:390"
+      }
+    ]
+  },
+  "far-valley": {
+    "kind": "step",
+    "task": "Send Nadia in her Scout Truck to explore the far valley and handle her return.",
+    "facts": [
+      {
+        "text": "Now that Nadia has the Scout Truck, she can reach the far valley beyond camp.",
+        "source": "src/game/i18n/locales/en/missions.ts:322"
+      },
+      {
+        "text": "Click Nadia and open Give orders to edit her script.",
+        "source": "src/game/i18n/locales/en/missions.ts:302"
+      },
+      {
+        "text": "Reuse your explore and 'when nadia returns:' pattern with the \"far valley\" destination, then press Run orders.",
+        "source": "src/game/i18n/locales/en/missions.ts:323"
+      },
+      {
+        "text": "Wait for Nadia to drive to the far valley and return with her report to finish mapping the valley.",
+        "source": "src/game/i18n/locales/en/missions.ts:298"
+      }
+    ]
+  },
+  "concept-sequence": {
+    "kind": "concept",
+    "task": "Explain what a sequence is in programming using an everyday example.",
+    "facts": [
+      {
+        "text": "A sequence is a list of instructions that a machine runs one at a time, from top to bottom.",
+        "source": "src/game/i18n/locales/en/library.ts:115"
+      },
+      {
+        "text": "Each step finishes before the next step starts, and the machine does not guess what you meant.",
+        "source": "src/game/i18n/locales/en/library.ts:116"
+      },
+      {
+        "text": "Order matters: doing a step before its setup fails, like trying to unload before picking up.",
+        "source": "src/game/i18n/locales/en/library.ts:117"
+      },
+      {
+        "text": "When the last step finishes, the program ends and the machine waits.",
+        "source": "src/game/i18n/locales/en/library.ts:118"
+      }
+    ]
+  },
+  "concept-loop": {
+    "kind": "concept",
+    "task": "Explain what a loop is in programming using an everyday example.",
+    "facts": [
+      {
+        "text": "A loop runs the same group of steps again and again without writing them out each time.",
+        "source": "src/game/i18n/locales/en/library.ts:153"
+      },
+      {
+        "text": "Counted loops run a set number of times, condition loops run while a check stays true, and endless loops keep going for nonstop jobs.",
+        "source": "src/game/i18n/locales/en/library.ts:161"
+      },
+      {
+        "text": "Only the steps grouped inside the loop body repeat; steps placed outside run just once.",
+        "source": "src/game/i18n/locales/en/library.ts:159"
+      },
+      {
+        "text": "A loop with no stopping rule runs forever, which is useful for steady jobs but a bug when a job should stop.",
+        "source": "src/game/i18n/locales/en/library.ts:147"
+      }
+    ]
+  },
+  "concept-variable": {
+    "kind": "concept",
+    "task": "Explain what a variable is in programming using an everyday example.",
+    "facts": [
+      {
+        "text": "A variable is a named box that stores a value, like a number or place name, so a program can remember and reuse it.",
+        "source": "src/game/i18n/locales/en/library.ts:193"
+      },
+      {
+        "text": "The value inside a variable can change while the program runs, such as counting up by 1 each trip.",
+        "source": "src/game/ui/concepts/lessons.ts:340"
+      },
+      {
+        "text": "Updating a variable in one place changes every part of the program that reads that name.",
+        "source": "src/game/i18n/locales/en/library.ts:195"
+      },
+      {
+        "text": "A common mistake is trying to read a variable before giving it a starting value first.",
+        "source": "src/game/i18n/locales/en/library.ts:198"
+      }
+    ]
+  },
+  "concept-condition": {
+    "kind": "concept",
+    "task": "Explain what a condition is in programming using an everyday example.",
+    "facts": [
+      {
+        "text": "A condition lets a program check a yes-or-no question about the world and decide what to do next.",
+        "source": "src/game/ui/concepts/lessons.ts:256"
+      },
+      {
+        "text": "The main branch runs only when the check is true; an alternative branch handles the case when it is false.",
+        "source": "src/game/i18n/locales/en/library.ts:203"
+      },
+      {
+        "text": "Conditions help machines react to changing situations, like a full store or nighttime, instead of crashing.",
+        "source": "src/game/ui/concepts/lessons.ts:344"
+      },
+      {
+        "text": "Checking before acting prevents mistakes when the world state is not what you assumed.",
+        "source": "src/game/i18n/locales/en/library.ts:171"
+      }
+    ]
+  },
+  "concept-function": {
+    "kind": "concept",
+    "task": "Explain what a function is in programming using an everyday example.",
+    "facts": [
+      {
+        "text": "A function groups a set of steps under one name so you define it once and call it whenever you need it.",
+        "source": "src/game/i18n/locales/en/library.ts:213"
+      },
+      {
+        "text": "Defining a function only saves the recipe; the steps do not run until the program calls that name.",
+        "source": "src/game/i18n/locales/en/library.ts:214"
+      },
+      {
+        "text": "Unlike a loop that repeats lines back-to-back, a function can be called before and after different tasks.",
+        "source": "src/game/ui/concepts/lessons.ts:260"
+      },
+      {
+        "text": "Fixing or upgrading a function in one place automatically improves every spot that calls it.",
+        "source": "src/game/ui/concepts/lessons.ts:348"
+      }
+    ]
+  },
+  "concept-parameter": {
+    "kind": "concept",
+    "task": "Explain what a parameter is in programming using an everyday example.",
+    "facts": [
+      {
+        "text": "A parameter is an input slot in a function so one recipe can work with different values each time you call it.",
+        "source": "src/game/i18n/locales/en/library.ts:220"
+      },
+      {
+        "text": "Instead of writing separate functions for every place or item, you pass the specific details in when calling the function.",
+        "source": "src/game/i18n/locales/en/library.ts:221"
+      },
+      {
+        "text": "Each call plugs its own values into those input slots while keeping the steps inside the function the same.",
+        "source": "src/game/i18n/locales/en/library.ts:222"
+      },
+      {
+        "text": "Parameters make code shorter and easier to reuse across many situations.",
+        "source": "src/game/ui/concepts/lessons.ts:264"
+      }
+    ]
+  },
+  "concept-return-value": {
+    "kind": "concept",
+    "task": "Explain what a return value is in programming using an everyday example.",
+    "facts": [
+      {
+        "text": "A return value is the answer or result a function hands back to whoever called it.",
+        "source": "src/game/ui/concepts/lessons.ts:356"
+      },
+      {
+        "text": "As soon as a function hands back its answer, that function finishes and gives control back to the caller.",
+        "source": "src/game/i18n/locales/en/library.ts:228"
+      },
+      {
+        "text": "The caller can save that handed-back answer in a variable or pass it straight into another function.",
+        "source": "src/game/i18n/locales/en/library.ts:227"
+      },
+      {
+        "text": "This lets helper functions make decisions or compute results that the rest of the program can use.",
+        "source": "src/game/ui/concepts/lessons.ts:268"
+      }
+    ]
+  },
+  "concept-list": {
+    "kind": "concept",
+    "task": "Explain what a list is in programming using an everyday example.",
+    "facts": [
+      {
+        "text": "A list holds multiple values together in one ordered collection under a single name.",
+        "source": "src/game/i18n/locales/en/library.ts:234"
+      },
+      {
+        "text": "Pairing a list with a loop lets one routine visit every item in the collection automatically.",
+        "source": "src/game/i18n/locales/en/library.ts:234"
+      },
+      {
+        "text": "To handle a new item later, you just add it to the list without rewriting the loop.",
+        "source": "src/game/ui/concepts/lessons.ts:272"
+      },
+      {
+        "text": "Lists keep programs clean when the same work applies to two, three, or dozens of items.",
+        "source": "src/game/i18n/locales/en/missions.ts:219"
+      }
+    ]
+  },
+  "concept-errors": {
+    "kind": "concept",
+    "task": "Explain what error handling is in programming using an everyday example.",
+    "facts": [
+      {
+        "text": "Error handling wraps risky steps with a backup plan so a program recovers instead of crashing.",
+        "source": "src/game/i18n/locales/en/library.ts:240"
+      },
+      {
+        "text": "Even well-written code can hit unexpected problems when the world changes, like an empty pile or full storage.",
+        "source": "src/game/i18n/locales/en/library.ts:241"
+      },
+      {
+        "text": "When a protected step fails, the program jumps straight to the backup plan and keeps the rest of the job running.",
+        "source": "src/game/i18n/locales/en/library.ts:242"
+      },
+      {
+        "text": "Placing protection around each individual risky attempt lets one failure be skipped without aborting the whole routine.",
+        "source": "src/game/i18n/locales/en/library.ts:300"
+      }
+    ]
+  },
+  "concept-dependency": {
+    "kind": "concept",
+    "task": "Explain what a dependency is in systems and programming using an everyday example.",
+    "facts": [
+      {
+        "text": "A dependency means System B cannot work unless System A is running or ready first.",
+        "source": "src/game/i18n/locales/en/library.ts:94"
+      },
+      {
+        "text": "In camp, the Generator powers the Water Pump, and the Water Pump supplies the Hydro Farm; if power or water stops, Food stops too.",
+        "source": "src/game/i18n/locales/en/library.ts:95"
+      },
+      {
+        "text": "In code, a function or step often depends on data, variables, or other parts being prepared beforehand.",
+        "source": "src/game/i18n/locales/en/library.ts:96"
+      },
+      {
+        "text": "When something breaks, tracing its dependencies backward helps you find the root cause.",
+        "source": "src/game/i18n/locales/en/library.ts:97"
+      }
+    ]
+  },
+  "concept-encoding": {
+    "kind": "concept",
+    "task": "Explain what data encoding is using an everyday example.",
+    "facts": [
+      {
+        "text": "Encoding is a rule for turning information like letters into numbers so computers can store or send it.",
+        "source": "src/game/i18n/locales/en/library.ts:249"
+      },
+      {
+        "text": "A simple letter code maps A to 1, B to 2, up to Z as 26; decoding reverses the table to read the message back.",
+        "source": "src/game/i18n/locales/en/library.ts:250"
+      },
+      {
+        "text": "A shift cipher moves every letter by the same fixed amount, and shifting back by that amount restores the message.",
+        "source": "src/game/i18n/locales/en/library.ts:252"
+      },
+      {
+        "text": "Real computers use larger standard tables like ASCII and Unicode, where A is stored as 65.",
+        "source": "src/game/i18n/locales/en/library.ts:253"
+      }
+    ]
+  },
+  "concept-delegation": {
+    "kind": "concept",
+    "task": "Explain what delegation is in programming using an everyday example.",
+    "facts": [
+      {
+        "text": "Delegation means handing a job to someone else and letting your own program keep going instead of waiting.",
+        "source": "src/game/i18n/locales/en/library.ts:254"
+      },
+      {
+        "text": "Because your code does not pause, checking for the result right away finds nothing while the job is still underway.",
+        "source": "src/game/i18n/locales/en/library.ts:256"
+      },
+      {
+        "text": "You set up a separate response to run later when the helper finishes and brings back the answer.",
+        "source": "src/game/i18n/locales/en/library.ts:257"
+      },
+      {
+        "text": "Delegation lets one program coordinate slow outside tasks without freezing everything else.",
+        "source": "src/game/ui/concepts/lessons.ts:361"
+      }
+    ]
+  }
+}

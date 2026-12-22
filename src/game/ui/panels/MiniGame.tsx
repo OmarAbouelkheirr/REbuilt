@@ -71,10 +71,14 @@ function BinaryEncoderMiniGame({ onFinish, onClose }: { onFinish: () => void; on
   const [stageIdx, setStageIdx] = useState(0);
   const stage = BINARY_STAGES[stageIdx];
   const [bits, setBits] = useState<number[]>(() => stage.weights.map(() => 0));
-  const [feedback, setFeedback] = useState<{ tone: 'info' | 'warn' | 'good'; text: string }>(() => ({
+  const [feedback, setFeedback] = useState<{
+    tone: 'info' | 'warn' | 'good';
+    key: string;
+    vars?: Record<string, string | number>;
+  }>({
     tone: 'info',
-    text: t('mg.bin.init'),
-  }));
+    key: 'mg.bin.init',
+  });
   const [showHint, setShowHint] = useState(false);
   const [unlocked, setUnlocked] = useState(false);
 
@@ -98,13 +102,15 @@ function BinaryEncoderMiniGame({ onFinish, onClose }: { onFinish: () => void; on
         setShowHint(false);
         setFeedback({
           tone: 'good',
-          text: t('mg.bin.stage1Done', { target: stage.target, bits: bits.join(''), next: next.target }),
+          key: 'mg.bin.stage1Done',
+          vars: { target: stage.target, bits: bits.join(''), next: next.target },
         });
       } else {
         setUnlocked(true);
         setFeedback({
           tone: 'good',
-          text: t('mg.bin.allDone', { target: stage.target, bits: bits.join('') }),
+          key: 'mg.bin.allDone',
+          vars: { target: stage.target, bits: bits.join('') },
         });
       }
       return;
@@ -113,7 +119,8 @@ function BinaryEncoderMiniGame({ onFinish, onClose }: { onFinish: () => void; on
     const diff = stage.target - sum;
     setFeedback({
       tone: 'warn',
-      text: diff > 0 ? t('mg.bin.tooLow', { sum, diff }) : t('mg.bin.tooHigh', { sum, diff: -diff }),
+      key: diff > 0 ? 'mg.bin.tooLow' : 'mg.bin.tooHigh',
+      vars: { sum, diff: diff > 0 ? diff : -diff },
     });
   };
 
@@ -143,7 +150,7 @@ function BinaryEncoderMiniGame({ onFinish, onClose }: { onFinish: () => void; on
           className={`minigame-guide ${feedback.tone === 'good' ? 'is-done' : feedback.tone === 'warn' ? 'is-warn' : ''}`}
         >
           <span className="guide-badge">{t(`mg.bin.badge.${feedback.tone}`)}</span>
-          <span>{feedback.text}</span>
+          <span>{t(feedback.key, feedback.vars)}</span>
         </div>
 
         {/* Dark PCB Signal Scope */}
@@ -579,10 +586,17 @@ function RadioDecoderMiniGame({
   const [shift, setShift] = useState(0);
   const [misses, setMisses] = useState(0);
   const [showHint, setShowHint] = useState(false);
-  const [feedback, setFeedback] = useState<{ tone: 'info' | 'warn' | 'good'; text: string }>(() => ({
+  const [feedback, setFeedback] = useState<{
+    tone: 'info' | 'warn' | 'good';
+    key: string;
+    vars?: Record<string, string | number>;
+    emptyWord?: boolean;
+    professionKey?: string;
+  }>({
     tone: 'info',
-    text: t('mg.radio.init', { nums: nums.join(' · ') }),
-  }));
+    key: 'mg.radio.init',
+    vars: { nums: nums.join(' · ') },
+  });
 
   const decodedCaesar = shiftText(cipher, shift);
 
@@ -594,14 +608,18 @@ function RadioDecoderMiniGame({
       setShowHint(false);
       setFeedback({
         tone: 'good',
-        text: t('mg.radio.s1Good', { word: signal.first }),
+        key: 'mg.radio.s1Good',
+        vars: { word: signal.first },
       });
     } else {
       play('error');
       setMisses((m) => m + 1);
+      const trimmed = word.trim().toUpperCase();
       setFeedback({
         tone: 'warn',
-        text: t('mg.radio.s1Warn', { word: word.trim().toUpperCase() || t('mg.radio.emptyWord') }),
+        key: 'mg.radio.s1Warn',
+        vars: trimmed ? { word: trimmed } : undefined,
+        emptyWord: !trimmed,
       });
     }
   };
@@ -613,21 +631,28 @@ function RadioDecoderMiniGame({
       setShowHint(false);
       setFeedback({
         tone: 'good',
-        text: t('mg.radio.s2Good', {
-          shift: signal.shift,
-          word: signal.second,
-          prof: t(`profession.${signal.profession}`, undefined, signal.profession),
-        }),
+        key: 'mg.radio.s2Good',
+        vars: { shift: signal.shift, word: signal.second },
+        professionKey: signal.profession,
       });
     } else {
       play('error');
       setMisses((m) => m + 1);
       setFeedback({
         tone: 'warn',
-        text: t('mg.radio.s2Warn', { word: decodedCaesar }),
+        key: 'mg.radio.s2Warn',
+        vars: { word: decodedCaesar },
       });
     }
   };
+
+  const feedbackText = t(feedback.key, {
+    ...(feedback.vars ?? {}),
+    ...(feedback.emptyWord ? { word: t('mg.radio.emptyWord') } : {}),
+    ...(feedback.professionKey
+      ? { prof: t(`profession.${feedback.professionKey}.label`, undefined, feedback.professionKey) }
+      : {}),
+  });
 
   const hintText =
     stage === 0
@@ -668,7 +693,7 @@ function RadioDecoderMiniGame({
           className={`minigame-guide ${feedback.tone === 'good' ? 'is-done' : feedback.tone === 'warn' ? 'is-warn' : ''}`}
         >
           <span className="guide-badge">{t(`mg.radio.badge.${feedback.tone}`)}</span>
-          <span>{feedback.text}</span>
+          <span>{feedbackText}</span>
         </div>
 
         {stage === 0 && (

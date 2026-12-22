@@ -31,6 +31,7 @@ import type { DialogueLine, EntityRef, Profession, SettlerJob } from '../../sim/
 import { GameWorld } from '../../sim/world';
 import { useGame, type Panel } from '../../store';
 import { commandBarAvailability } from '../../commandBar';
+import { getHudFocusMode } from '../hudFocus';
 import { useCoachHighlight } from '../editors/coach';
 import {
   getWorkOrderFallbackText,
@@ -1798,18 +1799,34 @@ export function CommandBar({ world }: { world: GameWorld }) {
 export function Toasts() {
   useLocale();
   const toasts = useGame((s) => s.toasts);
+  const panel = useGame((s) => s.panel);
+  const hasTerminal = useGame((s) => Boolean(s.terminalMachineId || s.terminalBuildingId || s.ordersOpen));
+  const minigame = useGame((s) => s.minigame);
+  const conceptCardOpen = useGame((s) => s.conceptCardOpen);
+  const onboardingOpen = useGame((s) => s.onboardingOpen);
+  const briefOpen = useGame((s) => s.briefOpen);
   const [now, setNow] = useState(() => performance.now());
   useEffect(() => {
     const id = window.setInterval(() => setNow(performance.now()), 500);
     return () => window.clearInterval(id);
   }, []);
+  const focusMode = getHudFocusMode({
+    panel,
+    hasTerminal,
+    minigame,
+    conceptCardOpen,
+    onboardingOpen,
+  });
+  // Never cover full-screen learning modals, minigames, onboarding, or chapter briefs.
+  if (focusMode === 'modal' || briefOpen) return null;
   // Max 1 visible toast at a time, 3s duration.
   const live = toasts.filter((t) => now - t.at < 3000).slice(-1);
+  const dockedBottom = focusMode === 'panel' || focusMode === 'terminal';
   return (
-    <div className="toasts" role="log" aria-live="polite">
-      {live.map((t) => (
-        <div key={t.id} className={`toast toast-${t.tone}`}>
-          {translateMessage(t.text, t.key, t.vars)}
+    <div className={`toasts ${dockedBottom ? 'is-bottom' : ''}`} role="log" aria-live="polite">
+      {live.map((item) => (
+        <div key={item.id} className={`toast toast-${item.tone}`}>
+          {item.render ? item.render() : translateMessage(item.text, item.key, item.vars)}
         </div>
       ))}
     </div>

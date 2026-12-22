@@ -3,9 +3,11 @@ import { play } from './audio/sfx';
 import { requestSettlerLine } from './assistant/settlerLineClient';
 import { libraryEntry } from './content/library';
 import { MISSIONS } from './content/missions';
+import { doneFlag, LEARNED, seenFlag } from './ui/concepts/lessons';
 import { t } from './i18n';
 import {
   displayMachineName,
+  displaySettlerName,
   formatRepairedToast,
   professionLabel,
   professionRoleDesc,
@@ -62,26 +64,27 @@ export function handleGameEvents(world: GameWorld, events: GameEvent[]): void {
         pulseRing(e.x, e.z, 'amber', 9);
         shakeCamera(0.4);
         play('repair');
-        st.toast(formatRepairedToast(e.label), 'good');
+        st.toast(formatRepairedToast(e.label), 'good', undefined, undefined, () => formatRepairedToast(e.label));
         break;
       case 'machine-error': {
         noteRuntimeError(e.message);
         const m = world.machine(e.machineId);
         play('error');
         // With its code panel open, the panel already shows the stuck card and explains it.
-        if (st.terminalMachineId !== e.machineId)
-          st.toast(
+        if (st.terminalMachineId !== e.machineId) {
+          const machineName = m?.name;
+          const renderError = () =>
             t(
               'events.machineStopped',
               {
-                name: m ? displayMachineName(m.name) : t('events.aMachine', undefined, 'A machine'),
+                name: machineName ? displayMachineName(machineName) : t('events.aMachine', undefined, 'A machine'),
                 line: e.line,
                 msg: e.message,
               },
               '{name} stopped on line {line}: {msg}',
-            ),
-            'warn',
-          );
+            );
+          st.toast(renderError(), 'warn', undefined, undefined, renderError);
+        }
         break;
       }
       case 'machine-done': {
@@ -92,26 +95,30 @@ export function handleGameEvents(world: GameWorld, events: GameEvent[]): void {
         const s = world.settler(e.settlerId);
         if (s) {
           const meta = PROFESSION_META[s.profession];
-          st.toast(
-            s.canWork
+          const canWork = s.canWork;
+          const prof = s.profession;
+          const rawName = s.name;
+          const renderArrived = () => {
+            const name = displaySettlerName(rawName);
+            return canWork
               ? t(
                   'events.settlerArrivedWorker',
                   {
                     emoji: meta.emoji,
-                    name: s.name,
-                    role: professionLabel(s.profession),
-                    desc: professionRoleDesc(s.profession),
+                    name,
+                    role: professionLabel(prof),
+                    desc: professionRoleDesc(prof),
                   },
                   '{emoji} {name} the {role} arrived · {desc}',
                 )
-              : t('events.settlerArrivedResident', { name: s.name }, '{name} has arrived in the valley.'),
-            'good',
-          );
+              : t('events.settlerArrivedResident', { name }, '{name} has arrived in the valley.');
+          };
+          st.toast(renderArrived(), 'good', undefined, undefined, renderArrived);
         }
         break;
       }
       case 'hero-blocked':
-        st.toast(translateSimText(e.message), 'warn');
+        st.toast(translateSimText(e.message), 'warn', undefined, undefined, () => translateSimText(e.message));
         play('error');
         break;
       case 'unlock': {
@@ -133,13 +140,21 @@ export function handleGameEvents(world: GameWorld, events: GameEvent[]): void {
       case 'mission-done': {
         noteMissionCompleted(e.missionId);
         play('complete');
+        const idx = MISSIONS.findIndex((x) => x.id === e.missionId);
+        // Retire unseen concept cards from strictly earlier chapters so they never leak into this chapter's completion card.
+        if (idx > 0) {
+          for (let i = 0; i < idx; i++) {
+            for (const o of MISSIONS[i].objectives) {
+              if (LEARNED[o.id] && world.flags.has(doneFlag(o.id))) world.flags.add(seenFlag(o.id));
+            }
+          }
+        }
         saveGame(true);
         const hub = world.buildings.find((b) => b.type === 'hub');
         if (hub) {
           pulseRing(hub.x, hub.z, 'amber', 18);
           burst('sparkle', hub.x, hub.z);
         }
-        const idx = MISSIONS.findIndex((x) => x.id === e.missionId);
         const m = idx >= 0 ? MISSIONS[idx] : undefined;
         const next = idx >= 0 ? MISSIONS[idx + 1] : undefined;
         if (m) {
@@ -162,9 +177,21 @@ export function handleGameEvents(world: GameWorld, events: GameEvent[]): void {
         }
         break;
       }
-      case 'mission-started':
+      case 'mission-started': {
         noteMissionStarted(e.missionId);
+        const idx = MISSIONS.findIndex((x) => x.id === e.missionId);
+        if (idx > 0) {
+          for (let i = 0; i < idx; i++) {
+            for (const o of MISSIONS[i].objectives) {
+              if (LEARNED[o.id] && world.flags.has(doneFlag(o.id))) world.flags.add(seenFlag(o.id));
+            }
+          }
+        }
+        if (useGame.getState().chapterComplete?.missionId !== e.missionId) {
+          useGame.setState({ chapterComplete: null });
+        }
         break;
+      }
       case 'tier':
         play('complete');
         break;

@@ -10,6 +10,9 @@ import type {
 import { displayPlace, t, useLocale } from '../../i18n';
 import {
   buildingTypeLabel,
+  displayMachineName,
+  displayProgramName,
+  displaySettlerName,
   libraryTitle,
   missionTitle,
   objectiveText,
@@ -201,6 +204,18 @@ export function JourneyProgressView({
       return {
         title: buildingTypeLabel(proj.buildingType),
         subtitle: displayPlace(proj.title),
+      };
+    }
+    if (proj.kind === 'machine') {
+      return {
+        title: displayMachineName(proj.title),
+        subtitle: displayProgramName(proj.subtitle),
+      };
+    }
+    if (proj.kind === 'orders') {
+      return {
+        title: displaySettlerName(proj.title),
+        subtitle: t('orders.title', undefined, proj.subtitle),
       };
     }
     return { title: proj.title, subtitle: proj.subtitle };

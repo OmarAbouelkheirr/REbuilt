@@ -184,6 +184,45 @@ const DEFAULT_MACHINE_NAMES_AR: Record<string, string> = {
   'Cart-2': 'العربة 2',
 };
 
+const DEFAULT_PROGRAM_NAMES_AR: Record<string, string> = {
+  'Cart-1 program': 'برنامج العربة 1',
+  'Cart-2 program': 'برنامج العربة 2',
+  'Hub route': 'مسار المركز',
+  'MERIDIAN route R-7': 'مسار MERIDIAN R-7',
+};
+
+const SETTLER_NAMES_AR: Record<string, string> = {
+  Ilyas: 'إلياس',
+  June: 'جون',
+  Sami: 'سامي',
+  Noor: 'نور',
+  Petra: 'بترا',
+  Odin: 'أودين',
+  Lena: 'لينا',
+  Karim: 'كريم',
+  Hana: 'هنا',
+  Bo: 'بو',
+  Yara: 'يارا',
+  Felix: 'فيليكس',
+  Amira: 'أميرة',
+  Tomas: 'توماس',
+  Nadia: 'نادية',
+  Jules: 'جولز',
+};
+
+const FEMALE_SETTLER_NAMES = new Set([
+  'Mara',
+  'Ruth',
+  'Nadia',
+  'June',
+  'Noor',
+  'Petra',
+  'Lena',
+  'Hana',
+  'Yara',
+  'Amira',
+]);
+
 /**
  * Localizes default machine names ("Hauler", "Cart-1", "Cart-2") for Arabic UI display
  * while preserving English, custom player names, code identifiers, and saved program names.
@@ -191,6 +230,44 @@ const DEFAULT_MACHINE_NAMES_AR: Record<string, string> = {
 export function displayMachineName(name: string): string {
   if (getLocale() === 'en') return name;
   return DEFAULT_MACHINE_NAMES_AR[name] ?? name;
+}
+
+/** Localizes default built-in program names in Arabic UI while keeping underlying save keys stable. */
+export function displayProgramName(name: string): string {
+  if (getLocale() === 'en') return name;
+  return DEFAULT_PROGRAM_NAMES_AR[name] ?? name;
+}
+
+/** Localizes known valley newcomer & story settler names in Arabic UI while preserving English & custom names. */
+export function displaySettlerName(name: string): string {
+  if (getLocale() === 'en') return name;
+  return SETTLER_NAMES_AR[name] ?? name;
+}
+
+/** Returns true when a settler should take feminine Arabic grammatical forms in UI status strings. */
+export function isFeminineSettler(s: { name: string; role?: string; model?: string }): boolean {
+  if (s.role === 'mara' || s.role === 'ruth') return true;
+  if (FEMALE_SETTLER_NAMES.has(s.name)) return true;
+  return Boolean(s.model && s.model.includes('female'));
+}
+
+/** Gender-aware Arabic translation for settler status strings (keeps English untouched). */
+export function translateSettlerStatus(
+  status: string,
+  settler: { name: string; role?: string; model?: string },
+): string {
+  if (getLocale() === 'en' || !status) return status;
+  if (!isFeminineSettler(settler)) return translateSimText(status);
+  if (status === 'Settling in') return 'بتستقر في المخيم';
+  if (status === 'Resident') return 'ساكنة';
+  if (status === 'Resident (hungry)') return 'ساكنة (جعانة)';
+  if (status === 'Arriving') return 'داخلة المخيم';
+  if (status === 'Resting') return 'بترتاح';
+  const waitMatch = status.match(/^Waiting \((worker|engineer|farmer|scout|mechanic)\)$/);
+  if (waitMatch) return `مستنية (${professionLabel(waitMatch[1] as Profession)})`;
+  const workMatch = status.match(/^Working at the (.+)$/);
+  if (workMatch) return `شغالة في ${translateBuildingLabelText(workMatch[1])}`;
+  return translateSimText(status);
 }
 
 const FEMININE_BUILDING_TYPES = new Set<BuildingType>(['water', 'farm', 'workshop', 'solar']);
@@ -316,14 +393,14 @@ export function translateSimText(text: string): string {
   if ((m = text.match(/^Carrying (materials|supplies|repairKits) to the (.+)$/))) {
     return t(
       'sim.status.carryingResourceTo',
-      { resource: resourceLabel(m[1] as ResourceKind), target: m[2] },
+      { resource: resourceLabel(m[1] as ResourceKind), target: translateTargetName(m[2]) },
       text,
     );
   }
   if ((m = text.match(/^Hauling (materials|supplies|repairKits) to (.+)$/))) {
     return t(
       'sim.status.haulingResourceTo',
-      { resource: resourceLabel(m[1] as ResourceKind), target: m[2] },
+      { resource: resourceLabel(m[1] as ResourceKind), target: translateTargetName(m[2]) },
       text,
     );
   }

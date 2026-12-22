@@ -79,7 +79,10 @@ export function describeBuilding(world: GameWorld, b: Building): BuildingInfo {
       ok: b.powered,
       short: t('binfo.need.power.short'),
       recipe: 'Power',
-      fix: t('binfo.need.power.fix', { produced, demand }),
+      fix:
+        demand > produced
+          ? t('binfo.need.power.fix', { produced, demand })
+          : t('binfo.need.power.unpowered', { produced, demand }),
       action: world.flags.has('bp-solar') ? 'build-solar' : undefined,
     });
   if (def.dependsOn) {

@@ -209,6 +209,8 @@ export const enContent: TranslationDict = {
   'binfo.need.power.label': 'Power {kw} kW',
   'binfo.need.power.short': 'No power',
   'binfo.need.power.fix': 'Not enough power ({produced} kW made, {demand} kW wanted). Build a Solar Array.',
+  'binfo.need.power.unpowered':
+    'No power reaching this building right now (grid {produced} kW, load {demand} kW). Check the Generator or add Solar Arrays.',
   'binfo.need.water.label': 'Water',
   'binfo.need.water.short': 'No water',
   'binfo.need.water.fix': 'No water. Build a {dep} and make sure it has power.',

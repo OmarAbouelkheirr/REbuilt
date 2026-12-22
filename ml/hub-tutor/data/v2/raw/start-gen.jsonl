@@ -1,0 +1,14 @@
+{"kind": "step", "question": "how do i turn the generator on", "reply": "Click the Generator and press Start Generator, then pick the right Logic Gate chip (AND, OR, or XOR) for each broken slot so both coils get 1.", "origin": "v1"}
+{"kind": "step", "question": "what am i supposed to do in this puzzle", "reply": "Pick the right Logic Gate chip (AND, OR, or XOR) for each broken slot so both coils receive 1.", "origin": "v1"}
+{"kind": "step", "question": "where do i open the generator circuit", "reply": "Click the Generator in the world and press Start Generator to open its logic gate circuit.", "origin": "v1"}
+{"kind": "step", "question": "which chips can i use on the generator", "reply": "You can pick from AND, OR, or XOR Logic Gate chips for each broken slot so both coils get 1.", "origin": "v1"}
+{"kind": "step", "question": "whats the goal of the logic gate circuit", "reply": "Place the right AND, OR, or XOR chip in each broken slot so that both coils get 1.", "origin": "v1"}
+{"kind": "step", "question": "i delivered the scrap now what", "reply": "Click the Generator and press Start Generator to run its guided startup and solve the logic gate circuit.", "origin": "v1"}
+{"kind": "step", "question": "can you tell me how many watts it makes", "reply": "The Generator is the valley's only heavy main power plant and produces 60 kW of power. Click it and press Start Generator to solve its circuit.", "origin": "v1"}
+{"kind": "step", "question": "generator wont start help", "reply": "Open the Generator's guided startup by clicking it and hitting Start Generator. Slot AND, OR, or XOR chips until both coils read 1.", "origin": "v1"}
+{"kind": "step", "question": "who shows up after i start the generator", "reply": "Starting the Generator brings Mara, Teo, and Ruth into camp and unlocks the power and construction guides.", "origin": "v2"}
+{"kind": "step", "question": "whats coming up in chapter 2", "reply": "After the Generator is online, Chapter 2 has you stop and fix the runaway hauler looping on the road.", "origin": "v2"}
+{"kind": "step", "question": "can i build another generator later", "reply": "No, only this single 60 kW Generator exists in the valley. Finish its logic gate circuit first to bring power online.", "origin": "v2"}
+{"kind": "step", "question": "which exact chip goes in slot 1", "reply": "I do not have the exact broken slot layout listed here. Click the Generator, press Start Generator, and test AND, OR, or XOR chips so both coils receive 1.", "origin": "v2"}
+{"kind": "step", "question": "does the generator ever run out of fuel", "reply": "I do not have any fuel limit listed for the Generator. Once you solve its logic gate circuit, it produces 60 kW of power for camp.", "origin": "v2"}
+{"kind": "step", "question": "is there a not gate chip in this puzzle", "reply": "I do not have a NOT gate listed here—the available Logic Gate chips are AND, OR, and XOR. Slot them so both coils get 1.", "origin": "v2"}

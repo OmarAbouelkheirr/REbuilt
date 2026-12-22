@@ -1,0 +1,379 @@
+{
+ "reviewer": "claude-opus-5-5, one pass, not blind",
+ "rule": "ok = factually right for the game, answers the player, respects the help rung",
+ "base_ok": 22,
+ "tuned_ok": 29,
+ "n": 74,
+ "rows": [
+  {
+   "id": "conditions-01",
+   "base_ok": false,
+   "tuned_ok": false
+  },
+  {
+   "id": "conditions-02",
+   "base_ok": true,
+   "tuned_ok": false
+  },
+  {
+   "id": "conditions-03",
+   "base_ok": false,
+   "tuned_ok": false
+  },
+  {
+   "id": "conditions-04",
+   "base_ok": false,
+   "tuned_ok": false
+  },
+  {
+   "id": "conditions-05",
+   "base_ok": false,
+   "tuned_ok": true
+  },
+  {
+   "id": "conditions-06",
+   "base_ok": true,
+   "tuned_ok": false
+  },
+  {
+   "id": "conditions-07",
+   "base_ok": false,
+   "tuned_ok": true
+  },
+  {
+   "id": "conditions-08",
+   "base_ok": false,
+   "tuned_ok": false
+  },
+  {
+   "id": "conditions-09",
+   "base_ok": false,
+   "tuned_ok": false
+  },
+  {
+   "id": "conditions-10",
+   "base_ok": false,
+   "tuned_ok": false
+  },
+  {
+   "id": "conditions-11",
+   "base_ok": true,
+   "tuned_ok": true
+  },
+  {
+   "id": "conditions-12",
+   "base_ok": true,
+   "tuned_ok": true
+  },
+  {
+   "id": "conditions-13",
+   "base_ok": false,
+   "tuned_ok": true
+  },
+  {
+   "id": "conditions-14",
+   "base_ok": true,
+   "tuned_ok": false
+  },
+  {
+   "id": "conditions-15",
+   "base_ok": false,
+   "tuned_ok": true
+  },
+  {
+   "id": "conditions-16",
+   "base_ok": false,
+   "tuned_ok": true
+  },
+  {
+   "id": "conditions-17",
+   "base_ok": false,
+   "tuned_ok": false
+  },
+  {
+   "id": "conditions-18",
+   "base_ok": false,
+   "tuned_ok": false
+  },
+  {
+   "id": "conditions-19",
+   "base_ok": false,
+   "tuned_ok": false
+  },
+  {
+   "id": "conditions-20",
+   "base_ok": false,
+   "tuned_ok": false
+  },
+  {
+   "id": "conditions-21",
+   "base_ok": false,
+   "tuned_ok": false
+  },
+  {
+   "id": "conditions-22",
+   "base_ok": false,
+   "tuned_ok": false
+  },
+  {
+   "id": "conditions-23",
+   "base_ok": false,
+   "tuned_ok": true
+  },
+  {
+   "id": "conditions-24",
+   "base_ok": false,
+   "tuned_ok": false
+  },
+  {
+   "id": "conditions-25",
+   "base_ok": false,
+   "tuned_ok": false
+  },
+  {
+   "id": "catch-error-01",
+   "base_ok": false,
+   "tuned_ok": true
+  },
+  {
+   "id": "catch-error-02",
+   "base_ok": true,
+   "tuned_ok": false
+  },
+  {
+   "id": "catch-error-03",
+   "base_ok": false,
+   "tuned_ok": false
+  },
+  {
+   "id": "catch-error-04",
+   "base_ok": false,
+   "tuned_ok": false
+  },
+  {
+   "id": "catch-error-05",
+   "base_ok": false,
+   "tuned_ok": false
+  },
+  {
+   "id": "catch-error-06",
+   "base_ok": false,
+   "tuned_ok": false
+  },
+  {
+   "id": "catch-error-07",
+   "base_ok": false,
+   "tuned_ok": false
+  },
+  {
+   "id": "catch-error-08",
+   "base_ok": false,
+   "tuned_ok": true
+  },
+  {
+   "id": "catch-error-09",
+   "base_ok": false,
+   "tuned_ok": false
+  },
+  {
+   "id": "catch-error-10",
+   "base_ok": false,
+   "tuned_ok": false
+  },
+  {
+   "id": "catch-error-11",
+   "base_ok": false,
+   "tuned_ok": false
+  },
+  {
+   "id": "catch-error-12",
+   "base_ok": false,
+   "tuned_ok": true
+  },
+  {
+   "id": "catch-error-13",
+   "base_ok": true,
+   "tuned_ok": true
+  },
+  {
+   "id": "catch-error-14",
+   "base_ok": false,
+   "tuned_ok": false
+  },
+  {
+   "id": "catch-error-15",
+   "base_ok": false,
+   "tuned_ok": false
+  },
+  {
+   "id": "catch-error-16",
+   "base_ok": false,
+   "tuned_ok": false
+  },
+  {
+   "id": "catch-error-17",
+   "base_ok": false,
+   "tuned_ok": true
+  },
+  {
+   "id": "catch-error-18",
+   "base_ok": false,
+   "tuned_ok": false
+  },
+  {
+   "id": "catch-error-19",
+   "base_ok": false,
+   "tuned_ok": false
+  },
+  {
+   "id": "catch-error-20",
+   "base_ok": false,
+   "tuned_ok": false
+  },
+  {
+   "id": "catch-error-21",
+   "base_ok": false,
+   "tuned_ok": false
+  },
+  {
+   "id": "catch-error-22",
+   "base_ok": false,
+   "tuned_ok": false
+  },
+  {
+   "id": "catch-error-23",
+   "base_ok": false,
+   "tuned_ok": false
+  },
+  {
+   "id": "catch-error-24",
+   "base_ok": false,
+   "tuned_ok": false
+  },
+  {
+   "id": "catch-error-25",
+   "base_ok": false,
+   "tuned_ok": false
+  },
+  {
+   "id": "solar-01",
+   "base_ok": false,
+   "tuned_ok": true
+  },
+  {
+   "id": "solar-02",
+   "base_ok": false,
+   "tuned_ok": false
+  },
+  {
+   "id": "solar-03",
+   "base_ok": false,
+   "tuned_ok": false
+  },
+  {
+   "id": "solar-04",
+   "base_ok": true,
+   "tuned_ok": true
+  },
+  {
+   "id": "solar-05",
+   "base_ok": true,
+   "tuned_ok": true
+  },
+  {
+   "id": "solar-06",
+   "base_ok": true,
+   "tuned_ok": false
+  },
+  {
+   "id": "solar-07",
+   "base_ok": true,
+   "tuned_ok": false
+  },
+  {
+   "id": "solar-08",
+   "base_ok": true,
+   "tuned_ok": false
+  },
+  {
+   "id": "build-comms-01",
+   "base_ok": true,
+   "tuned_ok": true
+  },
+  {
+   "id": "build-comms-02",
+   "base_ok": true,
+   "tuned_ok": true
+  },
+  {
+   "id": "build-comms-03",
+   "base_ok": true,
+   "tuned_ok": true
+  },
+  {
+   "id": "build-comms-04",
+   "base_ok": true,
+   "tuned_ok": true
+  },
+  {
+   "id": "build-comms-05",
+   "base_ok": false,
+   "tuned_ok": true
+  },
+  {
+   "id": "build-comms-06",
+   "base_ok": true,
+   "tuned_ok": true
+  },
+  {
+   "id": "build-comms-07",
+   "base_ok": false,
+   "tuned_ok": true
+  },
+  {
+   "id": "build-comms-08",
+   "base_ok": true,
+   "tuned_ok": false
+  },
+  {
+   "id": "concept-errors-01",
+   "base_ok": true,
+   "tuned_ok": true
+  },
+  {
+   "id": "concept-errors-02",
+   "base_ok": false,
+   "tuned_ok": false
+  },
+  {
+   "id": "concept-errors-03",
+   "base_ok": false,
+   "tuned_ok": true
+  },
+  {
+   "id": "concept-errors-04",
+   "base_ok": true,
+   "tuned_ok": true
+  },
+  {
+   "id": "concept-errors-05",
+   "base_ok": false,
+   "tuned_ok": true
+  },
+  {
+   "id": "concept-errors-06",
+   "base_ok": true,
+   "tuned_ok": true
+  },
+  {
+   "id": "concept-errors-07",
+   "base_ok": true,
+   "tuned_ok": false
+  },
+  {
+   "id": "concept-errors-08",
+   "base_ok": false,
+   "tuned_ok": true
+  }
+ ]
+}

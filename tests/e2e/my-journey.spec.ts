@@ -344,9 +344,9 @@ test('My Journey handles empty save, corrupted save (without overwriting), Arabi
   await expect(page.getByTestId('journey-readonly-badge')).toContainText('للمشاهدة فقط');
   // Laptop viewport groups secondary resources under "المزيد"
   await expect(page.getByRole('button', { name: 'المزيد' })).toBeVisible();
-  // Select Cart-1 -> summary collapses on laptop & code renders LTR English inside Arabic UI!
+  // Select Cart-1 (localized as «العربة 1» in Arabic UI) -> summary collapses on laptop & code renders LTR English inside Arabic UI!
   await page.getByRole('button', { name: 'عربيات', exact: true }).click();
-  await page.locator('.j-list-item', { hasText: 'Cart-1' }).click();
+  await page.locator('.j-list-item', { hasText: 'العربة 1' }).click();
   if (process.env.UI_SHOT_DIR) {
     await page.screenshot({ path: `${process.env.UI_SHOT_DIR}/ar-laptop-entity-cart.png` });
   }

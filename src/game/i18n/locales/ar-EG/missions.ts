@@ -170,10 +170,10 @@ export const arEgMissions: TranslationDict = {
   'mission.5.act': 'فصل 5',
   'mission.5.title': 'المباني والدوال والسجلات',
   'mission.5.pitch': 'برمج مدخلات ومخرجات الورشة، واتقن الدوال والمعاملات وقيمة الرجوع، وراقب مخيمك بالتقرير والسجلات.',
-  'mission.5.brief.problem': 'الورشة واقفة، وCart-2 عطلانة، وكود Cart-1 متكرر بالنسخ واللصق، ومحتاج تتابع اللي بيحصل لحظة بلحظة.',
-  'mission.5.brief.goal': 'اصنع طقم تصليح، صلّح Cart-2، نضّف كود Cart-1 بالدوال، وافحص التقرير (I) والسجلات (K).',
+  'mission.5.brief.problem': 'الورشة واقفة، والعربة 2 عطلانة، وكود العربة 1 متكرر بالنسخ واللصق، ومحتاج تتابع اللي بيحصل لحظة بلحظة.',
+  'mission.5.brief.goal': 'اصنع طقم تصليح، صلّح العربة 2، نضّف كود العربة 1 بالدوال، وافحص التقرير (I) والسجلات (K).',
   'mission.5.brief.learn': 'أوامر المباني، الدوال، المعاملات، قيم الرجوع والمتابعة الحية.',
-  'mission.5.intro.0': 'الورشة اتبنت، بس لسه مش بتعمل حاجة. وCart-2 لسه محتاجة طقم تصليح.',
+  'mission.5.intro.0': 'الورشة اتبنت، بس لسه مش بتعمل حاجة. والعربة 2 لسه محتاجة طقم تصليح.',
   'mission.5.outro.0': 'كود المباني، الدوال، المعاملات ومخرجات الرجوع — إنت شغّلتهم كلهم بجد في الوادي!',
   'mission.5.outro.1': 'دلوقتي تقدر تتابع مخيمك كله في التقرير (I) وتشوف سجلات الكود في أي وقت في السجلات (K)!',
   'mission.5.outro.2': 'اللي جاي: القوائم — نعدّي على كذا كومة خردة بنظافة في حلقة واحدة.',
@@ -182,11 +182,11 @@ export const arEgMissions: TranslationDict = {
   'mission.obj.program-workshop.actionLabel': 'ادّي أمر',
   'mission.obj.program-workshop.hint.0': 'افتح كود الورشة، زوّد "craft repair kit"، ودوس شغّل.',
 
-  'mission.obj.fix-cart2.text': 'استخدم الطقم: صلّح Cart-2',
+  'mission.obj.fix-cart2.text': 'استخدم الطقم: صلّح العربة 2',
   'mission.obj.fix-cart2.actionLabel': 'صلّح',
-  'mission.obj.fix-cart2.hint.0': 'دوس على Cart-2 (شرق المركز) ← صلّح.',
+  'mission.obj.fix-cart2.hint.0': 'دوس على العربة 2 (شرق المركز) ← صلّح.',
 
-  'mission.obj.func-define.text': 'خطوة 2 (الدوال): حط خطوات النقل جوه "function bring_scrap():" وناديها في Cart-1',
+  'mission.obj.func-define.text': 'خطوة 2 (الدوال): حط خطوات النقل جوه "function bring_scrap():" وناديها في العربة 1',
   'mission.obj.func-define.actionLabel': 'عدّل الكود',
   'mission.obj.func-define.hint.0': 'ليه دالة بدل تكرار؟ الدالة بتدّي اسم للشغلانة عشان تقدر تناديها قبل وبعد مهام تانية (زي say "Checking camp") وتعدّلها من مكان واحد.',
   'mission.obj.func-define.hint.1': 'عرّف "function bring_scrap():" وازح خطوات النقل الأربعة جواها، وبعدين نادي bring_scrap() تحتها.',
@@ -205,9 +205,9 @@ export const arEgMissions: TranslationDict = {
   'mission.obj.open-report.actionLabel': 'افتح التقرير',
   'mission.obj.open-report.hint.0': 'دوس «التقرير» في الشريط اللي تحت (أو اضغط I) عشان تشوف مدخلات ومخرجات كل مبنى وحالة الاقتصاد.',
 
-  'mission.obj.log-machine.text': 'المتابعة: خلّي Cart-1 تسجل كل مشوار بـ `say "Haul done"`، وبعدين افتح السجلات (K)',
-  'mission.obj.log-machine.actionLabel': 'عدّل Cart-1',
-  'mission.obj.log-machine.hint.0': 'افتح Cart-1، زوّد سطر زي `say "Haul done"` (أو `print "Haul done"`)، دوس شغّل، وبعدين دوس السجلات (K) في الشريط اللي تحت.',
+  'mission.obj.log-machine.text': 'المتابعة: خلّي العربة 1 تسجل كل مشوار بـ `say "Haul done"`، وبعدين افتح السجلات (K)',
+  'mission.obj.log-machine.actionLabel': 'عدّل العربة 1',
+  'mission.obj.log-machine.hint.0': 'افتح العربة 1، زوّد سطر زي `say "Haul done"` (أو `print "Haul done"`)، دوس شغّل، وبعدين دوس السجلات (K) في الشريط اللي تحت.',
 
   'mission.obj.log-building.text': 'المتابعة: سجّل تصنيع الورشة بـ `say "Kit ready"` في كود الورشة',
   'mission.obj.log-building.actionLabel': 'عدّل الورشة',
@@ -215,7 +215,7 @@ export const arEgMissions: TranslationDict = {
 
   'mission.obj.request-two-carts.text': 'طلب مارا: شارك دالة واحدة بين العربيتين',
   'mission.obj.request-two-carts.howTo': 'عربيتين في المخيم: عرّف دالة مشتركة بمعاملات تشتغل للعربيتين مع بعض.',
-  'mission.obj.request-two-carts.actionLabel': 'برمج Cart-1',
+  'mission.obj.request-two-carts.actionLabel': 'برمج العربة 1',
   'mission.obj.request-two-carts.hint.0': 'كل عربية ليها كود لوحدها وواحدة بتغلط! اعمل دالة واحدة مشتركة للاثنين.',
   'mission.obj.request-two-carts.hint.1': 'عربيتين في المخيم: عرّف دالة مشتركة بمعاملات تشتغل للعربيتين مع بعض.',
 

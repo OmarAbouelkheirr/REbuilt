@@ -52,7 +52,7 @@ export const arEgEditors: TranslationDict = {
   'scriptErr.notNumber': '"{text}" ده مش رقم.',
   'scriptErr.missingCallRparen': 'ناقص ")" بعد "{name}(..."',
   'scriptErr.cantStartValue': '"{text}" مينفعش يبدأ قيمة هنا.',
-  'scriptErr.needsIndentedBody': '"{what}" محتاج سطر واحد على الأقل داخل لجوه تحته.',
+  'scriptErr.needsIndentedBody': '"{what}" محتاج سطر واحد على الأقل بمسافة بادئة تحته.',
   'scriptErr.tooManyRepeats': '{count} مرة كتير أوي. "repeat forever:" ممكن يكون قصدك.',
   'scriptErr.reservedWord': '"{name}" دي كلمة اللعبة بتستخدمها. اختار اسم تاني زي "{alt}".',
   'scriptErr.didntUnderstand': 'ما فهمتش "{text}".',

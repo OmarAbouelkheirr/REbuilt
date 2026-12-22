@@ -1,0 +1,172 @@
+{
+  "model_id": "E:\\REBOOT-ML\\models\\qwen2.5-1.5b-instruct",
+  "model_revision": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+  "adapter": null,
+  "split": "ml\\hub-tutor\\data\\validation.jsonl",
+  "num_rows": 41,
+  "decoding": {
+    "do_sample": false,
+    "max_new_tokens": 120
+  },
+  "quantization": {
+    "load_in_4bit": true,
+    "bnb_4bit_quant_type": "nf4",
+    "bnb_4bit_use_double_quant": true,
+    "bnb_4bit_compute_dtype": "float16"
+  },
+  "timing": {
+    "load_seconds": 4.68,
+    "total_generation_seconds": 67.72,
+    "mean_seconds_per_row": 1.6504,
+    "median_seconds_per_row": 1.5679,
+    "total_new_tokens": 1809,
+    "mean_new_tokens": 44.12,
+    "tokens_per_second": 26.71
+  },
+  "vram_mb": {
+    "peak_allocated": 1154.8,
+    "peak_reserved": 1188.0
+  },
+  "checks": {
+    "overall": {
+      "n": 41,
+      "names_command_rung12": {
+        "count": 14,
+        "denom": 25
+      },
+      "words_8_48": {
+        "count": 31,
+        "denom": 41
+      },
+      "question_rung1": {
+        "count": 0,
+        "denom": 10
+      },
+      "code_or_markdown": {
+        "count": 14,
+        "denom": 41
+      },
+      "hit_token_limit": {
+        "count": 0,
+        "denom": 41
+      }
+    },
+    "by_kind": {
+      "clarify": {
+        "n": 10,
+        "names_command_rung12": {
+          "count": 6,
+          "denom": 10
+        },
+        "words_8_48": {
+          "count": 9,
+          "denom": 10
+        },
+        "question_rung1": {
+          "count": 0,
+          "denom": 10
+        },
+        "code_or_markdown": {
+          "count": 6,
+          "denom": 10
+        },
+        "hit_token_limit": {
+          "count": 0,
+          "denom": 10
+        }
+      },
+      "concept": {
+        "n": 13,
+        "names_command_rung12": {
+          "count": 2,
+          "denom": 5
+        },
+        "words_8_48": {
+          "count": 7,
+          "denom": 13
+        },
+        "question_rung1": {
+          "count": 0,
+          "denom": 0
+        },
+        "code_or_markdown": {
+          "count": 2,
+          "denom": 13
+        },
+        "hit_token_limit": {
+          "count": 0,
+          "denom": 13
+        }
+      },
+      "guide": {
+        "n": 8,
+        "names_command_rung12": {
+          "count": 0,
+          "denom": 0
+        },
+        "words_8_48": {
+          "count": 7,
+          "denom": 8
+        },
+        "question_rung1": {
+          "count": 0,
+          "denom": 0
+        },
+        "code_or_markdown": {
+          "count": 0,
+          "denom": 8
+        },
+        "hit_token_limit": {
+          "count": 0,
+          "denom": 8
+        }
+      },
+      "hint": {
+        "n": 6,
+        "names_command_rung12": {
+          "count": 5,
+          "denom": 6
+        },
+        "words_8_48": {
+          "count": 5,
+          "denom": 6
+        },
+        "question_rung1": {
+          "count": 0,
+          "denom": 0
+        },
+        "code_or_markdown": {
+          "count": 5,
+          "denom": 6
+        },
+        "hit_token_limit": {
+          "count": 0,
+          "denom": 6
+        }
+      },
+      "solution": {
+        "n": 4,
+        "names_command_rung12": {
+          "count": 1,
+          "denom": 4
+        },
+        "words_8_48": {
+          "count": 3,
+          "denom": 4
+        },
+        "question_rung1": {
+          "count": 0,
+          "denom": 0
+        },
+        "code_or_markdown": {
+          "count": 1,
+          "denom": 4
+        },
+        "hit_token_limit": {
+          "count": 0,
+          "denom": 4
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,323 @@
+{
+  "mode": "full",
+  "model_id": "E:\\REBOOT-ML\\models\\qwen2.5-1.5b-instruct",
+  "model_revision": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+  "seed": 42,
+  "hyperparams": {
+    "lora_r": 16,
+    "lora_alpha": 32,
+    "lora_dropout": 0.05,
+    "target_modules": [
+      "q_proj",
+      "k_proj",
+      "v_proj",
+      "o_proj",
+      "gate_proj",
+      "up_proj",
+      "down_proj"
+    ],
+    "lr": 0.0001,
+    "batch_size": 1,
+    "grad_accum": 8,
+    "effective_batch_size": 8,
+    "epochs": 3.0,
+    "max_steps": -1,
+    "max_seq_len": null,
+    "optim": "paged_adamw_8bit",
+    "fp16": true,
+    "bf16": false,
+    "gradient_checkpointing": true
+  },
+  "dataset": {
+    "train_rows": 385,
+    "val_rows": 41,
+    "train_max_seq_len": 300,
+    "val_max_seq_len": 296,
+    "train_truncated": 0,
+    "val_truncated": 0,
+    "prompt_parity_checked_train": 385,
+    "prompt_parity_checked_val": 41
+  },
+  "label_masking_proof": [
+    {
+      "id": "order-01",
+      "total_tokens": 256,
+      "masked_prompt_tokens": 220,
+      "unmasked_assistant_tokens": 36,
+      "decoded_unmasked_labels": "Cart-1 needs to haul Materials to the Central Hub, but its steps are mixed up. Try pressing Run and see where it halts. Which moment goes wrong?<|im_end|>\n",
+      "reference": "Cart-1 needs to haul Materials to the Central Hub, but its steps are mixed up. Try pressing Run and see where it halts. Which moment goes wrong?"
+    },
+    {
+      "id": "order-02",
+      "total_tokens": 263,
+      "masked_prompt_tokens": 222,
+      "unmasked_assistant_tokens": 41,
+      "decoded_unmasked_labels": "Something in Cart-1's routine is out of order, so the trip breaks down. Run the plan and follow Cart-1 across the yard. What does it try to do too early?<|im_end|>\n",
+      "reference": "Something in Cart-1's routine is out of order, so the trip breaks down. Run the plan and follow Cart-1 across the yard. What does it try to do too early?"
+    },
+    {
+      "id": "order-03",
+      "total_tokens": 255,
+      "masked_prompt_tokens": 222,
+      "unmasked_assistant_tokens": 33,
+      "decoded_unmasked_labels": "Your job is to get Cart-1 delivering Materials to the Hub smoothly. Hit Run first and watch its path closely. Where does the trip fall apart?<|im_end|>\n",
+      "reference": "Your job is to get Cart-1 delivering Materials to the Hub smoothly. Hit Run first and watch its path closely. Where does the trip fall apart?"
+    }
+  ],
+  "initial_eval_loss": 3.3004,
+  "train_runtime_seconds": 524.55,
+  "steps_completed": 147,
+  "seconds_per_step": 3.568,
+  "steps_per_epoch": 49,
+  "projected_3_epochs_steps": 147,
+  "projected_3_epochs_minutes": 8.74,
+  "train_loss": 1.8667,
+  "best_model_checkpoint": "E:\\REBOOT-ML\\checkpoints\\full_3ep\\checkpoint-98",
+  "best_eval_loss": 2.3593,
+  "best_adapter_dir": "E:\\REBOOT-ML\\adapters\\hub-tutor-best",
+  "vram_mb": {
+    "peak_allocated": 2735.0,
+    "peak_reserved": 3512.0
+  },
+  "log_history": [
+    {
+      "loss": 3.2021331787109375,
+      "grad_norm": 2.4174137115478516,
+      "learning_rate": 8e-05,
+      "epoch": 0.1038961038961039,
+      "step": 5
+    },
+    {
+      "loss": 2.7193229675292967,
+      "grad_norm": 1.8369691371917725,
+      "learning_rate": 9.980434110374724e-05,
+      "epoch": 0.2077922077922078,
+      "step": 10
+    },
+    {
+      "loss": 2.385259246826172,
+      "grad_norm": 1.6071356534957886,
+      "learning_rate": 9.901210054809015e-05,
+      "epoch": 0.3116883116883117,
+      "step": 15
+    },
+    {
+      "loss": 2.3929386138916016,
+      "grad_norm": 1.8046308755874634,
+      "learning_rate": 9.762072666790657e-05,
+      "epoch": 0.4155844155844156,
+      "step": 20
+    },
+    {
+      "loss": 2.3156614303588867,
+      "grad_norm": 1.716835379600525,
+      "learning_rate": 9.564722788456944e-05,
+      "epoch": 0.5194805194805194,
+      "step": 25
+    },
+    {
+      "loss": 2.250810432434082,
+      "grad_norm": 2.4687576293945312,
+      "learning_rate": 9.311572862600139e-05,
+      "epoch": 0.6233766233766234,
+      "step": 30
+    },
+    {
+      "loss": 2.3173568725585936,
+      "grad_norm": 1.9493610858917236,
+      "learning_rate": 9.005717442503741e-05,
+      "epoch": 0.7272727272727273,
+      "step": 35
+    },
+    {
+      "loss": 2.217268371582031,
+      "grad_norm": 2.0255606174468994,
+      "learning_rate": 8.650895363529173e-05,
+      "epoch": 0.8311688311688312,
+      "step": 40
+    },
+    {
+      "loss": 2.078123092651367,
+      "grad_norm": 2.0269150733947754,
+      "learning_rate": 8.251444038874685e-05,
+      "epoch": 0.935064935064935,
+      "step": 45
+    },
+    {
+      "eval_loss": 2.4196243286132812,
+      "eval_model_preparation_time": 0.017,
+      "eval_runtime": 5.1142,
+      "eval_samples_per_second": 8.017,
+      "eval_steps_per_second": 8.017,
+      "epoch": 1.0,
+      "step": 49
+    },
+    {
+      "loss": 2.096511459350586,
+      "grad_norm": 2.022535800933838,
+      "learning_rate": 7.812246438203904e-05,
+      "epoch": 1.0207792207792208,
+      "step": 50
+    },
+    {
+      "loss": 1.7600574493408203,
+      "grad_norm": 2.221592903137207,
+      "learning_rate": 7.338671397287409e-05,
+      "epoch": 1.1246753246753247,
+      "step": 55
+    },
+    {
+      "loss": 1.7793657302856445,
+      "grad_norm": 2.431161642074585,
+      "learning_rate": 6.836507988323784e-05,
+      "epoch": 1.2285714285714286,
+      "step": 60
+    },
+    {
+      "loss": 1.8883716583251953,
+      "grad_norm": 2.626978635787964,
+      "learning_rate": 6.311894753209895e-05,
+      "epoch": 1.3324675324675326,
+      "step": 65
+    },
+    {
+      "loss": 1.7591712951660157,
+      "grad_norm": 2.374206781387329,
+      "learning_rate": 5.771244664826512e-05,
+      "epoch": 1.4363636363636363,
+      "step": 70
+    },
+    {
+      "loss": 1.6100898742675782,
+      "grad_norm": 2.6113409996032715,
+      "learning_rate": 5.2211667336268946e-05,
+      "epoch": 1.5402597402597402,
+      "step": 75
+    },
+    {
+      "loss": 1.66320858001709,
+      "grad_norm": 2.3452842235565186,
+      "learning_rate": 4.668385217824482e-05,
+      "epoch": 1.6441558441558441,
+      "step": 80
+    },
+    {
+      "loss": 1.8622148513793946,
+      "grad_norm": 2.7746336460113525,
+      "learning_rate": 4.119657424769819e-05,
+      "epoch": 1.748051948051948,
+      "step": 85
+    },
+    {
+      "loss": 1.730854606628418,
+      "grad_norm": 2.7276759147644043,
+      "learning_rate": 3.581691108328517e-05,
+      "epoch": 1.8519480519480518,
+      "step": 90
+    },
+    {
+      "loss": 1.7065942764282227,
+      "grad_norm": 2.8512794971466064,
+      "learning_rate": 3.0610624720104884e-05,
+      "epoch": 1.9558441558441557,
+      "step": 95
+    },
+    {
+      "eval_loss": 2.3592848777770996,
+      "eval_model_preparation_time": 0.017,
+      "eval_runtime": 4.8262,
+      "eval_samples_per_second": 8.495,
+      "eval_steps_per_second": 8.495,
+      "epoch": 2.0,
+      "step": 98
+    },
+    {
+      "loss": 1.4705160140991211,
+      "grad_norm": 2.906940460205078,
+      "learning_rate": 2.5641357801960187e-05,
+      "epoch": 2.0415584415584416,
+      "step": 100
+    },
+    {
+      "loss": 1.455827522277832,
+      "grad_norm": 2.82377028465271,
+      "learning_rate": 2.0969855601463968e-05,
+      "epoch": 2.1454545454545455,
+      "step": 105
+    },
+    {
+      "loss": 1.4217122077941895,
+      "grad_norm": 2.6098885536193848,
+      "learning_rate": 1.665322345816746e-05,
+      "epoch": 2.2493506493506494,
+      "step": 110
+    },
+    {
+      "loss": 1.4154410362243652,
+      "grad_norm": 2.85852313041687,
+      "learning_rate": 1.2744228711928586e-05,
+      "epoch": 2.3532467532467534,
+      "step": 115
+    },
+    {
+      "loss": 1.5654383659362794,
+      "grad_norm": 3.017399787902832,
+      "learning_rate": 9.290655664821296e-06,
+      "epoch": 2.4571428571428573,
+      "step": 120
+    },
+    {
+      "loss": 1.4992917060852051,
+      "grad_norm": 3.0674479007720947,
+      "learning_rate": 6.3347214566553625e-06,
+      "epoch": 2.5610389610389612,
+      "step": 125
+    },
+    {
+      "loss": 1.4444998741149901,
+      "grad_norm": 3.023451089859009,
+      "learning_rate": 3.912559994556086e-06,
+      "epoch": 2.664935064935065,
+      "step": 130
+    },
+    {
+      "loss": 1.358591079711914,
+      "grad_norm": 2.761378049850464,
+      "learning_rate": 2.053780245147996e-06,
+      "epoch": 2.768831168831169,
+      "step": 135
+    },
+    {
+      "loss": 1.3584779739379882,
+      "grad_norm": 2.749159097671509,
+      "learning_rate": 7.81104288863721e-07,
+      "epoch": 2.8727272727272726,
+      "step": 140
+    },
+    {
+      "loss": 1.5598758697509765,
+      "grad_norm": 3.161818027496338,
+      "learning_rate": 1.1008956087144585e-07,
+      "epoch": 2.9766233766233765,
+      "step": 145
+    },
+    {
+      "eval_loss": 2.4102084636688232,
+      "eval_model_preparation_time": 0.017,
+      "eval_runtime": 4.7655,
+      "eval_samples_per_second": 8.603,
+      "eval_steps_per_second": 8.603,
+      "epoch": 3.0,
+      "step": 147
+    },
+    {
+      "train_runtime": 524.2727,
+      "train_samples_per_second": 2.203,
+      "train_steps_per_second": 0.28,
+      "total_flos": 2447101404334080.0,
+      "train_loss": 1.866693097717908,
+      "epoch": 3.0,
+      "step": 147
+    }
+  ]
+}

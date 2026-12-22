@@ -1,0 +1,14 @@
+{"kind": "step", "question": "where is cart 2", "reply": "Look east of the Central Hub to find Cart-2! Click it and press Repair to fix it with 1 Repair Kit.", "origin": "v1"}
+{"kind": "step", "question": "how do i repair cart 2", "reply": "Click Cart-2, located east of the Central Hub, and press Repair (or press Repair on the goal card) using 1 Repair Kit.", "origin": "v1"}
+{"kind": "step", "question": "i made the repair kit now what", "reply": "Awesome—head east of the Central Hub, select Cart-2, and hit Repair to use 1 Repair Kit!", "origin": "v1"}
+{"kind": "step", "question": "whats my next step here", "reply": "Find broken Cart-2 east of the Central Hub, click on it, and choose Repair (costs 1 Repair Kit and 0 Materials).", "origin": "v1"}
+{"kind": "step", "question": "cant find the broken cart anywhere", "reply": "Scan east of the Central Hub—Cart-2 is sitting out there. Click it and press Repair with 1 Repair Kit ready.", "origin": "v1"}
+{"kind": "step", "question": "how many kits does cart 2 need", "reply": "Repairing Cart-2 costs 1 Repair Kit and 0 Materials. Click Cart-2 east of the Central Hub and press Repair.", "origin": "v1"}
+{"kind": "step", "question": "do i have to carry the kit to cart 2 myself", "reply": "Just click Cart-2 east of the Hub (or press Repair on the goal card) once your Workshop has crafted 1 Repair Kit!", "origin": "v1"}
+{"kind": "step", "question": "cart 2 still wont move help", "reply": "It needs 1 Repair Kit first! Click Cart-2 east of the Hub and hit Repair once your Workshop finishes making a kit.", "origin": "v1"}
+{"kind": "step", "question": "does repairing cart 2 also cost materials", "reply": "No, repairing Cart-2 costs 0 Materials—only 1 Repair Kit from your Workshop.", "origin": "v2"}
+{"kind": "step", "question": "why is the repair button on cart 2 unavailable", "reply": "Make sure your Workshop has finished crafting at least 1 Repair Kit first, then click Cart-2 east of the Hub and press Repair.", "origin": "v2"}
+{"kind": "step", "question": "what does fixing cart 2 unlock", "reply": "Fixing Cart-2 unlocks the Building Code and Functions pages in the Library! Click Cart-2 east of the Hub and press Repair.", "origin": "v2"}
+{"kind": "step", "question": "how much cargo can cart 2 carry after i fix it", "reply": "I do not have Cart-2's exact carry capacity listed here. First click Cart-2 east of the Central Hub and press Repair using 1 Repair Kit.", "origin": "v2"}
+{"kind": "step", "question": "can i dismantle cart 2 for scrap instead", "reply": "I do not have any dismantle option listed for Cart-2. Repair it for 1 Repair Kit (0 Materials) by clicking it east of the Hub.", "origin": "v2"}
+{"kind": "step", "question": "is cart 2 faster than cart 1", "reply": "I do not have speed stats comparing Cart-2 and Cart-1 listed here. Click Cart-2 east of the Hub and press Repair with 1 Repair Kit to get it running.", "origin": "v2"}

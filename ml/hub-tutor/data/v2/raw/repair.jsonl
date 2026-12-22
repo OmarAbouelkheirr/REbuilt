@@ -1,0 +1,14 @@
+{"kind": "step", "question": "what do i do after stopping the hauler", "reply": "Now click the stopped Hauler and press Repair. Fixing it costs 2 Materials.", "origin": "v1"}
+{"kind": "step", "question": "how many materials does repair take", "reply": "Repairing the stopped Hauler takes 2 Materials. Just click the hauler and press Repair.", "origin": "v1"}
+{"kind": "step", "question": "why wont the hauler move yet", "reply": "It still needs repairs before it can drive again! Select the stopped Hauler and hit Repair for 2 Materials.", "origin": "v1"}
+{"kind": "step", "question": "where is the repair button", "reply": "You will find the Repair button after clicking the stopped Hauler—keep 2 Materials ready.", "origin": "v1"}
+{"kind": "step", "question": "do i need a repair kit for this one", "reply": "No Repair Kit is needed for Cart-1; fixing this stopped Hauler only costs 2 Materials. Click it and press Repair.", "origin": "v1"}
+{"kind": "step", "question": "whats the next step", "reply": "Time to patch up the hauler! Click the stopped Hauler and choose Repair using 2 Materials.", "origin": "v1"}
+{"kind": "step", "question": "i stopped it now what", "reply": "With the Hauler stopped, click on it and press Repair—it takes 2 Materials to get it running again.", "origin": "v1"}
+{"kind": "step", "question": "can i program it before repairing", "reply": "First get it fixed: select the stopped Hauler and hit Repair, which costs 2 Materials.", "origin": "v1"}
+{"kind": "step", "question": "why is the repair button greyed out", "reply": "Make sure you have stopped the hauler first and have 2 Materials in camp or in your hands, then click it and press Repair.", "origin": "v2"}
+{"kind": "step", "question": "what happens after i repair the hauler", "reply": "Once repaired, the hauler becomes Cart-1 and your next step will be fixing its scrambled delivery steps.", "origin": "v2"}
+{"kind": "step", "question": "does the hauler get a name after repair", "reply": "Yes, once repaired the hauler becomes Cart-1! Click the stopped Hauler on the road and press Repair for 2 Materials.", "origin": "v2"}
+{"kind": "step", "question": "how many seconds does repairing the hauler take", "reply": "I do not have the exact repair time in seconds listed here. Click the stopped Hauler and press Repair with 2 Materials ready.", "origin": "v2"}
+{"kind": "step", "question": "can settlers repair the hauler for me", "reply": "I do not have any detail about settlers repairing it here. Just click the stopped Hauler on the road and press Repair for 2 Materials.", "origin": "v2"}
+{"kind": "step", "question": "will cart 1 need repairs again later", "reply": "I do not have any info on Cart-1 breaking down again later. Right now click the stopped Hauler and press Repair for 2 Materials.", "origin": "v2"}

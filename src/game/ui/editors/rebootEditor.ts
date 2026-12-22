@@ -353,10 +353,67 @@ const bidiLtrMark = Decoration.mark({
   attributes: { dir: 'ltr', class: 'cm-bidi-ltr' },
   bidiIsolate: Direction.LTR,
 });
+const bidiRtlMark = Decoration.mark({
+  attributes: { dir: 'rtl', class: 'cm-bidi-rtl' },
+  bidiIsolate: Direction.RTL,
+});
 const bidiAutoMark = Decoration.mark({
   attributes: { dir: 'auto', class: 'cm-bidi-auto' },
   bidiIsolate: null,
 });
+
+function buildEnglishBidiDecos(view: EditorView): DecorationSet {
+  const builder = new RangeSetBuilder<Decoration>();
+  for (const { from, to } of view.visibleRanges) {
+    let pos = from;
+    while (pos <= to) {
+      const line = view.state.doc.lineAt(pos);
+      const text = line.text;
+      // Isolate comments, quoted strings, and Arabic identifier tokens so RTL characters
+      // inside LTR English code never reorder surrounding Latin keywords or punctuation.
+      const re =
+        /#.*$|"(?:[^"]*)"|«(?:[^»]*)»|[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF][\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF0-9_\u0640\u0660-\u0669]*/gu;
+      let m: RegExpExecArray | null;
+      while ((m = re.exec(text)) !== null) {
+        const token = m[0];
+        const start = line.from + m.index;
+        const end = start + token.length;
+        if (token.startsWith('#')) {
+          if (end > start + 1) builder.add(start + 1, end, bidiAutoMark);
+        } else if (token.startsWith('"') || token.startsWith('«')) {
+          if (end > start + 2) builder.add(start + 1, end - 1, bidiAutoMark);
+        } else {
+          builder.add(start, end, bidiRtlMark);
+        }
+      }
+      pos = line.to + 1;
+    }
+  }
+  return builder.finish();
+}
+
+const englishBidiIsolates = ViewPlugin.fromClass(
+  class {
+    decorations: DecorationSet;
+    constructor(view: EditorView) {
+      this.decorations = buildEnglishBidiDecos(view);
+    }
+    update(update: ViewUpdate) {
+      if (update.docChanged || update.viewportChanged) {
+        this.decorations = buildEnglishBidiDecos(update.view);
+      }
+    }
+  },
+  {
+    provide: (plugin) => {
+      const decorations = (view: EditorView) => view.plugin(plugin)?.decorations ?? Decoration.none;
+      return [
+        Prec.lowest(EditorView.decorations.of(decorations)),
+        EditorView.bidiIsolatedRanges.of(decorations),
+      ];
+    },
+  },
+);
 
 function buildArabicBidiDecos(view: EditorView): DecorationSet {
   const builder = new RangeSetBuilder<Decoration>();
@@ -794,6 +851,8 @@ export function createRebootEditor(parent: HTMLElement, opts: EditorOptions): Ed
 
   if (isAr) {
     extensions.push(EditorView.editorAttributes.of({ dir: 'rtl' }), arabicBidiIsolates);
+  } else {
+    extensions.push(EditorView.editorAttributes.of({ dir: 'ltr' }), englishBidiIsolates);
   }
 
   const view = new EditorView({ state: EditorState.create({ doc: initialDoc, extensions }), parent });

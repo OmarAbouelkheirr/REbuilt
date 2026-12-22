@@ -1,0 +1,8 @@
+{"kind": "guide", "question": "what does teo want me to build", "reply": "Camp power is getting close to 60 kW, so Teo wants a Solar Array. It costs 20 Materials and adds +25 kW by day."}
+{"kind": "guide", "question": "cant i just build another generator", "reply": "The Generator is 1 heavy main plant making 60 kW. To add more power, build a Solar Array for 20 Materials (+25 kW daytime power)."}
+{"kind": "guide", "question": "how much does a solar array cost", "reply": "A Solar Array costs 20 Materials and supplies +25 kW of daytime power."}
+{"kind": "guide", "question": "how much power does a solar array make", "reply": "It adds +25 kW of daytime power, helping when camp demand nears the Generator's 60 kW."}
+{"kind": "guide", "question": "does the solar array work at night", "reply": "It gives +25 kW by day, so don't count on it for the night. It still helps now, because the camp is close to the Generator's 60 kW.", "source": "synthetic:claude-opus-5-5"}
+{"kind": "guide", "question": "whats my next step for power", "reply": "Build a Solar Array for 20 Materials to add +25 kW of daytime power alongside your 60 kW Generator."}
+{"kind": "guide", "question": "why is power almost maxed out", "reply": "Your single heavy Generator makes 60 kW and camp demand is nearing that mark. Adding a Solar Array (20 Materials) gives +25 kW by day."}
+{"kind": "guide", "question": "how much power does the generator produce", "reply": "Your main Generator outputs 60 kW on its own. Since camp is close to that limit, add a Solar Array (20 Materials) for +25 kW by day."}

@@ -1,4 +1,5 @@
 import { spawn, spawnSync, type ChildProcessWithoutNullStreams } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { expect, test } from '@playwright/test';
@@ -6,11 +7,20 @@ import { expect, test } from '@playwright/test';
 const AI_SERVER_DIR = resolve(process.cwd(), 'ai-server');
 
 function startFakeAiServer() {
-  const cmd = process.platform === 'win32' ? 'uv.exe' : 'uv';
-  return spawn(cmd, ['run', 'uvicorn', 'app.main:app', '--host', '127.0.0.1', '--port', '0', '--no-use-colors'], {
+  const venvPython = resolve(
+    AI_SERVER_DIR,
+    process.platform === 'win32' ? '.venv/Scripts/python.exe' : '.venv/bin/python',
+  );
+  const useVenv = existsSync(venvPython);
+  const cmd = useVenv ? venvPython : process.platform === 'win32' ? 'uv.exe' : 'uv';
+  const args = useVenv
+    ? ['-m', 'uvicorn', 'app.main:app', '--host', '127.0.0.1', '--port', '0', '--no-use-colors']
+    : ['run', '--no-sync', 'uvicorn', 'app.main:app', '--host', '127.0.0.1', '--port', '0', '--no-use-colors'];
+  return spawn(cmd, args, {
     cwd: AI_SERVER_DIR,
     env: {
       ...process.env,
+      PYTHONUNBUFFERED: '1',
       ASSISTANT_MODEL: 'fake',
       ASSISTANT_MEMORY_DB_PATH: test.info().outputPath('assistant.sqlite3'),
     },
@@ -20,13 +30,22 @@ function startFakeAiServer() {
 // Only trust the socket bound by this test's server. An older checkout may still be listening.
 async function serverUrl(proc: ChildProcessWithoutNullStreams): Promise<string> {
   const lines = createInterface({ input: proc.stderr });
-  const timer = setTimeout(() => lines.close(), 15_000);
+  const recent: string[] = [];
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    lines.close();
+  }, 30_000);
   try {
     for await (const line of lines) {
+      recent.push(line);
+      if (recent.length > 20) recent.shift();
       const match = /Uvicorn running on http:\/\/127\.0\.0\.1:(\d+)/.exec(line);
       if (match) return 'ws://127.0.0.1:' + match[1] + '/ws';
     }
-    throw new Error('The test AI server did not announce a listening port');
+    throw new Error(
+      `The test AI server did not announce a listening port (${timedOut ? 'timeout 30s' : `exit=${proc.exitCode}`}). Stderr:\n${recent.join('\n')}`,
+    );
   } finally {
     clearTimeout(timer);
     lines.close();
@@ -51,7 +70,8 @@ async function startNewGame(
   opts?: { playerName?: string },
 ): Promise<void> {
   await page.goto(`/game.html?assistantWs=${encodeURIComponent(wsUrl)}`);
-  await expect(page.locator('canvas')).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('.title-menu')).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('.title-loading')).toHaveCount(0, { timeout: 25_000 });
   await page.getByRole('button', { name: /New game/i }).click();
 
   // Hold Space to skip the opening film.

@@ -4,6 +4,7 @@ import { voiceIdForText } from '../../audio/hubVoice';
 import { play } from '../../audio/sfx';
 import { useHubSpeech } from '../../audio/useHubSpeech';
 import { profileRule } from '../../learningPath';
+import { MISSIONS } from '../../content/missions';
 import type { GameWorld } from '../../sim/world';
 import { useGame } from '../../store';
 import { displayCode, t, useLocale } from '../../i18n';
@@ -504,6 +505,33 @@ function getPlayerSource(world: GameWorld): string {
   return any?.source ?? '';
 }
 
+/** Maps each LEARNED objective key to its owning campaign chapter id (`'1'`..`'9'`). */
+const CONCEPT_CHAPTER: Record<string, string> = (() => {
+  const out: Record<string, string> = {};
+  for (const m of MISSIONS) {
+    for (const o of m.objectives) out[o.id] = m.id;
+  }
+  return out;
+})();
+
+/**
+ * Selects only unseen concepts that belong to the relevant chapter so an un-dismissed concept
+ * from an earlier chapter (e.g. Ch 7 `catch-error`) can never hijack a later chapter card (e.g. Ch 8).
+ */
+export function selectActiveLearnedConcept(
+  flags: ReadonlySet<string>,
+  opts: { chapterCompleteMissionId?: string | null; activeMissionId?: string | null },
+): { pendingAll: string[]; learnedKey: string | null } {
+  const pendingAll = Object.keys(LEARNED).filter(
+    (k) => flags.has(doneFlag(k)) && !flags.has(seenFlag(k)),
+  );
+  const scopeMissionId = opts.chapterCompleteMissionId ?? opts.activeMissionId ?? null;
+  const scoped = scopeMissionId
+    ? pendingAll.filter((k) => CONCEPT_CHAPTER[k] === scopeMissionId)
+    : pendingAll;
+  return { pendingAll, learnedKey: scoped[scoped.length - 1] ?? null };
+}
+
 /**
  * Collectible ConceptCard replacing LearnedPopup, ChapterCompleteCard, ChapterBriefCard, and mid-chapter BeforeAfterCard.
  * Waits ~2.2s after the success moment before appearing, never interrupts mid-run.
@@ -520,13 +548,14 @@ export function ConceptCard({ world }: { world: GameWorld }) {
   const director = useGame((s) => s.director);
   const briefPref = useGame((s) => s.settings.briefConceptCards);
 
-  const pending = Object.keys(LEARNED).filter(
-    (k) => world.flags.has(doneFlag(k)) && !world.flags.has(seenFlag(k)),
-  );
-  const learnedKey = pending[pending.length - 1] ?? null;
-
   const isChapterEnd = Boolean(chapterComplete);
-  const activeKey = learnedKey ?? (isChapterEnd ? 'complete' : null);
+  const { pendingAll: pending, learnedKey } = selectActiveLearnedConcept(world.flags, {
+    chapterCompleteMissionId: chapterComplete?.missionId ?? null,
+    activeMissionId: director?.mission?.id ?? null,
+  });
+  const activeKey = isChapterEnd
+    ? `complete:${chapterComplete!.missionId}:${learnedKey ?? 'chapter'}`
+    : learnedKey;
 
   // Wait ~2.2s after success moment so the player watches the result first, never mid-run.
   const [readyKey, setReadyKey] = useState<string | null>(null);

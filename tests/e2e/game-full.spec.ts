@@ -18,8 +18,9 @@ function attachErrorCollector(page: Page): string[] {
 /** Holds Space to skip the opening film when it plays (New game and Chapter 1). */
 async function skipOpening(page: Page): Promise<void> {
   const film = page.getByTestId('opening-film');
-  // Wait for whichever comes first: the film, or the game HUD (chapters that skip the film).
-  await expect(film.or(page.locator('.topbar')).first()).toBeVisible({ timeout: 60_000 });
+  // Wait for whichever comes first: the film, or the live HUD topbar (only when not hidden behind cinematic).
+  const liveTopbar = page.locator('.hud:not(.is-cinematic) .topbar');
+  await expect(film.or(liveTopbar)).toBeVisible({ timeout: 60_000 });
   if (!(await film.isVisible())) return;
   await page.keyboard.down('Space');
   await page.waitForTimeout(1_100);
@@ -29,7 +30,8 @@ async function skipOpening(page: Page): Promise<void> {
 
 async function jumpFromTitle(page: Page, chapterLabel: RegExp): Promise<void> {
   await page.goto('/game.html');
-  await expect(page.locator('canvas')).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('.title-menu')).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('.title-loading')).toHaveCount(0, { timeout: 25_000 });
   // Open chapter selector on title screen (if collapsed behind a toggle, click it)
   const chapterBtn = page.getByRole('button', { name: chapterLabel }).first();
   if (!(await chapterBtn.isVisible().catch(() => false))) {
@@ -56,10 +58,20 @@ test.describe('REBOOT Full Game E2E Suite', () => {
     const errors = attachErrorCollector(page);
     await page.goto('/game.html');
     await expect(page).toHaveTitle(/REBOOT/);
-    await expect(page.locator('canvas')).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator('.title-menu')).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator('.title-loading')).toHaveCount(0, { timeout: 25_000 });
 
     await page.getByRole('button', { name: /New Game/i }).click();
     await skipOpening(page);
+    const onboarding = page.getByTestId('onboarding-modal');
+    const onboardingShown = await onboarding
+      .waitFor({ state: 'visible', timeout: 8_000 })
+      .then(() => true)
+      .catch(() => false);
+    if (onboardingShown) {
+      await page.getByTestId('onboarding-skip-all').click();
+      await expect(onboarding).toHaveCount(0, { timeout: 5_000 });
+    }
     const startBtn = page.getByRole('button', { name: /Start Chapter|Got it|Begin/i }).first();
     if (await startBtn.isVisible({ timeout: 3_000 }).catch(() => false)) {
       await startBtn.click();

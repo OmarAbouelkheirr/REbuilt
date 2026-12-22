@@ -130,7 +130,11 @@ function FilmLayer({ started }: { started: number }) {
       <div className="film-captions" aria-live="polite">
         {f.captions.map((c) => (
           <p key={c.text} className={`film-caption speaker-${c.speaker ?? 'none'}`}>
-            {c.speaker && <b>{c.speaker === 'hub' ? 'HUB' : tr('common.you')}</b>}
+            {c.speaker && (
+              <>
+                <b>{c.speaker === 'hub' ? 'HUB' : tr('common.you')}</b>{' '}
+              </>
+            )}
             <span>{CAPTION_KEYS[c.text] ? tr(CAPTION_KEYS[c.text], undefined, c.text) : c.text}</span>
           </p>
         ))}

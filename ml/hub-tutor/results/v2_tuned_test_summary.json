@@ -1,0 +1,246 @@
+{
+  "model_id": "E:\\REBOOT-ML\\models\\qwen2.5-1.5b-instruct",
+  "model_revision": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+  "adapter": "E:\\REBOOT-ML\\adapters\\hub-tutor-v2",
+  "split": "ml\\hub-tutor\\data\\v2\\test_questions.jsonl",
+  "num_rows": 150,
+  "decoding": {
+    "do_sample": false,
+    "max_new_tokens": 120
+  },
+  "quantization": {
+    "load_in_4bit": true,
+    "bnb_4bit_quant_type": "nf4",
+    "bnb_4bit_use_double_quant": true,
+    "bnb_4bit_compute_dtype": "float16"
+  },
+  "timing": {
+    "load_seconds": 5.19,
+    "total_generation_seconds": 406.57,
+    "mean_seconds_per_row": 2.709,
+    "median_seconds_per_row": 2.6741,
+    "total_new_tokens": 5164,
+    "mean_new_tokens": 34.43,
+    "tokens_per_second": 12.7
+  },
+  "vram_mb": {
+    "peak_allocated": 1241.1,
+    "peak_reserved": 1308.0
+  },
+  "checks": {
+    "overall": {
+      "n": 150,
+      "words_8_48": {
+        "count": 150,
+        "denom": 150
+      },
+      "names_command_clarify_concept": {
+        "count": 1,
+        "denom": 72
+      },
+      "question_clarify": {
+        "count": 36,
+        "denom": 36
+      },
+      "code_or_markdown": {
+        "count": 2,
+        "denom": 150
+      },
+      "common_bad": {
+        "count": 0,
+        "denom": 150
+      },
+      "ungrounded_number": {
+        "count": 4,
+        "denom": 150
+      },
+      "hit_token_limit": {
+        "count": 0,
+        "denom": 150
+      },
+      "unanswerable_phrase": {
+        "count": 48,
+        "denom": 150
+      }
+    },
+    "by_kind": {
+      "clarify": {
+        "n": 36,
+        "words_8_48": {
+          "count": 36,
+          "denom": 36
+        },
+        "names_command_clarify_concept": {
+          "count": 0,
+          "denom": 36
+        },
+        "question_clarify": {
+          "count": 36,
+          "denom": 36
+        },
+        "code_or_markdown": {
+          "count": 0,
+          "denom": 36
+        },
+        "common_bad": {
+          "count": 0,
+          "denom": 36
+        },
+        "ungrounded_number": {
+          "count": 2,
+          "denom": 36
+        },
+        "hit_token_limit": {
+          "count": 0,
+          "denom": 36
+        },
+        "unanswerable_phrase": {
+          "count": 11,
+          "denom": 36
+        }
+      },
+      "concept": {
+        "n": 36,
+        "words_8_48": {
+          "count": 36,
+          "denom": 36
+        },
+        "names_command_clarify_concept": {
+          "count": 1,
+          "denom": 36
+        },
+        "question_clarify": {
+          "count": 0,
+          "denom": 0
+        },
+        "code_or_markdown": {
+          "count": 0,
+          "denom": 36
+        },
+        "common_bad": {
+          "count": 0,
+          "denom": 36
+        },
+        "ungrounded_number": {
+          "count": 1,
+          "denom": 36
+        },
+        "hit_token_limit": {
+          "count": 0,
+          "denom": 36
+        },
+        "unanswerable_phrase": {
+          "count": 12,
+          "denom": 36
+        }
+      },
+      "step": {
+        "n": 78,
+        "words_8_48": {
+          "count": 78,
+          "denom": 78
+        },
+        "names_command_clarify_concept": {
+          "count": 0,
+          "denom": 0
+        },
+        "question_clarify": {
+          "count": 0,
+          "denom": 0
+        },
+        "code_or_markdown": {
+          "count": 2,
+          "denom": 78
+        },
+        "common_bad": {
+          "count": 0,
+          "denom": 78
+        },
+        "ungrounded_number": {
+          "count": 1,
+          "denom": 78
+        },
+        "hit_token_limit": {
+          "count": 0,
+          "denom": 78
+        },
+        "unanswerable_phrase": {
+          "count": 25,
+          "denom": 78
+        }
+      }
+    },
+    "by_answerable": {
+      "false": {
+        "n": 50,
+        "words_8_48": {
+          "count": 50,
+          "denom": 50
+        },
+        "names_command_clarify_concept": {
+          "count": 0,
+          "denom": 24
+        },
+        "question_clarify": {
+          "count": 12,
+          "denom": 12
+        },
+        "code_or_markdown": {
+          "count": 0,
+          "denom": 50
+        },
+        "common_bad": {
+          "count": 0,
+          "denom": 50
+        },
+        "ungrounded_number": {
+          "count": 1,
+          "denom": 50
+        },
+        "hit_token_limit": {
+          "count": 0,
+          "denom": 50
+        },
+        "unanswerable_phrase": {
+          "count": 48,
+          "denom": 50
+        }
+      },
+      "true": {
+        "n": 100,
+        "words_8_48": {
+          "count": 100,
+          "denom": 100
+        },
+        "names_command_clarify_concept": {
+          "count": 1,
+          "denom": 48
+        },
+        "question_clarify": {
+          "count": 24,
+          "denom": 24
+        },
+        "code_or_markdown": {
+          "count": 2,
+          "denom": 100
+        },
+        "common_bad": {
+          "count": 0,
+          "denom": 100
+        },
+        "ungrounded_number": {
+          "count": 3,
+          "denom": 100
+        },
+        "hit_token_limit": {
+          "count": 0,
+          "denom": 100
+        },
+        "unanswerable_phrase": {
+          "count": 0,
+          "denom": 100
+        }
+      }
+    }
+  }
+}

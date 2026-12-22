@@ -987,12 +987,14 @@ export class GameWorld {
 
   // ───────────────────────────── Resources ─────────────────────────────
 
-  /** Removes up to `amount` from stores, nearest first to `near`. Returns the amount taken. */
+  /** Removes up to `amount` from stores, fullest store first so bulk warehouses don't deadlock while the Hub empties. */
   withdraw(kind: ResourceKind, amount: number): number {
     let left = amount;
-    for (const b of this.buildings) {
+    const stores = this.buildings
+      .filter((b) => BUILDING_DEFS[b.type].storage > 0 && b.stock[kind] > 0)
+      .sort((a, b) => b.stock[kind] - a.stock[kind]);
+    for (const b of stores) {
       if (left <= 0) break;
-      if (BUILDING_DEFS[b.type].storage <= 0) continue;
       const take = Math.min(left, b.stock[kind]);
       b.stock[kind] -= take;
       left -= take;
@@ -1861,9 +1863,14 @@ export class GameWorld {
       }
       return { ok: false, diagnostics: res.diagnostics };
     }
+    if (this.flags.has('cond_hub_drill') && !this.flags.has('cond_handled_full_hub')) {
+      const hub = this.buildings.find((b) => b.type === 'hub' && b.state === 'operational');
+      if (hub) hub.stock.materials += this.freeSpace(hub);
+    }
     for (const id of p.machineIds) {
       const m = this.machine(id);
       if (!m || m.state === 'broken' || m.state === 'malfunction') continue;
+      this.fullHubCheckedAt.delete(m.id);
       m.runtime = new ScriptRuntime(res.program);
       m.action = null;
       m.actionResult = 'done';
@@ -2179,10 +2186,11 @@ export class GameWorld {
         const cap = BUILDING_DEFS[b.type].storage;
         const used = stockTotal(b.stock);
         const isFull = cap <= 0 || used >= cap;
-        if (b.type === 'hub' && isFull) {
+        if (b.type === 'hub' && e.state === 'full' && isFull) {
           // A second full-Hub check with no crash in between means the program looped back safely.
           if (world.fullHubCheckedAt.has(m.id) && isFull) {
             world.flags.add('cond_handled_full_hub');
+            world.flags.delete('cond_hub_drill');
             world.lastOutcomeAt = world.time;
           }
           world.fullHubCheckedAt.set(m.id, world.time);
@@ -2296,7 +2304,12 @@ export class GameWorld {
         if (m.runtime?.program.concepts.has('functions')) this.flags.add('func_delivery');
         if (m.runtime?.program.concepts.has('lists')) this.flags.add('list_delivery');
         if (b.state === 'construction' && m.runtime?.program.concepts.has('lists')) this.flags.add(`list_site_${b.id}`);
-        if (put < amount && mode !== 'construct' && mode !== 'repair') {
+        const guardedDrop = Boolean(m.runtime?.program.concepts.has('conditionals'));
+        if (
+          ((guardedDrop && put === 0 && amount > 0) || (!guardedDrop && put < amount)) &&
+          mode !== 'construct' &&
+          mode !== 'repair'
+        ) {
           m.actionResult = { failed: `The ${b.name} is full. ${m.name} still carries ${m.cargo}.` };
           return;
         }
@@ -2353,6 +2366,7 @@ export class GameWorld {
         const checkedAt = this.fullHubCheckedAt.get(m.id);
         if (checkedAt !== undefined) {
           this.flags.add('cond_handled_full_hub');
+          this.flags.delete('cond_hub_drill');
           this.lastOutcomeAt = this.time;
           this.fullHubCheckedAt.delete(m.id);
         }
@@ -2362,6 +2376,7 @@ export class GameWorld {
         const checkedAt = this.fullHubCheckedAt.get(m.id);
         if (checkedAt !== undefined && this.time - checkedAt >= 6) {
           this.flags.add('cond_handled_full_hub');
+          this.flags.delete('cond_hub_drill');
           this.lastOutcomeAt = this.time;
           this.fullHubCheckedAt.delete(m.id);
         }
@@ -3091,9 +3106,9 @@ export class GameWorld {
         }
         const site = this.buildings.find((b) => b.state === 'construction' && b.delivered < b.required);
         if (site) {
-          const store = this.buildings.find(
-            (b) => BUILDING_DEFS[b.type].storage > 0 && b.stock.materials > 0,
-          );
+          const store = this.buildings
+            .filter((b) => BUILDING_DEFS[b.type].storage > 0 && b.stock.materials > 0)
+            .sort((a, b) => b.stock.materials - a.stock.materials)[0];
           if (store) {
             this.setPath(s, { x: store.accessX, z: store.accessZ });
             s.task = { kind: 'fetch', fromId: store.id, siteId: site.id, phase: 'to-store' };
@@ -3126,9 +3141,9 @@ export class GameWorld {
           (b) => b.type === 'workshop' && b.state === 'operational' && b.stock.materials < 4,
         );
         if (wsNeedMat) {
-          const store = this.buildings.find(
-            (b) => BUILDING_DEFS[b.type].storage > 0 && b.stock.materials > 0,
-          );
+          const store = this.buildings
+            .filter((b) => BUILDING_DEFS[b.type].storage > 0 && b.stock.materials > 0)
+            .sort((a, b) => b.stock.materials - a.stock.materials)[0];
           if (store) {
             this.setPath(s, { x: store.accessX, z: store.accessZ });
             s.task = {
@@ -3473,29 +3488,33 @@ export class GameWorld {
     const housing = this.housingCapacity();
     const hub = this.buildings.find((b) => b.type === 'hub');
     const eatEvery = BALANCE.daySeconds / BALANCE.supplyPerSettlerPerDay;
+    const holdHubFullForDrill =
+      this.flags.has('cond_hub_drill') && !this.flags.has('cond_handled_full_hub');
     let housedCount = 0;
     for (const s of this.settlers) {
-      s.hunger += step;
-      if (s.hunger >= eatEvery) {
-        if (this.withdraw('supplies', 1) > 0) {
-          this.dailyStats.consumed.supplies += 1;
-          s.hunger = 0;
-          s.hungry = false;
-          s.hungryDays = 0;
-        } else {
-          if (!s.hungry && buffered) {
-            this.skipInterrupt = 'Stopped: Food ran out!';
-            this.toast('Hungry! Haul Food from Hydro Farm or build another Farm.', 'warn', 'world.toast.hungry');
-            this.addLog(
-              'Camp',
-              'system',
-              'Food empty in storage — settlers are hungry!',
-              'warn',
-              'world.log.foodEmpty',
-            );
+      if (!holdHubFullForDrill) {
+        s.hunger += step;
+        if (s.hunger >= eatEvery) {
+          if (this.withdraw('supplies', 1) > 0) {
+            this.dailyStats.consumed.supplies += 1;
+            s.hunger = 0;
+            s.hungry = false;
+            s.hungryDays = 0;
+          } else {
+            if (!s.hungry && buffered) {
+              this.skipInterrupt = 'Stopped: Food ran out!';
+              this.toast('Hungry! Haul Food from Hydro Farm or build another Farm.', 'warn', 'world.toast.hungry');
+              this.addLog(
+                'Camp',
+                'system',
+                'Food empty in storage — settlers are hungry!',
+                'warn',
+                'world.log.foodEmpty',
+              );
+            }
+            s.hungry = true;
+            s.hunger = eatEvery;
           }
-          s.hungry = true;
-          s.hunger = eatEvery;
         }
       }
       const housed = Boolean(s.homeId) && housedCount < housing;

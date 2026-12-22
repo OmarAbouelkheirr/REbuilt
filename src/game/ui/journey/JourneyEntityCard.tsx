@@ -6,7 +6,14 @@ import {
   formatMachineState,
 } from '../../journey/statusFormat';
 import { displayPlace, t, useLocale } from '../../i18n';
-import { buildingTypeLabel, professionLabel, resourceLabel } from '../../i18n/content';
+import {
+  buildingTypeLabel,
+  displayMachineName,
+  displayProgramName,
+  displaySettlerName,
+  professionLabel,
+  resourceLabel,
+} from '../../i18n/content';
 import { BUILDING_DEFS, RESOURCES } from '../../sim/defs';
 import type { EntityRef } from '../../sim/types';
 import { BUILDING_ICON, RESOURCE_ICON } from '../iconMaps';
@@ -171,7 +178,7 @@ export function JourneyEntityCard({
     const m = world.machine(selection.id);
     if (!m) return null;
     icon = 'hauler';
-    title = m.name;
+    title = displayMachineName(m.name);
     const wasRunning = Boolean(machineWasRunning[m.id]);
     const stateLabel = formatMachineState(m.state, wasRunning);
     statusPill = {
@@ -196,7 +203,7 @@ export function JourneyEntityCard({
         programSourceLabel = t('journey.card.sourcePlayer', undefined, 'Player program');
       }
       codePayload = {
-        title: `${m.name} · ${prog.name}`,
+        title: `${displayMachineName(m.name)} · ${displayProgramName(prog.name)}`,
         subtitle: programSourceLabel,
         appliedSource: prog.source,
       };
@@ -291,9 +298,7 @@ export function JourneyEntityCard({
     title =
       s.role !== 'settler'
         ? castName(s.role, snapshot.savedProfile ?? undefined)
-        : s.name === 'Nadia'
-          ? t('cast.nadia.name', undefined, s.name)
-          : s.name;
+        : displaySettlerName(s.name);
     subtitle = s.canWork ? professionLabel(s.profession) : t('wl.resident', undefined, 'Resident');
     statusPill = { label: `${Math.round(s.morale)}%`, tone: s.morale >= 60 ? 'green' : 'amber' };
 

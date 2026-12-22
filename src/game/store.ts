@@ -30,6 +30,8 @@ export interface Toast {
   at: number;
   key?: string;
   vars?: I18nVars;
+  /** Optional live renderer for dynamic toasts so switching UI language re-translates active toasts. */
+  render?: () => string;
 }
 
 export interface Floater {
@@ -197,7 +199,7 @@ export interface GameStore {
   settings: Settings;
   set: (patch: Partial<GameStore>) => void;
   bump: () => void;
-  toast: (text: string, tone?: Toast['tone'], key?: string, vars?: I18nVars) => void;
+  toast: (text: string, tone?: Toast['tone'], key?: string, vars?: I18nVars, render?: () => string) => void;
   floater: (x: number, z: number, text: string, color: string) => void;
   updateSettings: (patch: Partial<Settings>) => void;
   updateProfile: (patch: Partial<LearnerProfile>) => void;
@@ -249,12 +251,12 @@ export const useGame = create<GameStore>()((set, get) => ({
   settings: loadSettings(),
   set: (patch) => set(patch),
   bump: () => set((s) => ({ version: s.version + 1 })),
-  toast: (text, tone = 'info', key, vars) => {
+  toast: (text, tone = 'info', key, vars, render) => {
     const now = performance.now();
     const cur = get().toasts;
     // Max 1 visible toast at a time, 3s lifetime, no duplicate active text.
     if (cur.some((x) => x.text === text && now - x.at < 3000)) return;
-    const t: Toast = { id: toastId++, text, tone, at: now, key, vars };
+    const t: Toast = { id: toastId++, text, tone, at: now, key, vars, render };
     set({ toasts: [t] });
   },
   floater: (x, z, text, color) => {

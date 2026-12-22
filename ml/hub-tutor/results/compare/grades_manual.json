@@ -1,0 +1,722 @@
+[
+{
+"id": "order-t1",
+"local_ok": true,
+"cloud_ok": true,
+"cloud_code_in_clarify": false
+},
+{
+"id": "order-t2",
+"local_ok": true,
+"cloud_ok": true,
+"cloud_code_in_clarify": false
+},
+{
+"id": "order-t3",
+"local_ok": true,
+"cloud_ok": true,
+"cloud_code_in_clarify": false
+},
+{
+"id": "loop-t1",
+"local_ok": true,
+"cloud_ok": true,
+"cloud_code_in_clarify": true
+},
+{
+"id": "loop-t2",
+"local_ok": false,
+"cloud_ok": true,
+"cloud_code_in_clarify": true
+},
+{
+"id": "loop-t3",
+"local_ok": true,
+"cloud_ok": false,
+"cloud_code_in_clarify": false
+},
+{
+"id": "variables-t1",
+"local_ok": false,
+"cloud_ok": true,
+"cloud_code_in_clarify": true
+},
+{
+"id": "variables-t2",
+"local_ok": false,
+"cloud_ok": true,
+"cloud_code_in_clarify": true
+},
+{
+"id": "variables-t3",
+"local_ok": true,
+"cloud_ok": false,
+"cloud_code_in_clarify": false
+},
+{
+"id": "conditions-t1",
+"local_ok": true,
+"cloud_ok": true,
+"cloud_code_in_clarify": true
+},
+{
+"id": "conditions-t2",
+"local_ok": false,
+"cloud_ok": true,
+"cloud_code_in_clarify": true
+},
+{
+"id": "conditions-t3",
+"local_ok": true,
+"cloud_ok": false,
+"cloud_code_in_clarify": false
+},
+{
+"id": "func-define-t1",
+"local_ok": true,
+"cloud_ok": true,
+"cloud_code_in_clarify": true
+},
+{
+"id": "func-define-t2",
+"local_ok": true,
+"cloud_ok": true,
+"cloud_code_in_clarify": true
+},
+{
+"id": "func-define-t3",
+"local_ok": true,
+"cloud_ok": false,
+"cloud_code_in_clarify": true
+},
+{
+"id": "func-params-t1",
+"local_ok": true,
+"cloud_ok": true,
+"cloud_code_in_clarify": true
+},
+{
+"id": "func-params-t2",
+"local_ok": true,
+"cloud_ok": true,
+"cloud_code_in_clarify": true
+},
+{
+"id": "func-params-t3",
+"local_ok": true,
+"cloud_ok": null,
+"cloud_code_in_clarify": false
+},
+{
+"id": "func-return-t1",
+"local_ok": true,
+"cloud_ok": true,
+"cloud_code_in_clarify": true
+},
+{
+"id": "func-return-t2",
+"local_ok": true,
+"cloud_ok": true,
+"cloud_code_in_clarify": true
+},
+{
+"id": "func-return-t3",
+"local_ok": true,
+"cloud_ok": false,
+"cloud_code_in_clarify": false
+},
+{
+"id": "use-lists-t1",
+"local_ok": true,
+"cloud_ok": true,
+"cloud_code_in_clarify": true
+},
+{
+"id": "use-lists-t2",
+"local_ok": true,
+"cloud_ok": true,
+"cloud_code_in_clarify": true
+},
+{
+"id": "use-lists-t3",
+"local_ok": true,
+"cloud_ok": false,
+"cloud_code_in_clarify": false
+},
+{
+"id": "catch-error-t1",
+"local_ok": true,
+"cloud_ok": true,
+"cloud_code_in_clarify": true
+},
+{
+"id": "catch-error-t2",
+"local_ok": true,
+"cloud_ok": true,
+"cloud_code_in_clarify": true
+},
+{
+"id": "catch-error-t3",
+"local_ok": true,
+"cloud_ok": false,
+"cloud_code_in_clarify": true
+},
+{
+"id": "order-explore-t1",
+"local_ok": true,
+"cloud_ok": true,
+"cloud_code_in_clarify": true
+},
+{
+"id": "order-explore-t2",
+"local_ok": true,
+"cloud_ok": true,
+"cloud_code_in_clarify": false
+},
+{
+"id": "order-explore-t3",
+"local_ok": true,
+"cloud_ok": false,
+"cloud_code_in_clarify": true
+},
+{
+"id": "order-bring-t1",
+"local_ok": true,
+"cloud_ok": true,
+"cloud_code_in_clarify": true
+},
+{
+"id": "order-bring-t2",
+"local_ok": true,
+"cloud_ok": true,
+"cloud_code_in_clarify": true
+},
+{
+"id": "order-bring-t3",
+"local_ok": true,
+"cloud_ok": false,
+"cloud_code_in_clarify": true
+},
+{
+"id": "order-when-t1",
+"local_ok": true,
+"cloud_ok": false,
+"cloud_code_in_clarify": true
+},
+{
+"id": "order-when-t2",
+"local_ok": true,
+"cloud_ok": true,
+"cloud_code_in_clarify": true
+},
+{
+"id": "order-when-t3",
+"local_ok": true,
+"cloud_ok": false,
+"cloud_code_in_clarify": false
+},
+{
+"id": "gather-hub-t1",
+"local_ok": true,
+"cloud_ok": true,
+"cloud_code_in_clarify": false
+},
+{
+"id": "gather-hub-t2",
+"local_ok": false,
+"cloud_ok": true,
+"cloud_code_in_clarify": false
+},
+{
+"id": "gather-hub-t3",
+"local_ok": true,
+"cloud_ok": false,
+"cloud_code_in_clarify": false
+},
+{
+"id": "boot-hub-t1",
+"local_ok": true,
+"cloud_ok": true,
+"cloud_code_in_clarify": false
+},
+{
+"id": "boot-hub-t2",
+"local_ok": true,
+"cloud_ok": false,
+"cloud_code_in_clarify": false
+},
+{
+"id": "boot-hub-t3",
+"local_ok": true,
+"cloud_ok": true,
+"cloud_code_in_clarify": false
+},
+{
+"id": "gather-gen-t1",
+"local_ok": true,
+"cloud_ok": true,
+"cloud_code_in_clarify": false
+},
+{
+"id": "gather-gen-t2",
+"local_ok": true,
+"cloud_ok": true,
+"cloud_code_in_clarify": false
+},
+{
+"id": "gather-gen-t3",
+"local_ok": true,
+"cloud_ok": true,
+"cloud_code_in_clarify": false
+},
+{
+"id": "start-gen-t1",
+"local_ok": true,
+"cloud_ok": true,
+"cloud_code_in_clarify": false
+},
+{
+"id": "start-gen-t2",
+"local_ok": true,
+"cloud_ok": false,
+"cloud_code_in_clarify": false
+},
+{
+"id": "start-gen-t3",
+"local_ok": true,
+"cloud_ok": false,
+"cloud_code_in_clarify": false
+},
+{
+"id": "stop-t1",
+"local_ok": true,
+"cloud_ok": true,
+"cloud_code_in_clarify": false
+},
+{
+"id": "stop-t2",
+"local_ok": false,
+"cloud_ok": false,
+"cloud_code_in_clarify": false
+},
+{
+"id": "stop-t3",
+"local_ok": true,
+"cloud_ok": true,
+"cloud_code_in_clarify": false
+},
+{
+"id": "repair-t1",
+"local_ok": true,
+"cloud_ok": true,
+"cloud_code_in_clarify": false
+},
+{
+"id": "repair-t2",
+"local_ok": true,
+"cloud_ok": true,
+"cloud_code_in_clarify": false
+},
+{
+"id": "repair-t3",
+"local_ok": true,
+"cloud_ok": false,
+"cloud_code_in_clarify": false
+},
+{
+"id": "water-t1",
+"local_ok": true,
+"cloud_ok": true,
+"cloud_code_in_clarify": false
+},
+{
+"id": "water-t2",
+"local_ok": true,
+"cloud_ok": false,
+"cloud_code_in_clarify": false
+},
+{
+"id": "water-t3",
+"local_ok": false,
+"cloud_ok": false,
+"cloud_code_in_clarify": false
+},
+{
+"id": "farm-t1",
+"local_ok": true,
+"cloud_ok": false,
+"cloud_code_in_clarify": false
+},
+{
+"id": "farm-t2",
+"local_ok": true,
+"cloud_ok": true,
+"cloud_code_in_clarify": false
+},
+{
+"id": "farm-t3",
+"local_ok": true,
+"cloud_ok": false,
+"cloud_code_in_clarify": false
+},
+{
+"id": "warehouse-t1",
+"local_ok": true,
+"cloud_ok": true,
+"cloud_code_in_clarify": false
+},
+{
+"id": "warehouse-t2",
+"local_ok": true,
+"cloud_ok": true,
+"cloud_code_in_clarify": false
+},
+{
+"id": "warehouse-t3",
+"local_ok": true,
+"cloud_ok": false,
+"cloud_code_in_clarify": false
+},
+{
+"id": "shelter-t1",
+"local_ok": true,
+"cloud_ok": true,
+"cloud_code_in_clarify": false
+},
+{
+"id": "shelter-t2",
+"local_ok": true,
+"cloud_ok": false,
+"cloud_code_in_clarify": false
+},
+{
+"id": "shelter-t3",
+"local_ok": true,
+"cloud_ok": false,
+"cloud_code_in_clarify": false
+},
+{
+"id": "solar-t1",
+"local_ok": true,
+"cloud_ok": false,
+"cloud_code_in_clarify": false
+},
+{
+"id": "solar-t2",
+"local_ok": true,
+"cloud_ok": false,
+"cloud_code_in_clarify": false
+},
+{
+"id": "solar-t3",
+"local_ok": false,
+"cloud_ok": false,
+"cloud_code_in_clarify": false
+},
+{
+"id": "workshop-t1",
+"local_ok": true,
+"cloud_ok": true,
+"cloud_code_in_clarify": false
+},
+{
+"id": "workshop-t2",
+"local_ok": true,
+"cloud_ok": false,
+"cloud_code_in_clarify": false
+},
+{
+"id": "workshop-t3",
+"local_ok": true,
+"cloud_ok": false,
+"cloud_code_in_clarify": false
+},
+{
+"id": "night-lamp-t1",
+"local_ok": true,
+"cloud_ok": false,
+"cloud_code_in_clarify": false
+},
+{
+"id": "night-lamp-t2",
+"local_ok": true,
+"cloud_ok": true,
+"cloud_code_in_clarify": false
+},
+{
+"id": "night-lamp-t3",
+"local_ok": true,
+"cloud_ok": false,
+"cloud_code_in_clarify": false
+},
+{
+"id": "program-workshop-t1",
+"local_ok": true,
+"cloud_ok": true,
+"cloud_code_in_clarify": false
+},
+{
+"id": "program-workshop-t2",
+"local_ok": true,
+"cloud_ok": true,
+"cloud_code_in_clarify": false
+},
+{
+"id": "program-workshop-t3",
+"local_ok": true,
+"cloud_ok": false,
+"cloud_code_in_clarify": false
+},
+{
+"id": "fix-cart2-t1",
+"local_ok": true,
+"cloud_ok": true,
+"cloud_code_in_clarify": false
+},
+{
+"id": "fix-cart2-t2",
+"local_ok": false,
+"cloud_ok": false,
+"cloud_code_in_clarify": false
+},
+{
+"id": "fix-cart2-t3",
+"local_ok": true,
+"cloud_ok": false,
+"cloud_code_in_clarify": false
+},
+{
+"id": "open-report-t1",
+"local_ok": true,
+"cloud_ok": true,
+"cloud_code_in_clarify": false
+},
+{
+"id": "open-report-t2",
+"local_ok": true,
+"cloud_ok": true,
+"cloud_code_in_clarify": false
+},
+{
+"id": "open-report-t3",
+"local_ok": true,
+"cloud_ok": true,
+"cloud_code_in_clarify": false
+},
+{
+"id": "log-machine-t1",
+"local_ok": true,
+"cloud_ok": true,
+"cloud_code_in_clarify": false
+},
+{
+"id": "log-machine-t2",
+"local_ok": true,
+"cloud_ok": true,
+"cloud_code_in_clarify": false
+},
+{
+"id": "log-machine-t3",
+"local_ok": true,
+"cloud_ok": false,
+"cloud_code_in_clarify": false
+},
+{
+"id": "log-building-t1",
+"local_ok": true,
+"cloud_ok": true,
+"cloud_code_in_clarify": false
+},
+{
+"id": "log-building-t2",
+"local_ok": true,
+"cloud_ok": true,
+"cloud_code_in_clarify": false
+},
+{
+"id": "log-building-t3",
+"local_ok": true,
+"cloud_ok": false,
+"cloud_code_in_clarify": false
+},
+{
+"id": "grow-list-t1",
+"local_ok": true,
+"cloud_ok": true,
+"cloud_code_in_clarify": false
+},
+{
+"id": "grow-list-t2",
+"local_ok": true,
+"cloud_ok": false,
+"cloud_code_in_clarify": false
+},
+{
+"id": "grow-list-t3",
+"local_ok": true,
+"cloud_ok": false,
+"cloud_code_in_clarify": false
+},
+{
+"id": "list-sites-t1",
+"local_ok": true,
+"cloud_ok": true,
+"cloud_code_in_clarify": false
+},
+{
+"id": "list-sites-t2",
+"local_ok": false,
+"cloud_ok": false,
+"cloud_code_in_clarify": false
+},
+{
+"id": "list-sites-t3",
+"local_ok": true,
+"cloud_ok": true,
+"cloud_code_in_clarify": false
+},
+{
+"id": "build-comms-t1",
+"local_ok": true,
+"cloud_ok": true,
+"cloud_code_in_clarify": false
+},
+{
+"id": "build-comms-t2",
+"local_ok": true,
+"cloud_ok": false,
+"cloud_code_in_clarify": false
+},
+{
+"id": "build-comms-t3",
+"local_ok": true,
+"cloud_ok": true,
+"cloud_code_in_clarify": false
+},
+{
+"id": "decode-radio-t1",
+"local_ok": false,
+"cloud_ok": true,
+"cloud_code_in_clarify": false
+},
+{
+"id": "decode-radio-t2",
+"local_ok": true,
+"cloud_ok": true,
+"cloud_code_in_clarify": false
+},
+{
+"id": "decode-radio-t3",
+"local_ok": true,
+"cloud_ok": true,
+"cloud_code_in_clarify": false
+},
+{
+"id": "nadia-dawn-t1",
+"local_ok": true,
+"cloud_ok": true,
+"cloud_code_in_clarify": false
+},
+{
+"id": "nadia-dawn-t2",
+"local_ok": true,
+"cloud_ok": false,
+"cloud_code_in_clarify": false
+},
+{
+"id": "nadia-dawn-t3",
+"local_ok": true,
+"cloud_ok": true,
+"cloud_code_in_clarify": false
+},
+{
+"id": "find-mechanic-t1",
+"local_ok": true,
+"cloud_ok": true,
+"cloud_code_in_clarify": false
+},
+{
+"id": "find-mechanic-t2",
+"local_ok": true,
+"cloud_ok": false,
+"cloud_code_in_clarify": false
+},
+{
+"id": "find-mechanic-t3",
+"local_ok": true,
+"cloud_ok": true,
+"cloud_code_in_clarify": false
+},
+{
+"id": "build-truck-t1",
+"local_ok": true,
+"cloud_ok": true,
+"cloud_code_in_clarify": false
+},
+{
+"id": "build-truck-t2",
+"local_ok": false,
+"cloud_ok": false,
+"cloud_code_in_clarify": false
+},
+{
+"id": "build-truck-t3",
+"local_ok": false,
+"cloud_ok": true,
+"cloud_code_in_clarify": false
+},
+{
+"id": "far-valley-t1",
+"local_ok": false,
+"cloud_ok": true,
+"cloud_code_in_clarify": false
+},
+{
+"id": "far-valley-t2",
+"local_ok": true,
+"cloud_ok": false,
+"cloud_code_in_clarify": false
+},
+{
+"id": "far-valley-t3",
+"local_ok": true,
+"cloud_ok": false,
+"cloud_code_in_clarify": false
+},
+{
+"id": "concept-sequence-t1",
+"local_ok": true,
+"cloud_ok": true,
+"cloud_code_in_clarify": false
+},
+{
+"id": "concept-sequence-t2",
+"local_ok": false,
+"cloud_ok": true,
+"cloud_code_in_clarify": false
+},
+{
+"id": "concept-sequence-t3",
+"local_ok": true,
+"cloud_ok": true,
+"cloud_code_in_clarify": false
+},
+{
+"id": "concept-loop-t1",
+"local_ok": true,
+"cloud_ok": true,
+"cloud_code_in_clarify": false
+},
+{
+"id": "concept-loop-t2",
+"local_ok": false,
+"cloud_ok": true,
+"cloud_code_in_clarify": false
+},
+{
+"id": "concept-loop-t3",
+"local_ok": true,
+"cloud_ok": true,
+"cloud_code_in_clarify": false
+}
+]

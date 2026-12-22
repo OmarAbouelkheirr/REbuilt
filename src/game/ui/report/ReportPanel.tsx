@@ -3,7 +3,11 @@ import { play } from '../../audio/sfx';
 import { castName } from '../../assistant/profile';
 import { loadVault } from '../../content/scriptVault';
 import { displayPlace, t, useI18n } from '../../i18n';
-import { displayMachineName, translateSimText } from '../../i18n/content';
+import {
+  displayMachineName,
+  displaySettlerName,
+  translateSettlerStatus,
+} from '../../i18n/content';
 import { BALANCE, BUILDING_DEFS, PROFESSION_META } from '../../sim/defs';
 import type { Building, Profession } from '../../sim/types';
 import type { GameWorld } from '../../sim/world';
@@ -967,18 +971,14 @@ export function ReportPanel({ world }: { world: GameWorld }) {
               {world.settlers.map((s) => {
                 const meta = PROFESSION_META[s.profession];
                 const settlerLabel =
-                  s.role !== 'settler'
-                    ? castName(s.role)
-                    : s.name === 'Nadia'
-                      ? t('cast.nadia.name', undefined, s.name)
-                      : s.name;
+                  s.role !== 'settler' ? castName(s.role) : displaySettlerName(s.name);
                 return (
                   <div key={s.id} className={`rep-person-row ${s.hungry ? 'is-hungry' : ''}`}>
                     <span className="rep-p-badge">
                       {meta.emoji} {t(`profession.${s.profession}.label`, undefined, meta.label)}
                     </span>
                     <b>{settlerLabel}</b>
-                    <span className="rep-p-status">{translateSimText(s.status)}</span>
+                    <span className="rep-p-status">{translateSettlerStatus(s.status, s)}</span>
                     {s.hungry && <span className="rep-pill is-rust">{t('wl.hungry')}</span>}
                     <button
                       type="button"

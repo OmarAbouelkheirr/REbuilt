@@ -121,6 +121,7 @@ function applyLesson(w: GameWorld, l: PendingLesson): void {
     // Fill the Hub completely so `if hub is full:` triggers before `drop all` overflows.
     const hub = w.buildings.find((b) => b.type === 'hub');
     if (hub) hub.stock.materials += w.freeSpace(hub);
+    w.flags.add('cond_hub_drill');
   }
   if (m.state === 'running') w.stopMachine(m.id);
   // The player's own code is the starting point: never overwrite it with pre-written lesson code.
@@ -513,6 +514,7 @@ export const MISSIONS: MissionDef[] = [
           'Check before dropping: "if hub is full:" then wait or stop, "else:" drop all.',
         ],
         onDone: (w) => {
+          w.flags.delete('cond_hub_drill');
           w.workOrders.offer(w, 'lamp-night');
         },
       },

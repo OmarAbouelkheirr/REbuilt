@@ -207,6 +207,8 @@ export const arEgContent: TranslationDict = {
   'binfo.need.power.label': 'كهربا {kw} kW',
   'binfo.need.power.short': 'مفيش كهربا',
   'binfo.need.power.fix': 'الكهربا مش مكفية (المنتج {produced} kW، المطلوب {demand} kW). ابني ألواح شمسية.',
+  'binfo.need.power.unpowered':
+    'مفيش كهربا واصلة للمبنى ده دلوقتي (الشبكة {produced} kW، الاستهلاك {demand} kW). راجع المولّد أو ابني ألواح شمسية.',
   'binfo.need.water.label': 'المياه',
   'binfo.need.water.short': 'مفيش مياه',
   'binfo.need.water.fix': 'مفيش مياه. ابني {dep} واتأكد إن واصلها كهربا.',

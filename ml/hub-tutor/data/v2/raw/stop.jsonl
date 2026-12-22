@@ -1,0 +1,14 @@
+{"kind": "step", "question": "what do i do about that moving cart", "reply": "Click the runaway Hauler on the valley road, then press Stop it in the inspector.", "origin": "v1"}
+{"kind": "step", "question": "how do i stop the runaway hauler", "reply": "Select the runaway Hauler as it rolls down the road and hit Stop it inside the inspector panel.", "origin": "v1"}
+{"kind": "step", "question": "where is the stop button", "reply": "Click the runaway Hauler on the road first, and you will see the Stop it button in the inspector.", "origin": "v1"}
+{"kind": "step", "question": "its moving too fast what do i click", "reply": "Click the runaway Hauler right on the road to open its inspector, then press Stop it.", "origin": "v1"}
+{"kind": "step", "question": "whats my next step here", "reply": "Time to halt that runaway Hauler! Spot it on the road, click on it, and use Stop it.", "origin": "v1"}
+{"kind": "step", "question": "do i need to code it to stop", "reply": "No coding needed for this step—just click the runaway Hauler on the road and press Stop it in the inspector.", "origin": "v1"}
+{"kind": "step", "question": "where is the hauler", "reply": "Look along the valley road for the runaway Hauler, click it, and press Stop it in the inspector.", "origin": "v1"}
+{"kind": "step", "question": "how much does it cost to stop the hauler", "reply": "I do not have any cost listed for stopping it—just click the runaway Hauler on the road and press Stop it. Repairing it afterward costs 2 Materials.", "origin": "v1"}
+{"kind": "step", "question": "why does it keep going back and forth on the road", "reply": "It is stuck repeating two road moves forever because of its old MERIDIAN route program. Click it on the road and press Stop it.", "origin": "v2"}
+{"kind": "step", "question": "what do i do right after stopping it", "reply": "Once you stop the hauler, the next step is repairing it for 2 Materials before you reprogram it.", "origin": "v2"}
+{"kind": "step", "question": "can i repair it while it is still moving", "reply": "No, you must stop the hauler first before you can repair or reprogram it. Click it on the road and press Stop it.", "origin": "v2"}
+{"kind": "step", "question": "how long has that hauler been looping on the road", "reply": "I do not have the exact time it has been looping listed here, only that its old MERIDIAN route keeps repeating two moves. Click it and press Stop it.", "origin": "v2"}
+{"kind": "step", "question": "will the runaway hauler crash into settlers", "reply": "I do not have any detail about it hitting settlers. To deal with it, click the runaway Hauler on the valley road and press Stop it.", "origin": "v2"}
+{"kind": "step", "question": "can i rename the hauler before stopping it", "reply": "I do not have any renaming option listed here. First click the runaway Hauler on the road and press Stop it in the inspector.", "origin": "v2"}

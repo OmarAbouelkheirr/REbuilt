@@ -4,7 +4,7 @@ import { sampleWorldHeight } from '../../../world/mapTerrain';
 import { labelView, projectToScreen } from '../../scene/labelProjection';
 import { castName } from '../../assistant/profile';
 import { displayPlace, displayQuotedText, t, useCodeLanguage, useLocale } from '../../i18n';
-import { buildingTypeLabel, displayMachineName, professionLabel } from '../../i18n/content';
+import { buildingTypeLabel, displayMachineName, displaySettlerName, professionLabel } from '../../i18n/content';
 import type { GameWorld } from '../../sim/world';
 import { useGame } from '../../store';
 import { describeBuilding } from '../terminals/buildingInfo';
@@ -132,7 +132,7 @@ export function WorldLabels({ world }: { world: GameWorld }) {
                       size={15}
                     />
                     {sel
-                      ? `${s.role !== 'settler' ? castName(s.role) : s.name === 'Nadia' ? t('cast.nadia.name', undefined, s.name) : s.name} · ${s.canWork ? professionLabel(s.profession) : t('wl.resident', undefined, 'Resident')}`
+                      ? `${s.role !== 'settler' ? castName(s.role) : displaySettlerName(s.name)} · ${s.canWork ? professionLabel(s.profession) : t('wl.resident', undefined, 'Resident')}`
                       : t('wl.hungry', undefined, 'Hungry')}
                   </div>
                 )}

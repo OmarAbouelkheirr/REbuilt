@@ -14,7 +14,13 @@ import {
 } from '../../journey/snapshot';
 import { exitJourney, getJourneySnapshot } from '../../journey/sessionBridge';
 import { displayPlace, t, useLocale } from '../../i18n';
-import { buildingTypeLabel, missionTitle, resourceLabel } from '../../i18n/content';
+import {
+  buildingTypeLabel,
+  displayMachineName,
+  displayProgramName,
+  missionTitle,
+  resourceLabel,
+} from '../../i18n/content';
 import { loadLearningJournal } from '../../report/learningJournal';
 import type { EntityRef } from '../../sim/types';
 import { useGame } from '../../store';
@@ -281,8 +287,8 @@ export function JourneyScreen() {
         key: `m:${m.id}`,
         ref: { kind: 'machine', id: m.id },
         icon: 'hauler',
-        title: m.name,
-        subtitle: prog ? prog.name : t('journey.card.unavailable', undefined, 'Unavailable'),
+        title: displayMachineName(m.name),
+        subtitle: prog ? displayProgramName(prog.name) : t('journey.card.unavailable', undefined, 'Unavailable'),
         hasCode: Boolean(prog),
       });
     }

@@ -1,0 +1,8 @@
+{"kind": "guide", "question": "what does mara want built", "reply": "The Hub is filling up, so Mara wants a Warehouse for +240 storage. Open the Shop (B) and build one for 24 Materials."}
+{"kind": "guide", "question": "how much storage does a warehouse add", "reply": "A Warehouse adds +240 storage and costs 24 Materials in the Shop (B). Once built, open its Program and press Run."}
+{"kind": "guide", "question": "whats the cost of a warehouse", "reply": "It takes 24 Materials from the Shop (B). You can also have Cart-1 help deliver with \"go to building site\" and \"drop all\"!"}
+{"kind": "guide", "question": "i finished building the warehouse now what", "reply": "Click the Warehouse, open Program, add a line like say \"Warehouse ready\", and press Run."}
+{"kind": "guide", "question": "how can cart 1 help build the warehouse faster", "reply": "Give Cart-1 \"go to building site\" and \"drop all\"—it will automatically deliver Materials to whichever site needs them next!"}
+{"kind": "guide", "question": "what do i put in the warehouse code", "reply": "Open Program on the Warehouse, write something like say \"Warehouse ready\", and hit Run."}
+{"kind": "guide", "question": "how much power does the warehouse need", "reply": "The power cost is not shown here—what is listed is 24 Materials in the Shop (B) for +240 storage, then opening Program and pressing Run."}
+{"kind": "guide", "question": "hub is getting full what should i do", "reply": "Press B to open the Shop and place a Warehouse (24 Materials) for +240 extra storage, then click it to program and run it."}

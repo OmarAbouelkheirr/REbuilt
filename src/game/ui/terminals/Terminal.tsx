@@ -12,7 +12,7 @@ import {
 } from '../editors/pilot';
 import { localizeQuickFixLabel, localizeScriptError } from '../editors/scriptErrorI18n';
 import { displayCode, displayInlineCode, displayPlace, t, tp, useCodeLanguage, useLocale } from '../../i18n';
-import { displayMachineName } from '../../i18n/content';
+import { displayMachineName, displayProgramName } from '../../i18n/content';
 import { buildCartPrediction, shouldPredictBeforeRun } from '../editors/cartPrediction';
 import { cardsToSource } from '../editors/cards';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
@@ -874,7 +874,7 @@ function ProgramPicker({ world, machine }: { world: GameWorld; machine: Machine 
         {!current && <option value="">{t('term.chooseProgram', undefined, 'Choose a program…')}</option>}
         {programs.map((p) => (
           <option key={p.id} value={p.id}>
-            {p.name}
+            {displayProgramName(p.name)}
             {p.machineIds.length > 1
               ? t('term.machinesCount', { count: p.machineIds.length }, ` (${p.machineIds.length} machines)`)
               : ''}
@@ -1587,6 +1587,24 @@ function Watch({
     world.flags.add('used_rewind');
   };
 
+const ARABIC_RUN_RE =
+  /([\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF][\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF0-9_\u0640\u0660-\u0669]*)/g;
+
+/** Isolates Arabic runs in LTR Watch code/values without mutating the underlying source text. */
+function renderBidiIsolated(text: string): React.ReactNode {
+  if (!ARABIC_RUN_RE.test(text)) return text;
+  ARABIC_RUN_RE.lastIndex = 0;
+  return text.split(ARABIC_RUN_RE).map((part, idx) =>
+    idx % 2 === 1 ? (
+      <bdi key={idx} dir="rtl">
+        {part}
+      </bdi>
+    ) : (
+      part
+    ),
+  );
+}
+
   return (
     <section className="term-watch" aria-label={t('term.watch.aria', undefined, 'Watch')}>
       <div className="watch-grid">
@@ -1614,7 +1632,7 @@ function Watch({
         <div className="watch-vars">
           {vars.map(([k, v]) => (
             <span key={k} className="var-chip">
-              {k} = <b>{v}</b>
+              <bdi>{k}</bdi> = <b>{renderBidiIsolated(v)}</b>
             </span>
           ))}
         </div>
@@ -1644,8 +1662,10 @@ function Watch({
         {(entry ? [entry] : recent).map((h) => (
           <li key={h.seq}>
             <span className="h-line">{h.line}</span>
-            <code className="h-code">{sourceLines[h.line - 1]?.trim() ?? ''}</code>
-            {h.result !== 'done' && <span className="h-result">{watchResult(h.result, codeLang)}</span>}
+            <code className="h-code">{renderBidiIsolated(sourceLines[h.line - 1]?.trim() ?? '')}</code>
+            {h.result !== 'done' && (
+              <span className="h-result">{renderBidiIsolated(watchResult(h.result, codeLang))}</span>
+            )}
           </li>
         ))}
         {history.length === 0 && (

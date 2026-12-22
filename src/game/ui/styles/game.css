@@ -271,15 +271,16 @@ kbd {
   border-image: url('../kit/btn-rectangle-green.svg') 12 12 16 fill stretch;
   color: var(--ui-ink);
 }
-.kit-teal,
+.kit-teal {
+  border-image: url('../kit/btn-rectangle-teal.svg') 12 12 16 fill stretch;
+  color: var(--ui-ink);
+  text-shadow: none;
+}
 .kit-rust,
 .kit-blue,
 .kit-steel {
   color: var(--ui-text-light);
   text-shadow: 0 1px 1.5px color-mix(in srgb, var(--ui-ink) 60%, transparent);
-}
-.kit-teal {
-  border-image: url('../kit/btn-rectangle-teal.svg') 12 12 16 fill stretch;
 }
 .kit-rust {
   border-image: url('../kit/btn-rectangle-rust.svg') 12 12 16 fill stretch;
@@ -1123,11 +1124,11 @@ kbd {
   position: absolute;
   top: var(--hud-top);
   right: var(--panel-gap);
-  bottom: var(--hud-bottom);
+  bottom: 4.5rem;
   display: flex;
   flex-direction: column;
   width: min(26rem, calc(100% - var(--panel-gap) * 2));
-  max-height: calc(100% - var(--hud-top) - var(--hud-bottom));
+  max-height: calc(100% - var(--hud-top) - 4.5rem);
   overflow: hidden;
   animation: pop-in 0.2s ease-out;
 }
@@ -1163,7 +1164,7 @@ kbd {
 }
 .sheet-body {
   flex: 1;
-  padding: 0.8rem 1rem 1rem;
+  padding: 0.8rem 1rem 1.4rem;
   overflow-x: hidden;
   overflow-y: auto;
 }
@@ -4462,13 +4463,23 @@ kbd {
 
 .goal-checklist {
   margin: 0;
-  padding: 0.5rem 0.7rem;
+  padding: 0.45rem 0.65rem 0.75rem;
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
-  max-height: min(46vh, 24rem);
+  gap: 0.3rem;
+  max-height: min(56vh, 30rem);
   overflow-y: auto;
+  scrollbar-width: thin;
+}
+@media (max-height: 800px) {
+  .goal-checklist {
+    max-height: calc(100vh - var(--topbar-h) - 10.5rem);
+    gap: 0.25rem;
+  }
+  .goal-checklist li {
+    padding: 0.36rem 0.5rem;
+  }
 }
 .goal-checklist li {
   display: flex;
@@ -6645,14 +6656,16 @@ body:has(.terminal) .log-console {
 }
 .bstore-io-box {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.32rem;
+  gap: 0.24rem 0.32rem;
   padding: 0.3rem 0.48rem;
   border: 1.5px solid color-mix(in srgb, var(--ui-ink) 22%, transparent);
   border-radius: 8px;
   background: var(--ui-card-deep);
   font-size: 0.72rem;
   font-weight: 700;
+  line-height: 1.25;
   color: var(--ui-ink);
 }
 .bstore-io-box small {
@@ -6669,9 +6682,8 @@ body:has(.terminal) .log-console {
 .bstore-io-in,
 .bstore-io-out {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .bstore-io-out {
   color: var(--ui-teal-dark);
@@ -6688,12 +6700,16 @@ body:has(.terminal) .log-console {
   margin-top: auto;
 }
 .bstore-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.22rem;
   padding: 0.14rem 0.44rem;
   border: 1.5px solid color-mix(in srgb, var(--ui-ink) 28%, transparent);
   border-radius: 6px;
   background: var(--ui-card-deep);
   font: 700 0.71rem var(--font-body);
   color: var(--ui-ink);
+  white-space: nowrap;
 }
 .bstore-chip.is-good {
   background: color-mix(in srgb, var(--ui-teal-light) 55%, var(--ui-card));
@@ -9083,6 +9099,27 @@ body:has(.terminal .cart-lab) .asst-nudge.is-in-terminal {
 }
 .toasts {
   z-index: 95;
+}
+.toasts.is-bottom {
+  top: auto;
+  bottom: 1rem;
+}
+
+/* Bilingual CodeMirror bidi isolation marks (pure rendering, no source mutation). */
+.cm-bidi-rtl {
+  direction: rtl;
+  unicode-bidi: isolate;
+}
+.cm-bidi-auto {
+  unicode-bidi: isolate;
+}
+
+/* Keep settler/machine speech bubbles above background building alert pins. */
+.wl-anchor:has(.wl-alert-pin) {
+  z-index: 2;
+}
+.wl-anchor:has(.wl-bubble) {
+  z-index: 6;
 }
 
 @keyframes sheet-scale-in {

@@ -518,6 +518,12 @@ html.is-rtl kbd {
   text-align: center;
 }
 
+/* Keep Arabic placeholder punctuation natural inside the LTR A-Z radio decoder input. */
+html.is-rtl .radio-word-input::placeholder {
+  direction: rtl;
+  unicode-bidi: plaintext;
+}
+
 /* CodeMirror inside easy-read keeps LTR mono and readable spacing. */
 html.is-rtl.easy-read .cm-content {
   direction: ltr;

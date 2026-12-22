@@ -1,0 +1,135 @@
+{
+  "mode": "trial",
+  "model_id": "E:\\REBOOT-ML\\models\\qwen2.5-1.5b-instruct",
+  "model_revision": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+  "seed": 42,
+  "hyperparams": {
+    "lora_r": 16,
+    "lora_alpha": 32,
+    "lora_dropout": 0.05,
+    "target_modules": [
+      "q_proj",
+      "k_proj",
+      "v_proj",
+      "o_proj",
+      "gate_proj",
+      "up_proj",
+      "down_proj"
+    ],
+    "lr": 0.0001,
+    "batch_size": 1,
+    "grad_accum": 8,
+    "effective_batch_size": 8,
+    "epochs": 3.0,
+    "max_steps": 30,
+    "max_seq_len": null,
+    "optim": "paged_adamw_8bit",
+    "fp16": true,
+    "bf16": false,
+    "gradient_checkpointing": true
+  },
+  "dataset": {
+    "train_rows": 385,
+    "val_rows": 41,
+    "train_max_seq_len": 300,
+    "val_max_seq_len": 296,
+    "train_truncated": 0,
+    "val_truncated": 0,
+    "prompt_parity_checked_train": 385,
+    "prompt_parity_checked_val": 41
+  },
+  "label_masking_proof": [
+    {
+      "id": "order-01",
+      "total_tokens": 256,
+      "masked_prompt_tokens": 220,
+      "unmasked_assistant_tokens": 36,
+      "decoded_unmasked_labels": "Cart-1 needs to haul Materials to the Central Hub, but its steps are mixed up. Try pressing Run and see where it halts. Which moment goes wrong?<|im_end|>\n",
+      "reference": "Cart-1 needs to haul Materials to the Central Hub, but its steps are mixed up. Try pressing Run and see where it halts. Which moment goes wrong?"
+    },
+    {
+      "id": "order-02",
+      "total_tokens": 263,
+      "masked_prompt_tokens": 222,
+      "unmasked_assistant_tokens": 41,
+      "decoded_unmasked_labels": "Something in Cart-1's routine is out of order, so the trip breaks down. Run the plan and follow Cart-1 across the yard. What does it try to do too early?<|im_end|>\n",
+      "reference": "Something in Cart-1's routine is out of order, so the trip breaks down. Run the plan and follow Cart-1 across the yard. What does it try to do too early?"
+    },
+    {
+      "id": "order-03",
+      "total_tokens": 255,
+      "masked_prompt_tokens": 222,
+      "unmasked_assistant_tokens": 33,
+      "decoded_unmasked_labels": "Your job is to get Cart-1 delivering Materials to the Hub smoothly. Hit Run first and watch its path closely. Where does the trip fall apart?<|im_end|>\n",
+      "reference": "Your job is to get Cart-1 delivering Materials to the Hub smoothly. Hit Run first and watch its path closely. Where does the trip fall apart?"
+    }
+  ],
+  "initial_eval_loss": 3.3004,
+  "train_runtime_seconds": 107.51,
+  "steps_completed": 30,
+  "seconds_per_step": 3.584,
+  "steps_per_epoch": 49,
+  "projected_3_epochs_steps": 147,
+  "projected_3_epochs_minutes": 8.78,
+  "train_loss": 2.5824,
+  "best_model_checkpoint": null,
+  "best_eval_loss": null,
+  "best_adapter_dir": null,
+  "vram_mb": {
+    "peak_allocated": 2735.0,
+    "peak_reserved": 3512.0
+  },
+  "log_history": [
+    {
+      "loss": 3.202178192138672,
+      "grad_norm": 2.415578842163086,
+      "learning_rate": 8e-05,
+      "epoch": 0.1038961038961039,
+      "step": 5
+    },
+    {
+      "loss": 2.7196455001831055,
+      "grad_norm": 1.836148738861084,
+      "learning_rate": 9.381533400219318e-05,
+      "epoch": 0.2077922077922078,
+      "step": 10
+    },
+    {
+      "loss": 2.3907358169555666,
+      "grad_norm": 1.6066524982452393,
+      "learning_rate": 7.128896457825364e-05,
+      "epoch": 0.3116883116883117,
+      "step": 15
+    },
+    {
+      "loss": 2.4239990234375,
+      "grad_norm": 1.7548704147338867,
+      "learning_rate": 4.063093427071376e-05,
+      "epoch": 0.4155844155844156,
+      "step": 20
+    },
+    {
+      "loss": 2.391925811767578,
+      "grad_norm": 1.5866705179214478,
+      "learning_rate": 1.3551568628929434e-05,
+      "epoch": 0.5194805194805194,
+      "step": 25
+    },
+    {
+      "loss": 2.3662040710449217,
+      "grad_norm": 2.000196933746338,
+      "learning_rate": 3.9426493427611177e-07,
+      "epoch": 0.6233766233766234,
+      "step": 30
+    },
+    {
+      "train_runtime": 107.3478,
+      "train_samples_per_second": 2.236,
+      "train_steps_per_second": 0.279,
+      "total_flos": 506490114726912.0,
+      "train_loss": 2.5824480692545575,
+      "epoch": 0.6233766233766234,
+      "step": 30
+    }
+  ]
+}
