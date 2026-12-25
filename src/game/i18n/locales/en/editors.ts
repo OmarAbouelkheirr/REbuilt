@@ -74,6 +74,7 @@ export const enEditors: TranslationDict = {
   'scriptErr.buildingCmdOnHauler': '"{cmd}" is a building command, not a hauler command.',
   'scriptErr.alreadyFull': '{name} is already full of {kind}. Drop it first.',
   'scriptErr.buildingFull': 'The {place} is full. {name} still carries {cargo}.',
+  'scriptErr.placeFull': 'The {place} is full.',
   'scriptErr.notStorageBuilding': '"{dest}" is not a storage building (try "hub" or "warehouse").',
   'scriptErr.nadiaNeedsQuotes': '"{name}" needs one text in quotes, like {example}.',
   'scriptErr.nadiaBringInvalid': 'Nadia can bring "scrap" or "food", not "{arg}".',
@@ -353,7 +354,7 @@ export const enEditors: TranslationDict = {
 
   'pilot.blockGoal.variables':
     'Set trips above Repeat. Change trips after drop all, then choose trips in the say block.',
-  'pilot.blockGoal.conditions': 'Put stop inside if Hub is full and drop all inside else.',
+  'pilot.blockGoal.conditions': 'The Hub can fill up. Make Cart-1 check it first and drop only when there is room.',
   'pilot.blockGoal.func-define':
     'Add a function block (or drag define). Move the trip inside it, then snap the do block under When Run.',
   'pilot.blockGoal.func-params':
@@ -375,7 +376,7 @@ export const enEditors: TranslationDict = {
   'pilot.tip.loop': 'Repeat the whole trip, including the return to the Hub.',
   'pilot.tip.variables':
     'Initialise trips once, outside Repeat. Replace the fixed message with the variable.',
-  'pilot.tip.conditions': 'Put Stop under the full check and Drop under Else.',
+  'pilot.tip.conditions': 'Look at the drop step. What does Cart-1 need to know just before it?',
   'pilot.tip.water':
     'Go to scraps, pick up materials, go to building site, and drop all. Repeat it to finish faster.',
   'pilot.tip.farm': 'Use a repeat loop from scraps to building site so Cart-1 finishes the Hydro Farm.',

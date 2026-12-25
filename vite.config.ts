@@ -1,4 +1,4 @@
-import { cpSync, mkdirSync } from 'node:fs';
+import { cpSync, mkdirSync, renameSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { defineConfig, type BuildEnvironmentOptions, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
@@ -55,8 +55,9 @@ function copyGameAssets(outDir: string): Plugin {
       // Game builds disable publicDir, so runtime audio and VFX must be copied explicitly.
       cpSync(resolve('public', 'assets', 'audio'), resolve(outDir, 'assets', 'audio'), { recursive: true });
       cpSync(resolve('public', 'assets', 'vfx'), resolve(outDir, 'assets', 'vfx'), { recursive: true });
-      // Hosts serve index.html at /. The game entry is emitted as game.html.
-      cpSync(resolve(outDir, 'game.html'), resolve(outDir, 'index.html'));
+      // Two public addresses: the landing page at / and the game at /play.
+      renameSync(resolve(outDir, 'landing.html'), resolve(outDir, 'index.html'));
+      renameSync(resolve(outDir, 'game.html'), resolve(outDir, 'play.html'));
       cpSync(resolve('public', '_headers'), resolve(outDir, '_headers'));
     },
   };
@@ -77,14 +78,19 @@ export default defineConfig(({ mode }) => {
         outDir: 'dist-game',
         chunkSizeWarningLimit: 900,
         rollupOptions: {
-          input: { game: resolve('game.html') },
+          input: { game: resolve('game.html'), landing: resolve('landing.html') },
           output: { manualChunks },
         },
       }
     : {
         chunkSizeWarningLimit: 900,
         rollupOptions: {
-          input: { main: resolve('index.html'), game: resolve('game.html') },
+          input: {
+            main: resolve('index.html'),
+            game: resolve('game.html'),
+            presentation: resolve('presentation.html'),
+            landing: resolve('landing.html'),
+          },
           output: { manualChunks },
         },
       };
@@ -108,7 +114,7 @@ export default defineConfig(({ mode }) => {
     // Only the real pages are dependency-scan entries. Without this, Vite also scans every HTML file
     // in the tree, including the extension pages inside the presentation's browser profile.
     optimizeDeps: {
-      entries: ['index.html', 'game.html', 'presentation.html'],
+      entries: ['index.html', 'game.html', 'presentation.html', 'landing.html'],
     },
     server: {
       port: 5173,

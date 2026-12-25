@@ -144,17 +144,6 @@ test('Part 2 & Part 4: Panel focus hides/restores HUD state, B/P/L/I switch dire
   });
   const transition = await page.locator('[data-hud-slot="goals"]').evaluate((el) => getComputedStyle(el).transitionDuration);
   expect(transition).toBe('0s');
-
-  // Open Parent Report (special design) and verify Close button is on the FAR RIGHT
-  await page.evaluate(async () => {
-    const { useGame } = await import(/* @vite-ignore */ '/src/game/store.ts');
-    useGame.setState({ panel: 'parent-report' });
-  });
-  await expect(page.locator('.atlas-topbar')).toBeVisible({ timeout: 10_000 });
-  const prHead = (await page.locator('.atlas-topbar').boundingBox())!;
-  const prClose = (await page.locator('.atlas-top-actions button', { hasText: 'إغلاق' }).boundingBox())!;
-  expect(prHead.x + prHead.width - (prClose.x + prClose.width)).toBeLessThan(40);
-  await shot(page, 'parent-report-ar-1366');
 });
 
 test('Part 3 & Addendum: Arabic new-game playtest (Gather, start-gen puzzle, build reason, pump-site, machine names, Workshop Run/reason, Ch9 Find & hints)', async ({

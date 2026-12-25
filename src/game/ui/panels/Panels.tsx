@@ -69,7 +69,6 @@ import {
   type VaultScript,
 } from '../../content/scriptVault';
 import { CHAPTER_PRESETS, jumpToChapter, loadGame, quitToTitle, saveGame, saveInfo } from '../../session';
-import { reportAudienceForAge, reportLabelsForAudience } from '../../report/arabicContent';
 import {
   clearJournalOnNewGameEnabled,
   clearLearningJournal,
@@ -1418,7 +1417,6 @@ export function SettingsPanel({ onClose }: { onClose?: () => void }) {
   const [clearOnNew, setClearOnNew] = useState(() => clearJournalOnNewGameEnabled());
   const bridge = getAssistantBridge();
   const assistant = useSyncExternalStore(bridge.subscribe, bridge.getSnapshot, bridge.getSnapshot);
-  const reportLabels = reportLabelsForAudience(reportAudienceForAge(profile.age_band));
 
   const commitProfile = (patch: Partial<typeof profile>) => {
     updateProfile(patch);
@@ -1632,13 +1630,6 @@ export function SettingsPanel({ onClose }: { onClose?: () => void }) {
               {t('settings.memoryCleared', undefined, 'Assistant memory cleared.')}
             </p>
           )}
-          <button
-            type="button"
-            className="kit kit-cream"
-            onClick={() => useGame.setState({ panel: 'parent-report' })}
-          >
-            {locale === 'ar-EG' ? reportLabels.buttonAr : reportLabels.buttonEn}
-          </button>
           <label className="toggle">
             <input
               type="checkbox"
@@ -1731,8 +1722,6 @@ export function ChapterSelectPanel({ onClose }: { onClose: () => void }) {
 export function PauseMenu() {
   const locale = useLocale();
   const [sub, setSub] = useState<'menu' | 'settings' | 'chapters'>('menu');
-  const profile = useGame((s) => s.profile);
-  const reportLabels = reportLabelsForAudience(reportAudienceForAge(profile.age_band));
   const info = saveInfo();
   if (sub === 'settings') return <SettingsPanel onClose={() => setSub('menu')} />;
   if (sub === 'chapters') return <ChapterSelectPanel onClose={() => setSub('menu')} />;
@@ -1759,14 +1748,6 @@ export function PauseMenu() {
         </button>
         <button className="kit kit-cream kit-wide" onClick={() => setSub('settings')}>
           {t('pause.settings', undefined, 'Settings')}
-        </button>
-        <button
-          type="button"
-          className="kit kit-teal kit-wide"
-          data-testid="open-parent-report"
-          onClick={() => useGame.setState({ panel: 'parent-report' })}
-        >
-          {locale === 'ar-EG' ? reportLabels.buttonAr : reportLabels.buttonEn}
         </button>
         <button
           className="kit kit-rust kit-wide"

@@ -24,9 +24,10 @@ import { STYLE_TOKENS } from '../../style/tokens';
 import { RebootWorldMap } from '../../world/RebootWorldMap';
 import { CHAPTER_PINS } from '../content';
 import { useDeck } from '../deck';
-import { cartDelivered, ground, stage } from './director';
+import { cartDelivered, cartOf, ground, stage } from './director';
 import { InkPass } from './InkPass';
-import { Flows, GHOST_SITES, Ghosts, Packet, Pins } from './Marks';
+import { Metropolis } from './Metropolis';
+import { Flows, GHOST_SITES, Ghosts, Pins, Spread } from './Marks';
 import { Sign } from './Sign';
 import { StageCamera } from './StageCamera';
 
@@ -53,6 +54,8 @@ function StageDriver({ world }: { world: GameWorld }) {
     stage.flows = toward(stage.flows, stage.flowsGoal, 0.8);
     stage.pins = toward(stage.pins, stage.pinsGoal, 0.7);
     stage.ghosts = toward(stage.ghosts, stage.ghostsGoal, 0.8);
+    // Shrinking back to the first camp is a scene change, not something to watch.
+    stage.metro = toward(stage.metro, stage.metroGoal, stage.metroGoal ? stage.metroSpeed : 1.6);
     if (stage.radius !== stage.radiusGoal) {
       const t = Math.min(1, (performance.now() - stage.radiusStart) / stage.radiusTime);
       // Growing: slow bloom, then it runs to the horizon. Shrinking: the reverse.
@@ -119,11 +122,27 @@ const ORDER = [
   'garage',
 ];
 
+/** How much of a building stands between the camera and the followed cart (1 = in the way). */
+function blocks(b: Building): boolean {
+  if (!stage.clear || !stage.world) return false;
+  const cart = cartOf(stage.world);
+  const dx = cart.x - stage.eye.x;
+  const dz = cart.z - stage.eye.z;
+  const len = dx * dx + dz * dz || 1;
+  const t = ((b.x - stage.eye.x) * dx + (b.z - stage.eye.z) * dz) / len;
+  if (t < 0 || t > 1.02) return false;
+  // High above the roof the sight line is free even when it passes over the building.
+  const sight = stage.eye.y + (ground(cart.x, cart.z) + 1.5 - stage.eye.y) * t;
+  if (sight > ground(b.x, b.z) + (b.type === 'hub' || b.type === 'comms' ? 15 : 9)) return false;
+  return Math.hypot(stage.eye.x + dx * t - b.x, stage.eye.z + dz * t - b.z) < (b.type === 'hub' ? 9 : 6.5);
+}
+
 /** A building that grows out of the ground when its beat arrives. */
 function Rising({ b, children }: { b: Building; children: React.ReactNode }) {
   const g = useRef<THREE.Group>(null);
   const amount = useRef(1);
   const wait = useRef(0);
+  const glass = useRef(0);
   const y = ground(b.x, b.z);
   useFrame((_, raw) => {
     const n = g.current;
@@ -141,6 +160,23 @@ function Rising({ b, children }: { b: Building; children: React.ReactNode }) {
     const s = Math.max(0.0001, spring * stage.rise);
     n.visible = t > 0;
     n.scale.set(0.55 + 0.45 * Math.min(1, spring), s, 0.55 + 0.45 * Math.min(1, spring));
+    const goal = blocks(b) ? 1 : 0;
+    if (glass.current === goal) return;
+    glass.current += Math.sign(goal - glass.current) * Math.min(Math.abs(goal - glass.current), dt * 4);
+    const g0 = glass.current;
+    n.traverse((o) => {
+      const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
+      // Only the model's own surfaces (cloned per building); glows and beacons keep their look.
+      if (!m || Array.isArray(m) || !(m instanceof THREE.MeshStandardMaterial)) return;
+      m.userData.solid ??= { opacity: m.opacity, transparent: m.transparent };
+      const solid = m.userData.solid as { opacity: number; transparent: boolean };
+      if (m.transparent !== (g0 > 0 || solid.transparent)) {
+        m.transparent = g0 > 0 || solid.transparent;
+        m.needsUpdate = true;
+      }
+      m.opacity = solid.opacity * (1 - g0 * 0.86);
+      m.depthWrite = g0 < 0.5;
+    });
   });
   return (
     <group ref={g} position={[b.x, y, b.z]}>
@@ -233,23 +269,71 @@ function FarmLight() {
   );
 }
 
+/** Slides whose cards cover most of the valley: it keeps moving there, at a lower rate nobody sees. */
+const COVERED = '.s-inside, .s-arch, .s-doors, .s-try, .s-backup, .pz-full';
+const SLOW_FPS = 30;
+
+/** Asks for each frame: every display frame normally, fewer while cards cover the valley. */
+function Pace() {
+  const invalidate = useThree((s) => s.invalidate);
+  useEffect(() => {
+    let raf = 0;
+    let last = 0;
+    let checked = -Infinity;
+    let covered = false;
+    const tick = (t: number) => {
+      raf = requestAnimationFrame(tick);
+      if (t - checked > 250) {
+        checked = t;
+        covered = document.querySelector(COVERED) !== null;
+      }
+      if (covered && t - last < 1000 / SLOW_FPS - 2) return;
+      last = t;
+      invalidate();
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [invalidate]);
+  return null;
+}
+
 /** Tells the deck once every model is in and its shaders are compiled. */
 function Ready() {
   const frames = useRef(0);
   useFrame(({ gl, scene, camera }) => {
     frames.current += 1;
-    if (frames.current === 2) gl.compile(scene, camera);
+    if (frames.current === 2) {
+      // The ink look draws into a texture, which needs its own version of every shader. Without this the
+      // first blueprint slide stops for seconds in the middle of the talk.
+      const ink = new THREE.WebGLRenderTarget(4, 4);
+      gl.setRenderTarget(ink);
+      gl.compile(scene, camera);
+      gl.setRenderTarget(null);
+      gl.compile(scene, camera);
+      ink.dispose();
+    }
     if (frames.current === 8) useDeck.setState({ ready: true });
   });
   return null;
 }
 
-/** If the graphics card drops the page, reload it on the same beat instead of showing an empty stage. */
+const LOST = 'reboot-deck-lost';
+
+/**
+ * If the graphics card drops the page, reload it on the same beat. A second drop within two minutes means
+ * the computer is out of memory: reloading again would only loop, so StageGuard takes over.
+ */
 function Recover() {
   const gl = useThree((s) => s.gl);
   useEffect(() => {
     const el = gl.domElement;
     const lost = () => {
+      const last = Number(sessionStorage.getItem(LOST) ?? 0);
+      sessionStorage.setItem(LOST, String(Date.now()));
+      if (Date.now() - last < 120_000) {
+        window.dispatchEvent(new Event('stage-lost'));
+        return;
+      }
       const url = new URL(window.location.href);
       url.searchParams.set('beat', String(useDeck.getState().index));
       window.location.replace(url);
@@ -269,7 +353,7 @@ export function Stage({ world }: { world: GameWorld }) {
   const dpr = useMemo<[number, number]>(() => [1, quality === 'high' ? 1.25 : 1], [quality]);
   return (
     <Canvas
-      frameloop={running ? 'always' : 'never'}
+      frameloop={running ? 'demand' : 'never'}
       shadows={{ type: THREE.PCFShadowMap }}
       dpr={dpr}
       gl={{
@@ -280,6 +364,7 @@ export function Stage({ world }: { world: GameWorld }) {
       }}
     >
       <Recover />
+      {running && <Pace />}
       <StageCamera focusRef={focusRef} />
       <StageDriver world={world} />
       <FilmSky />
@@ -304,13 +389,14 @@ export function Stage({ world }: { world: GameWorld }) {
           natureRocksUrl={ASSETS.environment.natureRocks}
         />
         <City world={world} focusRef={focusRef} />
+        <Metropolis />
         <Vfx world={world} reducedMotion={false} />
         <FarmLight />
         <Sign />
         <Flows />
         <Pins />
         <Ghosts />
-        <Packet />
+        <Spread />
         <Ready />
       </Suspense>
     </Canvas>

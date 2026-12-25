@@ -2,40 +2,67 @@ import { useEffect, useState } from 'react';
 import { filmRuntime } from '../game/cinematic/runtime';
 import { GameHud, useGameKeys } from '../game/GameApp';
 import { GameCanvas } from '../game/scene/GameCanvas';
+import { MISSIONS } from '../game/content/missions';
 import { jumpToChapter, saveGame } from '../game/session';
 import type { GameWorld } from '../game/sim/world';
 import { useGame } from '../game/store';
 import { openCode } from '../game/ui/actions';
+import { doneFlag, LEARNED, seenFlag } from '../game/ui/concepts/lessons';
 import { JourneyScreen } from '../game/ui/journey/JourneyScreen';
 import type { LearnerProfile } from '../game/assistant/profile';
-import { FUNCTION, LOOP } from './content';
+import { FUNCTION, LIST, LOOP_FOREVER, TRY } from './content';
 import { useDeck, type LiveId } from './deck';
 import { stage } from './stage/director';
 
 const AMR: LearnerProfile = { name: 'عمرو', age_band: 'under_10', experience: 'first_time' };
-const NOUR: LearnerProfile = { name: 'نور', age_band: '18_plus', experience: 'programmer' };
+const AHMED: LearnerProfile = { name: 'أحمد', age_band: '18_plus', experience: 'programmer' };
+
+/** The program each chapter opens with: the same one as in its recording. */
+const CHAPTER_CODE = { ch5: FUNCTION, ch6: LIST, ch7: TRY };
 
 /** Puts the real game in the exact state each live moment starts from. */
 function prepare(id: LiveId): void {
-  useGame.setState({ profile: id === 'cards' || id === 'hub' || id === 'journey' ? AMR : NOUR });
-  if (id === 'cards' || id === 'hub') {
+  useGame.setState({ profile: id === 'if' || id === 'hub' || id === 'journey' ? AMR : AHMED });
+  if (id === 'if' || id === 'hub') {
     jumpToChapter('3');
-    const w = useGame.getState().world!;
+    const { world: w, director } = useGame.getState();
+    if (!w || !director) return;
     w.setClockTo(9);
-    const cart = w.machines.find((m) => m.name === 'Cart-1');
-    if (id === 'hub' && cart?.programId) {
-      w.setProgramSource(cart.programId, LOOP.replace('4 times', '3 times'));
-      w.runProgram(cart.programId);
+    // The third task of the chapter: loops are known, and the Hub has no room left.
+    const m = MISSIONS.find((x) => x.id === '3');
+    const at = m?.objectives.findIndex((o) => o.id === 'conditions') ?? -1;
+    if (m && at > 0) {
+      const before = m.objectives.slice(0, at);
+      for (const f of ['used_loops', 'used_variables', 'text_editing']) w.flags.add(f);
+      for (const o of before) w.flags.add(`done_${o.id}`);
+      director.s.done = before.map((o) => o.id);
+      director.s.objectiveIndex = at;
+      before[at - 1].onDone?.(w);
+    }
+    const hub = w.buildings.find((x) => x.type === 'hub');
+    if (hub) hub.stock.materials += w.freeSpace(hub);
+    const cart = w.machines.find((x) => x.name === 'Cart-1');
+    if (cart?.programId) {
+      w.setProgramSource(cart.programId, LOOP_FOREVER);
+      if (id === 'hub') w.runProgram(cart.programId);
     }
     if (cart) openCode(w, cart.id);
     if (id === 'hub') useGame.setState({ assistantOpen: true });
-  } else if (id === 'ch5' || id === 'ch8' || id === 'ch9') {
-    jumpToChapter(id[2] as '5' | '8' | '9');
+  } else if (id === 'ch5' || id === 'ch6' || id === 'ch7') {
+    jumpToChapter(id[2] as '5' | '6' | '7');
     const w = useGame.getState().world!;
-    w.setClockTo(id === 'ch8' ? 18.5 : 9);
+    w.setClockTo(9);
+    if (id === 'ch7') {
+      // No room in the warehouse: the first plan fails, and the second one has to work.
+      const store = w.buildings.find((x) => x.type === 'warehouse');
+      if (store) store.stock.materials += w.freeSpace(store);
+      // Room in the Hub for several runs in a row.
+      const hub = w.buildings.find((x) => x.type === 'hub');
+      if (hub) hub.stock.materials = Math.max(0, hub.stock.materials - 40);
+    }
     const cart = w.machines.find((m) => m.name === 'Cart-1');
-    if (id === 'ch5' && cart?.programId) {
-      w.setProgramSource(cart.programId, FUNCTION);
+    if (cart?.programId) {
+      w.setProgramSource(cart.programId, CHAPTER_CODE[id]);
       openCode(w, cart.id);
     }
   } else {
@@ -62,6 +89,10 @@ function prepare(id: LiveId): void {
       useGame.setState({ screen: 'journey' });
     }
   }
+  // Lessons the jump skipped over must not open their cards on top of the moment.
+  const flags = useGame.getState().world?.flags;
+  flags?.add('cart_block_intro');
+  if (flags) for (const k of Object.keys(LEARNED)) if (flags.has(doneFlag(k))) flags.add(seenFlag(k));
   useGame.setState({ toasts: [], cinematic: null });
 }
 

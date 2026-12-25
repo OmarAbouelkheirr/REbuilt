@@ -747,7 +747,7 @@ export const enUi: TranslationDict = {
   'term.step': 'Step',
   'term.stopTitle': 'Stop this machine',
   'term.stop': 'Stop',
-  'term.err.full': 'Why: The Hub’s storage is full. Fix: Add "if hub is not full:" before "drop all", or build a Warehouse.',
+  'term.err.full': 'Why: The Hub’s storage is full, so there was no room to drop. Make Cart-1 check for room first, or build a Warehouse.',
   'term.err.empty':
     'Why: Cart-1 tried to unload or pick up when nothing was there. Fix: Check the order (go to scrap pile → pick up → go to hub → drop all).',
   'term.err.place':
@@ -1062,10 +1062,6 @@ export const enUi: TranslationDict = {
   'bterm.workshop.noWorkers': 'Order active, but no Engineer is working at the Workshop yet.',
   'bterm.workshop.storageFull': 'Order active, but camp storage is full. Build a Warehouse.',
   'bterm.workshop.done': '✓ Order running. Workers keep making Repair Kits.',
-
-  // ── Parent Report Modal chrome ────────────────────────────────────────────
-  'parentReport.print': 'Print / Save PDF',
-  'parentReport.close': 'Close',
 
   // ── Opening Film captions & inserts ───────────────────────────────────────
   'film.titleCard.threeWeeks': 'THREE WEEKS LATER',

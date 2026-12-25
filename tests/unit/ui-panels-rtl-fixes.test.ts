@@ -66,7 +66,6 @@ describe('Part 2: centralized HUD focus rules', () => {
     for (const input of [
       { panel: null, hasTerminal: false, minigame: 'generator' as const, conceptCardOpen: false, onboardingOpen: false },
       { panel: null, hasTerminal: false, minigame: null, conceptCardOpen: true, onboardingOpen: false },
-      { panel: 'parent-report' as const, hasTerminal: false, minigame: null, conceptCardOpen: false, onboardingOpen: false },
     ]) {
       const mode = getHudFocusMode(input);
       expect(mode).toBe('modal');

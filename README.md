@@ -10,7 +10,7 @@
 Start with cards, build with blocks or write code in English or Egyptian Arabic.<br>
 Rebuild a settlement, solve residents’ requests and show someone how your programs keep the city running.
 
-[![Play in your browser](https://img.shields.io/badge/▶_PLAY-in_your_browser-E09F2D?style=for-the-badge&labelColor=24272B)](https://reboot-game.3mora-tech.workers.dev/)
+[![Play in your browser](https://img.shields.io/badge/▶_PLAY-in_your_browser-E09F2D?style=for-the-badge&labelColor=24272B)](https://reboot-game.3mora-tech.workers.dev/play)
 [![Watch the demo](https://img.shields.io/badge/▶_WATCH-3--min_demo-E09F2D?style=for-the-badge&logo=youtube&logoColor=white&labelColor=24272B)](https://youtu.be/527m196pvR4)
 
 ![AI Summit 2026 Hackathon](https://img.shields.io/badge/AI_Summit_2026-Hackathon-24272B?style=flat-square)
@@ -186,7 +186,7 @@ Choose **My Journey (رحلتي)** on the main menu after saving a game. A learn
 
 **Reading the numbers.** The current save and the device's learning journal have different histories. The journal can span multiple games. The help chart groups completed programming tasks by recorded guidance level, with unclassified tasks shown separately. HUB questions and manual hints have their own counts. These measures cannot tell you what percentage of a solution came from AI.
 
-My Journey reads local data without advancing the simulation, writing the save or calling an AI service. The separate in-game [parent report](src/game/report/parentReportAi.ts) can request an optional Arabic paragraph from a structured summary. The screenshots above use an example save.
+My Journey reads local data without advancing the simulation, writing the save or calling an AI service. The screenshots above use an example save.
 
 ## HUB, the AI tutor
 
@@ -354,6 +354,6 @@ docs/            design, production, style and tech documentation
 
 **REBOOT**, built for the AI Summit 2026 Hackathon.
 
-[Play it](https://reboot-game.3mora-tech.workers.dev/) · [Watch the demo](https://youtu.be/527m196pvR4)
+[Play it](https://reboot-game.3mora-tech.workers.dev/play) · [Watch the demo](https://youtu.be/527m196pvR4)
 
 </div>

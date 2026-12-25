@@ -23,3 +23,6 @@ videos/*.mp4
 
 # Python bytecode
 __pycache__/
+
+# Older banner versions (about 1 GB, kept on the local machine only)
+docs/media/banner/archive/

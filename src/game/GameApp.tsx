@@ -32,7 +32,6 @@ import { AssistantPanel } from './ui/panels/AssistantPanel';
 import { Onboarding } from './ui/hud/Onboarding';
 import { FilmOverlay } from './ui/hud/FilmOverlay';
 import { ReportPanel } from './ui/report/ReportPanel';
-import { ParentReportModal } from './ui/report/ParentReportModal';
 import { BuildingTerminal } from './ui/terminals/BuildingTerminal';
 import { OrdersTerminal } from './ui/terminals/OrdersTerminal';
 import { DiscoveryToast } from './ui/hud/LearnedPopup';
@@ -52,7 +51,6 @@ preloadGameModels();
 export function GameApp() {
   const world = useGame((s) => s.world);
   const screen = useGame((s) => s.screen);
-  const panel = useGame((s) => s.panel);
   const settings = useGame((s) => s.settings);
 
   useEffect(() => {
@@ -87,7 +85,7 @@ export function GameApp() {
     const id = window.setInterval(() => {
       const st = useGame.getState();
       if (st.screen !== 'game' || !st.world || st.world.paused) return;
-      if (st.panel === 'pause' || st.panel === 'parent-report') return;
+      if (st.panel === 'pause') return;
       addPlaySeconds(15);
     }, 15_000);
     return () => window.clearInterval(id);
@@ -102,7 +100,6 @@ export function GameApp() {
         <GameCanvas world={world} />
       </div>
       {screen === 'title' ? <TitleScreen /> : screen === 'journey' ? <JourneyScreen /> : <GameHud world={world} />}
-      {panel === 'parent-report' && <ParentReportModal world={world} />}
     </div>
   );
 }
@@ -315,7 +312,6 @@ export function useGameKeys(world: GameWorld | null) {
       if (isTypingTarget(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
       if (
         st.panel === 'pause' ||
-        st.panel === 'parent-report' ||
         st.onboardingOpen ||
         st.cinematic ||
         st.minigame ||

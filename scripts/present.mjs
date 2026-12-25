@@ -1,25 +1,40 @@
 /**
- * Starts the presentation: a local server on port 5190 and a browser window set up for the talk.
+ * Starts the presentation: a local server and a browser window set up for the talk.
  * The browser keeps its own profile, so nothing touches the player's saves in the normal browser.
+ *
+ * `--built` builds the deck first and serves that copy on port 5191: it opens faster and leaves the
+ * development server's work out of the talk. Without it, the development server runs on port 5190.
  */
-import { spawn } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { spawn, spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
 
-const PORT = 5190;
+const BUILT = process.argv.includes('--built');
+const PORT = BUILT ? 5191 : 5190;
 const URL = `http://localhost:${PORT}/presentation.html`;
 const up = () =>
   fetch(URL)
     .then((r) => r.ok)
     .catch(() => false);
 
+// HUB answers live through the hosted server, the same one the published game uses.
+const hub = /^VITE_ASSISTANT_WS_URL=(.+)$/m.exec(readFileSync('.env.game', 'utf8'))?.[1]?.trim();
+
+const vite = 'node_modules/vite/bin/vite.js';
+const env = { VITE_ASSISTANT_WS_URL: hub, ...process.env };
+
+if (BUILT) {
+  const built = spawnSync(process.execPath, [vite, 'build', '--configLoader', 'native'], {
+    stdio: 'inherit',
+    env,
+  });
+  if (built.status !== 0) process.exit(built.status ?? 1);
+}
+
 if (!(await up())) {
-  spawn(
-    process.execPath,
-    ['node_modules/vite/bin/vite.js', '--configLoader', 'native', '--port', String(PORT), '--strictPort'],
-    { stdio: 'inherit' },
-  );
+  const serve = BUILT ? [vite, 'preview', '--configLoader', 'native'] : [vite, '--configLoader', 'native'];
+  spawn(process.execPath, [...serve, '--port', String(PORT), '--strictPort'], { stdio: 'inherit', env });
   for (let i = 0; i < 100 && !(await up()); i++) await wait(200);
 }
 
@@ -31,6 +46,9 @@ const browser = [
 ].find((p) => existsSync(p));
 
 if (browser) {
+  // Temporary files go beside the project: a full system drive makes the browser lose 3D.
+  const temp = resolve('.kiln/tmp/present-temp');
+  mkdirSync(temp, { recursive: true });
   spawn(
     browser,
     [
@@ -44,6 +62,6 @@ if (browser) {
       '--disable-domain-blocking-for-3d-apis',
       `--app=${URL}`,
     ],
-    { detached: true, stdio: 'ignore' },
+    { detached: true, stdio: 'ignore', env: { ...process.env, TEMP: temp, TMP: temp } },
   ).unref();
 } else console.log(`Open ${URL} in Chrome.`);

@@ -182,18 +182,34 @@ export function Window({ at = 0 }: { at?: number }) {
   );
 }
 
-export function Bag({ at = 0 }: { at?: number }) {
+/** A list on its own sheet, ticked one by one. */
+export function Names({
+  list,
+  at = 0,
+  first = 1,
+  gap = 0.5,
+}: {
+  list: string[];
+  at?: number;
+  first?: number;
+  gap?: number;
+}) {
+  const sheet = `M-150 -270 H150 V${list.length * 100 - 230} H-150 Z`;
   return (
     <g>
-      <Tint
-        at={at + 0.9}
-        color="var(--tint-5)"
-        d="M-150 330 C-172 160 -150 40 -96 24 H96 C150 40 172 160 150 330 Z"
-      />
-      <Pen at={at} len={1} w={6} d="M-150 330 C-172 160 -150 40 -96 24 H96 C150 40 172 160 150 330 Z" />
-      <Pen at={at + 0.5} w={6} d="M-44 24 C-48 -34 48 -34 44 24" />
-      <Pen at={at + 0.7} d="M-112 206 H112 V318 H-112 Z M-112 236 H112" />
-      <Pen at={at + 0.9} len={0.3} d="M-14 236 v26 h28 v-26" />
+      <Tint at={at + 0.2} d={sheet} color="var(--sheet, #fff)" opacity={1} />
+      <Pen at={at} w={5} d={sheet} />
+      {list.map((n, i) => (
+        <g key={n} transform={`translate(0 ${-200 + i * 100})`}>
+          <Ink x={124} y={18} size={48} at={at + 0.2 + i * 0.1} anchor="start">
+            {n}
+          </Ink>
+          <Pen at={at + 0.3} w={3} d="M-130 46 H130" />
+          <g transform="translate(-96 0) scale(.52)">
+            <Tick at={first + i * gap} />
+          </g>
+        </g>
+      ))}
     </g>
   );
 }
@@ -220,34 +236,22 @@ export function Wallet({ at = 0 }: { at?: number }) {
   );
 }
 
-export function Phone({ at = 0, messages = false }: { at?: number; messages?: boolean }) {
+/** A glass of tea; the origin is its middle. The sugar goes in as cubes. */
+export function Cup({ at = 0, sugar = 2 }: { at?: number; sugar?: number }) {
   return (
     <g>
-      <Pen
-        at={at}
-        len={1.1}
-        w={7}
-        d="M-190 -350 C-190 -378 -176 -392 -150 -392 H150 C176 -392 190 -378 190 -350 V350 C190 378 176 392 150 392 H-150 C-176 392 -190 378 -190 350 Z"
-      />
-      <Pen at={at + 0.6} len={0.3} w={6} d="M-36 -366 H36" />
-      <Pen at={at + 0.7} w={4} d="M-190 -322 H190 M-190 318 H190" />
-      {messages &&
-        [-60, 80, 220].map((y, i) => (
-          <g key={y}>
-            <Pen
-              at={at + 1 + i * 0.25}
-              w={8}
-              d={`M-20 ${y - 44} H156 V${y + 44} H-60 Q-96 ${y + 44} -96 ${y} Q-96 ${y - 44} -60 ${y - 44} H-20`}
-            />
-            <Pen
-              at={at + 1.2 + i * 0.25}
-              len={0.2}
-              w={14}
-              color="var(--red)"
-              d={`M-52 ${y} H${10 + i * 18}`}
-            />
-          </g>
-        ))}
+      <Tint at={at + 0.7} color="var(--tint-tea, #b4552a)" opacity={0.62} d="M-66 -58 H66 L52 88 H-52 Z" />
+      <Pen at={at} len={0.8} w={6} d="M-76 -96 L-56 96 H56 L76 -96" />
+      <Pen at={at + 0.3} len={0.5} w={4} d="M-68 -58 C-30 -48 30 -68 68 -58" />
+      <Pen at={at + 0.5} len={0.5} w={6} d="M70 -50 C124 -54 122 38 60 40" />
+      <Pen at={at + 0.6} len={0.4} w={6} d="M-104 112 H104" />
+      <Pen at={at + 1} w={4} d="M-22 -122 C-36 -144 -8 -152 -22 -176 M22 -122 C8 -144 36 -152 22 -176" />
+      {Array.from({ length: sugar }, (_, i) => (
+        <g key={i} transform={`translate(${(i - (sugar - 1) / 2) * 46} ${34})`}>
+          <Tint at={at + 1.1 + i * 0.2} color="#fff" opacity={1} d="M-18 -18 H18 V18 H-18 Z" />
+          <Pen at={at + 1.1 + i * 0.2} len={0.3} w={5} color="var(--red)" d="M-18 -18 H18 V18 H-18 Z" />
+        </g>
+      ))}
     </g>
   );
 }

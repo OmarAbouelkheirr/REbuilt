@@ -198,7 +198,7 @@ function explainRuntimeError(message: string): string {
     return t(
       'term.err.full',
       undefined,
-      'Why: The Hub’s storage is full. Fix: Add "if hub is not full:" before "drop all", or build a Warehouse.',
+      'Why: The Hub’s storage is full, so there was no room to drop. Make Cart-1 check for room first, or build a Warehouse.',
     );
   if (m.includes('empty') || m.includes('carrying') || m.includes('nothing'))
     return t(

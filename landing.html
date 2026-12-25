@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>REBOOT · اتعلّم البرمجة وانت بتلعب</title>
+    <meta
+      name="description"
+      content="لعبة بناء مدن 3D بتتعلم فيها البرمجة: رتّب كروت، ركّب بلوكات أو اكتب كود، وشوف المدينة بترجع تشتغل. بالعربي ومن المتصفح."
+    />
+    <meta property="og:title" content="REBOOT · اتعلّم البرمجة وانت بتلعب" />
+    <meta property="og:description" content="كل سطر كود بيرجّع حاجة في المدينة. العب من المتصفح." />
+    <meta property="og:type" content="website" />
+    <meta name="theme-color" content="#0b2338" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%2314222e'/><path d='M12 8v16l12-8z' fill='%23E9A93A'/></svg>"
+    />
+    <style>
+      html, #boot { background: #0b2338; }
+      #boot { position: fixed; inset: 0; z-index: 20; }
+      html.booting { overflow: hidden; }
+    </style>
+    <script>
+      document.documentElement.classList.add('booting');
+    </script>
+    <noscript><style>#boot { display: none; }</style></noscript>
+  </head>
+  <body>
+    <div id="boot" dir="rtl">
+      <div class="shot">
+        <picture><source media="(max-aspect-ratio: 85/100)" srcset="/src/landing/media/boot-tall-dark.webp" /><img class="dark" fetchpriority="high" src="/src/landing/media/boot-wide-dark.webp" alt="" /></picture>
+        <picture><source media="(max-aspect-ratio: 85/100)" srcset="/src/landing/media/boot-tall-lit.webp" /><img class="lit" src="/src/landing/media/boot-wide-lit.webp" alt="" /></picture>
+        <button type="button" class="lot generator" aria-pressed="false" aria-label="نوّر المولّد"><i></i><code dir="ltr">turn on</code></button>
+        <button type="button" class="lot water" aria-pressed="false" aria-label="نوّر المضخة"><i></i><code dir="ltr">pump water</code></button>
+        <button type="button" class="lot workshop" aria-pressed="false" aria-label="نوّر الورشة"><i></i><code dir="ltr">craft repair kit</code></button>
+        <button type="button" class="lot farm" aria-pressed="false" aria-label="نوّر المزرعة"><i></i><code dir="ltr">grow food</code></button>
+        <button type="button" class="lot solar" aria-pressed="false" aria-label="نوّر الألواح الشمسية"><i></i><code dir="ltr">if battery_percent >= 20:</code></button>
+        <button type="button" class="lot hub" aria-pressed="false" aria-label="نوّر المركز"><i></i><code dir="ltr">repeat forever:</code></button>
+      </div>
+      <p class="boot-mark" dir="ltr">REBOOT</p>
+      <div class="boot-foot">
+        <p id="boot-line" role="status">المدينة ضلمة. دوس على مبنى ونوّره.</p>
+        <div class="boot-load"><div class="lane" role="progressbar" aria-label="تحميل المدينة" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div><b id="boot-count" dir="ltr">0%</b></div>
+        <button type="button" id="boot-skip" hidden>ادخل من غير ما تستنى</button>
+      </div>
+    </div>
+    <canvas id="world" aria-hidden="true"></canvas>
+    <div id="chips" aria-hidden="true"></div>
+
+    <header class="nav">
+      <a class="logo" href="#top" dir="ltr">REBOOT</a>
+      <nav aria-label="أقسام الصفحة">
+        <a href="#playground">جرّب بنفسك</a><a href="#levels">المستويات</a><a href="#hub">HUB</a><a href="#chapters">الفصول</a><a href="#team">الفريق</a>
+      </nav>
+      <a class="btn small" data-play>العب</a>
+    </header>
+
+    <main id="top">
+      <section class="scene hero" data-scene>
+        <div class="copy">
+          <h1><span class="mark" dir="ltr">REBOOT</span>اتعلّم البرمجة وانت بتلعب</h1>
+          <p>المدينة ضلمت. وكل سطر كود منك بيرجّع فيها حاجة: عربية، مياه، نور.</p>
+          <div class="cta">
+            <a class="btn" data-play>العب من المتصفح</a>
+            <button class="btn ghost" type="button" data-trailer>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z" /></svg>شوف التريلر
+            </button>
+          </div>
+        </div>
+        <a class="down" href="#loop">انزل وشوف المدينة<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7" /></svg></a>
+      </section>
+
+      <section class="scene" data-scene id="loop">
+        <div class="copy">
+          <h2>علّم العربية الطريق مرة واحدة</h2>
+          <p>بتشيل 4 مواد في المشوار، والمركز محتاج 16. التكرار بيخلّيها تعيد من غير ما تكتب الأوامر 4 مرات.</p>
+          <div class="device">
+            <ol class="code" id="cart-code" dir="ltr">
+              <li><b>repeat</b> <s>4</s> <b>times</b>:</li>
+              <li class="in"><i>go to</i> scrap pile</li>
+              <li class="in"><i>pick up</i> materials</li>
+              <li class="in"><i>go to</i> hub</li>
+              <li class="in"><i>drop all</i></li>
+            </ol>
+            <div class="stock"><span>مخزون المركز</span><div class="cells" id="cells"></div><output id="stock" dir="ltr">0/16</output></div>
+            <p class="say" id="cart-say">العربية بتنفّذ البرنامج سطر سطر.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="scene" data-scene id="buildings">
+        <div class="copy">
+          <h2>كل مبنى مستني أمر منك</h2>
+          <p>المضخة مش هتسحب مياه، والمزرعة مش هتزرع، غير لما تكتبلهم يعملوا إيه.</p>
+          <div class="device">
+            <ol class="code" dir="ltr">
+              <li><i>pump</i> water</li>
+              <li><i>grow</i> food</li>
+            </ol>
+          </div>
+        </div>
+      </section>
+
+      <section class="scene" data-scene id="conditions">
+        <div class="copy">
+          <h2>خلّيها تقرر لوحدها</h2>
+          <p>الورشة تصنّع طقم تصليح بس لو المواد كفاية. مفيش حد بيقولها دلوقتي ولا لأ، الشرط هو اللي بيقرر.</p>
+          <div class="device">
+            <ol class="code" id="if-code" dir="ltr">
+              <li><b>if</b> materials &gt; <s>10</s>:</li>
+              <li class="in"><i>craft</i> repair kit</li>
+            </ol>
+            <div class="stock"><span>المواد</span><div class="cells twenty" id="if-cells"></div><output id="if-count">14</output></div>
+            <p class="say" id="if-say"></p>
+          </div>
+        </div>
+      </section>
+
+      <section class="scene play" data-scene id="playground">
+        <div class="lab">
+          <header>
+            <h2>الملعب: اكتب وجرّب</h2>
+            <p>مدينة صغيرة ليك لوحدك. برمج العربية والمباني، غيّر، اغلط، وشوف اللي بيحصل.</p>
+          </header>
+          <div class="view" id="view">
+            <div class="hud">
+              <span>مواد المركز <b id="hub-count">8</b></span><span>المأوى <b id="site-count" dir="ltr">0/8</b></span><span>أطقم تصليح <b id="kit-count">0</b></span>
+              <button type="button" id="reset">من الأول</button>
+            </div>
+          </div>
+          <div class="ideas"><span>افتح فكرة وغيّر فيها:</span><div id="ideas" role="group" aria-label="أفكار جاهزة"></div></div>
+          <div class="device desk">
+            <div class="units" id="units" role="group" aria-label="بتبرمج إيه؟"></div>
+            <div class="bar">
+              <div class="tongue" role="group" aria-label="لغة الكود"><button type="button" data-tongue="en" aria-pressed="true">English</button><button type="button" data-tongue="ar" aria-pressed="false">عربي</button></div>
+              <button type="button" class="btn small go" id="run">شغّل الكود</button>
+            </div>
+            <div class="pad" id="pad" dir="ltr">
+              <div id="code-back" aria-hidden="true"></div>
+              <textarea id="code" aria-label="اكتب البرنامج هنا" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off"></textarea>
+            </div>
+            <p class="say" id="play-say" role="status"></p>
+            <div class="lines" id="lines" role="group" aria-label="أوامر جاهزة، دوس عشان تضيفها"></div>
+          </div>
+        </div>
+      </section>
+
+      <div class="solid" id="solid">
+        <section class="levels" id="levels">
+          <div class="wrap">
+            <h2>ابدأ من مستواك</h2>
+            <p class="lead">نفس المدينة ونفس المهمة. انت اللي بتختار تبرمجها إزاي، واللعبة تعرض عليك الخطوة اللي بعدها لما تبقى جاهز.</p>
+            <div class="tabs" role="tablist" aria-label="طريقة البرمجة" id="tabs"></div>
+            <div class="screen" id="screen" role="tabpanel"><video muted loop playsinline preload="none"></video></div>
+            <div class="tongues">
+              <h3>والكود كمان بالعربي</h3>
+              <pre dir="ltr"><b>repeat</b> 4 <b>times</b>:
+    <i>go to</i> scrap pile
+    <i>pick up</i> materials
+    <i>go to</i> hub
+    <i>drop all</i></pre>
+              <pre dir="rtl" class="ar"><b>كرّر</b> 4 <b>مرات</b>:
+    <i>روح</i> كومة الخردة
+    <i>شيل</i> مواد
+    <i>روح</i> المركز
+    <i>نزّل الكل</i></pre>
+            </div>
+          </div>
+        </section>
+
+        <section class="hub" id="hub">
+          <div class="wrap">
+            <div class="face" id="face"></div>
+            <div class="talk">
+              <h2>وقفت؟ اسأل HUB</h2>
+              <p class="lead">مساعد بالذكاء الاصطناعي، شايف الكود بتاعك واللي حصل في المدينة. بيديك تلميح يوصّلك، مش حل جاهز.</p>
+              <div class="chat" id="chat" aria-live="polite"></div>
+              <small>ردود للتوضيح. جوه اللعبة HUB بيرد على الكود بتاعك انت.</small>
+            </div>
+          </div>
+        </section>
+
+        <section class="chapters" id="chapters">
+          <div class="wrap">
+            <h2>من أول أمر لمدينة بتشتغل لوحدها</h2>
+            <ol class="road" id="road"></ol>
+          </div>
+        </section>
+
+        <section class="journey" id="journey">
+          <div class="wrap">
+            <h2>«رحلتي» بتوريك وصلت لفين</h2>
+            <p class="lead">لف في مدينتك المحفوظة، وشوف الكود اللي بيشغّلها وتقدّمك لحد دلوقتي.</p>
+            <div class="mode">
+              <div class="flip" role="tablist" aria-label="رحلتي">
+                <button type="button" role="tab" id="tab-city" aria-controls="city">مدينتي</button><button type="button" role="tab" id="tab-progress" aria-controls="progress">تقدّمي</button>
+              </div>
+              <span class="pill">للمشاهدة فقط</span><span class="pill plain">مثال: لاعب في الفصل 5</span>
+            </div>
+            <div class="city" id="city" role="tabpanel" aria-labelledby="tab-city">
+              <div class="window" id="city-view"><button type="button" id="city-all" hidden>المدينة كلها</button></div>
+              <div class="city-card card" id="city-card" aria-live="polite"></div>
+              <div class="city-list" id="city-list" role="group" aria-label="عناصر المدينة"></div>
+            </div>
+            <div class="progress" id="progress" role="tabpanel" aria-labelledby="tab-progress"></div>
+          </div>
+        </section>
+      </div>
+
+      <section class="scene finale" data-scene id="play">
+        <div class="stick">
+          <h2>النور رجع. المدينة مستنياك.</h2>
+          <div class="cta">
+            <a class="btn" data-play>العب من المتصفح</a>
+            <button class="btn ghost" type="button" data-trailer>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z" /></svg>شوف التريلر
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section class="team" id="team">
+        <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-gh" viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 0-3.2 19.5c.5.1.7-.2.7-.5v-1.8c-2.8.6-3.4-1.2-3.4-1.2-.5-1.2-1.1-1.5-1.1-1.5-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.6 2.4 1.1 3 .9.1-.7.3-1.1.6-1.4-2.2-.3-4.5-1.1-4.5-5 0-1.1.4-2 1-2.7-.1-.3-.4-1.3.1-2.7 0 0 .8-.3 2.7 1a9.400 9.400 0 0 1 5 0c1.900-1.300 2.700-1 2.700-1 .5 1.400.2 2.400.1 2.700.6.7 1 1.600 1 2.700 0 3.900-2.300 4.700-4.500 5 .4.3.7.900.7 1.900V21c0 .3.2.6.7.5A10 10 0 0 0 12 2z"/></symbol><symbol id="i-in" viewBox="0 0 24 24"><path d="M4 3h16a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zm2 7v8h2.700v-8zm1.350-4.200a1.550 1.550 0 1 0 0 3.100 1.550 1.550 0 0 0 0-3.100zM10.500 10v8h2.700v-4.200c0-1.200.5-1.800 1.400-1.800s1.300.6 1.300 1.800V18h2.700v-4.700c0-2.300-1.200-3.500-2.900-3.500-1.300 0-2 .6-2.500 1.400V10z"/></symbol><symbol id="i-web" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm6.900 6h-2.900a15 15 0 0 0-1.300-3.400A8 8 0 0 1 18.900 8zM12 4.100c.8 1.100 1.500 2.400 1.900 3.900h-3.800c.4-1.500 1.100-2.800 1.900-3.900zM4.300 14a8 8 0 0 1 0-4h3.400a17 17 0 0 0 0 4zm.8 2H8c.3 1.200.7 2.400 1.300 3.400A8 8 0 0 1 5.100 16zM8 8H5.100a8 8 0 0 1 4.200-3.400C8.700 5.600 8.300 6.800 8 8zm4 11.900c-.8-1.100-1.500-2.400-1.900-3.900h3.800c-.4 1.500-1.100 2.800-1.900 3.900zm2.300-5.900H9.700a15 15 0 0 1 0-4h4.600a15 15 0 0 1 0 4zm.4 5.400c.6-1 1-2.200 1.300-3.400h2.900a8 8 0 0 1-4.200 3.400zM16.300 14a17 17 0 0 0 0-4h3.400a8 8 0 0 1 0 4z"/></symbol><symbol id="i-fb" viewBox="0 0 24 24"><path d="M22 12a10 10 0 1 0-11.600 9.900v-7H7.900V12h2.500V9.800c0-2.500 1.500-3.900 3.800-3.900 1.100 0 2.200.2 2.200.2v2.500h-1.200c-1.300 0-1.600.8-1.600 1.600V12h2.800l-.5 2.900h-2.300v7A10 10 0 0 0 22 12z"/></symbol><symbol id="i-yt" viewBox="0 0 24 24"><path d="M22.500 7a2.800 2.800 0 0 0-2-2C18.800 4.500 12 4.500 12 4.500s-6.800 0-8.500.5a2.800 2.800 0 0 0-2 2C1 8.700 1 12 1 12s0 3.300.5 5a2.800 2.800 0 0 0 2 2c1.700.5 8.500.5 8.500.5s6.800 0 8.500-.5a2.800 2.800 0 0 0 2-2c.5-1.700.5-5 .5-5s0-3.300-.5-5zM9.800 15.200V8.800l5.700 3.200z"/></symbol></svg>
+        <div class="wrap">
+          <h2>فريق العمل</h2>
+          <ul>
+            <li>
+              <img src="/src/landing/media/nour.webp" width="320" height="320" alt="" loading="lazy" />
+              <div class="mate">
+                <h3 dir="ltr">Nour Eldeen Mahmoud</h3>
+                <p dir="ltr">Software Engineer · Full-Stack .NET</p>
+              </div>
+              <div class="links">
+                <a href="https://github.com/NourEldeenMahmoud" target="_blank" rel="noopener" title="GitHub" aria-label="Nour Eldeen Mahmoud على GitHub"><svg aria-hidden="true"><use href="#i-gh" /></svg></a>
+                <a href="https://www.linkedin.com/in/nour-eldeen-eg/" target="_blank" rel="noopener" title="LinkedIn" aria-label="Nour Eldeen Mahmoud على LinkedIn"><svg aria-hidden="true"><use href="#i-in" /></svg></a>
+                <a href="https://www.noureldeendev.me" target="_blank" rel="noopener" title="الموقع" aria-label="Nour Eldeen Mahmoud على الموقع"><svg aria-hidden="true"><use href="#i-web" /></svg></a>
+                <a href="https://www.facebook.com/noureldeenmahmouddev" target="_blank" rel="noopener" title="Facebook" aria-label="Nour Eldeen Mahmoud على Facebook"><svg aria-hidden="true"><use href="#i-fb" /></svg></a>
+              </div>
+            </li>
+            <li>
+              <img src="/src/landing/media/omar.webp" width="320" height="320" alt="" loading="lazy" />
+              <div class="mate">
+                <h3 dir="ltr">Omar Abouelkhier</h3>
+                <p dir="ltr">Software Engineer · Full-Stack .NET</p>
+              </div>
+              <div class="links">
+                <a href="https://github.com/OmarAbouelkheirr" target="_blank" rel="noopener" title="GitHub" aria-label="Omar Abouelkhier على GitHub"><svg aria-hidden="true"><use href="#i-gh" /></svg></a>
+                <a href="https://www.linkedin.com/in/omar-abouelkhier-eg/" target="_blank" rel="noopener" title="LinkedIn" aria-label="Omar Abouelkhier على LinkedIn"><svg aria-hidden="true"><use href="#i-in" /></svg></a>
+                <a href="https://3mora.tech" target="_blank" rel="noopener" title="الموقع" aria-label="Omar Abouelkhier على الموقع"><svg aria-hidden="true"><use href="#i-web" /></svg></a>
+                <a href="https://www.youtube.com/@3mora-tech" target="_blank" rel="noopener" title="YouTube" aria-label="Omar Abouelkhier على YouTube"><svg aria-hidden="true"><use href="#i-yt" /></svg></a>
+              </div>
+            </li>
+            <li>
+              <img src="/src/landing/media/moamen.webp" width="320" height="320" alt="" loading="lazy" />
+              <div class="mate">
+                <h3 dir="ltr">Moamen Handak</h3>
+              </div>
+              <div class="links">
+                <a href="https://github.com/MoamenHandak" target="_blank" rel="noopener" title="GitHub" aria-label="Moamen Handak على GitHub"><svg aria-hidden="true"><use href="#i-gh" /></svg></a>
+                <a href="https://www.linkedin.com/in/moamenhandak/" target="_blank" rel="noopener" title="LinkedIn" aria-label="Moamen Handak على LinkedIn"><svg aria-hidden="true"><use href="#i-in" /></svg></a>
+              </div>
+            </li>
+          </ul>
+        </div>
+        <footer><span dir="ltr">404 Salary Not Found · MET Mansoura</span><span dir="ltr">#AISummit 2026</span></footer>
+      </section>
+    </main>
+
+    <dialog id="trailer" aria-label="تريلر REBOOT"><button type="button" aria-label="اقفل التريلر">✕</button><div></div></dialog>
+    <script type="module" src="/src/landing/main.ts"></script>
+  </body>
+</html>

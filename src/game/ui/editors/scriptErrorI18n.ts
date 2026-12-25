@@ -226,6 +226,11 @@ const PATTERN_ERRORS: PatternEntry[] = [
     vars: (m) => ({ place: fmtPlace(m[1]), name: m[2], cargo: m[3] }),
   },
   {
+    re: /^The (.+) is full\.$/,
+    key: 'scriptErr.placeFull',
+    vars: (m) => ({ place: fmtPlace(m[1]) }),
+  },
+  {
     re: /^"([^"]+)" is not a storage building \(try "hub" or "warehouse"\)\.$/,
     key: 'scriptErr.notStorageBuilding',
     vars: (m) => ({ dest: fmtPlace(m[1]) }),

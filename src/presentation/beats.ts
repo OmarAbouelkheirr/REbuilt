@@ -1,6 +1,21 @@
 import type { BuildingType } from '../game/sim/defs';
-import { AMBIENT, CHAPTER_PINS, FUNCTION, IF_CART_TRIP, LONG_WAY, LOOP, ONE_TRIP, WHILE } from './content';
-import type { LiveId } from './deck';
+import { CLIPS, type ClipId } from './clips';
+import {
+  AMBIENT,
+  ARCH,
+  type Branch,
+  CHAPTER_GLANCE,
+  CHAPTER_PINS,
+  IDEAL,
+  IF_WAIT,
+  IF_WAREHOUSE,
+  LOOP,
+  LOOP_FOREVER,
+} from './content';
+import { useDeck, type LiveId } from './deck';
+import { SAY } from './say';
+import type { Part } from './scenes/Clip';
+import type { EditorProps } from './scenes/RealEditor';
 import { playSound } from './sound';
 import {
   emptyHub,
@@ -20,18 +35,22 @@ export type SceneId =
   | 'problem'
   | 'entrance'
   | 'idea'
-  | 'cart'
-  | 'ways'
-  | 'evolve'
-  | 'same'
-  | 'hub'
-  | 'ladder'
+  | 'ask'
+  | 'rungs'
   | 'chapters'
   | 'city'
   | 'journey'
   | 'inside'
+  | 'arch'
+  | 'doors'
+  | 'try'
   | 'closing'
-  | 'backup';
+  | 'backup'
+  | 'none';
+
+/** What fills the frame: one recording, a few next to each other, or the game's own editor over the live city. */
+export type Screen =
+  { clip: ClipId } | { parts: Part[]; stack?: boolean; ask?: string } | { live: EditorProps };
 
 export interface Beat {
   scene: SceneId;
@@ -44,6 +63,33 @@ export interface Beat {
   /** Planned seconds on this beat. */
   seconds: number;
   live?: LiveId;
+  /** Slides with the same group are listed together beside the frame. */
+  group?: string;
+  /** Part of the section, shown on the bar while we are in it. */
+  branch?: Branch;
+  /** The second half of the slide before it: no line of its own in that list. */
+  twin?: boolean;
+  /** Heading on screen, when the title is too long for it. */
+  head?: string;
+  sub?: string;
+  /** What is new on this step of the ladder from cards to code. */
+  rung?: string;
+  /** The four cards read out as words, one after another. */
+  words?: string[];
+  /** Before and after the program is replaced on the slide: the second lights up with the new code. */
+  stages?: [string, string];
+  screen?: Screen;
+  /** The spot in the city the frame grows out of, and the label that points at it first. */
+  place?: string;
+  pin?: string;
+  /** Labels on the live city inside the frame. */
+  marks?: Array<{ to: string; name: string; text: string; at: number }>;
+  /** Short words along the bottom of the frame. */
+  chips?: string[];
+  /** Label and short line, under the steps beside the frame. */
+  glance?: Array<[string, string]>;
+  /** Shows the jacket from the first slides beside the editor. */
+  jacket?: boolean;
   /** Sets the 3D stage. Always absolute, so any beat can be entered from anywhere. */
   cue?: () => void;
 }
@@ -87,7 +133,9 @@ function city(): void {
   stage.pinsGoal = 0;
   stage.pinFocus = 0;
   stage.ghostsGoal = 0;
-  stage.packet = -1;
+  stage.metroGoal = 0;
+  stage.clear = false;
+  stage.metroSpeed = 0.32;
   stage.riseGoal = 1;
   stage.riseSpeed = 1.2;
   stage.penGoal = 1;
@@ -104,25 +152,20 @@ const only = (...types: BuildingType[]) => new Set<BuildingType>(types);
 const S = {
   plan: { at: [8, 0, 6], bearing: 62, pitch: 89, distance: 150, fov: 38, time: 0.01 },
   hero: { at: [4, 7, -4], bearing: 58, pitch: 15, distance: 86, fov: 40, time: 2.6, drift: 0.7 },
-  cart: { at: [-2, 1.5, 4], bearing: 78, pitch: 27, distance: 44, fov: 36, time: 1.7, shift: -0.26 },
-  cartLow: {
-    at: [0, 1.6, 0],
-    bearing: 74,
-    pitch: 24,
-    distance: 15.5,
-    fov: 44,
-    time: 1.4,
-    shift: -0.3,
-    follow: 'cart',
-  },
+  /** Behind the frame while the real editor is open: the route shows in the free left half of it. */
+  work: { at: [-3, 1, 4], bearing: 80, pitch: 50, distance: 64, fov: 40, time: 1.2, shift: -0.48 },
+  /** The same for routes that also use the warehouse. */
+  haul: { at: [-3, 1, 11], bearing: 80, pitch: 54, distance: 98, fov: 40, time: 1.2, shift: -0.42 },
   wide: { at: [8, 4, 6], bearing: 64, pitch: 32, distance: 118, fov: 38, time: 2.2, drift: 0.8 },
 } satisfies Record<string, Shot>;
 
 const PART = {
   day: 'يوم عادي',
-  problem: 'المشكلة',
+  problem: 'البرمجة صعبة',
   idea: 'REBOOT',
-  cart: 'العربية',
+  cart: 'المشكلة',
+  hub: 'HUB',
+  ways: 'كل واحد وحلّه',
   chapters: 'الفصول',
   city: 'المدينة',
   journey: 'رحلتي',
@@ -132,6 +175,28 @@ const PART = {
 const BACKUP = 'احتياطي';
 
 export const PARTS = Object.values(PART);
+
+/** The camp by day with the cart easy to follow. */
+function job(s: Shot, hour = 10): void {
+  city();
+  setHour(hour);
+  stage.clear = true;
+  shot(s);
+}
+
+/** Around a recording: a calm view of the town, turned toward the place the recording is about. */
+function backdrop(hour: number, at: [number, number, number] = [8, 4, 6], lamp = true): void {
+  city();
+  setHour(hour, 3);
+  stage.farmLamp = lamp;
+  shot({ ...S.wide, at, distance: 96, drift: 0.4 });
+  cart('ambient', AMBIENT, 1, () => emptyHub(300));
+}
+
+/** The Hub fills up while the cart is on its way, the way it does in the mission. */
+function fullHub(key: string, source: string, speed = 2.4): void {
+  cart(key, source, speed, fillHub);
+}
 
 const paper = () => {
   program = '';
@@ -149,9 +214,7 @@ function idea(n: number): void {
   city();
   const grow: BuildingType[][] = [
     ['hub'],
-    ['hub'],
-    ['hub', 'generator'],
-    ['hub', 'generator', 'lamp', 'water'],
+    ['hub', 'generator', 'lamp'],
     ['hub', 'generator', 'lamp', 'water', 'farm', 'warehouse', 'workshop'],
     [
       'hub',
@@ -169,14 +232,30 @@ function idea(n: number): void {
     ],
   ];
   stage.only = only(...grow[n]);
-  stage.settlers = n > 2;
-  stage.carts = n > 3;
-  stage.farmLamp = n > 4;
-  setHour(9 + n * 0.8);
-  cart('ambient', AMBIENT, 1, () => emptyHub(300));
-  const dist = [40, 34, 46, 58, 84, 112][n];
+  stage.settlers = n > 1;
+  stage.farmLamp = n > 1;
+  setHour(8 + n * 0.6);
+  // Beside HUB the cart drives up and stops, so there is something to notice and come over for.
+  if (n === 1) cart('stuck', 'go to hub', 1.6);
+  else cart('ambient', AMBIENT, 1, () => emptyHub(300));
+  stage.carts = n > 1;
+  if (n === 3) {
+    stage.metroGoal = 1;
+    shot({
+      at: [44, 3, 16],
+      bearing: 52,
+      pitch: 24,
+      distance: 168,
+      fov: 40,
+      time: 3.6,
+      drift: 0.7,
+      shift: -0.1,
+    });
+    return;
+  }
+  const dist = [40, 42, 74][n];
   shot({
-    at: [n < 4 ? 0 : 6, 3, n < 4 ? 2 : 6],
+    at: [n < 2 ? 0 : 6, n === 1 ? 0 : 3, n < 2 ? 2 : 8],
     bearing: 70 - n * 5,
     pitch: 20 + n * 2.4,
     distance: dist,
@@ -189,26 +268,26 @@ function idea(n: number): void {
 
 function chapters(focus: number): void {
   city();
-  setHour(focus === 8 ? 21 : 16.2, 2.4);
+  setHour(16.2, 2.4);
   stage.pinsGoal = 1;
   stage.pinFocus = focus;
   cart('ambient', AMBIENT);
   if (focus === 0)
     shot({
-      at: [-10, 0, 2],
+      at: [-4, 0, 13],
       bearing: 66,
       pitch: 60,
-      distance: 176,
+      distance: 206,
       fov: 40,
       time: 2.4,
       drift: 0.2,
-      shift: -0.24,
+      shift: -0.17,
     });
   else {
     const p = CHAPTER_PINS[focus - 1];
     shot({
       at: [p.x, 5, p.z],
-      bearing: focus === 9 ? 30 : 58,
+      bearing: 58,
       pitch: 22,
       distance: 48,
       fov: 38,
@@ -219,158 +298,193 @@ function chapters(focus: number): void {
   }
 }
 
-function inside(packet: number): void {
+/** One dark, still view of the blueprint city: the drawing of HUB is built over it. */
+function inside(): void {
   city();
   setHour(21, 4);
+  stage.origin.set(4, 2, 26);
   wave('blueprint', 1.8);
-  stage.packet = packet;
   cart('ambient', AMBIENT);
-  const looks: Array<[number, number, number]> = [
-    [4, 26, 40],
-    [8, 0, 34],
-    [-20, 10, 36],
-    [-14, -10, 38],
-    [8, 0, 44],
+  shot({ at: [8, 5, 6], bearing: 66, pitch: 30, distance: 96, fov: 40, time: 1.7, drift: 0.3 });
+}
+
+const spoken = (lines: string[]) =>
+  lines
+    .filter((l) => !l.startsWith('['))
+    .join(' ')
+    .split(/\s+/)
+    .filter(Boolean).length;
+
+/** The words of the script are the presenter notes; the planned time follows from their length. */
+function say(key: string, pause = 3): Pick<Beat, 'notes' | 'seconds'> {
+  const notes = SAY[key] ?? [];
+  return { notes, seconds: Math.round(spoken(notes) / 2) + pause };
+}
+
+const ready = (id: ClipId): Screen | undefined => (CLIPS[id].missing ? undefined : { clip: id });
+
+/** One job and five editors, from cards to a full program. The Arabic step sits in the middle: a start, not the goal. */
+const LEVELS: Array<Omit<Beat, 'scene' | 'step' | 'part'>> = [
+  {
+    title: 'كروت',
+    head: 'الطفل هيوصل للكود إزاي؟',
+    sub: 'يبدأ بكروت، من غير ولا سطر كود',
+    rung: 'يرتّب',
+    words: ['روح', 'شيل', 'روح', 'نزّل'],
+    screen: { live: { who: 'kid', level: 0, lesson: 'loop' } },
+    ...say('7/كروت'),
+  },
+  {
+    title: 'بلوكات',
+    sub: 'يركّب الخطوات في بعض',
+    rung: 'يركّب',
+    screen: { live: { who: 'adult', level: 1 } },
+    ...say('7/بلوكات'),
+  },
+  {
+    title: 'بلوكات والكود جنبها',
+    sub: 'عينه تتعوّد على الكود',
+    rung: 'يشوف',
+    screen: { live: { who: 'adult', level: 2 } },
+    ...say('7/بلوكات والكود جنبها'),
+  },
+  {
+    title: 'اللغة مش عائق',
+    sub: 'اللعبة كلها بالعربي، وحتى الكود',
+    rung: 'يفهم',
+    screen: { live: { who: 'pro', level: 4, arabic: true } },
+    jacket: true,
+    notes: SAY['7/اللغة مش عائق'].slice(0, 2),
+    seconds: 20,
+  },
+  {
+    title: 'اللغة مش عائق: إنجليزي',
+    head: 'اللغة مش عائق',
+    sub: 'نفس البرنامج، الكلمات بس اتغيّرت',
+    twin: true,
+    screen: { live: { who: 'pro', level: 4, flip: true } },
+    jacket: true,
+    notes: SAY['7/اللغة مش عائق'].slice(2),
+    seconds: 15,
+  },
+  {
+    title: 'تكملة كود',
+    sub: 'شاف الكود وفهمه، دلوقتي يكمّله',
+    rung: 'يكمّل',
+    screen: { live: { who: 'adult', level: 3 } },
+    ...say('7/تكملة كود'),
+  },
+  {
+    title: 'كود كامل',
+    sub: 'بدأ بكروت، ووصل لكود',
+    rung: 'يكتب',
+    screen: { live: { who: 'pro', level: 4 } },
+    ...say('7/كود كامل'),
+  },
+];
+
+/** Where INSIDE is cut: the question's path, then how it knows the level, then our own model. */
+const STATIONS = 7;
+const MODEL = 8;
+const INSIDE = [
+  'بيسمعك',
+  'شايف كل حاجة',
+  'فاهم إنت عايز إيه',
+  'عارف يساعد قد إيه',
+  'بيوريك، مش بس بيقولك',
+  'بيراجع نفسه',
+  'بيفتكرك',
+  'إزاي بيعرف مستواك؟',
+  'موديل صغير بتاعنا',
+  'اتعلّم إزاي؟',
+  'قصاد Gemini',
+];
+
+function insideBeats(): Beat[] {
+  return INSIDE.map((title, i): Beat => ({
+    scene: 'inside',
+    step: i,
+    part: PART.inside,
+    branch: i < STATIONS ? 'رحلة السؤال' : i < MODEL ? 'مستواك' : 'موديلنا',
+    title,
+    place: 'b:hub',
+    screen: i === 0 ? ready('hub-voice') : i === 4 ? ready('hub-shows') : undefined,
+    ...say(`11/${title}`, i === 0 ? 10 : 3),
+    cue: inside,
+  }));
+}
+
+/** The whole system: its map, then a slide for each part. */
+function archBeats(): Beat[] {
+  const same = { scene: 'arch', part: PART.inside, branch: 'Architecture', cue: inside } as const;
+  return [
+    { ...same, step: 0, title: 'الـAI System من جوه', ...say('11/الـAI System من جوه', 5) },
+    ...ARCH.map((p, i): Beat => ({ ...same, step: i + 1, title: p.title, ...say(`11/${p.title}`) })),
   ];
-  const [x, z, d] = looks[Math.max(0, Math.min(packet, 4))];
-  shot({
-    at: [x, 5, z],
-    bearing: 62 + packet * 9,
-    pitch: 26,
-    distance: d + 16,
-    fov: 40,
-    time: 1.7,
-    shift: -0.26,
-    drift: 1.2,
-  });
+}
+
+/** The finished city at night, behind the last slides. */
+function night(step: number): void {
+  city();
+  setHour(22.5, 4);
+  stage.metroGoal = step === 1 ? 0 : 1;
+  stage.ghostsGoal = step === 1 ? 1 : 0;
+  stage.nextAt = performance.now();
+  shot(
+    step === 1
+      ? { at: [2, 3, 6], bearing: 66, pitch: 40, distance: 136, fov: 40, time: 2.4, drift: 0.3 }
+      : { at: [2, 14, -4], bearing: 62, pitch: 16, distance: 104, fov: 42, time: 2.8, drift: 0.6 },
+  );
+  cart('ambient', AMBIENT);
 }
 
 export const BEATS: Beat[] = [
-  // ───────── 1. يوم عادي
-  {
-    scene: 'day',
-    step: 0,
-    part: PART.day,
-    title: 'صفحة فاضية',
-    seconds: 6,
-    notes: ['أهلًا وسهلًا، وابدأ بهدوء', 'مفيش أي كلمة برمجة في الجزء ده'],
-    cue: paper,
-  },
-  {
-    scene: 'day',
-    step: 1,
-    part: PART.day,
-    title: 'عمرو والجاكيت',
-    seconds: 16,
-    notes: ['ده عمرو، أخويا الصغير', 'الجو سقعة، فلبس الجاكيت'],
-    cue: paper,
-  },
-  {
-    scene: 'day',
-    step: 2,
-    part: PART.day,
-    title: 'عمرو والشنطة',
-    seconds: 16,
-    notes: ['بيحضّر الشنطة من الجدول', 'كتاب كتاب، لحد ما الجدول يخلص'],
-    cue: paper,
-  },
-  {
-    scene: 'day',
-    step: 3,
-    part: PART.day,
-    title: 'عمرو والمحفظة',
-    seconds: 16,
-    notes: ['يزوّد عليها، ويسحب منها', 'ودايمًا عارف فيها كام'],
-    cue: paper,
-  },
-  {
-    scene: 'day',
-    step: 4,
-    part: PART.day,
-    title: 'أنا ورسالة العيد',
-    seconds: 20,
-    notes: ['وده أنا: رسالة واحدة لكل الناس', 'الاسم بس بيتغير', 'لو حصلت: مرة نسيت أغيّر الاسم'],
-    cue: paper,
-  },
-  {
-    scene: 'day',
-    step: 5,
-    part: PART.day,
-    title: 'يوم عادي جدًا',
-    seconds: 12,
-    notes: ['يوم عادي جدًا. (سكتة)'],
-    cue: paper,
-  },
-  // ───────── 2. المشكلة
+  // ───────── يوم عادي
+  { scene: 'day', step: 0, part: PART.day, title: 'ده عمرو', ...say('1/ده عمرو', 2), cue: paper },
+  { scene: 'day', step: 1, part: PART.day, title: 'عمرو والجاكيت', ...say('1/عمرو والجاكيت'), cue: paper },
+  { scene: 'day', step: 2, part: PART.day, title: 'عمرو والمحفظة', ...say('1/عمرو والمحفظة'), cue: paper },
+  { scene: 'day', step: 3, part: PART.day, title: 'عمرو والشاي', ...say('1/عمرو والشاي'), cue: paper },
+  { scene: 'day', step: 4, part: PART.day, title: 'يوم عادي جدًا', ...say('1/يوم عادي جدًا', 4), cue: paper },
+  // ───────── البرمجة صعبة
   {
     scene: 'problem',
     step: 0,
     part: PART.problem,
-    title: 'أول درس',
-    seconds: 16,
-    notes: ['في آخر اليوم، عمرو قعد يتعلم برمجة', 'قال: البرمجة صعبة'],
+    title: 'كورس البرمجة',
+    ...say('2/كورس البرمجة'),
     cue: paper,
   },
   {
     scene: 'problem',
     step: 1,
     part: PART.problem,
-    title: 'وأنا كنت زيه',
-    seconds: 14,
-    notes: ['وده أنا لما كنت بتعلم', 'ماكنتش فاهم الـparameters'],
+    title: 'ما يسأل الـAI؟',
+    ...say('2/ما يسأل الـAI؟'),
     cue: paper,
   },
-  {
-    scene: 'problem',
-    step: 2,
-    part: PART.problem,
-    title: 'ما تسأل الـAI؟',
-    seconds: 18,
-    notes: [
-      'هتقولي: ما تسأل الـAI؟',
-      'هقولك: هيديني تعريف صح، بكلمات أنا مش فاهمها',
-      'ومايعرفش أنا مين ولا واقف فين',
-    ],
-    cue: paper,
-  },
+  { scene: 'problem', step: 2, part: PART.problem, title: 'نسخ ولصق', ...say('2/نسخ ولصق', 5), cue: paper },
   {
     scene: 'problem',
     step: 3,
     part: PART.problem,
-    title: 'نسخ ولصق',
-    seconds: 16,
-    notes: ['أو هيديني الكود جاهز', 'أنسخه ويشتغل... وأنا لسه مش فاهم'],
+    title: 'ده الشاي بتاعك',
+    ...say('2/ده الشاي بتاعك'),
     cue: paper,
   },
   {
     scene: 'problem',
     step: 4,
     part: PART.problem,
-    title: 'دي رسالة العيد',
-    seconds: 16,
-    notes: ['اللي كان ناقصني مش إجابة', 'كان ناقصني حد يقولي: دي رسالة العيد بتاعتك'],
+    title: 'عملها كلها في يومه',
+    ...say('2/عملها كلها في يومه'),
     cue: paper,
   },
   {
     scene: 'problem',
     step: 5,
-    part: PART.problem,
-    title: 'عملناها كلها النهارده',
-    seconds: 22,
-    notes: ['كل كلمة في الدرس أنا وعمرو عملناها في يومنا', 'البرمجة مفاهيم قبل ما تكون أدوات'],
-    cue: paper,
-  },
-  {
-    scene: 'problem',
-    step: 6,
     part: PART.problem,
     title: 'محتاجين حاجة تانية',
-    seconds: 14,
-    notes: [
-      'محتاجين حاجة تبدأ من الواقع',
-      'وAI يعلّمك، بدل ما يحل مكانك',
-      '(الضغطة الجاية هي الدخول. ماتتكلمش وقتها)',
-    ],
+    ...say('2/محتاجين حاجة تانية'),
     cue: paper,
   },
   // ───────── الدخول
@@ -379,8 +493,8 @@ export const BEATS: Beat[] = [
     step: 0,
     part: PART.idea,
     title: 'الدخول',
-    seconds: 18,
-    notes: ['سيب المشهد يشتغل لوحده 15 ثانية', 'لما الاسم ينزل: إحنا فريق 404 Salary Not Found، ودي REBOOT'],
+    notes: ['سيب المشهد يشتغل لوحده 10 ثواني', ...say('3/[لما الاسم ينزل]').notes],
+    seconds: 16,
     cue: () => {
       paper();
       stage.running = false;
@@ -389,511 +503,386 @@ export const BEATS: Beat[] = [
       stage.only = null;
       stage.farmLamp = true;
       stage.flowsGoal = stage.pinsGoal = stage.ghostsGoal = 0;
-      stage.packet = -1;
       stage.hour = stage.hourGoal = 11;
-      stage.penSpeed = 0.42;
+      stage.penSpeed = 0.75;
       stage.penGoal = 1;
-      stage.riseSpeed = 0.3;
+      stage.riseSpeed = 0.52;
       playSound('pen');
-      later(2700, () => {
+      later(1500, () => {
         stage.riseGoal = 1;
-        shot({ at: [8, 2, 2], bearing: 74, pitch: 34, distance: 104, fov: 38, time: 3.4 });
+        shot({ at: [8, 2, 2], bearing: 74, pitch: 34, distance: 104, fov: 38, time: 2 });
         playSound('rise');
       });
-      later(5600, () => {
+      later(3200, () => {
         stage.running = true;
         cart('ambient', AMBIENT, 1, () => emptyHub(300));
         stage.origin.set(8, 2, 0);
         stage.hour = 6.4;
-        setHour(9.4, 0.42);
-        wave('real', 5.2);
+        setHour(9.4, 0.7);
+        wave('real', 3);
         playSound('bloom');
-        shot({ at: [3, 3, 2], bearing: 66, pitch: 13, distance: 52, fov: 44, time: 2.6 });
+        shot({ at: [3, 3, 2], bearing: 66, pitch: 13, distance: 52, fov: 44, time: 1.6 });
       });
-      later(9400, () => {
-        shot({ ...S.hero, time: 3 });
+      later(5100, () => {
+        shot({ ...S.hero, time: 2.2 });
       });
-      later(10200, () => {
+      later(5700, () => {
         stage.signGoal = 1;
         for (let i = 0; i < 6; i++) later(1000 + i * 160, () => playSound('land', i));
       });
     },
   },
-  // ───────── 3. الفكرة
+  // ───────── REBOOT
   {
     scene: 'idea',
     step: 0,
     part: PART.idea,
     title: 'مدينة بتبنيها بالبرمجة',
-    seconds: 10,
-    notes: ['مدينة بتبنيها بالبرمجة', 'بتبدأ بمشكلة، مش بدرس'],
+    ...say('3/مدينة بتبنيها بالبرمجة'),
     cue: () => idea(0),
   },
-  {
-    scene: 'idea',
-    step: 1,
-    part: PART.idea,
-    title: 'ومعاك HUB',
-    seconds: 10,
-    notes: ['ومعاك HUB من أول خطوة', 'AI Tutor عايش جوه المدينة، شايف كودك واللي حصل فيها'],
-    cue: () => idea(1),
-  },
+  { scene: 'idea', step: 1, part: PART.idea, title: 'ومعاك HUB', ...say('3/ومعاك HUB'), cue: () => idea(1) },
   {
     scene: 'idea',
     step: 2,
     part: PART.idea,
-    title: 'نفس المشكلة',
-    seconds: 10,
-    notes: ['نفس المشكلة، وكل واحد بيحلها بطريقته', 'من طفل لحد مبرمج', 'وHUB بيكلم كل واحد بأسلوبه'],
+    title: 'كل واحد بطريقته',
+    ...say('3/كل واحد بطريقته'),
     cue: () => idea(2),
   },
   {
     scene: 'idea',
     step: 3,
     part: PART.idea,
-    title: 'بيساعدك تفكر',
-    seconds: 10,
-    notes: ['بيساعدك تفكر، مش بيحل مكانك'],
+    title: 'والمدينة بتكبر',
+    ...say('3/والمدينة بتكبر', 5),
     cue: () => idea(3),
   },
+  // ───────── المشكلة والـconcept
   {
-    scene: 'idea',
-    step: 4,
-    part: PART.idea,
-    title: 'مستواك بيتطور',
-    seconds: 8,
-    notes: ['مستواك بيتطور: من كروت لكود كامل'],
-    cue: () => idea(4),
-  },
-  {
-    scene: 'idea',
-    step: 5,
-    part: PART.idea,
-    title: 'والمدينة بتكبر',
-    seconds: 12,
-    notes: ['والمدينة بتكبر معاك، وكودك بيفضل شغال فيها', 'خلونا ننزل على عربية واحدة'],
-    cue: () => idea(5),
-  },
-  // ───────── 4أ. العربية
-  {
-    scene: 'cart',
+    scene: 'none',
     step: 0,
     part: PART.cart,
-    title: 'المشكلة الأول',
-    seconds: 14,
-    live: 'cards',
-    notes: ['المركز محتاج 16 مادة، والعربية بتشيل 4', 'L = العب المهمة دي لايف'],
+    title: 'الوضع دلوقتي',
+    sub: 'كروت عمرو جوه loop، والعربية رايحة جاية',
+    place: 'b:hub',
+    pin: 'عربية عمرو شغالة هنا',
+    screen: { live: { who: 'kid', level: 0, lesson: 'loop' } },
+    ...say('4/الوضع دلوقتي', 8),
+    live: 'if',
     cue: () => {
-      city();
-      setHour(10);
-      shot(S.cart);
-      cart('stop', null, 1, () => emptyHub());
+      job(S.work);
+      cart('forever', LOOP_FOREVER, 1.8, () => emptyHub(600));
     },
   },
   {
-    scene: 'cart',
+    scene: 'none',
     step: 1,
     part: PART.cart,
-    title: 'رحلة واحدة',
-    seconds: 16,
-    live: 'cards',
-    notes: ['نشغّلها مرة: وصلت 4 بس', 'اسأل اللجنة: نعمل إيه؟'],
-    cue: () => {
-      city();
-      setHour(10);
-      shot(S.cart);
-      cart('one', ONE_TRIP, 2, () => emptyHub());
-    },
+    title: 'المشكلة',
+    sub: 'المركز اتملى، والعربية وقفت',
+    place: 'b:hub',
+    pin: 'هنا المشكلة',
+    screen: { clip: 'if-problem' },
+    ...say('4/المشكلة', 12),
+    live: 'if',
+    cue: () => backdrop(10),
   },
   {
-    scene: 'cart',
-    step: 2,
-    part: PART.cart,
-    title: 'نكرر = loop',
-    seconds: 20,
-    live: 'cards',
-    notes: ['محتاجين نكرر', 'هنا بس يظهر اسم الـloop، بعد ما احتجناه'],
-    cue: () => {
-      city();
-      setHour(10);
-      shot(S.cart);
-      cart('loop', LOOP, 3, () => emptyHub());
-    },
-  },
-  {
-    scene: 'cart',
-    step: 3,
-    part: PART.cart,
-    title: 'في اللعبة وفي الحياة',
-    seconds: 12,
-    notes: ['كارت المفهوم: في اللعبة وفي الحياة', 'زي شنطة عمرو: كتاب كتاب'],
-    cue: () => {
-      city();
-      setHour(10.6);
-      shot({ ...S.cart, distance: 58, pitch: 30, drift: 1 });
-      cart('loop', LOOP, 3, () => emptyHub());
-    },
-  },
-  {
-    scene: 'ways',
+    scene: 'ask',
     step: 0,
     part: PART.cart,
-    title: 'طفل: كروت',
-    seconds: 14,
-    notes: ['نفس المشكلة، وكل واحد حسب مستواه', 'طفل: كروت'],
+    title: 'المطلوب',
+    ...say('4/المطلوب'),
+    live: 'if',
     cue: () => {
-      city();
-      setHour(11);
-      shot({ at: [0, -9, 8], bearing: 78, pitch: 40, distance: 66, fov: 38, time: 1.8 });
-      cart('ways', `${LOOP}\n`, 1.5, () => emptyHub());
-    },
-  },
-  {
-    scene: 'ways',
-    step: 1,
-    part: PART.cart,
-    title: 'كبير مبتدئ: بلوكات',
-    seconds: 14,
-    notes: ['كبير أول مرة يبرمج: بلوكات'],
-    cue: () => {
-      city();
-      setHour(11);
-      shot({ at: [0, -9, 8], bearing: 78, pitch: 40, distance: 66, fov: 38, time: 1.8 });
-      cart('ways', `${LOOP}\n`, 1.5, () => emptyHub());
-    },
-  },
-  {
-    scene: 'ways',
-    step: 2,
-    part: PART.cart,
-    title: 'مبرمج: كود',
-    seconds: 14,
-    notes: ['مبرمج: كود', 'نفس السطر بينوّر في التلاتة: نفس العربية ونفس النتيجة'],
-    cue: () => {
-      city();
-      setHour(11);
-      shot({ at: [0, -9, 8], bearing: 78, pitch: 40, distance: 66, fov: 38, time: 1.8 });
-      cart('ways2', LOOP.replace('4 times', '40 times'), 1.5, () => emptyHub(400));
-    },
-  },
-  {
-    scene: 'ways',
-    step: 3,
-    part: PART.cart,
-    title: 'وبالعربي كمان',
-    seconds: 12,
-    notes: ['ولو الإنجليزي عائق: نفس الكود بالعربي'],
-    cue: () => {
-      city();
-      setHour(11);
-      shot({ at: [0, -9, 8], bearing: 78, pitch: 40, distance: 66, fov: 38, time: 1.8 });
-      cart('ways2', LOOP.replace('4 times', '40 times'), 1.5, () => emptyHub(400));
-    },
-  },
-  {
-    scene: 'evolve',
-    step: 0,
-    part: PART.cart,
-    title: 'زي ما تيجي',
-    seconds: 12,
-    notes: ['اكتبها زي ما تيجي: 16 سطر، وشغالة', '(قول "شغالة، بس فيه أحسن". المهمة نفسها محتاجة loop)'],
-    cue: () => {
-      city();
-      setHour(12);
-      shot(S.cartLow);
-      cart('long', LONG_WAY, 1.5, () => emptyHub());
-    },
-  },
-  {
-    scene: 'evolve',
-    step: 1,
-    part: PART.cart,
-    title: 'repeat',
-    seconds: 10,
-    notes: ['بعدها: 5 سطور بس'],
-    cue: () => {
-      city();
-      setHour(12);
-      shot(S.cartLow);
-      cart('loop2', LOOP, 1.5, () => emptyHub());
-    },
-  },
-  {
-    scene: 'evolve',
-    step: 2,
-    part: PART.cart,
-    title: 'while',
-    seconds: 12,
-    notes: ['بعدها: بتقف لوحدها لما المركز يتملى'],
-    cue: () => {
-      city();
-      setHour(12);
-      shot(S.cartLow);
-      cart('while', WHILE, 1.5, () => emptyHub(600));
-    },
-  },
-  {
-    scene: 'evolve',
-    step: 3,
-    part: PART.cart,
-    title: 'function',
-    seconds: 14,
-    notes: ['بعدها: تنفع لأي مكان', 'نفس رسالة العيد، والاسم بيتغير'],
-    cue: () => {
-      city();
-      setHour(12);
-      shot(S.cartLow);
-      cart('function', FUNCTION, 1.5, () => emptyHub());
-    },
-  },
-  {
-    scene: 'evolve',
-    step: 4,
-    part: PART.cart,
-    title: 'ارجع وحسّن',
-    seconds: 12,
-    notes: ['ترجع لكودك أو للفصل في أي وقت', 'نفس المشكلة، بحل أذكى'],
-    cue: () => {
-      city();
-      setHour(12.4);
-      shot({ ...S.wide, distance: 92, shift: -0.26 });
-      cart('function', FUNCTION, 1.5, () => emptyHub());
-    },
-  },
-  {
-    scene: 'same',
-    step: 0,
-    part: PART.cart,
-    title: 'if في العربية',
-    seconds: 14,
-    notes: ['نفس الـconcept في أكتر من مكان', 'if في العربية: لو المركز مليان، روح المخزن'],
-    cue: () => {
-      city();
-      setHour(16.6, 3);
-      shot(S.cart);
-      cart('if', IF_CART_TRIP, 1.6, fillHub);
-    },
-  },
-  {
-    scene: 'same',
-    step: 1,
-    part: PART.cart,
-    title: 'if في عمود النور',
-    seconds: 14,
-    notes: ['if في عمود النور: لو الدنيا ليل، نوّر'],
-    cue: () => {
-      city();
-      setHour(20.5, 1.7);
-      shot({
-        at: [-4, 3.2, 8],
-        bearing: 40,
-        pitch: 17,
-        distance: 18,
-        fov: 40,
-        time: 1.8,
-        shift: -0.24,
-        drift: 1,
+      job({
+        at: [2, 3, 3],
+        bearing: 72,
+        pitch: 34,
+        distance: 58,
+        fov: 38,
+        time: 1.6,
+        shift: -0.28,
+        drift: 0.4,
       });
-      cart('ambient', AMBIENT, 1, () => emptyHub(300));
+      fullHub('full', LOOP);
     },
   },
+  // ───────── HUB
   {
-    scene: 'same',
-    step: 2,
-    part: PART.cart,
-    title: 'if في حياتنا',
-    seconds: 10,
-    notes: ['وفي حياتنا: لو الجو سقعة، البس الجاكيت'],
-    cue: () => {
-      city();
-      setHour(20.5, 1.7);
-      shot({
-        at: [-4, 3.2, 8],
-        bearing: 48,
-        pitch: 19,
-        distance: 20,
-        fov: 40,
-        time: 1.8,
-        shift: -0.24,
-        drift: -0.6,
-      });
-      cart('ambient', AMBIENT, 1, () => emptyHub(300));
-    },
-  },
-  {
-    scene: 'hub',
+    scene: 'none',
     step: 0,
-    part: PART.cart,
-    title: 'اسأل HUB',
-    seconds: 14,
-    live: 'hub',
-    notes: [
-      'العربية وقفت عند 12. نسأل HUB',
-      'كتابة، أو صوت، أو أسئلة جاهزة، عربي أو إنجليزي',
-      'L = اسأل HUB لايف',
-    ],
-    cue: () => {
-      city();
-      setHour(9.5);
-      shot(S.cart);
-      cart('three', LOOP.replace('4 times', '3 times'), 3, () => emptyHub());
-    },
-  },
-  {
-    scene: 'hub',
-    step: 1,
-    part: PART.cart,
-    title: 'شايف اللي إنت شايفه',
-    seconds: 22,
-    live: 'hub',
-    notes: ['HUB شايف مهمتك، وكودك، والخطأ، ورحلة العربية، والمدينة', 'من غير ما تشرح له حاجة'],
-    cue: () => {
-      city();
-      setHour(9.5);
-      stage.origin.set(8, 2, 0);
-      wave('blueprint', 1.7);
-      shot({ at: [0, 3, 3], bearing: 66, pitch: 33, distance: 66, fov: 40, time: 1.8, drift: 1.4 });
-      cart('three', LOOP.replace('4 times', '3 times'), 3, () => emptyHub());
-    },
-  },
-  {
-    scene: 'hub',
-    step: 2,
-    part: PART.cart,
-    title: 'الرد: تلميح',
-    seconds: 18,
-    live: 'hub',
-    notes: ['بينوّر السطر، ويسأل سؤال', 'طلبنا الحل، ومدّاش الحل', 'نفس السؤال من كبير: أسلوب مختلف'],
-    cue: () => {
-      city();
-      setHour(9.8);
-      shot(S.cart);
-      cart('three', LOOP.replace('4 times', '3 times'), 3, () => emptyHub());
-    },
-  },
-  {
-    scene: 'hub',
-    step: 3,
-    part: PART.cart,
-    title: 'درجة درجة',
-    seconds: 14,
-    notes: ['4 درجات: يوضّح، يشرح، يسمّي الأمر، يقول مكانه', 'مابيقفزش للحل'],
-    cue: () => {
-      city();
-      setHour(10);
-      shot(S.cart);
-      cart('three', LOOP.replace('4 times', '3 times'), 3, () => emptyHub());
-    },
-  },
-  {
-    scene: 'hub',
-    step: 4,
-    part: PART.cart,
-    title: 'proactive',
-    seconds: 14,
-    notes: ['مش مستنيك تسأل', 'يلاحظ إنك واقف أو بتكرر نفس الغلطة'],
-    cue: () => {
-      city();
-      setHour(10.4);
-      shot({ ...S.cart, distance: 38 });
-      cart('three', LOOP.replace('4 times', '3 times'), 3, () => emptyHub());
-    },
-  },
-  {
-    scene: 'hub',
-    step: 5,
-    part: PART.cart,
+    part: PART.hub,
     title: 'الدوكس',
-    seconds: 12,
-    notes: ['ولو عايز تقرا بنفسك: الدوكس', 'كل مفهوم فتحته، بأمثلة وأخطاء شائعة'],
+    sub: 'شرح، وأمثلة، وأخطاء شائعة',
+    place: 'b:hub',
+    pin: 'يتعلمها منين؟',
+    screen: { clip: 'docs-if' },
+    ...say('5/الدوكس'),
+    live: 'if',
+    cue: () => backdrop(10.2),
+  },
+  {
+    scene: 'none',
+    step: 1,
+    part: PART.hub,
+    title: 'يسأل HUB',
+    sub: 'مثال من الحياة، والحل عليه',
+    place: 'b:hub',
+    screen: { clip: 'if-hub-kid' },
+    ...say('5/الأحسن: يسأل HUB', 9),
+    live: 'hub',
+    cue: () => backdrop(10.3),
+  },
+  {
+    scene: 'none',
+    step: 2,
+    part: PART.hub,
+    title: 'شايف اللي إنت شايفه',
+    sub: 'من غير ما عمرو يشرح',
+    place: 'b:hub',
+    screen: { live: { who: 'kid', level: 1 } },
+    marks: [
+      { to: 'b:hub', name: 'المهمة', text: 'المركز مليان', at: 0.6 },
+      { to: 'Cart-1', name: 'العربية', text: 'واقفة، ومعاها حمولة', at: 1.4 },
+    ],
+    ...say('5/شايف اللي إنت شايفه'),
+    live: 'hub',
     cue: () => {
-      city();
-      setHour(10.8);
-      shot({ ...S.wide, shift: -0.2 });
+      job({ ...S.work, distance: 72 });
+      fullHub('seen', LOOP, 4);
+    },
+  },
+  {
+    scene: 'rungs',
+    step: 0,
+    part: PART.hub,
+    title: 'درجة درجة',
+    ...say('5/درجة درجة'),
+    cue: () => {
+      job({ at: [-2, 1.5, 4], bearing: 78, pitch: 27, distance: 44, fov: 36, time: 1.7, shift: -0.38 });
       cart('ambient', AMBIENT, 1, () => emptyHub(300));
     },
   },
-  // ───────── 4ب. السلم
   {
-    scene: 'ladder',
+    scene: 'none',
+    step: 4,
+    part: PART.hub,
+    title: 'بيشرح لكل واحد بطريقته',
+    sub: 'طفل ومبرمج سألوا: يعني إيه if؟',
+    place: 'b:hub',
+    screen: {
+      ask: 'يعني إيه `if`؟',
+      parts: [
+        {
+          id: 'if-explain-kid',
+          label: 'عمرو، طفل',
+          box: { x: 1331, y: 390, w: 566, h: 306 },
+          quote: 'لو الكوباية فاضية، صبّ فيها شاي',
+          gist: 'مثال من البيت',
+        },
+        {
+          id: 'if-explain-adult',
+          label: 'أحمد، مبرمج',
+          box: { x: 1331, y: 444, w: 566, h: 306 },
+          quote: 'بنستخدم أمر زي `if` عشان نخلي الماكينة تاخد قرار بنفسها',
+          gist: 'المثال، وربطه بالكود',
+        },
+      ],
+    },
+    ...say('5/بيشرح لكل واحد بطريقته'),
+    live: 'hub',
+    cue: () => backdrop(10.4),
+  },
+  {
+    scene: 'none',
+    step: 5,
+    part: PART.hub,
+    title: 'مش مستنيك تسأل',
+    sub: 'بيلاحظ إنك واقف، ويعرض مساعدة',
+    place: 'b:hub',
+    screen: { clip: 'hub-proactive-if' },
+    ...say('5/مش مستنيك تسأل', 8),
+    cue: () => backdrop(10.6),
+  },
+  {
+    scene: 'none',
+    step: 6,
+    part: PART.hub,
+    title: 'عمرو اللي صلّحها',
+    sub: 'لو المركز مليان، استنى. غير كده، نزّل',
+    place: 'b:hub',
+    screen: { clip: 'if-fix' },
+    ...say('5/عمرو اللي صلّحها', 7),
+    live: 'if',
+    cue: () => backdrop(10.8),
+  },
+  // ───────── كل واحد وحلّه
+  {
+    scene: 'none',
     step: 0,
-    part: PART.cart,
-    title: 'خمس مستويات',
-    seconds: 16,
-    notes: ['كروت، بلوكات، بلوكات والكود جنبها، تكملة كود، كود كامل'],
+    part: PART.ways,
+    group: 'solutions',
+    title: 'كذا حل',
+    head: 'نفس المشكلة، كذا حل',
+    sub: 'وكلهم صح',
+    place: 'b:warehouse',
+    pin: 'نفس المهمة',
+    screen: {
+      parts: [
+        { id: 'if-fix', label: 'عمرو: بلوكات، ويستنى', box: { x: 1330, y: 360, w: 545, h: 590 } },
+        { id: 'if-code-adult', label: 'مبرمج: كود، ويروح المخزن', box: { x: 1331, y: 362, w: 545, h: 590 } },
+      ],
+    },
+    ...say('6/نفس المشكلة، كذا حل'),
+    cue: () => backdrop(11),
+  },
+  {
+    scene: 'none',
+    step: 1,
+    part: PART.ways,
+    group: 'solutions',
+    title: 'حل بسيط، وطوّره بعدين',
+    sub: 'مش لازم أول حل يبقى الأحسن',
+    stages: ['الأول: تستنى', 'وبعدين: تروح المخزن'],
+    place: 'b:warehouse',
+    screen: { live: { who: 'pro', level: 4, lit: [6, 5] } },
+    ...say('6/حل بسيط، وطوّره بعدين', 6),
     cue: () => {
-      city();
-      setHour(13);
-      shot({ at: [8, -9, 6], bearing: 52, pitch: 30, distance: 98, fov: 38, time: 2, drift: 0.7 });
-      cart('ambient', AMBIENT);
+      job(S.haul);
+      fullHub('wait', IF_WAIT, 2.2);
+      useDeck.setState({ edits: 0 });
+      later(8000, () => {
+        fullHub('warehouse', IF_WAREHOUSE, 2.2);
+        useDeck.setState((s) => ({ edits: s.edits + 1 }));
+      });
     },
   },
   {
-    scene: 'ladder',
-    step: 1,
-    part: PART.cart,
-    title: 'إنت اللي بتقرر',
-    seconds: 14,
-    notes: ['اللعبة بتلاحظ إنك جاهز، وإنت اللي بتقرر', 'واللي بدأ بالكروت يقدر يوصل لكود كامل'],
+    scene: 'none',
+    step: 2,
+    part: PART.ways,
+    group: 'solutions',
+    title: 'أو حل مثالي من الأول',
+    sub: 'زي الشاي: الطريقة ثابتة، والمكان بيتغيّر',
+    place: 'b:warehouse',
+    screen: { live: { who: 'pro', level: 4, long: true } },
+    ...say('6/أو حل مثالي من الأول'),
     cue: () => {
-      city();
-      setHour(13);
-      shot({ at: [8, -9, 6], bearing: 52, pitch: 30, distance: 98, fov: 38, time: 2, drift: 0.7 });
-      cart('ambient', AMBIENT);
+      job(S.haul);
+      fullHub('ideal', IDEAL, 1.8);
     },
   },
-  // ───────── 4ج. الفصول
+  {
+    scene: 'none',
+    step: 3,
+    part: PART.ways,
+    group: 'solutions',
+    title: 'نفس الـif في كل حتة',
+    head: 'نفس الـif',
+    sub: 'في العربية، وفي عمود النور',
+    place: 'b:lamp',
+    screen: {
+      stack: true,
+      parts: [
+        { id: 'if-code-adult', label: 'العربية: لو المركز مليان', box: { x: 1331, y: 366, w: 545, h: 236 } },
+        {
+          id: 'ch4-building-code',
+          label: 'عمود النور: لو الدنيا ليل',
+          box: { x: 1331, y: 536, w: 545, h: 236 },
+        },
+      ],
+    },
+    ...say('6/نفس الـif في عمود النور'),
+    cue: () => backdrop(19.5),
+  },
+  // ───────── واحدة واحدة
+  ...LEVELS.map((l, i): Beat => ({
+    scene: 'none',
+    step: 10 + i,
+    part: PART.ways,
+    group: 'levels',
+    place: 'b:hub',
+    pin: i === 0 ? 'من أول كارت' : undefined,
+    ...l,
+    cue: () => {
+      job(S.work, 10);
+      cart(`level${i}`, i === 0 ? LOOP : IF_WAIT, 1.8, () => emptyHub());
+    },
+  })),
+  {
+    scene: 'none',
+    step: 20,
+    part: PART.ways,
+    group: 'levels',
+    title: 'اللعبة بتلاحظ مستواك',
+    sub: 'هو يلعب، واللعبة تعرف إمتى جاهز',
+    place: 'b:hub',
+    screen: { clip: 'level-offer' },
+    ...say('7/اللعبة بتلاحظ مستواك'),
+    cue: () => backdrop(13),
+  },
+  // ───────── الفصول
   {
     scene: 'chapters',
     step: 0,
     part: PART.chapters,
     title: 'خريطة الفصول',
-    seconds: 34,
-    notes: ['العربية دي كانت فصل 3 بس', 'كل فصل بيركز على حاجة', 'عدّي على الخريطة بسرعة'],
+    ...say('8/خريطة الفصول', 5),
     cue: () => chapters(0),
   },
-  {
-    scene: 'chapters',
-    step: 5,
-    part: PART.chapters,
-    title: 'فصل 5',
-    seconds: 16,
-    live: 'ch5',
-    notes: ['function وparameter وreturn', 'والزيادة: السجلات، وتوقّع قبل ما تشغّل'],
-    cue: () => chapters(5),
-  },
-  {
-    scene: 'chapters',
-    step: 8,
-    part: PART.chapters,
-    title: 'فصل 8',
-    seconds: 16,
-    live: 'ch8',
-    notes: ['encoding: فك إشارة راديو بالليل'],
-    cue: () => chapters(8),
-  },
-  {
-    scene: 'chapters',
-    step: 9,
-    part: PART.chapters,
-    title: 'فصل 9',
-    seconds: 16,
-    live: 'ch9',
-    notes: [
-      'أوامر لناديا وهي بتستكشف',
-      'والعربية تتحرك لما ترجع: event',
-      'وفي كل الفصول: تشغيل خطوة خطوة، وأكتر من حل صح',
-    ],
-    cue: () => chapters(9),
-  },
-  // ───────── 4د. المدينة
+  ...([5, 6, 7] as const).map((n): Beat => {
+    const p = CHAPTER_PINS[n - 1];
+    return {
+      scene: 'none',
+      step: n,
+      part: PART.chapters,
+      title: `فصل ${n}`,
+      head: p.title,
+      sub: p.extra,
+      glance: CHAPTER_GLANCE[n],
+      place: `p:${n}`,
+      pin: `فصل ${n}`,
+      live: `ch${n}`,
+      screen: { clip: n === 5 ? 'ch5-predict' : n === 6 ? 'ch6-list' : 'ch7-error' },
+      ...say(`8/فصل ${n}`, 5),
+      cue: () => chapters(n),
+    };
+  }),
+  // ───────── المدينة
   {
     scene: 'city',
     step: 0,
     part: PART.city,
-    title: 'الاقتصاد',
-    seconds: 26,
-    notes: ['كل حاجة مربوطة ببعض', 'دوس على "الكهرباء" أو "المية" ووريهم اللي بيقف'],
+    title: 'من معسكر لمدينة',
+    ...say('9/من معسكر لمدينة', 7),
+    cue: () => {
+      city();
+      stage.metroGoal = 1;
+      setHour(16.5, 0.7);
+      shot({ at: [46, 3, 12], bearing: 46, pitch: 19, distance: 132, fov: 42, time: 3.4, drift: 0.9 });
+      cart('ambient', AMBIENT);
+    },
+  },
+  {
+    scene: 'none',
+    step: 1,
+    part: PART.city,
+    title: 'بتبنيها بإيدك',
+    sub: 'تختار المبنى ومكانه، والعربية تبنيه',
+    place: 'b:farm',
+    pin: 'نبني هنا',
+    screen: { clip: 'build-place' },
+    ...say('9/بتبنيها بإيدك', 5),
+    cue: () => backdrop(12, [10, 3, 14]),
+  },
+  {
+    scene: 'city',
+    step: 2,
+    part: PART.city,
+    title: 'كل حاجة مربوطة',
+    ...say('9/كل حاجة مربوطة', 8),
     cue: () => {
       city();
       setHour(14, 3);
@@ -904,319 +893,232 @@ export const BEATS: Beat[] = [
   },
   {
     scene: 'city',
-    step: 1,
-    part: PART.city,
-    title: 'الليل والنهار والسكان',
-    seconds: 24,
-    notes: ['الشمس بتدي كهربا بالنهار، والبطارية لليل', 'سكان بوظايف، وبيتكلموا عن حال المدينة'],
-    cue: () => {
-      city();
-      setHour(18.3, 0.8);
-      shot({
-        at: [6, 2, 12],
-        bearing: 60,
-        pitch: 17,
-        distance: 40,
-        fov: 42,
-        time: 2.2,
-        drift: 1.2,
-        shift: -0.12,
-      });
-      cart('ambient', AMBIENT);
-    },
-  },
-  {
-    scene: 'city',
-    step: 2,
-    part: PART.city,
-    title: 'تيكت روث',
-    seconds: 22,
-    live: 'lamp',
-    notes: ['روث: المزرعة بتبطأ بالليل', 'مفيش زرار حل: المكان والكود مع بعض', 'L = حلّها لايف'],
-    cue: () => {
-      city();
-      setHour(21.5, 1.4);
-      stage.farmLamp = false;
-      shot({
-        at: [15, 2.4, 28],
-        bearing: 48,
-        pitch: 20,
-        distance: 42,
-        fov: 40,
-        time: 2,
-        shift: -0.26,
-        drift: 0.8,
-      });
-      cart('ambient', AMBIENT);
-    },
-  },
-  {
-    scene: 'city',
     step: 3,
+    part: PART.city,
+    title: 'ليل ونهار',
+    ...say('9/ليل ونهار', 5),
+    cue: () => {
+      city();
+      stage.hour = 16.4;
+      setHour(21.6, 0.62);
+      shot({ at: [12, 4, 10], bearing: 52, pitch: 24, distance: 98, fov: 40, time: 2.4, drift: 1 });
+      cart('ambient', AMBIENT);
+    },
+  },
+  {
+    scene: 'none',
+    step: 4,
+    part: PART.city,
+    title: 'الناس اللي عايشة فيها',
+    sub: 'بيتكلموا لوحدهم عن حال المدينة',
+    place: 'b:shelter',
+    pin: 'وهنا ساكنين',
+    screen: { clip: 'settlers-talk' },
+    chips: ['عامل', 'مهندس', 'مزارع', 'مستكشف', 'ميكانيكي'],
+    ...say('9/الناس اللي عايشة فيها'),
+    cue: () => backdrop(9.5, [14, 3, 20]),
+  },
+  {
+    scene: 'none',
+    step: 5,
+    part: PART.city,
+    title: 'وليهم طلبات',
+    sub: 'نفس الطلب، بكلام على قد سنك',
+    place: 'b:farm',
+    pin: 'روث محتاجة مساعدة',
+    screen: {
+      stack: true,
+      parts: [
+        { id: 'ruth-ask', label: 'طفل' },
+        { id: 'ruth-ask-adult', label: 'كبير' },
+      ],
+    },
+    ...say('9/وليهم طلبات'),
+    live: 'lamp',
+    cue: () => backdrop(21.5, [12, 3, 20], false),
+  },
+  {
+    scene: 'none',
+    step: 6,
+    part: PART.city,
+    title: 'المكان والكود مع بعض',
+    sub: 'تختار المكان، وتكتب الكود',
+    place: 'b:farm',
+    screen: { clip: 'ruth-solve' },
+    ...say('9/المكان والكود مع بعض', 8),
+    live: 'lamp',
+    cue: () => backdrop(21.5, [12, 3, 20], false),
+  },
+  {
+    scene: 'none',
+    step: 7,
     part: PART.city,
     title: 'نوّرت',
-    seconds: 20,
-    live: 'lamp',
-    notes: ['عمود النور قريب، وكوده صح', 'والمزرعة رجعت لسرعتها: كارت قبل وبعد'],
-    cue: () => {
-      city();
-      setHour(21.5, 1.4);
-      shot({
-        at: [15, 2.4, 28],
-        bearing: 52,
-        pitch: 18,
-        distance: 38,
-        fov: 40,
-        time: 2,
-        shift: -0.26,
-        drift: 0.8,
-      });
-      playSound('lamp');
-      cart('ambient', AMBIENT);
-    },
+    sub: 'والمزرعة رجعت لسرعتها',
+    place: 'b:farm',
+    screen: { clip: 'ruth-result' },
+    ...say('9/نوّرت', 4),
+    cue: () => backdrop(21.5, [12, 3, 20]),
   },
-  // ───────── 4هـ. رحلتي
+  {
+    scene: 'none',
+    step: 8,
+    part: PART.city,
+    title: 'استكشف الوادي',
+    sub: 'بعربية الاستكشاف، وبنفسك',
+    place: 'b:garage',
+    pin: 'نخرج بره',
+    screen: { clip: 'rover-drive' },
+    ...say('9/استكشف الوادي'),
+    cue: () => backdrop(9.5, [30, 3, 10]),
+  },
+  {
+    scene: 'none',
+    step: 9,
+    part: PART.city,
+    title: 'ألغاز',
+    sub: 'وكل لغز وراه concept',
+    place: 'b:generator',
+    pin: 'وجواها ألغاز',
+    screen: {
+      parts: [
+        { id: 'ch1-puzzle', label: 'binary', box: { x: 580, y: 270, w: 760, h: 540 } },
+        { id: 'generator-puzzle', label: 'logic gates', box: { x: 580, y: 200, w: 760, h: 675 } },
+        { id: 'ch8-radio', label: 'encoding', box: { x: 580, y: 312, w: 760, h: 456 } },
+      ],
+    },
+    ...say('9/ألغاز', 5),
+    cue: () => backdrop(10),
+  },
+  // ───────── رحلتي
   {
     scene: 'journey',
     step: 0,
     part: PART.journey,
-    title: 'لو اللاعب طفل',
-    seconds: 38,
-    live: 'journey',
-    notes: [
-      'الأب يعرف ابنه اتعلم إيه، وفين احتاج مساعدة',
-      'وأمثلة من كوده، وسؤال يناقشه فيه',
-      'L = افتح رحلتي لايف',
-    ],
-    cue: () => {
-      city();
-      setHour(22.4, 1);
-      shot({
-        at: [8, 3, 8],
-        bearing: 40,
-        pitch: 30,
-        distance: 92,
-        fov: 38,
-        time: 2.4,
-        drift: 1.6,
-        shift: 0.24,
-      });
-      cart('ambient', AMBIENT);
-    },
+    title: 'يعرف منين إنه اتعلّم؟',
+    group: 'question',
+    ...say('10/يعرف منين إنه اتعلّم؟', 10),
+    cue: () => backdrop(22.4),
   },
   {
-    scene: 'journey',
+    scene: 'none',
+    step: 0,
+    part: PART.journey,
+    title: 'وصلت لفين؟',
+    sub: 'الفصول، والمهارات، واللي محتاج تدريب',
+    place: 'b:comms',
+    pin: 'شاشة «رحلتي»',
+    screen: { clip: 'journey-adult' },
+    ...say('10/وصلت لفين؟'),
+    live: 'journey',
+    cue: () => backdrop(22.4),
+  },
+  {
+    scene: 'none',
     step: 1,
     part: PART.journey,
-    title: 'لو اللاعب بالغ',
-    seconds: 34,
+    title: 'اعتمدت على المساعدة قد إيه؟',
+    sub: 'عملتها لوحدي ولا لأ؟',
+    place: 'b:comms',
+    screen: { clip: 'journey-help' },
+    ...say('10/اعتمدت على المساعدة قد إيه؟'),
     live: 'journey',
-    notes: ['يعرف أداءه عامل إزاي', 'مهاراته، وأخطاؤه، واعتمد على المساعدة قد إيه', 'ويرجع لأي مفهوم'],
-    cue: () => {
-      city();
-      setHour(22.4, 1);
-      shot({
-        at: [8, 3, 8],
-        bearing: 40,
-        pitch: 30,
-        distance: 92,
-        fov: 38,
-        time: 2.4,
-        drift: 1.6,
-        shift: 0.24,
-      });
-      cart('ambient', AMBIENT);
-    },
-  },
-  // ───────── 5. جوه HUB
-  {
-    scene: 'inside',
-    step: 0,
-    part: PART.inside,
-    title: 'السؤال بيوصل',
-    seconds: 20,
-    notes: [
-      'ندخل جوه HUB: سؤال واحد، "العربية وقفت ليه؟"',
-      'بيوصل ومعاه حالة اللعبة: المهمة، والكود، والرحلة',
-    ],
-    cue: () => {
-      stage.origin.set(4, 2, 26);
-      inside(0);
-    },
+    cue: () => backdrop(22.4),
   },
   {
-    scene: 'inside',
-    step: 1,
-    part: PART.inside,
-    title: 'نوع السؤال',
-    seconds: 16,
-    notes: ['نحدد نوعه: أعمل إيه، ولا أفهم، ولا أصلّح', 'Guide وTutor وDebugger، ولكل واحد أدواته'],
-    cue: () => inside(1),
-  },
-  {
-    scene: 'inside',
+    scene: 'none',
     step: 2,
-    part: PART.inside,
-    title: 'درجة المساعدة',
-    seconds: 16,
-    notes: ['السيرفر بيحدد الدرجة، مش الموديل'],
-    cue: () => inside(2),
+    part: PART.journey,
+    title: 'ولو اللاعب طفل',
+    sub: 'ملخّص لولي الأمر',
+    place: 'b:comms',
+    screen: { clip: 'journey-parent' },
+    ...say('10/ولو اللاعب طفل'),
+    live: 'journey',
+    cue: () => backdrop(22.4),
   },
   {
-    scene: 'inside',
+    scene: 'none',
     step: 3,
-    part: PART.inside,
-    title: 'الـagent',
-    seconds: 20,
-    notes: ['LangGraph agent معاه 12 أداة', 'يقرا الكود، ويشوف الرحلة، وينوّر السطر'],
-    cue: () => inside(3),
+    part: PART.journey,
+    title: 'المدينة نفسها دليل',
+    sub: 'دوس على أي عربية، تشوف كودها',
+    place: 'b:comms',
+    screen: { clip: 'journey-city' },
+    ...say('10/المدينة نفسها دليل'),
+    live: 'journey',
+    cue: () => backdrop(22.4),
   },
+  // ───────── جوه HUB
   {
-    scene: 'inside',
-    step: 4,
+    scene: 'doors',
+    step: 0,
     part: PART.inside,
-    title: 'المراجعة',
-    seconds: 18,
-    notes: ['في دروس الكود، الرد بيتراجع قبل ما يوصل', 'لو فيه الحل: يتكتب من جديد، أو تلميح آمن'],
-    cue: () => inside(4),
+    title: 'جوه HUB',
+    ...say('11/جوه HUB', 4),
+    cue: inside,
   },
+  ...insideBeats().slice(0, STATIONS),
+  ...archBeats(),
+  ...insideBeats().slice(STATIONS, MODEL),
   {
-    scene: 'inside',
-    step: 5,
+    scene: 'try',
+    step: 0,
     part: PART.inside,
-    title: 'personalization',
-    seconds: 56,
-    notes: [
-      'البداية: السن والخبرة',
-      'بعد كل مهمة درجة من 100: مستقل 35، مفهوم قديم 25، تصليح بنفسه 20، محاولات قليلة 20',
-      '85 مرتين ورا بعض = عرض مستوى أعلى',
-      'قواعد واضحة، مش الـAI. واللاعب يقدر يأجل',
-    ],
-    cue: () => {
-      inside(4);
-      stage.packet = -1;
-    },
+    branch: 'تعالوا نجرّب',
+    title: 'تعالوا نجرّب',
+    ...say('11/تعالوا نجرّب', 25),
+    cue: inside,
   },
-  {
-    scene: 'inside',
-    step: 6,
-    part: PART.inside,
-    title: 'موديلنا',
-    seconds: 60,
-    notes: [
-      'Qwen2.5 1.5B، اتدرب على RTX 2060 في ربع ساعة تقريبًا',
-      'من 48 لـ102 رد سليم من 150 سؤال جديد',
-      '1.6 ثانية على معالج عادي',
-      'لسه تجربة: إنجليزي بس، ومش متركب في اللعبة، وشرح المفاهيم ماتحسنش',
-    ],
-    cue: () => {
-      inside(4);
-      stage.packet = -1;
-    },
-  },
-  {
-    scene: 'inside',
-    step: 7,
-    part: PART.inside,
-    title: 'بُنيت بإيه',
-    seconds: 30,
-    notes: [
-      'React وThree.js، وFastAPI وLangGraph، وCloudflare',
-      'اللعبة شغالة من غير نت. المحادثة مع HUB بس محتاجاه',
-    ],
-    cue: () => {
-      inside(4);
-      stage.packet = -1;
-    },
-  },
-  // ───────── 6. الختام
+  ...insideBeats().slice(MODEL),
+  // ───────── الختام
   {
     scene: 'closing',
     step: 0,
     part: PART.end,
-    title: 'الخطوة الجاية',
-    seconds: 24,
-    notes: ['تجربة مع مدارس وقياس', 'نسخة للمدرس', 'وموديلنا بالعربي جوه اللعبة'],
-    cue: () => {
-      city();
-      setHour(22.5, 4);
-      stage.ghostsGoal = 1;
-      shot({ at: [2, 3, 4], bearing: 66, pitch: 30, distance: 116, fov: 40, time: 2.4, drift: 0.8 });
-      cart('ambient', AMBIENT);
-    },
+    title: 'نفس صفحة الكورس',
+    ...say('12/نفس صفحة الكورس', 5),
+    cue: () => night(0),
   },
   {
     scene: 'closing',
     step: 1,
     part: PART.end,
-    title: 'نرجع لعمرو',
-    seconds: 18,
-    notes: ['نرجع لعمرو', 'كان بيعمل كل ده من أول ما صحي'],
-    cue: () => {
-      city();
-      setHour(22.5, 4);
-      stage.ghostsGoal = 0;
-      shot({ at: [2, 14, -4], bearing: 62, pitch: 16, distance: 104, fov: 42, time: 2.8, drift: 0.6 });
-      cart('ambient', AMBIENT);
-    },
+    title: 'واللي جاي',
+    ...say('12/واللي جاي', 5),
+    cue: () => night(0),
   },
   {
     scene: 'closing',
     step: 2,
+    part: PART.end,
+    title: 'ماكانتش صعبة',
+    ...say('12/ماكانتش صعبة', 5),
+    cue: () => night(2),
+  },
+  {
+    scene: 'closing',
+    step: 3,
     part: PART.end,
     title: 'شكرًا',
-    seconds: 18,
-    notes: [
-      'إحنا بس وريناه يقدر يبني بيها إيه',
-      'شكرًا. وتفضلوا الأسئلة',
-      '(المشهد ده يفضل شغال وقت الأسئلة)',
-    ],
+    ...say('12/شكرًا', 5),
     cue: () => {
-      city();
-      setHour(22.5, 4);
+      night(2);
       stage.signGoal = 1;
       if (stage.sign < 0.5) for (let i = 0; i < 6; i++) later(1000 + i * 160, () => playSound('land', i));
       shot({ ...S.hero, drift: 0.5 });
-      cart('ambient', AMBIENT);
     },
   },
   // ───────── شرايح احتياطية: من الخريطة (O) بس
-  {
+  ...['منع الحل', 'نتايج الموديل', 'التكلفة والخصوصية', 'بُنيت بإيه'].map((t, i): Beat => ({
     scene: 'backup',
-    step: 0,
+    step: i,
     part: BACKUP,
-    title: 'احتياطي: منع الحل',
+    title: `احتياطي: ${t}`,
     seconds: 0,
     notes: ['للأسئلة بس'],
-    cue: () => {
-      inside(4);
-      stage.packet = -1;
-    },
-  },
-  {
-    scene: 'backup',
-    step: 1,
-    part: BACKUP,
-    title: 'احتياطي: نتايج الموديل',
-    seconds: 0,
-    notes: ['للأسئلة بس'],
-    cue: () => {
-      inside(4);
-      stage.packet = -1;
-    },
-  },
-  {
-    scene: 'backup',
-    step: 2,
-    part: BACKUP,
-    title: 'احتياطي: التكلفة والخصوصية',
-    seconds: 0,
-    notes: ['للأسئلة بس'],
-    cue: () => {
-      inside(4);
-      stage.packet = -1;
-    },
-  },
+    cue: inside,
+  })),
 ];
 
 /** The last beat of the talk; the backup slides after it open only from the overview. */

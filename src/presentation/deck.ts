@@ -13,10 +13,12 @@ export interface DeckState {
   /** How the 1920×1080 slide is fitted into the window. */
   fit: { k: number; x: number; y: number };
   sound: boolean;
+  /** Goes up when a slide rewrites the program that is open in the editor. */
+  edits: number;
   startedAt: number | null;
 }
 
-export type LiveId = 'cards' | 'hub' | 'lamp' | 'journey' | 'ch5' | 'ch8' | 'ch9';
+export type LiveId = 'if' | 'hub' | 'lamp' | 'journey' | 'ch5' | 'ch6' | 'ch7';
 
 const saved =
   typeof window === 'undefined' ? 0 : Number(new URLSearchParams(window.location.search).get('beat') ?? 0);
@@ -31,5 +33,7 @@ export const useDeck = create<DeckState>()(() => ({
   overview: false,
   fit: { k: 1, x: 0, y: 0 },
   sound: true,
-  startedAt: null,
+  edits: 0,
+  startedAt:
+    typeof window === 'undefined' ? null : Number(sessionStorage.getItem('reboot-deck-clock')) || null,
 }));

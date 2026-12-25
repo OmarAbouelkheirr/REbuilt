@@ -74,6 +74,7 @@ export const arEgEditors: TranslationDict = {
   'scriptErr.buildingCmdOnHauler': '"{cmd}" ده أمر مبنى، مش أمر عربية نقل.',
   'scriptErr.alreadyFull': '{name} مليانة أصلاً بـ {kind}. نزّلها الأول.',
   'scriptErr.buildingFull': '{place} مليان. {name} لسه شايلة {cargo}.',
+  'scriptErr.placeFull': '{place} مليان.',
   'scriptErr.notStorageBuilding': '"{dest}" ده مش مبنى تخزين (جرّب "hub" أو "warehouse").',
   'scriptErr.nadiaNeedsQuotes': '"{name}" محتاج نص واحد بين علامتين تنصيص، زي {example}.',
   'scriptErr.nadiaBringInvalid': 'نادية تقدر تجيب "scrap" أو "food"، مش "{arg}".',
@@ -329,7 +330,7 @@ export const arEgEditors: TranslationDict = {
 
   'pilot.blockGoal.variables':
     'حط set trips فوق Repeat. زوّد trips بعد drop all، وبعدين اختار trips في بلوك say.',
-  'pilot.blockGoal.conditions': 'حط stop جوه if Hub is full وحط drop all جوه else.',
+  'pilot.blockGoal.conditions': 'المركز ممكن يتملي والعربية تقف. خلّيها تتأكد الأول، وتنزّل بس لو فيه مكان.',
   'pilot.blockGoal.func-define':
     'زوّد بلوك دالة (أو اسحب define). انقل المشوار جواه، وبعدين ركّب بلوك التنفيذ تحت «عند التشغيل».',
   'pilot.blockGoal.func-params':
@@ -349,7 +350,7 @@ export const arEgEditors: TranslationDict = {
   'pilot.tip.order': 'شيل من كومة الخردة، وبعدين روح للمركز الرئيسي قبل ما تنزّل.',
   'pilot.tip.loop': 'كرّر المشوار كله، بما فيه الرجوع للمركز الرئيسي.',
   'pilot.tip.variables': 'ابدأ trips مرة واحدة بره التكرار. بدّل الرسالة الثابتة بالمتغيّر.',
-  'pilot.tip.conditions': 'حط Stop تحت شرط الامتلاء وحط Drop تحت Else.',
+  'pilot.tip.conditions': 'بص على خطوة التنزيل. العربية محتاجة تعرف إيه قبلها على طول؟',
   'pilot.tip.water': 'روح للخردة، شيل مواد، روح لموقع البناء، ونزّل كله. كرّرها عشان تخلص أسرع.',
   'pilot.tip.farm': 'استخدم تكرار من الخردة لموقع البناء عشان Cart-1 تخلّص المزرعة المائية.',
   'pilot.tip.warehouse': 'كرّر مسار الخردة لموقع البناء عشان Cart-1 تجيب الـ 24 مادة كلهم.',

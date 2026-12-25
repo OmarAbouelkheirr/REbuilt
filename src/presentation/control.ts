@@ -1,6 +1,9 @@
 import { BEATS, clearTimers, forgetProgram, LAST } from './beats';
 import { useDeck, type LiveId } from './deck';
 import { stage } from './stage/director';
+import { resetTools } from './tools';
+
+let enteredAt = 0;
 
 /** Enters a beat: stops what the last one had scheduled and sets the stage for this one. */
 export function goTo(index: number, replay = false): void {
@@ -8,6 +11,7 @@ export function goTo(index: number, replay = false): void {
   const s = useDeck.getState();
   if (i === s.index && !replay && s.visit > 0) return;
   clearTimers();
+  resetTools();
   if (replay) forgetProgram();
   const beat = BEATS[i];
   const onPaper = beat.scene === 'day' || beat.scene === 'problem';
@@ -20,32 +24,50 @@ export function goTo(index: number, replay = false): void {
   if (beat.scene !== 'entrance') stage.running = !onPaper;
   beat.cue?.();
   if (beat.scene === 'closing' && beat.step === 2 && s.visit === 0) stage.sign = 0;
+  enteredAt = Date.now();
+  // A refresh in the middle of the talk comes back to the same slide.
+  const url = new URL(window.location.href);
+  url.searchParams.set('beat', String(i));
+  window.history.replaceState(null, '', url);
   useDeck.setState({
     index: i,
     visit: s.visit + 1,
     forward: i >= s.index,
     stageOn: !onPaper,
     overview: false,
-    startedAt: s.startedAt ?? (i > 0 ? Date.now() : null),
+    live: null,
   });
+  if (s.startedAt === null && i > 0) startClock(Date.now());
+}
+
+export function startClock(startedAt: number | null): void {
+  if (startedAt === null) sessionStorage.removeItem('reboot-deck-clock');
+  else sessionStorage.setItem('reboot-deck-clock', String(startedAt));
+  useDeck.setState({ startedAt });
 }
 
 export function next(): void {
-  const { index } = useDeck.getState();
+  const { index, live } = useDeck.getState();
+  if (live) return;
+  // The way in plays by itself; an early press must not cut it before the name lands.
+  if (BEATS[index].scene === 'entrance' && Date.now() - enteredAt < 8000) return;
   if (index !== LAST && index < BEATS.length - 1) goTo(index + 1);
 }
 
 export function back(): void {
-  const { index } = useDeck.getState();
+  const { index, live } = useDeck.getState();
+  if (live) return;
   goTo(index > LAST ? LAST : index - 1);
 }
 
 export function openLive(id?: LiveId): void {
   const want = id ?? BEATS[useDeck.getState().index].live;
+  resetTools();
   if (want) useDeck.setState({ live: want, overview: false });
 }
 
-export type Remote = { type: 'next' | 'back' | 'hello' } | { type: 'go'; index: number };
+export type Remote =
+  { type: 'next' | 'back' | 'hello' | 'live' | 'reset' | 'black' | 'replay' } | { type: 'go'; index: number };
 export interface DeckNews {
   type: 'state';
   index: number;

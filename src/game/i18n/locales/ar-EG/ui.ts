@@ -788,7 +788,7 @@ export const arEgUi: TranslationDict = {
   'term.step': 'خطوة',
   'term.stopTitle': 'وقّف الماكينة دي',
   'term.stop': 'وقّف',
-  'term.err.full': 'السبب: مخزن المركز اتملى. الحل: زوّد "if hub is not full:" قبل "drop all"، أو ابني مخزن.',
+  'term.err.full': 'السبب: مخزن المركز اتملى، ومفيش مكان للحمولة. خلّي العربية تتأكد إن فيه مكان قبل ما تنزّل، أو ابني مخزن.',
   'term.err.empty':
     'السبب: العربة 1 حاولت تنزّل أو تشيل وماكانش فيه حاجة. الحل: راجع الترتيب (روح للخردة ← شيل ← روح للمركز ← نزّل كله).',
   'term.err.place':
@@ -1101,10 +1101,6 @@ export const arEgUi: TranslationDict = {
   'bterm.workshop.noWorkers': 'الأمر شغال، بس مفيش مهندس شغال في الورشة دلوقتي.',
   'bterm.workshop.storageFull': 'الأمر شغال، بس التخزين مليان. ابني مخزن.',
   'bterm.workshop.done': '✓ الأمر شغال. العمال بيكملوا تصنيع عدد التصليح.',
-
-  // ── Parent Report Modal chrome (Egyptian Arabic) ──────────────────────────
-  'parentReport.print': 'طباعة / حفظ PDF',
-  'parentReport.close': 'إغلاق',
 
   // ── Opening Film captions & inserts (Egyptian Arabic) ────────────────────
   'film.titleCard.threeWeeks': 'بعد تلات أسابيع',

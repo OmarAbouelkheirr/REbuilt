@@ -74,7 +74,6 @@ function SimDriver({ world }: { world: GameWorld }) {
     const delta = Math.min(rawDelta, 0.1);
     const blocking =
       st.panel === 'pause' ||
-      st.panel === 'parent-report' ||
       st.screen !== 'game' ||
       st.cinematic?.kind === 'film';
     let events: ReturnType<GameWorld['drainEvents']> = [];

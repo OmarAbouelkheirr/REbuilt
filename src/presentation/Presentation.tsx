@@ -1,11 +1,16 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import type { GameWorld } from '../game/sim/world';
-import { BEATS, LAST, PARTS } from './beats';
-import { back, CHANNEL, goTo, next, openLive, type DeckNews, type Remote } from './control';
+import { BEATS, LAST } from './beats';
+import { back, CHANNEL, goTo, next, openLive, startClock, type DeckNews, type Remote } from './control';
 import { useDeck } from './deck';
+import { firstOf, Overview, Pointer, Road, STOPS, Tools } from './Nav';
 import { Paper } from './paper/Paper';
+import { Preload } from './scenes/Clip';
+import { clipsOf, Frame } from './scenes/Frame';
 import { Scene } from './scenes/Scenes';
 import { Stage } from './stage/Stage';
+import { StageGuard } from './stage/StageGuard';
+import { nextPointer, toggleBlack, toggleZoom, useTools } from './tools';
 
 const Live = lazy(() => import('./Live').then((m) => ({ default: m.Live })));
 
@@ -23,11 +28,72 @@ function useFit(): void {
   }, []);
 }
 
+/** One place for every key, so the on-screen tools do exactly the same. */
+function act(code: string): boolean {
+  const s = useDeck.getState();
+  const digit = /^(?:Digit|Numpad)([0-9])$/.exec(code);
+  if (digit) {
+    const n = Number(digit[1]);
+    goTo(n === 0 ? 0 : firstOf(STOPS[n - 1]));
+    return true;
+  }
+  switch (code) {
+    // The deck reads right to left, so the left arrow goes forward. Clickers send PageDown/PageUp.
+    case 'ArrowLeft':
+    case 'ArrowDown':
+    case 'Space':
+    case 'PageDown':
+    case 'Enter':
+      next();
+      break;
+    case 'ArrowRight':
+    case 'ArrowUp':
+    case 'PageUp':
+    case 'Backspace':
+      back();
+      break;
+    case 'Home':
+      goTo(0);
+      break;
+    case 'End':
+      goTo(LAST);
+      break;
+    case 'KeyR':
+      goTo(s.index, true);
+      break;
+    case 'KeyL':
+      openLive();
+      break;
+    case 'KeyO':
+      useDeck.setState({ overview: !s.overview });
+      break;
+    case 'Escape':
+      useDeck.setState({ overview: false });
+      useTools.setState({ pointer: 'off', zoom: null, black: false });
+      break;
+    case 'KeyS':
+      nextPointer();
+      break;
+    case 'KeyZ':
+      toggleZoom();
+      break;
+    case 'KeyM':
+      useDeck.setState({ sound: !s.sound });
+      break;
+    case 'KeyF':
+      if (document.fullscreenElement) void document.exitFullscreen();
+      else void document.documentElement.requestFullscreen();
+      break;
+    default:
+      return false;
+  }
+  return true;
+}
+
 function useKeys(): void {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const s = useDeck.getState();
-      if (s.live) {
+      if (useDeck.getState().live) {
         // The game owns the keyboard while it is live. Shift+Esc (or the button) comes back.
         if (e.key === 'Escape' && e.shiftKey) {
           e.preventDefault();
@@ -37,54 +103,14 @@ function useKeys(): void {
         return;
       }
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      switch (e.code) {
-        // The deck reads right to left, so the left arrow goes forward. Clickers send PageDown/PageUp.
-        case 'ArrowLeft':
-        case 'ArrowDown':
-        case 'Space':
-        case 'PageDown':
-        case 'Enter':
-          next();
-          break;
-        case 'ArrowRight':
-        case 'ArrowUp':
-        case 'PageUp':
-        case 'Backspace':
-          back();
-          break;
-        case 'Home':
-          goTo(0);
-          break;
-        case 'End':
-          goTo(LAST);
-          break;
-        case 'KeyR':
-          goTo(s.index, true);
-          break;
-        case 'KeyL':
-          openLive();
-          break;
-        case 'KeyO':
-          useDeck.setState({ overview: !s.overview });
-          break;
-        case 'Escape':
-          useDeck.setState({ overview: false });
-          break;
-        case 'KeyM':
-          useDeck.setState({ sound: !s.sound });
-          break;
-        case 'KeyF':
-          if (document.fullscreenElement) void document.exitFullscreen();
-          else void document.documentElement.requestFullscreen();
-          break;
-        case 'KeyN':
-        case 'KeyP':
-          window.open('?notes', 'reboot-notes', 'width=900,height=700');
-          break;
-        default:
-          return;
-      }
+      // Typing in the real editor must not move the slides. The clicker still does; Esc leaves the editor.
+      const typing = (e.target as HTMLElement).closest?.('input, textarea, select, [contenteditable="true"]');
+      if (typing && e.code === 'Escape') (typing as HTMLElement).blur();
+      if (typing && !['PageUp', 'PageDown', 'Escape'].includes(e.code)) return;
+      if (e.repeat) return e.preventDefault();
+      if (!act(e.code)) return;
       e.preventDefault();
+      e.stopPropagation();
     };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
@@ -103,6 +129,13 @@ function useNotesWindow(): void {
       else if (e.data.type === 'next') next();
       else if (e.data.type === 'back') back();
       else if (e.data.type === 'go') goTo(e.data.index);
+      else if (e.data.type === 'black') toggleBlack();
+      else if (e.data.type === 'reset') startClock(null);
+      else if (e.data.type === 'replay') act('KeyR');
+      else if (e.data.type === 'live') {
+        if (useDeck.getState().live) useDeck.setState({ live: null });
+        else openLive();
+      }
     };
     const off = useDeck.subscribe((s, p) => {
       if (s.index !== p.index || s.live !== p.live || s.startedAt !== p.startedAt) tell();
@@ -114,70 +147,12 @@ function useNotesWindow(): void {
   }, []);
 }
 
-/** The road along the bottom: a small cart drives from part to part as the talk goes on. */
-function Road({ index }: { index: number }) {
-  const stops = PARTS.slice(2);
-  const part = BEATS[index].part;
-  const n = stops.indexOf(part);
-  if (n < 0) return null;
-  const inPart = BEATS.map((b, i) => ({ b, i })).filter((x) => x.b.part === part);
-  const along = inPart.findIndex((x) => x.i === index) / Math.max(1, inPart.length);
-  const pos = ((n + along) / stops.length) * 100;
-  return (
-    <nav className="pz-road" dir="rtl" aria-label="أجزاء العرض">
-      <div className="pz-road-line" />
-      {stops.map((s, i) => (
-        <span
-          key={s}
-          className={i < n ? 'is-done' : i === n ? 'is-on' : ''}
-          style={{ right: `${(i / stops.length) * 100}%` }}
-        >
-          {s}
-        </span>
-      ))}
-      <svg className="pz-road-cart" viewBox="0 0 74 44" style={{ right: `${pos}%` }} aria-hidden="true">
-        <path d="M6 12 H44 V32 H4 Z" fill="var(--ui-wood)" />
-        <path d="M44 6 H60 L70 20 V32 H44 Z" fill="var(--ui-amber)" />
-        <path d="M50 11 H58 L64 20 H50 Z" fill="var(--ui-blue-light)" />
-        <circle cx="18" cy="34" r="8" fill="var(--ui-ink)" />
-        <circle cx="55" cy="34" r="8" fill="var(--ui-ink)" />
-      </svg>
-    </nav>
-  );
-}
-
-function Overview({ index }: { index: number }) {
-  const parts = [...new Set(BEATS.map((b) => b.part))];
-  return (
-    <div className="pz-over" dir="rtl">
-      {parts.map((p) => (
-        <section key={p}>
-          <h2>{p}</h2>
-          <div>
-            {BEATS.map((b, i) =>
-              b.part === p ? (
-                <button
-                  key={i}
-                  type="button"
-                  className={i === index ? 'is-on' : ''}
-                  onClick={() => goTo(i, true)}
-                >
-                  {b.title}
-                </button>
-              ) : null,
-            )}
-          </div>
-        </section>
-      ))}
-    </div>
-  );
-}
-
 export function Presentation({ world }: { world: GameWorld }) {
   useFit();
   useKeys();
   useNotesWindow();
   const { index, visit, ready, live, overview, fit } = useDeck();
+  const zoom = useTools((s) => s.zoom);
   const beat = BEATS[index];
   const onPaper = beat.scene === 'day' || beat.scene === 'problem';
   // The last notebook page stays under the pen for a moment, then its lines become the shader's lines.
@@ -190,34 +165,39 @@ export function Presentation({ world }: { world: GameWorld }) {
     <div
       className={`deck ${live ? 'is-live' : ''} ${!onPaper && beat.scene !== 'entrance' ? 'is-graded' : ''}`}
     >
-      <div className="deck-stage">
-        <Stage world={world} />
+      <div
+        className="deck-zoom"
+        style={zoom ? { transform: 'scale(2)', transformOrigin: `${zoom.x}px ${zoom.y}px` } : undefined}
+      >
+        <div className="deck-stage">
+          <StageGuard>
+            <Stage world={world} />
+          </StageGuard>
+        </div>
+        <div
+          className="deck-canvas"
+          style={{ transform: `translate(${fit.x}px, ${fit.y}px) scale(${fit.k})` }}
+        >
+          {(onPaper || beat.scene === 'entrance') && (
+            <Paper scene={lastPage.scene} step={lastPage.step} leaving={!onPaper} />
+          )}
+          {!onPaper && (
+            <div
+              className={`pz-scene s-${beat.scene}`}
+              dir="rtl"
+              key={beat.scene + (beat.scene === 'entrance' ? visit : '')}
+            >
+              <Scene scene={beat.scene} step={beat.step} visit={visit} />
+            </div>
+          )}
+          {!onPaper && <Frame index={index} visit={visit} />}
+          {!onPaper && beat.scene !== 'entrance' && <Road index={index} />}
+          {overview && <Overview index={index} />}
+        </div>
       </div>
-      <div className="deck-canvas" style={{ transform: `translate(${fit.x}px, ${fit.y}px) scale(${fit.k})` }}>
-        {(onPaper || beat.scene === 'entrance') && (
-          <Paper scene={lastPage.scene} step={lastPage.step} leaving={!onPaper} />
-        )}
-        {!onPaper && (
-          <div
-            className={`pz-scene s-${beat.scene}`}
-            dir="rtl"
-            key={beat.scene + (beat.scene === 'entrance' ? visit : '')}
-          >
-            <Scene scene={beat.scene} step={beat.step} />
-          </div>
-        )}
-        {!onPaper && beat.scene !== 'entrance' && <Road index={index} />}
-        {beat.live && !live && (
-          <button
-            type="button"
-            className={`pz-live ${beat.scene === 'journey' ? 'is-right' : ''}`}
-            onClick={() => openLive()}
-          >
-            العبها لايف
-          </button>
-        )}
-        {overview && <Overview index={index} />}
-      </div>
+      <Preload ids={[1, 2].flatMap((n) => clipsOf(BEATS[index + n]))} />
+      {!live && <Tools act={act} />}
+      {!live && <Pointer />}
       {live && (
         <Suspense fallback={null}>
           <Live id={live} city={world} />

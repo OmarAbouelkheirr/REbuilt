@@ -1,4 +1,5 @@
 import { useMemo, useRef } from 'react';
+import { useTexture } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { getPaletteHex } from '../../style/tokens';
@@ -228,47 +229,75 @@ export function Ghosts() {
   );
 }
 
-/** Stops of a question on its way through HUB, over the real buildings it borrows. */
-export const ROUTE = ['water', 'hub', 'workshop', 'comms', 'hub'] as const;
+/** Seconds into the slide at which the power goes and every building hears of it. */
+const SIGNAL = 11.4;
+const PER_SITE = 3;
 
-/** The question as a packet of light that hops from station to station. */
-export function Packet() {
-  const m = useRef<THREE.Group>(null);
-  const at = useRef(new THREE.Vector3());
-  const fresh = useRef(true);
-  const goal = useMemo(() => new THREE.Vector3(), []);
-  useFrame(({ clock }, raw) => {
-    const n = m.current;
+/** The full Hub hands its work to the new ones, then one signal from the generator reaches every building. */
+export function Spread() {
+  const root = useRef<THREE.Group>(null);
+  const ring = useRef<THREE.Mesh>(null);
+  const texture = useTexture('/presentation/cart.png');
+  const mats = useMemo(() => {
+    texture.colorSpace = THREE.SRGBColorSpace;
+    const back = texture.clone();
+    back.wrapS = THREE.RepeatWrapping;
+    back.repeat.x = -1;
+    return [texture, back].map((map) => new THREE.SpriteMaterial({ map, transparent: true }));
+  }, [texture]);
+  const ringMat = useMemo(
+    () =>
+      new THREE.MeshBasicMaterial({
+        color: getPaletteHex('safety-amber'),
+        transparent: true,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending,
+      }),
+    [],
+  );
+  useFrame(() => {
+    const n = root.current;
     if (!n) return;
-    const i = stage.packet;
-    n.visible = i >= 0;
-    if (i < 0) {
-      fresh.current = true;
-      return;
+    n.visible = stage.ghosts > 0.5;
+    if (!n.visible) return;
+    const t = (performance.now() - stage.nextAt) / 1000;
+    const hub = buildingOf('hub');
+    const gen = buildingOf('generator');
+    n.children.forEach((c, i) => {
+      if (!hub || !(c instanceof THREE.Sprite)) return;
+      const g = GHOST_SITES[Math.floor(i / PER_SITE)];
+      const p = (t - 2.4 - (i % PER_SITE) * 2) / 6;
+      const u = p < 0 ? 0 : p % 1;
+      c.visible = u > 0;
+      const x = hub.x + (g.x - hub.x) * (0.18 + u * 0.7);
+      const z = hub.z + (g.z - hub.z) * (0.18 + u * 0.7);
+      c.position.set(x, ground(x, z) + 1.6, z);
+      const s = Math.min(1, u * 9, (1 - u) * 9);
+      c.scale.set(
+        7.4 * s,
+        7.4 * s * ((texture.image as HTMLImageElement).height / (texture.image as HTMLImageElement).width),
+        1,
+      );
+    });
+    const r = ring.current;
+    if (r && gen) {
+      const u = ((t - SIGNAL) % 5) / 2.6;
+      r.visible = t > SIGNAL && u < 1;
+      r.position.set(gen.x, ground(gen.x, gen.z) + 2.5, gen.z);
+      r.scale.setScalar(2 + u * 60);
+      ringMat.opacity = (1 - u) * 0.9;
     }
-    const b = buildingOf(ROUTE[Math.min(i, ROUTE.length - 1)]);
-    if (!b) return;
-    goal.set(b.x, ground(b.x, b.z) + 9, b.z);
-    if (fresh.current) {
-      at.current.copy(goal);
-      fresh.current = false;
-    }
-    const before = at.current.distanceTo(goal);
-    at.current.lerp(goal, 1 - Math.exp(-Math.min(raw, 0.05) * 2.6));
-    n.position.copy(at.current);
-    n.position.y += Math.min(14, before * 0.35) + Math.sin(clock.elapsedTime * 2.4) * 0.4;
-    n.rotation.y = clock.elapsedTime * 1.6;
-    n.rotation.x = clock.elapsedTime * 0.7;
   });
   return (
-    <group ref={m} visible={false}>
-      <mesh>
-        <icosahedronGeometry args={[1.35, 0]} />
-        <meshStandardMaterial
-          color={getPaletteHex('safety-amber')}
-          emissive={getPaletteHex('safety-amber')}
-          emissiveIntensity={9}
-        />
+    <group ref={root} visible={false}>
+      {GHOST_SITES.flatMap((g, k) =>
+        Array.from({ length: PER_SITE }, (_, i) => (
+          <sprite key={`${k}-${i}`} material={mats[g.x > 0 ? 1 : 0]} />
+        )),
+      )}
+      <mesh ref={ring} material={ringMat} rotation-x={-Math.PI / 2}>
+        <ringGeometry args={[0.93, 1, 96]} />
       </mesh>
     </group>
   );

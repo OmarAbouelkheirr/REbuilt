@@ -92,6 +92,7 @@ export function StageCamera({ focusRef }: { focusRef: React.MutableRefObject<THR
     c.setViewOffset(size.width, size.height, -k.shift * size.width * 0.8, 0, size.width, size.height);
     c.updateProjectionMatrix();
     c.updateMatrixWorld();
+    stage.eye.copy(c.position);
     focusRef.current.set(k.x, 0, k.z);
   });
 

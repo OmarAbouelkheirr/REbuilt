@@ -35,7 +35,7 @@ export const tips: Record<string, string> = {
   order: 'Pick up at the scrap pile, then travel to the Hub before dropping.',
   loop: 'Repeat the whole trip, including the return to the Hub.',
   variables: 'Initialise trips once, outside Repeat. Replace the fixed message with the variable.',
-  conditions: 'Put Stop under the full check and Drop under Else.',
+  conditions: 'Look at the drop step. What does Cart-1 need to know just before it?',
   water: 'Go to scraps, pick up materials, go to building site, and drop all. Repeat it to finish faster.',
   farm: 'Use a repeat loop from scraps to building site so Cart-1 finishes the Hydro Farm.',
   warehouse: 'Repeat the scraps-to-building-site route so Cart-1 brings all 24 materials.',
@@ -107,7 +107,7 @@ export function lessonGoal(task: Task, mode: Mode) {
       return t(
         'pilot.blockGoal.conditions',
         undefined,
-        'Put stop inside if Hub is full and drop all inside else.',
+        'The Hub can fill up. Make Cart-1 check it first and drop only when there is room.',
       );
     if (task === 'func-define')
       return t(

@@ -31,7 +31,7 @@ export interface HudFocusInput {
 }
 
 export function getHudFocusMode(input: HudFocusInput): HudFocusMode {
-  if (input.minigame || input.conceptCardOpen || input.onboardingOpen || input.panel === 'parent-report') {
+  if (input.minigame || input.conceptCardOpen || input.onboardingOpen) {
     return 'modal';
   }
   if (input.panel) {

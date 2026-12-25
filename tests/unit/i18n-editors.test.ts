@@ -39,6 +39,15 @@ afterEach(() => {
 });
 
 describe('Phase 2C i18n — editors, terminals, concepts and settler requests', () => {
+  it('states the full-Hub goal and tip without giving away the program', () => {
+    for (const locale of ['en', 'ar-EG'] as const) {
+      setLocale(locale);
+      for (const text of [lessonGoal('conditions', 'Blocks'), lessonTip('conditions')])
+        expect(text).not.toMatch(/\b(if|else|stop|wait)\b|drop all/i);
+    }
+    setLocale('en');
+  });
+
   it('translates every pilot task goal, tip, instruction and guided choice while keeping grading identical', () => {
     const tasks = Object.keys(goals) as Task[];
     const modes: Mode[] = ['Cards', 'Blocks', 'Guided', 'Code'];
@@ -287,6 +296,7 @@ describe('Phase 2C i18n — editors, terminals, concepts and settler requests', 
       'There\'s no place called "scarp pile". Did you mean "scrap pile"?',
       'The scrap pile is empty.',
       'The hub is full. Cart-1 still carries 4.',
+      'The hub is full.',
       'Unknown function "foo()". Define it with "function foo():" first.',
       'Code active.',
       'Running: routed output → hub.',
