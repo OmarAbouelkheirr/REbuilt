@@ -44,6 +44,8 @@ body,
 #root {
   margin: 0;
   height: 100%;
+  height: 100dvh;
+  min-height: 100svh;
   overflow: hidden;
   background: var(--ui-frame-deep);
   color: var(--ui-text);
@@ -127,6 +129,7 @@ kbd {
   left: 0.75rem;
   width: auto;
   max-height: calc(100vh - var(--topbar-h) - 1.5rem);
+  max-height: calc(100dvh - var(--topbar-h) - 1.5rem);
   overflow: visible;
   display: flex;
   flex-direction: column;
@@ -244,7 +247,11 @@ kbd {
 .kit-sq:focus-visible,
 .cmd:focus-visible,
 .step-tools button:focus-visible,
-.lib-item:focus-visible {
+.lib-item:focus-visible,
+.quest-orb:focus-visible,
+.quest-popover-close:focus-visible,
+.rover-btn:focus-visible,
+:where(button, a, input, select, textarea, [tabindex]):focus-visible {
   outline: 3px solid var(--ui-amber);
   outline-offset: 3px;
 }
@@ -317,9 +324,9 @@ kbd {
 
 .topbar {
   position: absolute;
-  top: 0.55rem;
-  left: 0.75rem;
-  right: 0.75rem;
+  top: max(0.55rem, env(safe-area-inset-top, 0px));
+  left: max(0.75rem, env(safe-area-inset-left, 0px));
+  right: max(0.75rem, env(safe-area-inset-right, 0px));
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
@@ -869,9 +876,10 @@ kbd {
 .commandbar {
   position: absolute;
   left: 50%;
-  bottom: 0.55rem;
+  bottom: max(0.55rem, env(safe-area-inset-bottom, 0px));
   display: flex;
   gap: 0.15rem;
+  max-width: calc(100vw - 1rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
   padding: 0.35rem 0.5rem 0.28rem;
   transform: translateX(-50%);
   border: var(--outline);
@@ -1574,6 +1582,7 @@ kbd {
 .modal-scrim {
   position: absolute;
   inset: 0;
+  min-height: 100dvh;
   display: grid;
   place-items: center;
   background: color-mix(in srgb, var(--ui-ink) 50%, transparent);
@@ -2172,6 +2181,7 @@ kbd {
 .title-screen {
   position: absolute;
   inset: 0;
+  min-height: 100dvh;
   display: grid;
   grid-template-columns: minmax(22rem, 34rem) 1fr;
   grid-template-rows: 1fr auto;
@@ -2431,12 +2441,15 @@ kbd {
   letter-spacing: 0.02em;
 }
 .title-btn small {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   overflow: hidden;
   color: var(--ui-text-muted);
   font-size: 0.74rem;
   font-weight: 700;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  line-height: 1.28;
+  white-space: normal;
 }
 .title-btn-arrow {
   color: var(--ui-amber-dark);
@@ -2744,7 +2757,8 @@ kbd {
   position: absolute;
   top: 0;
   left: 0;
-  will-change: transform;
+  will-change: transform, opacity;
+  transition: opacity 0.12s ease;
 }
 .hud.is-cinematic .world-labels {
   opacity: 0;
@@ -4490,6 +4504,7 @@ kbd {
 @media (max-height: 800px) {
   .goal-checklist {
     max-height: calc(100vh - var(--topbar-h) - 10.5rem);
+    max-height: calc(100dvh - var(--topbar-h) - 10.5rem);
     gap: 0.25rem;
   }
   .goal-checklist li {
@@ -4583,6 +4598,7 @@ kbd {
 .chapter-scrim {
   position: absolute;
   inset: 0;
+  min-height: 100dvh;
   z-index: 42;
   display: grid;
   place-items: center;
@@ -6947,14 +6963,18 @@ body:has(.terminal) .log-console {
 
 /* ── Radio decoder ── */
 .radio-word-input {
-  width: 9rem;
-  padding: 4px 8px;
+  width: min(15.5rem, 100%);
+  padding: 4px 10px;
   border-radius: 6px;
   font-family: var(--font-mono);
   font-size: 1.15rem;
   font-weight: 800;
-  letter-spacing: 0.18em;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
+}
+.radio-word-input::placeholder {
+  font-size: 0.85rem;
+  letter-spacing: 0.06em;
 }
 .radio-letters {
   flex-wrap: wrap;
@@ -10262,6 +10282,8 @@ body:has(.terminal .cart-lab) .asst-nudge.is-in-terminal {
   flex-direction: column;
   align-items: flex-start;
   gap: 0.7rem;
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
   pointer-events: none;
 }
 
@@ -10397,7 +10419,8 @@ body:has(.terminal .cart-lab) .asst-nudge.is-in-terminal {
   left: calc(100% + 0.75rem);
   z-index: 42;
   width: min(22rem, calc(100vw - 6.2rem));
-  max-height: calc(100vh - var(--topbar-h) - 6.8rem);
+  max-height: calc(100vh - 140px);
+  max-height: calc(100dvh - 140px);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -10481,6 +10504,8 @@ body:has(.terminal .cart-lab) .asst-nudge.is-in-terminal {
 
 .quest-popover-body {
   padding: 0.65rem 0.75rem;
+  flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
@@ -10499,4 +10524,128 @@ body:has(.terminal .cart-lab) .asst-nudge.is-in-terminal {
   margin: 0;
   font-size: 0.88rem;
   color: var(--ui-text-muted);
+}
+
+/* ───────────── Standardized Responsive HUD & Quest Popover Breakpoints ───────────── */
+
+@keyframes quest-sheet-in {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(12px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0) scale(1);
+  }
+}
+
+@media (max-width: 1024px) {
+  .topbar {
+    top: max(0.4rem, env(safe-area-inset-top, 0px));
+    left: max(0.4rem, env(safe-area-inset-left, 0px));
+    right: max(0.4rem, env(safe-area-inset-right, 0px));
+    flex-wrap: wrap;
+    gap: 0.25rem;
+  }
+  .tb-group {
+    flex-wrap: wrap;
+    gap: 0.2rem;
+    max-width: 100%;
+  }
+  .topbar .kit-sq {
+    min-width: 44px;
+    min-height: 44px;
+    width: 44px;
+    height: 44px;
+  }
+  .quest-orb {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .quest-popover-close {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .cmd {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .commandbar {
+    flex-wrap: wrap;
+    justify-content: center;
+    max-width: calc(100vw - 0.8rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+  }
+}
+
+@media (max-width: 760px) {
+  .hud-left.hud-slot:not(.is-hud-hidden) {
+    transform: none;
+  }
+  .topbar {
+    gap: 0.2rem;
+  }
+  .stat {
+    height: 2.2rem;
+    padding: 0 0.45rem 0 0;
+  }
+  .stat-body small,
+  .clock small,
+  .power-bar {
+    display: none;
+  }
+  .clock {
+    height: 2.2rem;
+    padding: 0 0.45rem 0 0.32rem;
+  }
+  .commandbar {
+    padding: 0.28rem 0.35rem;
+    gap: 0.1rem;
+  }
+  .cmd-tile.kit-sq {
+    width: 2.75rem;
+    height: 2.75rem;
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .cmd-label {
+    font-size: 0.66rem;
+  }
+  .cmd kbd {
+    display: none;
+  }
+  .quest-popover {
+    position: fixed;
+    top: auto;
+    left: 50%;
+    right: auto;
+    bottom: calc(0.65rem + env(safe-area-inset-bottom, 0px));
+    transform: translateX(-50%);
+    width: min(26rem, calc(100vw - 1.25rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
+    max-height: min(68dvh, calc(100dvh - 140px));
+    z-index: 46;
+    animation: quest-sheet-in 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quest-popover,
+  .quest-orb,
+  .quest-orb-ring-fg,
+  .wl-anchor,
+  .chapter-scrim,
+  .brief-card,
+  .title-screen,
+  .title-btn,
+  .title-btn::before,
+  .title-btn::after,
+  .title-btn-arrow,
+  .cmd.is-coached .cmd-tile,
+  .coach-arrow,
+  .sheet,
+  .sheet-wide,
+  .pause,
+  .screen-game .canvas-wrap {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+  }
 }

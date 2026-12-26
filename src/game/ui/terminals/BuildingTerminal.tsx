@@ -1001,11 +1001,12 @@ export function BuildingTerminal({ world }: { world: GameWorld }) {
                   </button>
                 ))}
                 <button
-                  className={`snip-btn tb-toggle ${useGame.getState().toolboxOpen ? 'is-on' : ''}`}
+                  className={`snip-btn tb-toggle ${toolboxOpen ? 'is-on' : ''}`}
                   onClick={() => {
                     useGame.setState({ toolboxOpen: !useGame.getState().toolboxOpen });
                     play('click');
                   }}
+                  aria-expanded={toolboxOpen}
                   title={t('term.toolboxTitle', undefined, 'Every command and code word you can use')}
                 >
                   {t('term.toolbox', undefined, 'Toolbox')}

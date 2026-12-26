@@ -315,3 +315,47 @@ describe('Playtest 3.3: Midnight clock rollover & saveInfo day consistency', () 
     }
   });
 });
+
+describe('Playtest: Chapter 5 fix-cart2 hero pathfinding wedge recovery', () => {
+  it('recovers when wedged on a multi-waypoint path and reaches Cart-2 at (42, 0)', () => {
+    jumpToChapter('5');
+    const { world: w } = useGame.getState();
+    expect(w).toBeTruthy();
+    const world = w!;
+    const cart2 = world.machines.find((m) => m.name === 'Cart-2')!;
+    expect(cart2).toBeTruthy();
+
+    // 1. Place hero at the (38.0, 5.55) edge of eastScrap (38, 8) with a multi-waypoint path
+    //    whose first waypoint is blocked through eastScrap beyond moveAlong's immediate 3.45m reach.
+    world.hero.x = 38.0;
+    world.hero.z = 5.55;
+    world.hero.path = [
+      { x: 38, z: 12 },
+      { x: cart2.x, z: cart2.z },
+    ];
+    world.hero.task = { kind: 'move' };
+
+    for (let elapsed = 0; elapsed < 20; elapsed += TICK_SECONDS) {
+      world.tick(TICK_SECONDS);
+      if (world.hero.path.length === 0 && world.hero.task.kind === 'none') break;
+    }
+
+    expect(world.hero.path.length).toBe(0);
+    expect(Math.hypot(world.hero.x - cart2.x, world.hero.z - cart2.z)).toBeLessThan(2.0);
+
+    // 2. Sending the hero from the Hub/Workshop area to repair Cart-2 reaches Cart-2 without wedging.
+    const hub = world.buildings.find((b) => b.type === 'hub')!;
+    world.hero.x = hub.accessX;
+    world.hero.z = hub.accessZ;
+    world.hero.path = [];
+    world.hero.task = { kind: 'none' };
+    world.heroInteract({ kind: 'machine', id: cart2.id });
+
+    for (let elapsed = 0; elapsed < 30; elapsed += TICK_SECONDS) {
+      world.tick(TICK_SECONDS);
+      if (world.hero.task.kind !== 'repairMachine' || world.hero.task.phase === 'work') break;
+    }
+
+    expect(Math.hypot(world.hero.x - cart2.x, world.hero.z - cart2.z)).toBeLessThan(2.5);
+  });
+});

@@ -31,6 +31,7 @@ export function Toolbox({
   const codeLang = useCodeLanguage();
   useGame((s) => s.version);
   const [query, setQuery] = useState('');
+  const [collapsed, setCollapsed] = useState(false);
   const groups: ToolGroup[] =
     context === 'building' ? ['building', 'checks', 'words'] : ['commands', 'checks', 'words'];
   const q = query.trim().toLowerCase();
@@ -50,13 +51,26 @@ export function Toolbox({
   };
 
   return (
-    <aside className="toolbox card" aria-label={tr('toolbox.aria')}>
+    <aside className={`toolbox card${collapsed ? ' is-collapsed' : ''}`} aria-label={tr('toolbox.aria')}>
       <header className="tbx-head">
         <Icon name="text" size={22} />
         <div>
           <strong>{tr('toolbox.title')}</strong>
           <small>{tr('toolbox.subtitle', { found, total })}</small>
         </div>
+        <button
+          type="button"
+          className="kit-sq kit-cream tbx-collapse"
+          onClick={() => {
+            setCollapsed((c) => !c);
+            play('click');
+          }}
+          aria-expanded={!collapsed}
+          aria-label={collapsed ? 'Expand toolbox' : 'Collapse toolbox'}
+          title={collapsed ? 'Expand toolbox' : 'Collapse toolbox'}
+        >
+          <Icon name={collapsed ? 'up' : 'down'} size={16} />
+        </button>
         <button className="kit-sq kit-cream" onClick={close} aria-label={tr('toolbox.closeAria')} title={tr('common.close')}>
           <Icon name="close" size={16} />
         </button>

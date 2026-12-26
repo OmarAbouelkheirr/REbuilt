@@ -93,7 +93,7 @@ export function toolbox(rawTask: Task) {
               ? ['define', 'call', 'let', 'ret', 'check', 'repeat']
               : isListTask(task)
                 ? ['list', 'each', 'call', 'define', 'repeat']
-                : isErrorTask(task)
+                : isErrorTask(task) || task === 'free-play'
                   ? [
                       'try',
                       'say',
@@ -107,6 +107,7 @@ export function toolbox(rawTask: Task) {
                       'let',
                       'ret',
                       'check',
+                      ...(task === 'free-play' ? ['set', 'count'] : []),
                     ]
                   : ['repeat'];
   return {

@@ -3,7 +3,7 @@
  * Shown on newGame() before ChapterBriefCard so HUB can greet the player,
  * learn their name, age band, and coding experience — without requiring an LLM.
  */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { getAssistantBridge } from '../../assistant/assistantBridge';
 import {
   AGE_BAND_OPTIONS,
@@ -20,10 +20,29 @@ import { Badge } from './Hud';
 
 type Step = 0 | 1 | 2;
 
+const ONBOARDING_DONE_KEY = 'reboot-onboarding-done-v1';
+
+function isOnboardingDone(): boolean {
+  try {
+    return window.localStorage.getItem(ONBOARDING_DONE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function markOnboardingDone(): void {
+  try {
+    window.localStorage.setItem(ONBOARDING_DONE_KEY, '1');
+  } catch {
+    // storage may be unavailable
+  }
+}
+
 export function Onboarding() {
   const { t } = useI18n();
   const open = useGame((s) => s.onboardingOpen);
   const cinematic = useGame((s) => s.cinematic);
+  const minigame = useGame((s) => s.minigame);
   const existing = useGame((s) => s.profile);
   const updateProfile = useGame((s) => s.updateProfile);
 
@@ -31,9 +50,16 @@ export function Onboarding() {
   const [nameInput, setNameInput] = useState(existing.name ?? '');
   const [ageBand, setAgeBand] = useState<AgeBand | null>(existing.age_band);
 
-  if (!open || cinematic) return null;
+  useEffect(() => {
+    if (open && isOnboardingDone()) {
+      useGame.setState({ onboardingOpen: false });
+    }
+  }, [open]);
+
+  if (!open || cinematic || minigame || isOnboardingDone()) return null;
 
   const finish = (finalExp: Experience | null) => {
+    markOnboardingDone();
     updateProfile({
       name: sanitizePlayerName(nameInput),
       age_band: ageBand,
@@ -45,6 +71,7 @@ export function Onboarding() {
   };
 
   const skipAll = () => {
+    markOnboardingDone();
     useGame.setState({ onboardingOpen: false, briefOpen: false });
     play('click');
   };

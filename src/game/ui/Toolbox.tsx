@@ -28,6 +28,7 @@ export function Toolbox({
 }) {
   useGame((s) => s.version);
   const [query, setQuery] = useState('');
+  const [collapsed, setCollapsed] = useState(false);
   const groups: ToolGroup[] =
     context === 'building' ? ['building', 'checks', 'words'] : ['commands', 'checks', 'words'];
   const q = query.trim().toLowerCase();
@@ -43,7 +44,7 @@ export function Toolbox({
   };
 
   return (
-    <aside className="toolbox card" aria-label="Code toolbox">
+    <aside className={`toolbox card${collapsed ? ' is-collapsed' : ''}`} aria-label="Code toolbox">
       <header className="tbx-head">
         <Icon name="text" size={22} />
         <div>
@@ -52,6 +53,19 @@ export function Toolbox({
             {found} of {total} found · click a line to add it
           </small>
         </div>
+        <button
+          type="button"
+          className="kit-sq kit-cream tbx-collapse"
+          onClick={() => {
+            setCollapsed((c) => !c);
+            play('click');
+          }}
+          aria-expanded={!collapsed}
+          aria-label={collapsed ? 'Expand toolbox' : 'Collapse toolbox'}
+          title={collapsed ? 'Expand toolbox' : 'Collapse toolbox'}
+        >
+          <Icon name={collapsed ? 'up' : 'down'} size={16} />
+        </button>
         <button className="kit-sq kit-cream" onClick={close} aria-label="Close toolbox" title="Close">
           <Icon name="close" size={16} />
         </button>

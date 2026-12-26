@@ -1,4 +1,4 @@
-﻿.terminal:has(.cart-lab) {
+﻿.terminal:not(.editor-window):has(.cart-lab) {
   width: min(44rem, 65vw);
 }
 .cart-lab {
@@ -132,8 +132,14 @@
   margin: 0;
 }
 @media (max-width: 850px) {
-  .terminal:has(.cart-lab) {
+  .terminal:not(.editor-window):has(.cart-lab) {
     width: calc(100vw - 1.8rem);
+  }
+}
+
+@media (max-width: 760px) {
+  .cart-lab {
+    margin: 0 0.5rem 0.4rem;
   }
 }
 
@@ -143,7 +149,7 @@
 }
 
 @media (min-width: 1100px) {
-  .terminal:has(.cart-lab .code-peek[open]) {
+  .terminal:not(.editor-window):has(.cart-lab .code-peek[open]) {
     width: min(57rem, 68vw);
   }
   .cart-lab:has(.code-peek[open]) {

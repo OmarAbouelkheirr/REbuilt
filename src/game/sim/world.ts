@@ -1099,6 +1099,7 @@ export class GameWorld {
   setPath(m: Mover, goal: Vec2, preferRoads = false): boolean {
     const path = this.pathfinder.findPath(m.x, m.z, goal.x, goal.z, preferRoads);
     m.path = path;
+    if (m === this.hero) this.heroStuck = null;
     return path.length > 0 || dist(m, goal) < 0.5;
   }
 
@@ -1241,9 +1242,9 @@ export class GameWorld {
     m.z += (dz / d) * step;
     if (collider) {
       const hit = this.resolveCollisions(m, collider.radius, collider);
-      if (hit && m.path.length === 1 && Math.hypot(m.x - prevX, m.z - prevZ) < step * 0.2 && d < collider.radius + 3.0) {
+      if (hit && Math.hypot(m.x - prevX, m.z - prevZ) < step * 0.2 && d < collider.radius + 3.0) {
         m.path.shift();
-        return true;
+        return m.path.length === 0;
       }
     }
     m.yaw = lerpAngle(m.yaw, Math.atan2(dx, dz), Math.min(1, dt * 10));
@@ -1555,6 +1556,8 @@ export class GameWorld {
     return dist(this.hero, p) <= reach;
   }
 
+  private heroStuck: { x: number; z: number; t: number } | null = null;
+
   private tickHero(dt: number): void {
     const h = this.hero;
     const r = this.rover;
@@ -1649,6 +1652,7 @@ export class GameWorld {
       h.speed = Math.abs(r.speed);
       h.status = 'Driving Scout 4×4';
       h.clip = 'Idle_Loop';
+      this.heroStuck = null;
       return;
     }
 
@@ -1717,9 +1721,20 @@ export class GameWorld {
           }
         }
       }
+      if (this.heroStuck && Math.hypot(h.x - this.heroStuck.x, h.z - this.heroStuck.z) < 0.08) {
+        this.heroStuck.t += dt;
+        if (this.heroStuck.t > 2.5) {
+          // Wedged against a building/node corner: clear waypoint so the hero advances instead of freezing forever.
+          h.path.shift();
+          this.heroStuck.t = 0;
+        }
+      } else {
+        this.heroStuck = { x: h.x, z: h.z, t: 0 };
+      }
       h.clip = walkClip;
       return;
     }
+    this.heroStuck = null;
     switch (t.kind) {
       case 'none':
         h.clip = 'Idle_Loop';

@@ -36,10 +36,38 @@ function Anchored({
       const s = p ? projectToScreen(p.x, sampleWorldHeight(p.x, p.z) + height, p.z) : null;
       if (!s) {
         node.style.visibility = 'hidden';
+        node.style.opacity = '0';
         return;
       }
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const x = Math.max(24, Math.min(vw - 24, s.x));
+      const y = Math.max(16, Math.min(vh - 16, s.y));
+
+      // Fade labels smoothly when entering the top-bar or left-side .quest-dock safe zones.
+      const topFadeEnd = vw <= 760 ? 92 : 76;
+      const topFadeStart = topFadeEnd + 36;
+      const topAlpha =
+        y < topFadeStart ? Math.max(0, Math.min(1, (y - topFadeEnd) / (topFadeStart - topFadeEnd))) : 1;
+
+      const dockRight = 96;
+      const dockFade = 36;
+      const inDockY = y >= 56 && y <= 260;
+      const dockAlpha =
+        inDockY && x < dockRight + dockFade
+          ? Math.max(0, Math.min(1, (x - dockRight) / dockFade))
+          : 1;
+
+      const alpha = Math.min(topAlpha, dockAlpha);
+      if (alpha <= 0.02) {
+        node.style.visibility = 'hidden';
+        node.style.opacity = '0';
+        return;
+      }
+
       node.style.visibility = 'visible';
-      node.style.transform = `translate3d(${s.x.toFixed(1)}px, ${s.y.toFixed(1)}px, 0) translate(-50%, -100%)`;
+      node.style.opacity = alpha.toFixed(2);
+      node.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -100%)`;
     };
     labelView.updaters.add(update);
     update();

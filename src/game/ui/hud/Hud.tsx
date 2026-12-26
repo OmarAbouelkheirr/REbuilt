@@ -214,6 +214,27 @@ export function TopBar({ world }: { world: GameWorld }) {
   useGame((s) => s.version);
   const speed = useGame((s) => s.speed);
   const [infoOpen, setInfoOpen] = useState(false);
+  const topbarRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const el = topbarRef.current;
+    if (!el) return;
+    const syncHeight = () => {
+      const bottom = Math.ceil(el.getBoundingClientRect().bottom);
+      if (bottom > 0) {
+        document.documentElement.style.setProperty('--topbar-h', `${bottom}px`);
+      }
+    };
+    syncHeight();
+    const ro = new ResizeObserver(syncHeight);
+    ro.observe(el);
+    window.addEventListener('resize', syncHeight);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', syncHeight);
+      document.documentElement.style.removeProperty('--topbar-h');
+    };
+  }, []);
   const aiTraceOpen = useGame((s) => s.aiTraceOpen);
   const used = world.storageUsed();
   const cap = world.storageCapacity();
@@ -234,7 +255,7 @@ export function TopBar({ world }: { world: GameWorld }) {
   const morale = world.settlers.length > 0 ? Math.round(world.averageMorale()) : null;
   const tierLabel = t(`hud.tier.${world.tier}`, undefined, TIER_LABEL[world.tier]);
   return (
-    <header className="topbar" role="status">
+    <header ref={topbarRef} className="topbar" role="status">
       <div className="tb-group">
         {RESOURCES.map((k) => {
           const rLabel = resourceLabel(k);

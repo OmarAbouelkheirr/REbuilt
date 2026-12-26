@@ -1,4 +1,5 @@
 import {
+  ADAPTIVE_CHAPTERS,
   editorPath,
   pilotTask,
   profileRule,
@@ -412,6 +413,21 @@ export function resolveTextMode(params: {
   );
 }
 
+export function resolveCartTask(params: {
+  isCart: boolean;
+  hasEditableProgram: boolean;
+  freePlay: boolean;
+  missionId?: string;
+  objectiveId?: string;
+}): Task | null {
+  if (!params.isCart || !params.hasEditableProgram) return null;
+  if (params.freePlay) return 'free-play';
+  const exact = pilotTask(params.missionId, params.objectiveId);
+  if (exact) return exact;
+  if (params.missionId && ADAPTIVE_CHAPTERS[params.missionId]) return 'free-play';
+  return null;
+}
+
 export function Terminal({ world }: { world: GameWorld }) {
   useLocale();
   const machineId = useGame((s) => s.terminalMachineId);
@@ -429,12 +445,13 @@ export function Terminal({ world }: { world: GameWorld }) {
   const objectiveId = director?.view(world).objectives.find((o) => o.current)?.id;
   const freePlay = director?.s.phase === 'free';
   const isCart = Boolean(machine && (machine.kind === 'hauler' || machine.name.startsWith('Cart-')));
-  const task =
-    isCart && program && !program.readOnly
-      ? freePlay
-        ? 'free-play'
-        : pilotTask(director?.mission?.id, objectiveId)
-      : null;
+  const task = resolveCartTask({
+    isCart,
+    hasEditableProgram: Boolean(program && !program.readOnly),
+    freePlay,
+    missionId: director?.mission?.id,
+    objectiveId,
+  });
   const key = [task, program?.id, profile.age_band, profile.experience].join('/');
   const [choice, choose] = useState<{ key: string; mode: Mode; world: GameWorld } | null>(null);
   const editableSource = program && !program.readOnly ? program.source : null;
@@ -1333,6 +1350,7 @@ function CodePane({
               useGame.setState({ toolboxOpen: !useGame.getState().toolboxOpen });
               play('click');
             }}
+            aria-expanded={useGame.getState().toolboxOpen}
             title={t('term.toolboxTitle', undefined, 'Every command and code word you can use')}
           >
             {t('term.toolbox', undefined, 'Toolbox')}

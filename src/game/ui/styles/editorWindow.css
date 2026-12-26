@@ -16,10 +16,10 @@
   z-index: 20;
   display: flex;
   flex-direction: column;
-  width: clamp(640px, 70vw, 1100px);
-  max-width: calc(100vw - 10rem);
-  height: clamp(440px, 72vh, 760px);
-  max-height: calc(100vh - var(--topbar-h, 4rem) - 4.2rem);
+  width: min(960px, calc(100vw - 140px));
+  max-width: calc(100vw - 140px);
+  height: clamp(440px, 72dvh, 760px);
+  max-height: calc(100dvh - var(--topbar-h, 4rem) - 4.2rem);
   border-radius: 20px;
   box-shadow:
     0 24px 64px rgba(10, 14, 20, 0.52),
@@ -118,6 +118,32 @@
   box-shadow: 0 12px 32px rgba(10, 14, 20, 0.45);
 }
 
+.terminal.editor-window .toolbox .tbx-collapse {
+  display: none;
+}
+
+@media (max-width: 1024px) {
+  .terminal.editor-window .toolbox {
+    width: min(20rem, calc(100% - 1.5rem));
+  }
+
+  .terminal.editor-window .toolbox .tbx-collapse {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .terminal.editor-window .toolbox.is-collapsed {
+    bottom: auto;
+    height: auto;
+  }
+
+  .terminal.editor-window .toolbox.is-collapsed .tbx-search,
+  .terminal.editor-window .toolbox.is-collapsed .tbx-body {
+    display: none;
+  }
+}
+
 @media (max-width: 760px) {
   .terminal.editor-window,
   .terminal.orders-terminal.editor-window,
@@ -125,10 +151,23 @@
   .terminal.editor-window:has(.cart-lab .code-peek[open]),
   .terminal.orders-terminal.editor-window:has(.cart-lab),
   .terminal.orders-terminal.editor-window:has(.cart-lab .code-peek[open]) {
-    width: calc(100vw - 5.5rem);
-    max-width: calc(100vw - 5.5rem);
-    height: calc(100vh - var(--topbar-h, 4rem) - 4rem);
-    margin-left: auto;
-    margin-right: 0.75rem;
+    width: calc(100vw - 24px);
+    max-width: calc(100vw - 24px);
+    height: calc(100dvh - 24px);
+    max-height: calc(100dvh - 24px);
+    margin: auto;
+  }
+
+  .terminal.editor-window .toolbox {
+    top: 3.2rem;
+    right: 0.5rem;
+    left: 0.5rem;
+    bottom: 3.4rem;
+    width: auto;
+    max-width: none;
+  }
+
+  .terminal.editor-window .toolbox.is-collapsed {
+    bottom: auto;
   }
 }
