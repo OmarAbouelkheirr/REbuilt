@@ -347,7 +347,8 @@ export default function OrdersBlockWorkspace({ world, task, preview, onSourceCha
             aria-label={t('ordersBlocks.introAria', undefined, "Meet Nadia's orders")}
           >
             <strong>{t('ordersBlocks.introHeading', undefined, 'HUB \u00a0 / \u00a0 Nadia’s Orders')}</strong>
-            <p>
+            <div className="cart-intro-body">
+              <p>
               {task === 'order-bring'
                 ? t(
                     'ordersBlocks.intro.bring',
@@ -389,6 +390,7 @@ export default function OrdersBlockWorkspace({ world, task, preview, onSourceCha
                 )}
               </li>
             </ol>
+            </div>
             <button type="button" onClick={dismiss}>
               {t('learned.gotIt', undefined, 'Got it')}
             </button>

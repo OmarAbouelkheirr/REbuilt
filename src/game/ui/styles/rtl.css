@@ -185,6 +185,8 @@ html.is-rtl :where(
   /* Mission tracker & goals */
   .goal-ribbon,
   .goal-learn-line,
+  .quest-popover-titles,
+  .quest-popover-empty,
   .goal-checklist .goal-text,
   .goal-checklist .goal-text span,
   .goal-title,

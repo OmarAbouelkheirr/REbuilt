@@ -432,10 +432,23 @@ function LogicGatesMiniGame({ onFinish, onClose }: { onFinish: () => void; onClo
               transform="translate(172, 43)"
               role="button"
               tabIndex={0}
+              aria-pressed={activeSlot === 1}
+              aria-label={
+                slot1
+                  ? `${t('mg.logic.slot', { n: 1 }, 'SLOT 1')}: ${slot1}, ${t('mg.logic.outVal', { val: s1Out }, 'out: {val}')}`
+                  : `${t('mg.logic.slot', { n: 1 }, 'SLOT 1')} (${t('mg.logic.selectSlot', undefined, 'select slot')})`
+              }
               className={`pcb-slot ${activeSlot === 1 ? 'is-selected' : ''} ${slot1 ? 'is-filled' : ''}`}
               onClick={() => {
                 setActiveSlot(1);
                 play('click');
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  setActiveSlot(1);
+                  play('click');
+                }
               }}
             >
               <rect width="96" height="52" rx="10" />
@@ -465,10 +478,23 @@ function LogicGatesMiniGame({ onFinish, onClose }: { onFinish: () => void; onClo
               transform="translate(306, 135)"
               role="button"
               tabIndex={0}
+              aria-pressed={activeSlot === 2}
+              aria-label={
+                slot2
+                  ? `${t('mg.logic.slot', { n: 2 }, 'SLOT 2')}: ${slot2}, ${t('mg.logic.outVal', { val: s2Out }, 'out: {val}')}`
+                  : `${t('mg.logic.slot', { n: 2 }, 'SLOT 2')} (${t('mg.logic.selectSlot', undefined, 'select slot')})`
+              }
               className={`pcb-slot ${activeSlot === 2 ? 'is-selected' : ''} ${slot2 ? 'is-filled' : ''}`}
               onClick={() => {
                 setActiveSlot(2);
                 play('click');
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  setActiveSlot(2);
+                  play('click');
+                }
               }}
             >
               <rect width="96" height="52" rx="10" />

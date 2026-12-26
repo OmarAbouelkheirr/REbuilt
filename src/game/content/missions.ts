@@ -323,7 +323,7 @@ export const MISSIONS: MissionDef[] = [
         done: (w) => deliveredEnough(w, 'generator'),
         progress: deliverProgress('generator'),
         hints: [
-          'Left-click the scrap pile and press Gather (or right-click it), then right-click the damaged Generator to deliver.',
+          'Left-click the scrap pile and press Gather (or right-click it), then left-click the damaged Generator and press Deliver (or right-click it).',
         ],
       },
       {
@@ -1111,7 +1111,7 @@ export const MISSIONS: MissionDef[] = [
         highlight: 'code',
         done: (w) => w.flags.has('nadia_explored_rail_yard'),
         hints: [
-          'Click Nadia (or Report, I → People → Find) and press "Give orders". Use nadia.explore(...) with the rail yard site name, then Run.',
+          'Click Nadia and press "Give orders". Drag a "send nadia to explore" block under When Run, pick "rail yard", and press Run orders.',
           'She walks slowly (slower at night with her torch).',
         ],
       },
@@ -1121,7 +1121,7 @@ export const MISSIONS: MissionDef[] = [
         text: 'Problem 2: She saw scrap but came back empty. Make her bring it',
         highlight: 'code',
         done: (w) => w.flags.has('nadia_brought'),
-        hints: ['Add a nadia.bring("scrap") line before exploring the rail yard.'],
+        hints: ['Snap a "tell nadia to bring" block set to "scrap" above your explore block.'],
       },
       {
         id: 'order-when',
@@ -1130,8 +1130,8 @@ export const MISSIONS: MissionDef[] = [
         highlight: 'code',
         done: (w) => w.flags.has('nadia_when_returns'),
         hints: [
-          'Your code does not wait for Nadia, so nadia.found is still "nothing" right after explore.',
-          'Use a "when nadia returns:" block to say nadia.found after she gets back.',
+          'Your orders do not wait for Nadia, so what she found is still "nothing" right after explore.',
+          'Drag out a "when nadia returns" block and snap "say what nadia found" inside it.',
         ],
       },
       {
@@ -1140,7 +1140,7 @@ export const MISSIONS: MissionDef[] = [
         text: 'Someone is stuck at the old garage. Send Nadia there',
         highlight: 'code',
         done: (w) => w.flags.has('mechanic_unlocked'),
-        hints: ['Send Nadia to explore the "garage" site name.'],
+        hints: ['Pick "garage" in your explore block and press Run orders.'],
       },
       {
         id: 'build-truck',
@@ -1158,7 +1158,7 @@ export const MISSIONS: MissionDef[] = [
         text: 'Same code, new place: send Nadia to the far valley',
         highlight: 'code',
         done: (w) => w.flags.has('discovered_poi-far-valley'),
-        hints: ['Reuse your explore + "when nadia returns:" pattern with the "far valley" destination.'],
+        hints: ['Pick "far valley" in your explore block with your "when nadia returns" block in place.'],
         onDone: (w) => {
           w.flags.add('done_far-valley');
           w.workOrders.offer(w, 'nadia-explore');

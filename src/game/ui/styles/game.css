@@ -20,9 +20,9 @@
 
 :root {
   --ui-scale: 1;
-  --topbar-h: 4.3rem;
-  --hud-top: calc(var(--topbar-h) + 1.15rem);
-  --hud-bottom: 7.1rem;
+  --topbar-h: 3.5rem;
+  --hud-top: calc(var(--topbar-h) + 0.85rem);
+  --hud-bottom: 5.8rem;
   --panel-gap: 0.9rem;
   --panel-max-w: min(62rem, calc(100% - 2.4rem));
   --font: 'Nunito', 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
@@ -123,19 +123,22 @@ kbd {
 
 .hud-left {
   position: absolute;
-  top: calc(var(--topbar-h) + 0.9rem);
-  left: 1rem;
-  width: 22rem;
-  max-height: calc(100vh - var(--topbar-h) - 1.8rem);
-  overflow-x: visible;
-  overflow-y: auto;
-  scrollbar-width: none;
+  top: calc(var(--topbar-h) + 0.75rem);
+  left: 0.75rem;
+  width: auto;
+  max-height: calc(100vh - var(--topbar-h) - 1.5rem);
+  overflow: visible;
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   gap: 0.75rem;
-  padding: 0.25rem 0.35rem 0.5rem 0.35rem;
+  padding: 0.15rem;
   box-sizing: border-box;
   pointer-events: none;
+}
+
+.hud-left .inspector {
+  width: min(21rem, calc(100vw - 2rem));
 }
 
 .hud-left::-webkit-scrollbar {
@@ -314,13 +317,13 @@ kbd {
 
 .topbar {
   position: absolute;
-  top: 0.8rem;
-  left: 0.9rem;
-  right: 0.9rem;
+  top: 0.55rem;
+  left: 0.75rem;
+  right: 0.75rem;
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  gap: 0.8rem;
+  gap: 0.55rem;
   pointer-events: none;
   user-select: none;
 }
@@ -866,13 +869,13 @@ kbd {
 .commandbar {
   position: absolute;
   left: 50%;
-  bottom: 0.7rem;
+  bottom: 0.55rem;
   display: flex;
   gap: 0.15rem;
-  padding: 0.45rem 0.6rem 0.35rem;
+  padding: 0.35rem 0.5rem 0.28rem;
   transform: translateX(-50%);
   border: var(--outline);
-  border-radius: 20px;
+  border-radius: 17px;
   background: var(--ui-frame);
   box-shadow:
     inset 0 2px 0 var(--ui-frame-hi),
@@ -885,16 +888,16 @@ kbd {
   flex-direction: column;
   align-items: center;
   gap: 0.05rem;
-  min-width: 4.3rem;
+  min-width: 3.85rem;
   padding: 0;
   border: 0;
   background: none;
   cursor: pointer;
 }
 .cmd-tile.kit-sq {
-  width: 3.5rem;
-  height: 3.5rem;
-  border-width: 9px 9px 13px;
+  width: 3rem;
+  height: 3rem;
+  border-width: 8px 8px 11px;
 }
 .cmd:hover .cmd-tile {
   filter: brightness(1.07);
@@ -2172,6 +2175,8 @@ kbd {
   display: grid;
   grid-template-columns: minmax(22rem, 34rem) 1fr;
   grid-template-rows: 1fr auto;
+  user-select: none;
+  -webkit-user-select: none;
   background:
     linear-gradient(
       90deg,
@@ -2180,7 +2185,12 @@ kbd {
       transparent 42%
     ),
     linear-gradient(0deg, color-mix(in srgb, var(--ui-ink) 40%, transparent) 0%, transparent 14%);
-  animation: title-in 1.6s ease-out both;
+  animation: title-in 0.25s ease-out both;
+}
+.title-screen input,
+.title-screen textarea {
+  user-select: text;
+  -webkit-user-select: text;
 }
 .title-vignette {
   position: absolute;
@@ -2231,7 +2241,7 @@ kbd {
     3px 3px 0 var(--ui-ink),
     0 7px 0 var(--ui-ink),
     0 14px 26px color-mix(in srgb, var(--ui-ink) 70%, transparent);
-  animation: title-rise 0.9s 0.1s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+  animation: title-rise 0.35s 0.05s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
 }
 .title-logo span {
   display: block;
@@ -2357,7 +2367,7 @@ kbd {
   color: var(--ui-text);
   text-align: left;
   cursor: pointer;
-  animation: title-rise 0.7s var(--ease) both;
+  animation: title-rise 0.3s var(--ease) both;
   transition:
     transform 0.35s var(--ease),
     box-shadow 0.35s var(--ease),
@@ -2625,7 +2635,7 @@ kbd {
   background: var(--ui-ink);
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.6s ease-in;
+  transition: opacity 0.25s ease-in;
 }
 .title-screen.is-leaving .title-fade {
   opacity: 1;
@@ -4254,6 +4264,11 @@ kbd {
   align-items: center;
   gap: 0.3rem;
 }
+.rcp-out {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
 .rcp-side {
   display: flex;
   flex-wrap: wrap;
@@ -4865,10 +4880,7 @@ kbd {
 /* --- Responsive Breakpoints --- */
 @media (max-width: 1366px) {
   :root {
-    --topbar-h: 4rem;
-  }
-  .hud-left {
-    width: 19.5rem;
+    --topbar-h: 3.35rem;
   }
   .terminal {
     width: min(28rem, 44vw);
@@ -4880,11 +4892,8 @@ kbd {
 
 @media (max-width: 1024px) {
   :root {
-    --topbar-h: 4.5rem;
+    --topbar-h: 3.6rem;
     font-size: calc(13.5px * var(--ui-scale));
-  }
-  .hud-left {
-    width: 17.5rem;
   }
   .terminal {
     width: min(25rem, 48vw);
@@ -6119,6 +6128,9 @@ body:has(.terminal) .log-console {
   gap: 0.26rem;
   min-width: 7.8rem;
 }
+.library .vf-item {
+  min-width: 6.4rem;
+}
 .vf-model {
   position: relative;
   width: 9.2rem;
@@ -6131,6 +6143,10 @@ body:has(.terminal) .log-console {
   border: 1.5px solid color-mix(in srgb, var(--ui-ink) 16%, transparent);
   padding: 0.25rem;
   box-sizing: border-box;
+}
+.library .vf-model {
+  width: 7.2rem;
+  height: 5.4rem;
 }
 .vf-step-num {
   position: absolute;
@@ -6969,6 +6985,12 @@ body:has(.terminal) .log-console {
   font-size: 0.74rem;
   opacity: 0.85;
 }
+.term-coach > .orders-facts {
+  padding: 0.4rem 0.65rem;
+}
+.term-coach > .orders-facts:first-child {
+  margin-top: 0;
+}
 .orders-facts b {
   font-family: var(--font-mono);
 }
@@ -7642,7 +7664,7 @@ body:has(.terminal) .log-console {
 .film-captions {
   position: absolute;
   left: 50%;
-  bottom: calc(8vh + 1.2rem);
+  bottom: calc(8vh + 3.6rem);
   width: min(46rem, calc(100% - 32px));
   transform: translateX(-50%);
   display: grid;
@@ -7739,7 +7761,7 @@ body:has(.terminal) .log-console {
     top: auto;
     right: 16px;
     left: 16px;
-    bottom: calc(8vh + 7rem);
+    bottom: calc(8vh + 9.5rem);
   }
 }
 
@@ -10231,4 +10253,250 @@ body:has(.terminal .cart-lab) .asst-nudge.is-in-terminal {
 .cyber-log.is-suspicious {
   border-color: var(--ui-rust);
   color: var(--ui-rust-dark);
+}
+
+/* ───────────── Left-side Circular Quest Dock & Click-to-Open Popover ───────────── */
+
+.quest-dock {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.7rem;
+  pointer-events: none;
+}
+
+.quest-item {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  pointer-events: auto;
+}
+
+.quest-orb {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 3.35rem;
+  height: 3.35rem;
+  padding: 0;
+  border: var(--outline);
+  border-radius: 50%;
+  background: var(--ui-card);
+  box-shadow: var(--depth), var(--lift);
+  cursor: pointer;
+  transition: transform 0.14s ease, filter 0.14s ease, box-shadow 0.14s ease;
+}
+
+.quest-orb:hover {
+  transform: translateY(-2px) scale(1.04);
+  filter: brightness(1.04);
+}
+
+.quest-orb:active {
+  transform: translateY(1px) scale(0.98);
+}
+
+.quest-orb.is-open {
+  background: var(--ui-amber-light);
+  box-shadow:
+    0 0 0 3px var(--ui-amber),
+    var(--depth),
+    var(--lift);
+}
+
+.quest-orb.is-settler.is-open {
+  background: color-mix(in srgb, var(--ui-teal) 24%, var(--ui-card));
+  box-shadow:
+    0 0 0 3px var(--ui-teal),
+    var(--depth),
+    var(--lift);
+}
+
+.quest-orb.is-coached {
+  animation: coach-pulse 1.1s ease-in-out infinite;
+  outline: 3px solid var(--ui-amber);
+  outline-offset: 3px;
+}
+
+.quest-orb-ring {
+  position: absolute;
+  inset: -4px;
+  width: calc(100% + 8px);
+  height: calc(100% + 8px);
+  transform: rotate(-90deg);
+  pointer-events: none;
+}
+
+.quest-orb-ring-bg {
+  fill: none;
+  stroke: color-mix(in srgb, var(--ui-ink) 14%, transparent);
+  stroke-width: 3.5;
+}
+
+.quest-orb-ring-fg {
+  fill: none;
+  stroke: var(--ui-amber);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.35s ease;
+}
+
+.quest-orb-ring.is-teal .quest-orb-ring-fg {
+  stroke: var(--ui-teal);
+}
+
+.quest-orb-ring.is-rust .quest-orb-ring-fg {
+  stroke: var(--ui-rust);
+}
+
+.quest-orb-inner {
+  display: grid;
+  place-items: center;
+  width: 2.45rem;
+  height: 2.45rem;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--ui-amber) 18%, var(--ui-card-deep));
+  overflow: hidden;
+}
+
+.quest-orb-inner.is-portrait {
+  border: 1.5px solid var(--ui-ink);
+}
+
+.quest-orb-thumb {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.quest-orb-badge {
+  position: absolute;
+  right: -0.35rem;
+  bottom: -0.25rem;
+  min-width: 1.35rem;
+  height: 1.15rem;
+  padding: 0 0.28rem;
+  border: 2px solid var(--ui-ink);
+  border-radius: 999px;
+  background: var(--ui-amber);
+  color: var(--ui-text-light);
+  font: 800 0.65rem/1 var(--font-display);
+  display: grid;
+  place-items: center;
+  text-shadow: var(--ink-text);
+  box-shadow: 0 1px 0 var(--ui-ink);
+}
+
+.quest-orb-badge.is-settler {
+  background: var(--ui-teal);
+}
+
+.quest-popover {
+  position: absolute;
+  top: -0.15rem;
+  left: calc(100% + 0.75rem);
+  z-index: 42;
+  width: min(22rem, calc(100vw - 6.2rem));
+  max-height: calc(100vh - var(--topbar-h) - 6.8rem);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: var(--outline);
+  border-radius: var(--r);
+  background: var(--ui-card);
+  box-shadow: var(--depth), var(--lift);
+  animation: quest-pop-in 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes quest-pop-in {
+  from {
+    opacity: 0;
+    transform: translateX(-8px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+.quest-popover-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.65rem 0.75rem;
+  border-bottom: var(--outline);
+  background: var(--ui-amber);
+}
+
+.quest-popover-head.is-settler {
+  background: linear-gradient(
+    180deg,
+    var(--ui-card) 0%,
+    color-mix(in srgb, var(--ui-teal) 16%, var(--ui-card)) 100%
+  );
+}
+
+.quest-popover-titles {
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.quest-popover-titles small {
+  color: var(--ui-amber-dark);
+  font: 700 0.68rem/1.25 var(--font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  overflow-wrap: break-word;
+}
+
+.quest-popover-titles b {
+  font: 700 1.08rem/1.18 var(--font-display);
+  color: var(--ui-text-light);
+  -webkit-text-stroke: 2px var(--ui-ink);
+  paint-order: stroke fill;
+  text-shadow: 0 2px 0 color-mix(in srgb, var(--ui-ink) 50%, transparent);
+}
+
+.quest-popover-close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.65rem;
+  height: 1.65rem;
+  padding: 0;
+  border: 2px solid var(--ui-ink);
+  border-radius: 50%;
+  background: var(--ui-card);
+  color: var(--ui-ink);
+  cursor: pointer;
+}
+
+.quest-popover-close:hover {
+  background: var(--ui-card-hi);
+}
+
+.quest-popover-body {
+  padding: 0.65rem 0.75rem;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.quest-popover-body .goal-checklist {
+  padding: 0;
+}
+
+.quest-popover-body .goal-tools {
+  padding: 0.2rem 0 0;
+}
+
+.quest-popover-empty {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--ui-text-muted);
 }

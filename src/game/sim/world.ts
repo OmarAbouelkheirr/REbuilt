@@ -153,6 +153,12 @@ function lerpAngle(a: number, b: number, t: number): number {
  * The REBOOT game simulation: hero, settlers, machines running REBOOT Script, buildings,
  * construction, resources and power. Deterministic fixed-step (20 Hz), serializable, UI-free.
  */
+/** Calendar day (1-based). Simulation starts at 06:00 on Day 1, so each day rolls over at 00:00. */
+export function dayFromTime(time: number): number {
+  const offset = (6 / 24) * BALANCE.dayNightSeconds;
+  return Math.floor((time + offset) / BALANCE.dayNightSeconds) + 1;
+}
+
 export class GameWorld {
   readonly pathfinder: GridPathfinder;
   time = 0;
@@ -310,7 +316,7 @@ export class GameWorld {
   // ───────────────────────────── Queries ─────────────────────────────
 
   get day(): number {
-    return Math.floor(this.time / BALANCE.dayNightSeconds) + 1;
+    return dayFromTime(this.time);
   }
 
   /** In-game clock in hours (the day starts at 06:00). */
@@ -3716,8 +3722,9 @@ export class GameWorld {
     }
 
     // Morning Day Rollover (06:00 each new day): Daily Summary + Hunger Departure + Distant Scrap Spawn
-    if (this.day > this.lastDayNum) {
-      this.lastDayNum = this.day;
+    const dawnNum = Math.floor(this.time / BALANCE.dayNightSeconds) + 1;
+    if (dawnNum > this.lastDayNum) {
+      this.lastDayNum = dawnNum;
       if (this.dawnArrivals.length > 0) {
         this.queueArrivals(this.dawnArrivals);
         this.dawnArrivals = [];
@@ -4534,6 +4541,7 @@ export class GameWorld {
 
   restore(data: SaveData): void {
     this.time = data.time;
+    this.lastDayNum = Math.floor(this.time / BALANCE.dayNightSeconds) + 1;
     this.nextId = data.nextId;
     this.tier = data.tier;
     // Reset dynamic walk blocking from the previous layout.

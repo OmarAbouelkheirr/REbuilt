@@ -87,7 +87,7 @@ export const arEgJourney: TranslationDict = {
   'journey.card.settlerHome': 'السكن',
   'journey.card.nadiaOrders': 'أوامر الكشّافة المحفوظة',
   'journey.card.heroCarrying': 'شايل معاه',
-  'journey.card.roverState': 'سيارة الاستكشاف',
+  'journey.card.roverState': 'عربية الاستكشاف',
   'journey.card.roverMounted': 'راكبها وقت الحفظ',
   'journey.card.roverParked': 'راكنة وقت الحفظ',
 

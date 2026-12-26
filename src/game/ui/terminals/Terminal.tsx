@@ -43,6 +43,7 @@ import {
   syncEditorDoc,
 } from '../editors/rebootEditor';
 import { Icon } from '../Icons';
+import '../styles/editorWindow.css';
 import { Toolbox } from '../editors/Toolbox';
 import { assistantEnabled } from '../../assistant/assistantBridge';
 import { isSavedInVault, saveToVault, scheduleVaultAutoSave } from '../../content/scriptVault';
@@ -544,11 +545,10 @@ export function Terminal({ world }: { world: GameWorld }) {
     play('click');
   };
   return (
-    <>
+    <aside className="terminal editor-window" aria-label={t('term.aria', { name: machine.name }, `${machine.name} code`)}>
       {toolboxOpen && textMode && program && !program.readOnly && (
         <Toolbox world={world} context="machine" onInsert={editorInsert} />
       )}
-      <aside className="terminal" aria-label={t('term.aria', { name: machine.name }, `${machine.name} code`)}>
         <TerminalHeader world={world} machine={machine} program={program} />
         {task &&
           mode &&
@@ -763,7 +763,6 @@ export function Terminal({ world }: { world: GameWorld }) {
           </div>
         )}
       </aside>
-    </>
   );
 }
 

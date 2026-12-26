@@ -31,6 +31,7 @@ import {
 import { modeLabel } from '../editors/pilot';
 import { localizeScriptError } from '../editors/scriptErrorI18n';
 import '../styles/pilot.css';
+import '../styles/editorWindow.css';
 
 const OrdersBlockWorkspace = lazy(() => import('../editors/OrdersBlockWorkspace'));
 
@@ -279,7 +280,7 @@ export function OrdersTerminal({ world }: { world: GameWorld }) {
   const showHubTab = assistantEnabled();
 
   return (
-    <aside className="terminal orders-terminal" aria-label={t('orders.aria', undefined, "Nadia's orders")}>
+    <aside className="terminal orders-terminal editor-window" aria-label={t('orders.aria', undefined, "Nadia's orders")}>
       <div className="term-head">
         <div className="term-head-top">
           <span className="term-title">

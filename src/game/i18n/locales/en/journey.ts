@@ -87,7 +87,7 @@ export const enJourney: TranslationDict = {
   'journey.card.settlerHome': 'Home',
   'journey.card.nadiaOrders': 'Saved scout orders',
   'journey.card.heroCarrying': 'Carrying',
-  'journey.card.roverState': 'Scout SUV',
+  'journey.card.roverState': 'Scout Buggy',
   'journey.card.roverMounted': 'Mounted at save',
   'journey.card.roverParked': 'Parked at save',
 

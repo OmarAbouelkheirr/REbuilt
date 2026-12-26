@@ -629,7 +629,7 @@ export const enUi: TranslationDict = {
   'hud.repair': 'Repair',
   'hud.readCode': 'Read code',
   'hud.programBtn': 'Program',
-  'hud.roverControlsAria': 'Scout 4x4 Controls',
+  'hud.roverControlsAria': 'Scout Buggy Controls',
   'hud.scoutBuggy': 'Scout Buggy',
   'hud.roverSub': 'WASD · Shift Boost',
   'hud.roverScanTitle': 'Pulse valley radar scanner (G)',

@@ -30,6 +30,7 @@ import { BALANCE, BUILDING_DEFS, RESOURCES } from '../../sim/defs';
 import type { DialogueLine, EntityRef, Profession, SettlerJob } from '../../sim/types';
 import { GameWorld } from '../../sim/world';
 import { useGame, type Panel } from '../../store';
+import { isTypingTarget } from '../../scene/sceneUtils';
 import { commandBarAvailability } from '../../commandBar';
 import { getHudFocusMode } from '../hudFocus';
 import { useCoachHighlight } from '../editors/coach';
@@ -499,141 +500,557 @@ function actionIcon(a: ObjectiveAction | undefined): IconName {
   }
 }
 
+function QuestProgressRing({
+  done,
+  total,
+  tone = 'amber',
+}: {
+  done: number;
+  total: number;
+  tone?: 'amber' | 'teal' | 'rust';
+}) {
+  const r = 23;
+  const c = 2 * Math.PI * r;
+  const ratio = total > 0 ? Math.max(0, Math.min(1, done / total)) : 0;
+  const offset = c * (1 - ratio);
+  return (
+    <svg className={`quest-orb-ring is-${tone}`} viewBox="0 0 52 52" aria-hidden>
+      <circle className="quest-orb-ring-bg" cx="26" cy="26" r={r} />
+      {ratio > 0 && (
+        <circle
+          className="quest-orb-ring-fg"
+          cx="26"
+          cy="26"
+          r={r}
+          strokeDasharray={c}
+          strokeDashoffset={offset}
+        />
+      )}
+    </svg>
+  );
+}
+
+interface SettlerQuestData {
+  kind: 'request' | 'incident';
+  speakerName: string;
+  speakerRole: string;
+  speakerColor: string;
+  charThumb: RoleThumbKind | null;
+  body: string;
+  steps: Array<{ label: string; done: boolean }>;
+  cta: string;
+  onCta: () => void;
+}
+
+function resolveSettlerRequest(
+  world: GameWorld,
+  director: ReturnType<typeof useGame.getState>['director'],
+  uiLocale: string,
+  profile: ReturnType<typeof useGame.getState>['profile'],
+  demoMode: boolean,
+): SettlerQuestData | null {
+  if (demoMode) {
+    const activeIncident = useGame.getState().activeIncident;
+    if (!activeIncident) return null;
+    return {
+      kind: 'incident',
+      speakerName: t('inc.openBtn', undefined, 'Inspect Active Incident'),
+      speakerRole: t('inc.kicker', undefined, 'WORLD INCIDENT'),
+      speakerColor: 'rust',
+      charThumb: null,
+      body: t('inc.openBtn', undefined, 'Inspect Active Incident'),
+      steps: [],
+      cta: t('inc.openBtn', undefined, 'Inspect Active Incident'),
+      onCta: () => {
+        useGame.setState({ incidentOpen: true });
+        play('click');
+      },
+    };
+  }
+
+  const active = world.workOrders.active;
+  let tpl = active && active.status === 'active' ? world.workOrders.getTemplate() : undefined;
+  const curObj = director?.view(world).objectives.find((o) => o.current);
+  if (!tpl && curObj && curObj.id.startsWith('request-')) {
+    const reqId = curObj.id.slice('request-'.length);
+    if (!world.workOrders.isSolved(reqId)) {
+      tpl = getWorkOrderTemplate(reqId);
+    }
+  }
+  const buildObj = !tpl && curObj?.action?.kind === 'build' ? curObj : undefined;
+  if (!tpl && !buildObj) return null;
+
+  let speakerId: 'mara' | 'teo' | 'ruth' | 'nadia' | 'settler' = 'mara';
+  let body = '';
+  let cta = '';
+  let onCta: () => void = () => {};
+  const steps: Array<{ label: string; done: boolean }> = [];
+
+  if (tpl) {
+    speakerId = tpl.speaker;
+    const dirState = world.director as { s?: { learningPath?: import('../../learningPath').LearningPath } } | null;
+    const difficulty = resolveBuildingDifficulty(profile, dirState?.s?.learningPath);
+    const voiceLocale = uiLocale === 'ar-EG' ? 'ar' : (world.voiceContext.locale ?? 'en');
+    body = getWorkOrderFallbackText(tpl, difficulty, voiceLocale, profile.age_band);
+    cta = workOrderActionLabel(tpl, world);
+    onCta = () => openWorkOrderRequest(world, tpl);
+
+    if (tpl.id === 'pump-site') {
+      const hasPump = world.buildings.some((b) => b.type === 'water');
+      steps.push({
+        label: t('hud.req.placeWaterPump', undefined, 'Place Water Pump from Shop (B)'),
+        done: hasPump,
+      });
+      steps.push({
+        label: t('hud.req.programCart1Haul', undefined, 'Program Cart-1 to haul materials there'),
+        done: false,
+      });
+    } else if (tpl.id === 'lamp-night' || tpl.id === 'lamp-battery') {
+      const hasLamp = world.buildings.some((b) => b.type === 'lamp' && b.state === 'operational');
+      steps.push({
+        label: t('hud.req.buildFloodlight', undefined, 'Build Floodlight from Shop (B)'),
+        done: hasLamp,
+      });
+      steps.push({
+        label:
+          tpl.id === 'lamp-battery'
+            ? t('hud.req.programFloodlightBattery', undefined, 'Program Floodlight (low-battery rule)')
+            : t('hud.req.programFloodlightNight', undefined, 'Program Floodlight (ON at night, OFF by day)'),
+        done: false,
+      });
+    }
+  } else if (buildObj && buildObj.action?.kind === 'build') {
+    const bType = buildObj.action.building;
+    const bDef = BUILDING_DEFS[bType];
+    const bLabel = buildingTypeLabel(bType);
+    const lowerText = buildObj.text.toLowerCase();
+    speakerId = lowerText.startsWith('ruth')
+      ? 'ruth'
+      : lowerText.startsWith('teo')
+        ? 'teo'
+        : lowerText.startsWith('mara')
+          ? 'mara'
+          : bType === 'water' || bType === 'farm' || bType === 'lamp'
+            ? 'ruth'
+            : bType === 'solar' || bType === 'workshop' || bType === 'substation' || bType === 'comms'
+              ? 'teo'
+              : 'mara';
+    body = objectiveText(buildObj.id, buildObj.text).replace(/^(Ruth|Mara|Teo|Nadia|روث|مارا|تيو|نادية):\s*/i, '');
+    const placed = world.buildings.find((b) => b.type === bType);
+    const operational = placed?.state === 'operational';
+    const isProg = Boolean(bDef.programmable);
+    steps.push({
+      label: t('hud.req.placeFromShop', { label: bLabel }, 'Place {label} from Shop (B)'),
+      done: Boolean(placed),
+    });
+    steps.push({
+      label: t('hud.req.finishBuilding', { label: bLabel }, 'Finish building {label}'),
+      done: Boolean(operational),
+    });
+    if (isProg) {
+      steps.push({
+        label:
+          bType === 'lamp'
+            ? t('hud.req.programFloodlightIfNight', undefined, 'Program Floodlight (if is_night:)')
+            : t('hud.req.programAndRun', { label: bLabel }, 'Program {label} & press Run'),
+        done: Boolean(operational && placed?.codeSource?.trim()),
+      });
+    }
+    if (!placed) {
+      cta = t('hud.req.buildCta', { label: bLabel }, 'Build {label}');
+      onCta = () => openPanel('build');
+    } else if (isProg && operational) {
+      cta = t('hud.req.programCta', { label: bLabel }, 'Program {label}');
+      onCta = () => {
+        useGame.setState({
+          panel: null,
+          terminalMachineId: null,
+          terminalBuildingId: placed.id,
+          ordersOpen: false,
+          selection: { kind: 'building', id: placed.id },
+        });
+        focusOn(world, { kind: 'building', id: placed.id });
+        play('click');
+      };
+    } else {
+      cta = t('hud.req.showSiteCta', { label: bLabel }, 'Show {label} Site');
+      onCta = () =>
+        showObjectiveOnMap(
+          world,
+          { kind: 'building', id: placed.id },
+          objectiveHowTo(buildObj.id, buildObj.howTo),
+        );
+    }
+  }
+
+  const speakerName =
+    speakerId === 'nadia'
+      ? t('cast.nadia.name', undefined, 'Nadia')
+      : t(`cast.${speakerId}.name`, undefined, CAST[speakerId]?.name ?? speakerId);
+  const speakerRole =
+    speakerId === 'nadia'
+      ? t('cast.nadia.role', undefined, 'Valley Scout')
+      : t(`cast.${speakerId}.role`, undefined, CAST[speakerId]?.role ?? 'Settler');
+  const speakerColor = speakerId === 'nadia' ? 'teal' : (CAST[speakerId]?.color ?? 'amber');
+  const charThumb: RoleThumbKind =
+    speakerId === 'mara'
+      ? 'char_mara'
+      : speakerId === 'teo'
+        ? 'char_teo'
+        : speakerId === 'ruth'
+          ? 'char_ruth'
+          : speakerId === 'nadia'
+            ? 'char_nadia'
+            : 'role_worker';
+
+  return {
+    kind: 'request',
+    speakerName,
+    speakerRole,
+    speakerColor,
+    charThumb,
+    body,
+    steps,
+    cta,
+    onCta,
+  };
+}
+
 export function MissionTracker({ world }: { world: GameWorld }) {
-  useLocale();
+  const uiLocale = useLocale();
   useGame((s) => s.version);
   const demoMode = useGame((s) => s.demoMode);
   const director = useGame((s) => s.director);
+  const profile = useGame((s) => s.profile);
   const coach = useCoachHighlight(world);
-  const [collapsed, setCollapsed] = useState(false);
-  if (demoMode) {
-    const steps = [
-      { id: 'scrap', label: t('demo.step1', undefined, 'Gather 4 scrap items from a pile'), done: world.flags.has('hero_gathered_materials') },
-      { id: 'crate', label: t('demo.step2', undefined, 'Deliver scrap to Camp Supply Crate'), done: world.totalStock('materials') >= 4 || world.flags.has('demo_rover_repaired') },
-      { id: 'hub', label: t('demo.stepHub', undefined, 'Boot Central Hub (Binary Decoder)'), done: world.flags.has('hub_powered') },
-      { id: 'buggy', label: t('demo.step3', undefined, 'Repair Scout Buggy (Signal Match)'), done: world.flags.has('demo_rover_repaired') },
-      { id: 'power', label: t('demo.step5', undefined, 'Restore Generator (Logic Gates) & Battery Bank (Power Path)'), done: world.flags.has('generator_powered') && world.flags.has('demo_power_path_done') },
-      { id: 'cart1', label: t('demo.step6', undefined, 'Program Cart-1 for its first delivery'), done: world.flags.has('machine_delivered_hub') },
-    ];
-    const done = steps.filter((s) => s.done).length;
-    return (
-      <section className={`goal card ${collapsed ? 'is-collapsed' : ''}`} aria-label={t('hud.goalsAria', undefined, 'Goals')}>
-        <div className="goal-ribbon">
-          <div>
-            <small>{t('demo.kicker', { done, total: steps.length }, 'HACKATHON DEMO · {done}/{total}')}</small>
-            <b>{t('demo.title', undefined, 'Restore Home Valley')}</b>
-          </div>
-          <button type="button" className="goal-toggle" onClick={() => setCollapsed((c) => !c)}>
-            {collapsed ? '▾' : '▴'}
-          </button>
-        </div>
-        {!collapsed && (
-          <ul className="goal-list">
-            {steps.map((s) => (
-              <li key={s.id} className={`goal-item ${s.done ? 'is-done' : ''}`}>
-                <span className="goal-check" aria-hidden>{s.done ? '✓' : '○'}</span>
-                <span>{s.label}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-        {useGame.getState().demoMode && useGame.getState().activeIncident && (
-          <button
-            type="button"
-            className="kit kit-sm kit-rust kit-wide"
-            style={{ marginTop: '0.45rem' }}
-            onClick={() => useGame.setState({ incidentOpen: true })}
-          >
-            {t('inc.openBtn', undefined, 'Inspect Active Incident')}
-          </button>
-        )}
-      </section>
-    );
-  }
-  if (!director) return null;
-  const v = director.view(world);
-  const total = v.objectives.length;
-  const doneCount = v.objectives.filter((o) => o.done).length;
+  const panel = useGame((s) => s.panel);
+  const minigame = useGame((s) => s.minigame);
+  const briefOpen = useGame((s) => s.briefOpen);
+  const onboardingOpen = useGame((s) => s.onboardingOpen);
+  const cinematic = useGame((s) => s.cinematic);
+
+  const [openQuest, setOpenQuest] = useState<'main' | 'settler' | null>(null);
+  const dockRef = useRef<HTMLElement>(null);
+
+  const settlerReq = resolveSettlerRequest(world, director, uiLocale, profile, demoMode);
+
+  // Close popover when modals/panels open or settler request disappears.
+  useEffect(() => {
+    if (panel || minigame || briefOpen || onboardingOpen || cinematic) {
+      setOpenQuest(null);
+    }
+  }, [panel, minigame, briefOpen, onboardingOpen, cinematic]);
+
+  useEffect(() => {
+    if (openQuest === 'settler' && !settlerReq) {
+      setOpenQuest(null);
+    }
+  }, [openQuest, settlerReq]);
+
+  // Close popover on outside click or Escape.
+  useEffect(() => {
+    if (!openQuest) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (dockRef.current && !dockRef.current.contains(e.target as Node)) {
+        setOpenQuest(null);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || isTypingTarget(e.target)) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      setOpenQuest(null);
+      play('click');
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('keydown', onKeyDown, true);
+    };
+  }, [openQuest]);
+
+  if (!demoMode && !director) return null;
+
+  const demoSteps = demoMode
+    ? [
+        { id: 'scrap', label: t('demo.step1', undefined, 'Gather 4 scrap items from a pile'), done: world.flags.has('hero_gathered_materials') },
+        { id: 'crate', label: t('demo.step2', undefined, 'Deliver scrap to Camp Supply Crate'), done: world.totalStock('materials') >= 4 || world.flags.has('demo_rover_repaired') },
+        { id: 'hub', label: t('demo.stepHub', undefined, 'Boot Central Hub (Binary Decoder)'), done: world.flags.has('hub_powered') },
+        { id: 'buggy', label: t('demo.step3', undefined, 'Repair Scout Buggy (Signal Match)'), done: world.flags.has('demo_rover_repaired') },
+        { id: 'power', label: t('demo.step5', undefined, 'Restore Generator (Logic Gates) & Battery Bank (Power Path)'), done: world.flags.has('generator_powered') && world.flags.has('demo_power_path_done') },
+        { id: 'cart1', label: t('demo.step6', undefined, 'Program Cart-1 for its first delivery'), done: world.flags.has('machine_delivered_hub') },
+      ]
+    : [];
+
+  const v = !demoMode && director ? director.view(world) : null;
+  const total = demoMode ? demoSteps.length : (v?.objectives.length ?? 0);
+  const doneCount = demoMode ? demoSteps.filter((s) => s.done).length : (v?.objectives.filter((o) => o.done).length ?? 0);
   const stepNum = total > 0 ? Math.min(doneCount + 1, total) : 0;
+  const currentObj = v?.objectives.find((o) => o.current);
+  const mainIcon: IconName = demoMode ? 'star' : v?.offer ? 'star' : actionIcon(currentObj?.action);
+  const mainBadge = v?.offer
+    ? '★'
+    : total > 0
+      ? doneCount >= total
+        ? '✓'
+        : `${doneCount}/${total}`
+      : '★';
+
+  const mainTitle = demoMode
+    ? t('demo.title', undefined, 'Restore Home Valley')
+    : v?.offer
+      ? t('hud.chapterTitle', { number: v.offer.number, title: missionTitle(v.offer.missionId, v.offer.title) }, 'Chapter {number}: {title}')
+      : v?.mission
+        ? missionTitle(v.mission.number, v.mission.title)
+        : v?.freePlay
+          ? t('hud.growSettlement', undefined, 'Grow the settlement')
+          : t('hud.catchBreath', undefined, 'Catch your breath');
+
+  const mainKicker = demoMode
+    ? t('demo.kicker', { done: doneCount, total }, 'HACKATHON DEMO · {done}/{total}')
+    : v?.offer
+      ? t('hud.nextChapterReady', undefined, 'Next Chapter Ready')
+      : v?.mission
+        ? `${missionAct(v.mission.number, v.mission.act)}${total > 0 ? t('hud.stepOf', { step: stepNum, total }, ' · Step {step} of {total}') : ''}`
+        : t('title.subtitle', undefined, 'Home Valley');
+
+  const reqDone = settlerReq ? settlerReq.steps.filter((s) => s.done).length : 0;
+  const reqTotal = settlerReq ? settlerReq.steps.length : 0;
 
   return (
     <section
-      className={`goal card ${collapsed ? 'is-collapsed' : ''} ${coach === 'goal' ? 'is-coached' : ''}`}
+      ref={dockRef}
+      className="quest-dock"
       aria-label={t('hud.goalsAria', undefined, 'Goals')}
     >
-      {v.offer ? (
-        <div className="goal-offer-box">
-          <div className="goal-ribbon goal-ribbon-offer">
-            <div>
-              <small>{t('hud.nextChapterReady', undefined, 'Next Chapter Ready')}</small>
-              <b>
-                {t(
-                  'hud.chapterTitle',
-                  { number: v.offer.number, title: missionTitle(v.offer.missionId, v.offer.title) },
-                  'Chapter {number}: {title}',
+      {/* Quest 1: Main Chapter / Mission Quest */}
+      <div className="quest-item">
+        <button
+          type="button"
+          className={`quest-orb ${openQuest === 'main' ? 'is-open' : ''} ${v?.offer ? 'is-offer bt-pulse' : ''} ${coach === 'goal' ? 'is-coached' : ''}`}
+          onClick={() => {
+            setOpenQuest((q) => (q === 'main' ? null : 'main'));
+            play('click');
+          }}
+          aria-expanded={openQuest === 'main'}
+          aria-label={`${mainKicker}: ${mainTitle}`}
+          title={`${mainTitle} (${mainBadge})`}
+          data-testid="quest-orb-main"
+        >
+          <QuestProgressRing done={v?.offer ? 1 : doneCount} total={v?.offer ? 1 : Math.max(1, total)} tone={v?.offer ? 'teal' : 'amber'} />
+          <span className="quest-orb-inner">
+            <Icon name={mainIcon} size={22} />
+          </span>
+          <span className="quest-orb-badge">{mainBadge}</span>
+        </button>
+
+        {openQuest === 'main' && (
+          <div
+            className="quest-popover card"
+            role="dialog"
+            aria-label={mainTitle}
+            data-testid="quest-popover-main"
+          >
+            <div className="quest-popover-head">
+              <div className="quest-popover-titles">
+                <small>{mainKicker}</small>
+                <b>{mainTitle}</b>
+                {!demoMode && v?.mission?.brief?.learn && (
+                  <small className="goal-learn-line">
+                    {t(
+                      'hud.learnPrefix',
+                      { learn: missionBriefLearn(v.mission.number, v.mission.brief.learn) },
+                      'Learn: {learn}',
+                    )}
+                  </small>
                 )}
-              </b>
+              </div>
+              <button
+                type="button"
+                className="quest-popover-close"
+                onClick={() => {
+                  setOpenQuest(null);
+                  play('click');
+                }}
+                aria-label={t('common.close', undefined, 'Close')}
+                title={t('common.close', undefined, 'Close')}
+              >
+                <Icon name="close" size={14} />
+              </button>
+            </div>
+            <div className="quest-popover-body">
+              {demoMode ? (
+                <>
+                  <ul className="goal-list">
+                    {demoSteps.map((s) => (
+                      <li key={s.id} className={`goal-item ${s.done ? 'is-done' : ''}`}>
+                        <span className="goal-check" aria-hidden>{s.done ? '✓' : '○'}</span>
+                        <span>{s.label}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  {useGame.getState().activeIncident && (
+                    <button
+                      type="button"
+                      className="kit kit-sm kit-rust kit-wide"
+                      style={{ marginTop: '0.45rem' }}
+                      onClick={() => {
+                        useGame.setState({ incidentOpen: true });
+                        setOpenQuest(null);
+                      }}
+                    >
+                      {t('inc.openBtn', undefined, 'Inspect Active Incident')}
+                    </button>
+                  )}
+                </>
+              ) : v?.offer ? (
+                <div className="goal-offer-box">
+                  <button
+                    type="button"
+                    className="kit kit-amber kit-wide goal-offer-cta"
+                    onClick={() => {
+                      if (director && director.s.phase === 'offer') {
+                        director.accept(world);
+                      }
+                      useGame.setState({
+                        offerDeferred: false,
+                        briefOpen: false,
+                        panel: null,
+                        terminalMachineId: null,
+                        terminalBuildingId: null,
+                        ordersOpen: false,
+                      });
+                      setOpenQuest(null);
+                      useGame.getState().bump();
+                      play('objective');
+                    }}
+                  >
+                    {t('hud.startChapterArrow', { number: v.offer.number }, 'Start Chapter {number} →')}
+                  </button>
+                </div>
+              ) : v?.mission ? (
+                <GoalList world={world} v={v} />
+              ) : (
+                <p className="quest-popover-empty">
+                  {v?.freePlay
+                    ? t('hud.growSettlement', undefined, 'Grow the settlement')
+                    : t('hud.catchBreath', undefined, 'Catch your breath')}
+                </p>
+              )}
             </div>
           </div>
+        )}
+      </div>
+
+      {/* Quest 2: Active Settler Request / Side Quest */}
+      {settlerReq && (
+        <div className="quest-item">
           <button
             type="button"
-            className="kit kit-amber kit-wide goal-offer-cta"
+            className={`quest-orb is-settler ${openQuest === 'settler' ? 'is-open' : ''}`}
             onClick={() => {
-              if (director.s.phase === 'offer') {
-                director.accept(world);
-              }
-              useGame.setState({
-                offerDeferred: false,
-                briefOpen: false,
-                panel: null,
-                terminalMachineId: null,
-                terminalBuildingId: null,
-                ordersOpen: false,
-              });
-              useGame.getState().bump();
-              play('objective');
+              setOpenQuest((q) => (q === 'settler' ? null : 'settler'));
+              play('click');
             }}
+            aria-expanded={openQuest === 'settler'}
+            aria-label={`${settlerReq.speakerName}: ${settlerReq.speakerRole}`}
+            title={`${settlerReq.speakerName} · ${settlerReq.speakerRole}`}
+            data-testid="quest-orb-settler"
           >
-            {t('hud.startChapterArrow', { number: v.offer.number }, 'Start Chapter {number} →')}
-          </button>
-        </div>
-      ) : v.mission ? (
-        <>
-          <div className="goal-header-row">
-            <button
-              className="goal-ribbon"
-              onClick={() => setCollapsed((c) => !c)}
-              aria-expanded={!collapsed}
+            <QuestProgressRing
+              done={reqTotal > 0 ? reqDone : 0}
+              total={Math.max(1, reqTotal)}
+              tone={settlerReq.kind === 'incident' ? 'rust' : 'teal'}
+            />
+            <span
+              className={`quest-orb-inner ${settlerReq.charThumb ? 'is-portrait' : ''}`}
+              style={
+                settlerReq.charThumb
+                  ? {
+                      background: `color-mix(in srgb, var(--ui-${settlerReq.speakerColor}) 28%, var(--ui-card-deep))`,
+                    }
+                  : undefined
+              }
             >
-              <small>
-                {missionAct(v.mission.number, v.mission.act)}
-                {total > 0 ? t('hud.stepOf', { step: stepNum, total }, ' · Step {step} of {total}') : ''}
-              </small>
-              <b>{missionTitle(v.mission.number, v.mission.title)}</b>
-              {v.mission.brief?.learn && (
-                <small className="goal-learn-line">
-                  {t(
-                    'hud.learnPrefix',
-                    { learn: missionBriefLearn(v.mission.number, v.mission.brief.learn) },
-                    'Learn: {learn}',
-                  )}
-                </small>
+              {settlerReq.charThumb ? (
+                <ModelThumb kind={settlerReq.charThumb} label={settlerReq.speakerName} className="quest-orb-thumb" />
+              ) : (
+                <Icon name="hint" size={22} />
               )}
-              <span className="goal-fold" aria-hidden>
-                {collapsed ? '▾' : '▴'}
-              </span>
-            </button>
-          </div>
-          {!collapsed && <GoalList world={world} v={v} />}
-        </>
-      ) : (
-        <div className="goal-ribbon goal-ribbon-free">
-          <small>{t('title.subtitle', undefined, 'Home Valley')}</small>
-          <b>
-            {v.freePlay
-              ? t('hud.growSettlement', undefined, 'Grow the settlement')
-              : t('hud.catchBreath', undefined, 'Catch your breath')}
-          </b>
+            </span>
+            <span className="quest-orb-badge is-settler">
+              {reqTotal > 0 ? `${reqDone}/${reqTotal}` : '!'}
+            </span>
+          </button>
+
+          {openQuest === 'settler' && (
+            <div
+              className="quest-popover card is-settler"
+              role="dialog"
+              aria-label={t('hud.req.aria', { speaker: settlerReq.speakerName }, 'Settler request from {speaker}')}
+              data-testid="quest-popover-settler"
+            >
+              <div className="quest-popover-head is-settler">
+                <div className="req-banner-main">
+                  {settlerReq.charThumb && (
+                    <span
+                      className="req-portrait"
+                      style={{
+                        background: `color-mix(in srgb, var(--ui-${settlerReq.speakerColor}) 28%, var(--ui-card-deep))`,
+                      }}
+                      aria-hidden
+                    >
+                      <ModelThumb kind={settlerReq.charThumb} label={settlerReq.speakerName} className="req-portrait-img" />
+                    </span>
+                  )}
+                  <div className="req-banner-copy">
+                    <div className="req-speaker-row">
+                      <strong className="req-speaker-name">{settlerReq.speakerName}</strong>
+                      <span className="req-tag">{t('hud.req.tag', undefined, 'Request')}</span>
+                    </div>
+                    <small className="req-speaker-role">{settlerReq.speakerRole}</small>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="quest-popover-close"
+                  onClick={() => {
+                    setOpenQuest(null);
+                    play('click');
+                  }}
+                  aria-label={t('common.close', undefined, 'Close')}
+                  title={t('common.close', undefined, 'Close')}
+                >
+                  <Icon name="close" size={14} />
+                </button>
+              </div>
+              <div className="quest-popover-body">
+                <p className="req-banner-body">{settlerReq.body}</p>
+                {settlerReq.steps.length > 0 && (
+                  <ul className="req-banner-steps">
+                    {settlerReq.steps.map((s) => (
+                      <li key={s.label} className={s.done ? 'is-done' : ''}>
+                        <span>{s.done ? '✓' : '○'}</span> {s.label}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <div className="req-banner-actions">
+                  <button
+                    type="button"
+                    className="kit kit-amber kit-sm"
+                    onClick={() => {
+                      setOpenQuest(null);
+                      settlerReq.onCta();
+                    }}
+                  >
+                    {settlerReq.cta} {uiLocale === 'ar-EG' ? '←' : '→'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       )}
     </section>
@@ -864,214 +1281,10 @@ export function ChapterBriefCard({ world }: { world: GameWorld }) {
   );
 }
 
-export function IncomingRequestBanner({ world }: { world: GameWorld }) {
-  const uiLocale = useLocale();
-  useGame((s) => s.version);
-  const cinematic = useGame((s) => s.cinematic);
-  const profile = useGame((s) => s.profile);
-  const director = useGame((s) => s.director);
-  const [collapsed, setCollapsed] = useState(false);
-
-  // Persistent settler request: from active work order, current mandatory request objective, OR current build objective.
-  const active = world.workOrders.active;
-  let tpl = active && active.status === 'active' ? world.workOrders.getTemplate() : undefined;
-  const curObj = director?.view(world).objectives.find((o) => o.current);
-  if (!tpl && curObj && curObj.id.startsWith('request-')) {
-    const reqId = curObj.id.slice('request-'.length);
-    if (!world.workOrders.isSolved(reqId)) {
-      tpl = getWorkOrderTemplate(reqId);
-    }
-  }
-  const buildObj = !tpl && curObj?.action?.kind === 'build' ? curObj : undefined;
-  if ((!tpl && !buildObj) || cinematic) {
-    return null;
-  }
-
-  let speakerId: 'mara' | 'teo' | 'ruth' | 'nadia' | 'settler' = 'mara';
-  let body = '';
-  let cta = '';
-  let onCta: () => void = () => {};
-  const steps: Array<{ label: string; done: boolean }> = [];
-
-  if (tpl) {
-    speakerId = tpl.speaker;
-    const dirState = world.director as { s?: { learningPath?: import('../../learningPath').LearningPath } } | null;
-    const difficulty = resolveBuildingDifficulty(profile, dirState?.s?.learningPath);
-    const voiceLocale = uiLocale === 'ar-EG' ? 'ar' : (world.voiceContext.locale ?? 'en');
-    body = getWorkOrderFallbackText(tpl, difficulty, voiceLocale, profile.age_band);
-    cta = workOrderActionLabel(tpl, world);
-    onCta = () => openWorkOrderRequest(world, tpl);
-
-    if (tpl.id === 'pump-site') {
-      const hasPump = world.buildings.some((b) => b.type === 'water');
-      steps.push({
-        label: t('hud.req.placeWaterPump', undefined, 'Place Water Pump from Shop (B)'),
-        done: hasPump,
-      });
-      steps.push({
-        label: t('hud.req.programCart1Haul', undefined, 'Program Cart-1 to haul materials there'),
-        done: false,
-      });
-    } else if (tpl.id === 'lamp-night' || tpl.id === 'lamp-battery') {
-      const hasLamp = world.buildings.some((b) => b.type === 'lamp' && b.state === 'operational');
-      steps.push({
-        label: t('hud.req.buildFloodlight', undefined, 'Build Floodlight from Shop (B)'),
-        done: hasLamp,
-      });
-      steps.push({
-        label:
-          tpl.id === 'lamp-battery'
-            ? t('hud.req.programFloodlightBattery', undefined, 'Program Floodlight (low-battery rule)')
-            : t('hud.req.programFloodlightNight', undefined, 'Program Floodlight (ON at night, OFF by day)'),
-        done: false,
-      });
-    }
-  } else if (buildObj && buildObj.action?.kind === 'build') {
-    const bType = buildObj.action.building;
-    const bDef = BUILDING_DEFS[bType];
-    const bLabel = buildingTypeLabel(bType);
-    const lowerText = buildObj.text.toLowerCase();
-    speakerId = lowerText.startsWith('ruth')
-      ? 'ruth'
-      : lowerText.startsWith('teo')
-        ? 'teo'
-        : lowerText.startsWith('mara')
-          ? 'mara'
-          : bType === 'water' || bType === 'farm' || bType === 'lamp'
-            ? 'ruth'
-            : bType === 'solar' || bType === 'workshop' || bType === 'substation' || bType === 'comms'
-              ? 'teo'
-              : 'mara';
-    body = objectiveText(buildObj.id, buildObj.text).replace(/^(Ruth|Mara|Teo|Nadia|روث|مارا|تيو|نادية):\s*/i, '');
-    const placed = world.buildings.find((b) => b.type === bType);
-    const operational = placed?.state === 'operational';
-    const isProg = Boolean(bDef.programmable);
-    steps.push({
-      label: t('hud.req.placeFromShop', { label: bLabel }, 'Place {label} from Shop (B)'),
-      done: Boolean(placed),
-    });
-    steps.push({
-      label: t('hud.req.finishBuilding', { label: bLabel }, 'Finish building {label}'),
-      done: Boolean(operational),
-    });
-    if (isProg) {
-      steps.push({
-        label:
-          bType === 'lamp'
-            ? t('hud.req.programFloodlightIfNight', undefined, 'Program Floodlight (if is_night:)')
-            : t('hud.req.programAndRun', { label: bLabel }, 'Program {label} & press Run'),
-        done: Boolean(operational && placed?.codeSource?.trim()),
-      });
-    }
-    if (!placed) {
-      cta = t('hud.req.buildCta', { label: bLabel }, 'Build {label}');
-      onCta = () => openPanel('build');
-    } else if (isProg && operational) {
-      cta = t('hud.req.programCta', { label: bLabel }, 'Program {label}');
-      onCta = () => {
-        useGame.setState({
-          panel: null,
-          terminalMachineId: null,
-          terminalBuildingId: placed.id,
-          ordersOpen: false,
-          selection: { kind: 'building', id: placed.id },
-        });
-        focusOn(world, { kind: 'building', id: placed.id });
-        play('click');
-      };
-    } else {
-      cta = t('hud.req.showSiteCta', { label: bLabel }, 'Show {label} Site');
-      onCta = () =>
-        showObjectiveOnMap(
-          world,
-          { kind: 'building', id: placed.id },
-          objectiveHowTo(buildObj.id, buildObj.howTo),
-        );
-    }
-  }
-
-  const speakerName =
-    speakerId === 'nadia'
-      ? t('cast.nadia.name', undefined, 'Nadia')
-      : t(`cast.${speakerId}.name`, undefined, CAST[speakerId]?.name ?? speakerId);
-  const speakerRole =
-    speakerId === 'nadia'
-      ? t('cast.nadia.role', undefined, 'Valley Scout')
-      : t(`cast.${speakerId}.role`, undefined, CAST[speakerId]?.role ?? 'Settler');
-  const speakerColor =
-    speakerId === 'nadia' ? 'teal' : (CAST[speakerId]?.color ?? 'amber');
-  const charThumb: RoleThumbKind =
-    speakerId === 'mara'
-      ? 'char_mara'
-      : speakerId === 'teo'
-        ? 'char_teo'
-        : speakerId === 'ruth'
-          ? 'char_ruth'
-          : speakerId === 'nadia'
-            ? 'char_nadia'
-            : 'role_worker';
-
-  return (
-    <aside
-      className={`req-banner card ${collapsed ? 'is-collapsed' : ''}`}
-      role="region"
-      aria-label={t('hud.req.aria', { speaker: speakerName }, 'Settler request from {speaker}')}
-    >
-      <div className="req-banner-main">
-        <span
-          className="req-portrait"
-          style={{ background: `color-mix(in srgb, var(--ui-${speakerColor}) 28%, var(--ui-card-deep))` }}
-          aria-hidden
-        >
-          <ModelThumb kind={charThumb} label={speakerName} className="req-portrait-img" />
-        </span>
-        <div className="req-banner-copy">
-          <div className="req-speaker-row">
-            <strong className="req-speaker-name">{speakerName}</strong>
-            <span className="req-tag">{t('hud.req.tag', undefined, 'Request')}</span>
-          </div>
-          <small className="req-speaker-role">{speakerRole}</small>
-        </div>
-        <button
-          type="button"
-          className="kit-sq kit-cream req-banner-close"
-          onClick={() => {
-            setCollapsed((c) => !c);
-            play('click');
-          }}
-          title={
-            collapsed
-              ? t('hud.req.expand', undefined, 'Expand request')
-              : t('hud.req.minimize', undefined, 'Minimize request')
-          }
-          aria-label={
-            collapsed
-              ? t('hud.req.expand', undefined, 'Expand request')
-              : t('hud.req.minimize', undefined, 'Minimize request')
-          }
-        >
-          {collapsed ? '▾' : '▴'}
-        </button>
-      </div>
-      {!collapsed && <p className="req-banner-body">{body}</p>}
-      {!collapsed && steps.length > 0 && (
-        <ul className="req-banner-steps">
-          {steps.map((s) => (
-            <li key={s.label} className={s.done ? 'is-done' : ''}>
-              <span>{s.done ? '✓' : '○'}</span> {s.label}
-            </li>
-          ))}
-        </ul>
-      )}
-      {!collapsed && (
-        <div className="req-banner-actions">
-          <button type="button" className="kit kit-amber kit-sm" onClick={onCta}>
-            {cta} {uiLocale === 'ar-EG' ? '←' : '→'}
-          </button>
-        </div>
-      )}
-    </aside>
-  );
+export function IncomingRequestBanner({ world: _world }: { world: GameWorld }) {
+  // Active settler/build requests are now presented as the second circular quest icon
+  // in MissionTracker on the left edge of the game window.
+  return null;
 }
 
 function GoalList({ world, v }: { world: GameWorld; v: DirectorView }) {

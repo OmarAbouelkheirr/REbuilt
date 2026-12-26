@@ -72,9 +72,11 @@
   z-index: 4;
   top: 50%;
   left: 50%;
-  width: min(90%, 24rem);
-  max-height: 94%;
-  overflow: auto;
+  width: min(92%, 24rem);
+  max-height: calc(100% - 12px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   transform: translate(-50%, -50%);
   background: #fff6de;
   border: 2px solid #253545;
@@ -82,8 +84,13 @@
     0 5px 0 #253545,
     0 0 0 100vmax #15243375;
   border-radius: 15px;
-  padding: 1rem;
+  padding: 0.8rem 0.9rem;
   font: 500 0.92rem/1.4 var(--font-display);
+}
+.cart-intro-body {
+  overflow-y: auto;
+  min-height: 0;
+  flex: 1 1 auto;
 }
 .cart-surface {
   overflow: hidden;
@@ -103,6 +110,9 @@
   padding: 0.15rem;
 }
 .cart-intro button {
+  flex-shrink: 0;
+  align-self: flex-start;
+  margin-top: 0.35rem;
   padding: 0.45rem 1.1rem;
 }
 .cart-notice {

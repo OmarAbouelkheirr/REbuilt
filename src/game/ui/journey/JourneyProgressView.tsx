@@ -914,10 +914,6 @@ export function JourneyProgressView({
                         <span className="j-skill-pill-icon">
                           <Icon name={iconName} size={18} />
                         </span>
-                        <span className="j-skill-source-dots" aria-hidden>
-                          {skill.saveChapters.length > 0 && <i className="j-src-dot is-save" />}
-                          {skill.journalChapters.length > 0 && <i className="j-src-dot is-journal" />}
-                        </span>
                       </span>
                       <b className="j-skill-pill-name">{title}</b>
                       <small className="j-skill-pill-meta">

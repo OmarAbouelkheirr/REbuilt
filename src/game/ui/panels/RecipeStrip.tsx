@@ -42,8 +42,10 @@ export function RecipeStrip({
         <span className="rcp-bld">
           <Icon name={BUILDING_ICON[type] ?? 'build'} size={ico + 6} />
         </span>
-        <span className="rcp-arrow">→</span>
-        <span className="rcp-side">{r.outputs.map((it) => chip(it))}</span>
+        <span className="rcp-out">
+          <span className="rcp-arrow">→</span>
+          <span className="rcp-side">{r.outputs.map((it) => chip(it))}</span>
+        </span>
       </div>
     </div>
   );

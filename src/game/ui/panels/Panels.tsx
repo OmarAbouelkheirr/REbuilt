@@ -257,7 +257,7 @@ export function BuildMenu({ world }: { world: GameWorld }) {
         <div className="bstore-roles-grid">
           {ROLE_ORDER.map((role) => {
             const pLabel = professionLabel(role);
-            const count = world.settlers.filter((s) => s.profession === role).length;
+            const count = world.settlers.filter((s) => s.profession === role && s.canWork).length;
             const roleUnlocked =
               freePlay ||
               (role !== 'scout' && role !== 'mechanic') ||

@@ -1,0 +1,134 @@
+/* Centered floating code / editor / terminal window (Excalidraw wireframe layout). */
+
+.terminal.editor-window,
+.terminal.orders-terminal.editor-window,
+.terminal.editor-window:has(.cart-lab),
+.terminal.editor-window:has(.cart-lab .code-peek[open]),
+.terminal.orders-terminal.editor-window:has(.cart-lab),
+.terminal.orders-terminal.editor-window:has(.cart-lab .code-peek[open]) {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  width: clamp(640px, 70vw, 1100px);
+  max-width: calc(100vw - 10rem);
+  height: clamp(440px, 72vh, 760px);
+  max-height: calc(100vh - var(--topbar-h, 4rem) - 4.2rem);
+  border-radius: 20px;
+  box-shadow:
+    0 24px 64px rgba(10, 14, 20, 0.52),
+    0 8px 24px rgba(10, 14, 20, 0.34),
+    inset 0 2px 0 var(--ui-frame-hi),
+    0 5px 0 var(--ui-frame-deep);
+  overflow: hidden;
+  animation: editor-window-in 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes editor-window-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.reduced-motion .terminal.editor-window {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .terminal.editor-window {
+    animation: none;
+  }
+}
+
+.terminal.editor-window .term-head {
+  flex-shrink: 0;
+  border-bottom: 1.5px solid color-mix(in srgb, var(--ui-ink) 28%, transparent);
+}
+
+.terminal.editor-window .mode-tabs {
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+
+.terminal.editor-window .pilot-coach,
+.terminal.editor-window .term-coach {
+  flex-shrink: 0;
+  max-height: 9rem;
+  overflow-y: auto;
+}
+
+.terminal.editor-window .term-code {
+  flex: 1 1 auto;
+  min-height: 7.5rem;
+  overflow: hidden;
+}
+
+.terminal.editor-window .term-editor {
+  flex: 1 1 auto;
+  min-height: 6.5rem;
+}
+
+.terminal.editor-window .term-watch {
+  flex-shrink: 1;
+  max-height: 9.5rem;
+  overflow-y: auto;
+  margin: 0 0.8rem 0.65rem;
+}
+
+.terminal.editor-window .term-controls {
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+
+.terminal.editor-window .card-editor,
+.terminal.editor-window .orders-guided {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.terminal.editor-window .asst-body {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* Dock Toolbox inside the centered floating window so it never hides behind it or clips off-screen. */
+.terminal.editor-window .toolbox {
+  position: absolute;
+  top: 3.6rem;
+  right: 0.75rem;
+  bottom: 3.8rem;
+  left: auto;
+  z-index: 25;
+  width: min(20rem, 42%);
+  max-width: calc(100% - 1.5rem);
+  padding: 0.75rem 0.8rem;
+  border-radius: 14px;
+  box-shadow: 0 12px 32px rgba(10, 14, 20, 0.45);
+}
+
+@media (max-width: 760px) {
+  .terminal.editor-window,
+  .terminal.orders-terminal.editor-window,
+  .terminal.editor-window:has(.cart-lab),
+  .terminal.editor-window:has(.cart-lab .code-peek[open]),
+  .terminal.orders-terminal.editor-window:has(.cart-lab),
+  .terminal.orders-terminal.editor-window:has(.cart-lab .code-peek[open]) {
+    width: calc(100vw - 5.5rem);
+    max-width: calc(100vw - 5.5rem);
+    height: calc(100vh - var(--topbar-h, 4rem) - 4rem);
+    margin-left: auto;
+    margin-right: 0.75rem;
+  }
+}

@@ -42,7 +42,7 @@ export const enMissions: TranslationDict = {
     'Left-click the scrap pile and press Gather (or right-click it), then deliver Materials to the Generator.',
   'mission.obj.gather-gen.actionLabel': 'Gather / Deliver',
   'mission.obj.gather-gen.hint.0':
-    'Left-click the scrap pile and press Gather (or right-click it), then right-click the damaged Generator to deliver.',
+    'Left-click the scrap pile and press Gather (or right-click it), then left-click the damaged Generator and press Deliver (or right-click it).',
 
   'mission.obj.start-gen.text': 'Start the Generator (guided startup)',
   'mission.obj.start-gen.howTo': 'Click the Generator and press Start Generator to solve its logic gate circuit.',
@@ -315,21 +315,21 @@ export const enMissions: TranslationDict = {
 
   'mission.obj.order-explore.text': 'Problem 1: Nobody knows what is out there. Order Nadia to the rail yard',
   'mission.obj.order-explore.howTo': 'Select Nadia and open Give orders. Where should she scout first?',
-  'mission.obj.order-explore.hint.0': 'Click Nadia (or Report, I → People → Find) and press "Give orders". Use nadia.explore(...) with the rail yard site name, then Run.',
+  'mission.obj.order-explore.hint.0': 'Click Nadia and press "Give orders". Drag a "send nadia to explore" block under When Run, pick "rail yard", and press Run orders.',
   'mission.obj.order-explore.hint.1': 'She walks slowly (slower at night with her torch).',
 
   'mission.obj.order-bring.text': 'Problem 2: She saw scrap but came back empty. Make her bring it',
   'mission.obj.order-bring.howTo': 'Nadia found scrap but returned empty-handed. What should she pack for the trip home?',
-  'mission.obj.order-bring.hint.0': 'Add a nadia.bring("scrap") line before exploring the rail yard.',
+  'mission.obj.order-bring.hint.0': 'Snap a "tell nadia to bring" block set to "scrap" above your explore block.',
 
   'mission.obj.order-when.text': 'Problem 3: "say nadia.found" says "nothing". Hear her report when she is back',
   'mission.obj.order-when.howTo': 'Watch when Nadia leaves and when her finding changes. When should she report it?',
-  'mission.obj.order-when.hint.0': 'Your code does not wait for Nadia, so nadia.found is still "nothing" right after explore.',
-  'mission.obj.order-when.hint.1': 'Use a "when nadia returns:" block to say nadia.found after she gets back.',
+  'mission.obj.order-when.hint.0': 'Your orders do not wait for Nadia, so what she found is still "nothing" right after explore.',
+  'mission.obj.order-when.hint.1': 'Drag out a "when nadia returns" block and snap "say what nadia found" inside it.',
 
   'mission.obj.find-mechanic.text': 'Someone is stuck at the old garage. Send Nadia there',
   'mission.obj.find-mechanic.howTo': 'Check the places in Give orders. Which one might have a mechanic?',
-  'mission.obj.find-mechanic.hint.0': 'Send Nadia to explore the "garage" site name.',
+  'mission.obj.find-mechanic.hint.0': 'Pick "garage" in your explore block and press Run orders.',
 
   'mission.obj.build-truck.text': 'The far valley is too far to walk. Build a Garage and the Scout Truck',
   'mission.obj.build-truck.actionLabel': 'Build Garage',
@@ -337,7 +337,7 @@ export const enMissions: TranslationDict = {
 
   'mission.obj.far-valley.text': 'Same code, new place: send Nadia to the far valley',
   'mission.obj.far-valley.howTo': 'Nadia has a truck now. Can you reuse your orders for the new destination?',
-  'mission.obj.far-valley.hint.0': 'Reuse your explore + "when nadia returns:" pattern with the "far valley" destination.',
+  'mission.obj.far-valley.hint.0': 'Pick "far valley" in your explore block with your "when nadia returns" block in place.',
 
   'mission.obj.request-nadia-explore.text': "Nadia's request: Send Nadia to explore the far valley and handle when nadia returns",
   'mission.obj.request-nadia-explore.howTo': 'Send Nadia to explore the far valley and handle her report when she returns.',

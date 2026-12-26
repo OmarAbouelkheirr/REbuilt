@@ -501,7 +501,8 @@ export default function BlockWorkspace({ world, program, machine, task, preview 
         {show && !invalid && (
           <div className="cart-intro" role="dialog" aria-label={t('blocks.introAria', undefined, 'Meet your blocks')}>
             <strong>{t('blocks.introHeading', undefined, 'HUB \u00a0 / \u00a0 Meet your blocks')}</strong>
-            <p>
+            <div className="cart-intro-body">
+              <p>
               {task === 'variables'
                 ? t(
                     'blocks.intro.variables',
@@ -543,6 +544,7 @@ export default function BlockWorkspace({ world, program, machine, task, preview 
                 )}
               </li>
             </ol>
+            </div>
             <button onClick={dismiss}>{t('learned.gotIt', undefined, 'Got it')}</button>
           </div>
         )}

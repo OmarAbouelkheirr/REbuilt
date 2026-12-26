@@ -6,8 +6,9 @@ import {
   displaySettlerName,
   translateSettlerStatus,
 } from '../../src/game/i18n/content';
-import { jumpToChapter } from '../../src/game/session';
-import { TICK_SECONDS } from '../../src/game/sim/world';
+import { jumpToChapter, saveInfo } from '../../src/game/session';
+import { BALANCE } from '../../src/game/sim/defs';
+import { dayFromTime, TICK_SECONDS } from '../../src/game/sim/world';
 import { useGame } from '../../src/game/store';
 import { buildTerrainOracle } from '../../src/game/terrain';
 import { selectActiveLearnedConcept } from '../../src/game/ui/concepts/ConceptCard';
@@ -250,5 +251,67 @@ describe('Playtest P2 & P3: Arabic labels, workshop power wording, names, and ge
     setLocale('en');
     expect(displaySettlerName('Ilyas')).toBe('Ilyas');
     expect(displayProgramName('Cart-1 program')).toBe('Cart-1 program');
+  });
+});
+
+describe('Playtest 3.3: Midnight clock rollover & saveInfo day consistency', () => {
+  it('increments world.day at midnight (00:00) while keeping morning dawn report at 06:00 and restoring lastDayNum', () => {
+    const w = createCampaignWorld(buildTerrainOracle());
+    expect(w.day).toBe(1);
+    expect(w.clockHours).toBeCloseTo(6, 5);
+
+    // 23:59 on Day 1 -> still Day 1
+    w.time = (17.99 / 24) * BALANCE.dayNightSeconds;
+    expect(w.day).toBe(1);
+    expect(w.nightId()).toBe(1);
+
+    // 00:01 on Day 2 -> Day 2, same nightId (1), no dawn report yet
+    w.time = (18.02 / 24) * BALANCE.dayNightSeconds;
+    w.tick(1);
+    expect(w.day).toBe(2);
+    expect(w.nightId()).toBe(1);
+    expect(w.lastDayReport).toBeNull();
+
+    // 06:01 on Day 2 -> Morning dawn report triggers
+    w.time = BALANCE.dayNightSeconds + 5;
+    w.tick(1);
+    expect(w.day).toBe(2);
+    expect(w.lastDayReport).not.toBeNull();
+
+    // Restoring a Day 8 save does not fire a spurious dawn report on tick 1
+    const snap = w.serialize();
+    snap.time = BALANCE.dayNightSeconds * 7 + 100;
+    const w2 = createCampaignWorld(buildTerrainOracle());
+    w2.restore(snap);
+    expect(w2.day).toBe(dayFromTime(snap.time));
+    w2.tick(1);
+    expect(w2.lastDayReport).toBeNull();
+  });
+
+  it('derives saveInfo Day label from saved world time so Continue, HUD, and Pause agree', () => {
+    const w = createCampaignWorld(buildTerrainOracle());
+    w.time = BALANCE.dayNightSeconds * 7 + 100; // Day 8
+    const store = new Map<string, string>();
+    const prevWin = (globalThis as { window?: unknown }).window;
+    (globalThis as { window?: unknown }).window = {
+      localStorage: {
+        getItem: (k: string) => store.get(k) ?? null,
+        setItem: (k: string, v: string) => void store.set(k, v),
+      },
+    };
+    try {
+      store.set(
+        'reboot-save-v2-slot-1',
+        JSON.stringify({
+          savedAt: 1700000000000,
+          label: 'Day 24',
+          data: w.serialize(),
+        }),
+      );
+      const info = saveInfo();
+      expect(info?.label).toBe(`Day ${w.day}`);
+    } finally {
+      (globalThis as { window?: unknown }).window = prevWin;
+    }
   });
 });

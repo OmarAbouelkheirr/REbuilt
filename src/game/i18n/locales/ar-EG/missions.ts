@@ -42,7 +42,7 @@ export const arEgMissions: TranslationDict = {
     'دوس كليك شمال على كومة الخردة واضغط «جمّع» (أو كليك يمين علطول)، وبعدين وصّل المواد للمولّد.',
   'mission.obj.gather-gen.actionLabel': 'جمّع / وصّل',
   'mission.obj.gather-gen.hint.0':
-    'دوس كليك شمال على كومة الخردة واضغط «جمّع» (أو كليك يمين عليها)، وبعدين كليك يمين على المولّد العطلان عشان توصلها.',
+    'دوس كليك شمال على كومة الخردة واضغط «جمّع» (أو كليك يمين عليها)، وبعدين دوس كليك شمال على المولّد العطلان واضغط «وصّل» (أو كليك يمين عليه).',
 
   'mission.obj.start-gen.text': 'شغّل المولّد (تشغيل موجّه)',
   'mission.obj.start-gen.howTo': 'دوس على المولّد واضغط «شغّل المولد» عشان تحل دايرة البوابات المنطقية.',
@@ -316,21 +316,21 @@ export const arEgMissions: TranslationDict = {
 
   'mission.obj.order-explore.text': 'مشكلة 1: محدش عارف فيه إيه بره. ابعت نادية لساحة القطر (rail yard)',
   'mission.obj.order-explore.howTo': 'اختار نادية وافتح «ادّي أوامر». تروح تستكشف فين الأول؟',
-  'mission.obj.order-explore.hint.0': 'دوس على نادية (أو التقرير I ← الناس ← لاقي) واضغط «ادّي أوامر». استخدم nadia.explore(...) مع اسم ساحة القطر، وبعدين شغّل.',
+  'mission.obj.order-explore.hint.0': 'دوس على نادية واضغط «ادّي أوامر». اسحب بلوك "ابعت نادية تستكشف" تحت عند التشغيل، واختار "rail yard"، وبعدين دوس شغّل الأوامر.',
   'mission.obj.order-explore.hint.1': 'هي بتمشي بالراحة (وأبطأ بالليل بالكشاف بتاعها).',
 
   'mission.obj.order-bring.text': 'مشكلة 2: شافت خردة بس رجعت إيديها فاضية. خلّيها تجيبها',
   'mission.obj.order-bring.howTo': 'نادية لقت خردة بس رجعت إيديها فاضية. المفروض تشيل إيه معاها وهي راجعة؟',
-  'mission.obj.order-bring.hint.0': 'زوّد سطر nadia.bring("scrap") قبل ما تبعتها تستكشف "rail yard".',
+  'mission.obj.order-bring.hint.0': 'ركّب بلوك "قول لنادية تجيب" ومختار "scrap" فوق بلوك الاستكشاف.',
 
   'mission.obj.order-when.text': 'مشكلة 3: "say nadia.found" بتقول "nothing". اسمع تقريرها لما ترجع',
   'mission.obj.order-when.howTo': 'راقب نادية لما تخرج وإمتى اللي لقيته بيتغيّر. إمتى المفروض تبلّغ عنه؟',
-  'mission.obj.order-when.hint.0': 'كودك مش بيستنى نادية، فـ nadia.found بتفضل "nothing" بعد explore علطول.',
-  'mission.obj.order-when.hint.1': 'استخدم بلوك "when nadia returns:" عشان تقول nadia.found بعد ما ترجع.',
+  'mission.obj.order-when.hint.0': 'أوامرك مش بتستنى نادية، فـ اللي لقيته بيفضل "nothing" بعد الاستكشاف علطول.',
+  'mission.obj.order-when.hint.1': 'اسحب بلوك "لما نادية ترجع" وركّب جواه بلوك "قول نادية لقت إيه".',
 
   'mission.obj.find-mechanic.text': 'فيه حد متعطّل عند الجراج القديم (garage). ابعت نادية هناك',
   'mission.obj.find-mechanic.howTo': 'بص على الأماكن في «ادّي أوامر». أنهي واحد ممكن يكون فيه ميكانيكي؟',
-  'mission.obj.find-mechanic.hint.0': 'ابعت نادية تستكشف مكان "garage".',
+  'mission.obj.find-mechanic.hint.0': 'اختار "garage" في بلوك الاستكشاف ودوس شغّل الأوامر.',
 
   'mission.obj.build-truck.text': 'الوادي البعيد بعيد أوي على المشي. ابني جراج وعربية الاستكشاف',
   'mission.obj.build-truck.actionLabel': 'ابني جراج',
@@ -338,7 +338,7 @@ export const arEgMissions: TranslationDict = {
 
   'mission.obj.far-valley.text': 'نفس الكود، مكان جديد: ابعت نادية للوادي البعيد (far valley)',
   'mission.obj.far-valley.howTo': 'نادية بقى معاها عربية دلوقتي. تقدر تعيد استخدام أوامرك للمكان الجديد؟',
-  'mission.obj.far-valley.hint.0': 'عيد استخدام نفس فكرة explore + "when nadia returns:" مع وجهة "far valley".',
+  'mission.obj.far-valley.hint.0': 'اختار "far valley" في بلوك الاستكشاف مع وجود بلوك "لما نادية ترجع" في مكانه.',
 
   'mission.obj.request-nadia-explore.text': 'طلب نادية: ابعت نادية تستكشف "far valley" واتعامل مع when nadia returns',
   'mission.obj.request-nadia-explore.howTo': 'طلب التفويض: ابعت نادية للوادي البعيد واتصرّف مع تقريرها لما ترجع.',

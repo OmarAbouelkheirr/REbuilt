@@ -38,6 +38,7 @@ import {
 } from '../editors/rebootEditor';
 import { localizeScriptError } from '../editors/scriptErrorI18n';
 import { BUILDING_ICON } from '../iconMaps';
+import '../styles/editorWindow.css';
 import { Icon } from '../Icons';
 import { Toolbox } from '../editors/Toolbox';
 
@@ -549,11 +550,10 @@ export function BuildingTerminal({ world }: { world: GameWorld }) {
   const selectedSensor = sensorBlocks.find((x) => x.id === sensorId);
 
   return (
-    <>
+    <aside className="terminal editor-window" aria-label={t('bterm.aria', { label: buildingLabel }, `${def.label} code`)}>
       {toolboxOpen && !assistantOpen && editorMode === 'code' && (
         <Toolbox world={world} context="building" onInsert={insertSnippet} />
       )}
-      <aside className="terminal" aria-label={t('bterm.aria', { label: buildingLabel }, `${def.label} code`)}>
         <div className="term-head">
           <div className="term-head-top">
             <span className="term-title">
@@ -1096,7 +1096,6 @@ export function BuildingTerminal({ world }: { world: GameWorld }) {
           </>
         )}
       </aside>
-    </>
   );
 }
 

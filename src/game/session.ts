@@ -9,8 +9,7 @@ import {
 } from './assistant/profile';
 import { CampaignDirector, MISSIONS } from './content/missions';
 import { CART1_SHUFFLED, createCampaignWorld } from './content/scenario';
-import type { SaveData } from './sim/world';
-import type { GameWorld } from './sim/world';
+import { dayFromTime, type SaveData, type GameWorld } from './sim/world';
 import { useGame, type GameStore } from './store';
 import { maybeClearJournalForNewGame } from './report/learningJournal';
 import { buildTerrainOracle } from './terrain';
@@ -458,7 +457,11 @@ export function saveInfo(): { savedAt: number; label: string } | null {
     const raw = window.localStorage.getItem(SAVE_KEY);
     if (!raw) return null;
     const f = JSON.parse(raw) as SaveFile;
-    return { savedAt: f.savedAt, label: saveLabel(f.label) };
+    const rawLabel =
+      /^Day \d+$/.test(f.label) && typeof f.data?.time === 'number'
+        ? `Day ${dayFromTime(f.data.time)}`
+        : f.label;
+    return { savedAt: f.savedAt, label: saveLabel(rawLabel) };
   } catch {
     return null;
   }
