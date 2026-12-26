@@ -55,6 +55,8 @@ export interface World {
 const STREET = 54;
 const PLOT: [number, number] = [-16, 32];
 
+type Glowing = THREE.MeshStandardMaterial | THREE.MeshLambertMaterial;
+
 export interface CartEvent {
   line: number;
   trips: number;
@@ -148,6 +150,33 @@ function scatter(part: THREE.Object3D, spots: THREE.Matrix4[], shadows: boolean)
   return out;
 }
 
+/** Phones: one picture and plain light per surface, in place of the game's four pictures and full reflections. */
+function lighten(scene: THREE.Scene, glowing: { mat: Glowing }[]) {
+  const made = new Map<THREE.Material, THREE.MeshLambertMaterial>();
+  const plain = (m: THREE.Material) => {
+    if (!(m instanceof THREE.MeshStandardMaterial)) return m;
+    let l = made.get(m);
+    if (!l) {
+      l = new THREE.MeshLambertMaterial();
+      THREE.Material.prototype.copy.call(l, m);
+      l.clippingPlanes = m.clippingPlanes; // shared, because the shelter's cut moves
+      l.color.copy(m.color);
+      l.map = m.map;
+      l.alphaMap = m.alphaMap;
+      l.emissive.copy(m.emissive);
+      l.emissiveMap = m.emissiveMap;
+      l.emissiveIntensity = m.emissiveIntensity;
+      made.set(m, l);
+    }
+    return l;
+  };
+  scene.traverse((o) => {
+    if (o instanceof THREE.Mesh)
+      o.material = Array.isArray(o.material) ? o.material.map(plain) : plain(o.material);
+  });
+  for (const g of glowing) g.mat = plain(g.mat) as Glowing;
+}
+
 export async function createWorld(
   canvas: HTMLCanvasElement,
   opts: { still: boolean; onProgress: (part: number) => void; onCart: (e: CartEvent) => void },
@@ -171,6 +200,7 @@ export async function createWorld(
   Object.assign(sun.shadow.camera, { left: -52, right: 52, top: 52, bottom: -52, near: 1, far: 220 });
   sun.shadow.bias = -0.0004;
   sun.shadow.normalBias = 0.05;
+  if (phone) renderer.shadowMap.autoUpdate = false; // redrawn a few times a second, in the loop below
   scene.add(hemi, sun, sun.target);
   const sky = {
     top: { value: new THREE.Color() },
@@ -360,7 +390,7 @@ export async function createWorld(
   function raise(name: Site, x: number, z: number, rot: number) {
     const body = cloneScene(template.get(name)!);
     setOutlinesVisible(body, false);
-    const lit: { mat: THREE.MeshStandardMaterial; full: number }[] = [];
+    const lit: { mat: Glowing; full: number }[] = [];
     const made = new Map<THREE.Material, THREE.Material>();
     body.traverse((o) => {
       if (!(o instanceof THREE.Mesh) || !(o.material instanceof THREE.MeshStandardMaterial)) return;
@@ -432,7 +462,9 @@ export async function createWorld(
         additive(GLOW.ring),
       );
       ring.position.set(s.at[0], 0.12, s.at[1]);
-      scene.add(lamp, pool, ring);
+      scene.add(pool, ring);
+      // Every lamp costs each pixel of the picture, so phones light only the buildings the page talks about.
+      if (!phone || ['hub', 'water', 'farm', 'workshop'].includes(n)) scene.add(lamp);
 
       // The cable that carries the command from the hub.
       let cable: THREE.ShaderMaterial | null = null;
@@ -463,7 +495,7 @@ export async function createWorld(
     Site,
     {
       body: THREE.Object3D;
-      lit: { mat: THREE.MeshStandardMaterial; full: number }[];
+      lit: { mat: Glowing; full: number }[];
       mixer: THREE.AnimationMixer | null;
       lamp: THREE.PointLight;
       pool: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
@@ -515,7 +547,8 @@ export async function createWorld(
     additive(GLOW.ring),
   );
   homeRing.position.set(PLOT[0], 0.12, PLOT[1]);
-  scene.add(plot, homeLamp, homeRing);
+  scene.add(plot, homeRing);
+  if (!phone) scene.add(homeLamp);
   let homeNow = 0;
   let homePop = 1;
   if (kitFile) {
@@ -741,10 +774,13 @@ export async function createWorld(
   }
   let w = 1;
   let h = 1;
+  // A phone that cannot keep up draws fewer pixels, then fewer frames, so the page still scrolls freely.
+  const DETAIL = [1.35, 1.15, 1];
+  let detail = 0;
   const resize = () => {
     w = canvas.clientWidth;
     h = canvas.clientHeight;
-    const ratio = Math.min(devicePixelRatio, phone ? 1.5 : 1.6);
+    const ratio = Math.min(devicePixelRatio, phone ? DETAIL[detail] : 1.6);
     renderer.setPixelRatio(ratio);
     renderer.setSize(w, h, false);
     composer?.setPixelRatio(ratio);
@@ -807,7 +843,11 @@ export async function createWorld(
     if (tall)
       eyeGoal
         .sub(lookGoal)
-        .multiplyScalar(world.scroll > 4.5 ? 1.25 : 1.42 - 0.42 * ramp(world.scroll, 3.2, 3.7))
+        .multiplyScalar(
+          world.scroll > 4.5
+            ? 1.25
+            : 1.42 + 0.3 * Math.max(0, 1 - Math.abs(world.scroll - 1)) - 0.42 * ramp(world.scroll, 3.2, 3.7),
+        )
         .add(lookGoal);
     const up = ramp(world.scroll, 4.5, 5) * world.dawn;
     eyeGoal.y += up * 7;
@@ -896,7 +936,7 @@ export async function createWorld(
       .normalize();
     sky.sunDir.value.copy(v);
     sun.position.copy(v).multiplyScalar(110);
-    renderer.toneMappingExposure = 1.12 - s2 * 0.1;
+    renderer.toneMappingExposure = phone ? 1.5 - s1 * 0.38 - s2 * 0.1 : 1.12 - s2 * 0.1;
     const dark = 1 - s1 * 0.55 - s2 * 0.4;
 
     for (const n of NAMES) {
@@ -969,6 +1009,9 @@ export async function createWorld(
     first = false;
   }
 
+  if (phone)
+    lighten(scene, [...NAMES.flatMap((n) => sites[n].lit), ...city.flatMap((c) => c.lit), ...home.lit]);
+
   // Build the shaders in the background first: drawing straight away would freeze the page for seconds.
   plot.visible = home.body.visible = true;
   for (const { body } of city) body.visible = true;
@@ -989,19 +1032,46 @@ export async function createWorld(
     world.scroll = scroll;
     world.dawn = light;
     first = true;
+    renderer.shadowMap.needsUpdate = true;
     frame(0, 0);
     await breathe();
   }
   let last = performance.now();
   let clock = 0;
   let hidden = false;
+  let shaded = 0;
+  let slow = 0;
+  let quick = 0;
+  let drawn = 0;
   renderer.setAnimationLoop(() => {
     const at = performance.now();
-    const dt = Math.min(0.05, (at - last) / 1000);
+    // The lowest detail also draws at most 30 times a second.
+    if (phone && detail === DETAIL.length - 1 && at - last < 30) return;
+    const gap = at - last;
+    const dt = Math.min(0.05, gap / 1000);
     last = at;
     if (!world.visible || document.hidden) {
       hidden = true;
       return;
+    }
+    if (phone) {
+      if (hidden || at - shaded > 120) {
+        renderer.shadowMap.needsUpdate = true;
+        shaded = at;
+      }
+      // Judge the last 40 pictures; one long pause says nothing.
+      if (!hidden && gap < 400) {
+        drawn++;
+        if (gap > 24) slow++;
+        else quick++;
+      }
+      if (drawn >= 40) {
+        if (slow > quick && detail < DETAIL.length - 1) {
+          detail++;
+          resize();
+        }
+        drawn = slow = quick = 0;
+      }
     }
     if (hidden) first = true; // nobody saw the camera while the page covered it
     hidden = false;

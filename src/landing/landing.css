@@ -156,7 +156,7 @@ main {
   left: 50%;
   top: 100%;
   width: 4px;
-  height: 26px;
+  height: calc(26px + var(--stem, 0px));
   margin-left: -2px;
   background: currentColor;
 }
@@ -2242,8 +2242,25 @@ h5 {
     padding-inline: 9px;
     gap: 5px;
   }
+  .hud {
+    inset: 9px;
+    align-content: flex-end;
+    justify-content: space-between;
+    gap: 4px;
+    pointer-events: none;
+  }
+  .hud span {
+    flex: none;
+    font-size: 12.5px;
+    padding-inline: 6px;
+    gap: 3px;
+  }
   .hud button {
+    position: absolute;
+    top: 0;
+    right: 0;
     margin: 0;
+    pointer-events: auto;
   }
   .route ol {
     grid-template-columns: 1fr;
@@ -2425,6 +2442,111 @@ h5 {
   }
   .stick {
     padding-top: 64px;
+  }
+}
+/* A phone held upright: the city on top, one set of words at the bottom that changes with the scroll. */
+@media (max-aspect-ratio: 85/100) {
+  .story {
+    min-height: 125svh;
+    padding: 0;
+  }
+  .story.hero {
+    min-height: 100svh;
+  }
+  .story::before {
+    display: none;
+  }
+  #chips::before {
+    content: '';
+    position: absolute;
+    inset: auto 0 0;
+    height: calc(var(--words, 50svh) + 90px);
+    background: linear-gradient(#071a3300, #071a33b0 84px, #071a33e6 170px, #071a33f5);
+    opacity: 0;
+    transition: opacity 0.4s;
+  }
+  .telling #chips::before {
+    opacity: 1;
+  }
+  .story .copy {
+    position: fixed;
+    inset: auto 0 0;
+    width: auto;
+    max-width: 600px;
+    margin: auto;
+    padding: 0 var(--side) calc(20px + env(safe-area-inset-bottom));
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(14px);
+    transition:
+      opacity 0.22s,
+      transform 0.22s,
+      visibility 0s 0.22s;
+  }
+  .story.on .copy {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    transition:
+      opacity 0.35s 0.16s,
+      transform 0.35s 0.16s,
+      visibility 0s 0.16s;
+  }
+  .story.hero .copy {
+    padding-bottom: calc(78px + env(safe-area-inset-bottom));
+  }
+  .down {
+    transition: opacity 0.2s;
+  }
+  .scrolled .down {
+    opacity: 0;
+  }
+  .story h2 {
+    font-size: clamp(23px, 6.7vw, 38px);
+    line-height: 1.3;
+    text-wrap: balance;
+  }
+  .story .copy > p {
+    margin-top: 5px;
+    font-size: clamp(15.5px, 4.2vw, 21px);
+    line-height: 1.55;
+  }
+  .story .device {
+    margin-top: 12px;
+    padding: 8px;
+  }
+  .story .code {
+    padding: 5px 0;
+    font-size: clamp(14.5px, 4vw, 19px);
+  }
+  .story .code li {
+    min-height: clamp(27px, 4.1svh, 40px);
+    padding-block: 0;
+  }
+  .story .stock {
+    margin-top: 8px;
+    font-size: 15px;
+  }
+  .story .say {
+    margin-top: 3px;
+    font-size: 15px;
+  }
+}
+@media (max-aspect-ratio: 85/100) and (max-height: 620px) {
+  #loop .copy > p {
+    display: none;
+  }
+  .story h2 {
+    font-size: 22px;
+  }
+}
+@media (max-width: 385px) {
+  .hud span {
+    font-size: 11.5px;
+    padding-inline: 4px;
+  }
+  .hud b {
+    font-size: 16px;
   }
 }
 @media (max-width: 345px) {

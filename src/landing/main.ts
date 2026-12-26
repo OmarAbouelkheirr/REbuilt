@@ -247,14 +247,15 @@ const CHIPS: { site: Site | 'site'; scene: number; code: string; live: () => boo
   { site: 'farm', scene: 2, code: '<b>grow</b> food', live: () => true },
   { site: 'workshop', scene: 3, code: '<b>craft</b> repair kit', live: () => materials > LIMIT },
   { site: 'site', scene: 4, code: 'building site', live: () => (world?.site ?? 0) >= 1 },
-  { site: 'water', scene: 4, code: 'المضخة', live: () => play.power.water },
   { site: 'farm', scene: 4, code: 'المزرعة', live: () => play.power.farm },
+  { site: 'water', scene: 4, code: 'المضخة', live: () => play.power.water },
   { site: 'workshop', scene: 4, code: 'الورشة', live: () => play.power.workshop },
 ];
-const chips = CHIPS.map((c) => {
+const chips = CHIPS.map((c, i) => {
   const el = document.createElement('code');
   el.dir = 'auto';
   el.innerHTML = c.code;
+  el.style.zIndex = String(CHIPS.length - i); // nearer signs cover the poles of those behind
   $('#chips').append(el);
   return { ...c, el };
 });
@@ -270,10 +271,17 @@ const scenes = all('[data-scene]');
 const solid = $('#solid');
 const inside = (p: { x: number; y: number }, b: DOMRect) =>
   p.x > b.left + 24 && p.x < b.right - 24 && p.y > b.top + 44 && p.y < b.bottom;
+// Phones held upright: the words stay at the bottom and change with the scroll, the city stays clear above them.
+const upright = matchMedia('(max-aspect-ratio: 85/100)');
+const sideways = matchMedia('(max-height: 480px) and (min-aspect-ratio: 85/100)');
+const narrow = matchMedia('(max-width: 860px), (max-aspect-ratio: 85/100)');
+const copies = scenes.slice(0, 4).map((s) => s.querySelector<HTMLElement>('.copy')!);
+let telling = -2;
+let shade = 0;
 function follow() {
   const mid = innerHeight / 2;
-  const flat = matchMedia('(max-height: 480px) and (min-aspect-ratio: 85/100)').matches; // a phone held sideways
-  const low = !flat && matchMedia('(max-width: 860px), (max-aspect-ratio: 85/100)').matches;
+  const pinned = upright.matches;
+  const low = !pinned && !sideways.matches && narrow.matches;
   const at = scenes.map((s, i) => {
     const r = s.getBoundingClientRect();
     if (s.id === 'playground') {
@@ -286,6 +294,20 @@ function follow() {
   let pos = 0;
   for (let i = 0; i < at.length - 1; i++)
     if (at[i] <= mid) pos = i + Math.min(1, (mid - at[i]) / (at[i + 1] - at[i]));
+  // Which words are up: none once the playground slides in, because its window shows what is behind the page.
+  const told =
+    scenes[4].getBoundingClientRect().top < innerHeight * 0.8 ? -1 : Math.min(3, Math.floor(pos + 0.5));
+  if (told !== telling) {
+    telling = told;
+    scenes.slice(0, 4).forEach((x, n) => x.classList.toggle('on', n === told));
+    document.body.classList.toggle('telling', told >= 0);
+  }
+  const words = pinned && told >= 0 ? copies[told].getBoundingClientRect().top : Infinity;
+  // The shade behind the words is only as tall as the words.
+  if (words < innerHeight && Math.abs(words - shade) > 8) {
+    shade = words;
+    $('#chips').style.setProperty('--words', `${Math.round(innerHeight - words)}px`);
+  }
   const s = solid.getBoundingClientRect();
   const covered = s.top <= 0 && s.bottom >= innerHeight;
   const f = scenes[5].getBoundingClientRect();
@@ -328,16 +350,33 @@ function follow() {
       if (on)
         pin.el.style.transform = `translate(${(p.x - c.left).toFixed(1)}px, ${(p.y - c.top).toFixed(1)}px) translate(-50%, -100%)`;
     }
+    const placed: { x: number; y: number; w: number }[] = [];
     for (const c of chips) {
       if (c.site === 'site') c.el.textContent = play.arabic() ? 'موقع البناء' : 'building site';
       const p = Math.abs(pos - c.scene) < 0.3 && !covered ? world.above(c.site) : null;
-      c.el.classList.toggle(
-        'show',
-        !!p && p.x > 40 && p.x < innerWidth - 40 && (c.scene !== 4 || inside(p, box)),
-      );
+      const on =
+        !!p &&
+        p.x > 40 &&
+        p.x < innerWidth - 40 &&
+        (c.scene === 4 ? inside(p, box) : p.y < words - 34 && (!pinned || told === c.scene));
+      c.el.classList.toggle('show', on);
       c.el.classList.toggle('live', c.live());
-      if (p)
-        c.el.style.transform = `translate(${(c.scene === 4 ? Math.max(box.left + 72, Math.min(box.right - 72, p.x)) : p.x).toFixed(1)}px, ${(c.scene === 4 ? p.y : Math.max(p.y, 150)).toFixed(1)}px) translate(-50%, -100%)`;
+      if (!p) continue;
+      const x = c.scene === 4 ? Math.max(box.left + 72, Math.min(box.right - 72, p.x)) : p.x;
+      let y = c.scene === 4 ? p.y : Math.max(p.y, pinned ? 122 : 150);
+      const w = pinned && on ? c.el.offsetWidth : 0;
+      // On a phone the signs are close together: lift this one above any it would cover.
+      if (w) {
+        for (const o of placed)
+          if (Math.abs(o.x - x) < (o.w + w) / 2 + 4 && Math.abs(o.y - y) < 42)
+            y = c.scene === 4 || o.y > 164 ? o.y - 42 : o.y + 42;
+        placed.push({ x, y, w });
+      }
+      c.el.style.setProperty(
+        '--stem',
+        `${Math.round((c.scene === 4 ? p.y : Math.max(p.y, pinned ? 122 : 150)) - y)}px`,
+      );
+      c.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
     }
   }
   if (world) {
