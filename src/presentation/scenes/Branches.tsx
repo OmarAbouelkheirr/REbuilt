@@ -8,7 +8,7 @@ import { at, Head } from './kit';
 export function Doors() {
   return (
     <div className="pz-doors" dir="rtl">
-      <Head sub="خمس حاجات، وكل واحدة بتوصّل للي بعدها">جوه HUB</Head>
+      <Head sub="ست حاجات، وكل واحدة بتوصّل للي بعدها">جوه HUB</Head>
       <div>
         {BRANCHES.map((b, i) => (
           <button

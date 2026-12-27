@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import { CLIPS } from '../clips';
+import { SHORT } from '../short';
 import { at, Card, Head, Hub } from './kit';
+import { Proof } from './Proof';
 
 export const RUNGS = ['يوضّح المطلوب', 'يشرح الفكرة', 'يقولك تستخدم إيه', 'يقول مكانه'];
 
@@ -38,7 +40,7 @@ export function Icon({ name }: { name: keyof typeof ICON }) {
 function Path({ step }: { step: number }) {
   return (
     <ol className="pz-path" dir="rtl">
-      {NODES.map((n, i) => (
+      {(SHORT ? NODES.slice(0, -1) : NODES).map((n, i) => (
         <li key={n.t} className={i < step ? 'is-done' : i === step ? 'is-now' : ''}>
           <span>
             <Icon name={n.icon} />
@@ -431,6 +433,7 @@ export function Inside({ step, visit }: { step: number; visit: number }) {
   if (step === 8) return <Split key={key} />;
   if (step === 9) return <Training key={key} />;
   if (step === 10) return <Versus key={key} />;
+  if (step > 10) return <Proof key={key} step={step - 11} />;
   // Two stations have a recording: the frame shows it, and the drawing stays out of its way.
   if ((step === 0 && !CLIPS['hub-voice'].missing) || (step === 4 && !CLIPS['hub-shows'].missing)) return null;
   const d = DETAIL[step];

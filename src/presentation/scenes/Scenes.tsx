@@ -4,6 +4,7 @@ import type { ClipId } from '../clips';
 import { CHAPTER_PINS } from '../content';
 import { Cup, Ink, Kid, Pen, Wallet } from '../paper/Doodles';
 import { Handout } from '../paper/Paper';
+import { SHORT } from '../short';
 import { cuts } from '../stage/Marks';
 import { stage } from '../stage/director';
 import { Clip } from './Clip';
@@ -133,7 +134,7 @@ function Chapters() {
   return (
     <>
       <div className="pz-side is-map">
-        <Head sub="وهنقف عند 3">دي كانت مهمة واحدة، من 9 فصول</Head>
+        <Head sub={SHORT ? 'وكل فصل بـconcept جديد' : 'وهنقف عند 3'}>دي كانت مهمة واحدة، من 9 فصول</Head>
       </div>
       {CHAPTER_PINS.map((p, i) => (
         <Follow key={p.n} to={`p:${p.n}`} className="is-pin" delay={0.35 + i * 0.16}>

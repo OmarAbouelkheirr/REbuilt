@@ -23,9 +23,9 @@ import { buildingOf, ground, stage } from './director';
  * of buildings cost about as much to draw as a dozen.
  */
 
-type Kind = Exclude<BuildingType, 'hub' | 'generator'>;
+export type Kind = Exclude<BuildingType, 'hub' | 'generator'>;
 
-interface Lot {
+export interface Lot {
   type: Kind;
   x: number;
   z: number;
@@ -41,7 +41,7 @@ interface Street {
   at: number;
 }
 
-const rand = (n: number) => {
+export const rand = (n: number) => {
   const s = Math.sin(n * 91.345 + 47.853) * 43758.5453;
   return s - Math.floor(s);
 };
@@ -59,7 +59,7 @@ const STEP_Z = 22;
 const HOMES: Kind[] = ['shelter', 'shelter', 'shelter', 'shelter', 'farm', 'garage'];
 const WORK: Kind[] = ['warehouse', 'workshop', 'water', 'solar', 'substation', 'farm', 'shelter', 'shelter'];
 
-const spread = (x: number, z: number) => Math.min(0.86, Math.hypot(x - 20, z - 8) / 145);
+export const spread = (x: number, z: number) => Math.min(0.86, Math.hypot(x - 20, z - 8) / 145);
 
 function layout(): { lots: Lot[]; streets: Street[] } {
   const solid = generateWorldPlacements().map((p) => ({ x: p.x, z: p.z }));
@@ -120,7 +120,7 @@ const turn = new THREE.Quaternion();
 const UP = new THREE.Vector3(0, 1, 0);
 
 /** 0..1 height of something that starts to appear at `at` (springs past full size and settles). */
-function growth(at: number): number {
+export function growth(at: number): number {
   const t = THREE.MathUtils.clamp((stage.metro - at * 0.82) / 0.16, 0, 1);
   return t <= 0 || t >= 1 ? t : 1 - Math.cos(t * Math.PI * 2) * Math.exp(-t * 4.2);
 }
@@ -133,7 +133,7 @@ interface Piece {
 }
 
 /** Every visible mesh of a model, flattened, without the outline shells. */
-function piecesOf(root: THREE.Object3D): Piece[] {
+export function piecesOf(root: THREE.Object3D): Piece[] {
   root.updateMatrixWorld(true);
   const out: Piece[] = [];
   root.traverse((o) => {
@@ -149,7 +149,7 @@ function piecesOf(root: THREE.Object3D): Piece[] {
   return out;
 }
 
-function instanced(p: Piece, count: number): THREE.InstancedMesh {
+export function instanced(p: Piece, count: number): THREE.InstancedMesh {
   const m = new THREE.InstancedMesh(p.geometry, p.material, count);
   m.castShadow = p.cast;
   m.receiveShadow = true;
@@ -161,9 +161,9 @@ function instanced(p: Piece, count: number): THREE.InstancedMesh {
 const LAMP_KEY = {};
 const FARM_KEY = {};
 const GARAGE_KEY = {};
-const SURFACE = { outlineThickness: 0.09, shadowMinRadius: 0.7 };
+export const SURFACE = { outlineThickness: 0.09, shadowMinRadius: 0.7 };
 
-function nightOf(hour: number): number {
+export function nightOf(hour: number): number {
   const h = ((hour % 24) + 24) % 24;
   if (h >= 18.7 || h <= 5.6) return 1;
   if (h > 16.9) return (h - 16.9) / 1.8;
@@ -184,7 +184,7 @@ function glowTexture(): THREE.CanvasTexture {
   return new THREE.CanvasTexture(c);
 }
 
-function Buildings({ lots }: { lots: Lot[] }) {
+export function Buildings({ lots, glow: glowAmount = 0.95 }: { lots: Lot[]; glow?: number }) {
   const shelter = useModel(buildingUrl('shelter'));
   const warehouse = useModel(buildingUrl('warehouse'));
   const workshop = useModel(buildingUrl('workshop'));
@@ -251,7 +251,7 @@ function Buildings({ lots }: { lots: Lot[] }) {
   const shown = useRef(-1);
   useFrame(() => {
     const night = nightOf(stage.hour);
-    kit.glowMat.opacity = night * 0.95;
+    kit.glowMat.opacity = night * glowAmount;
     kit.glow.visible = night > 0.02;
     kit.winMat.opacity = night;
     kit.win.visible = night > 0.05;
@@ -427,7 +427,7 @@ const FRAMES = 10;
 const PER_GROUP = 34;
 
 /** One character's walk cycle as ready-posed meshes, so a crowd needs no skeletons. */
-function walkFrames(
+export function walkFrames(
   scene: THREE.Object3D,
   clips: THREE.AnimationClip[],
 ): Array<{ frames: THREE.BufferGeometry[]; material: THREE.Material }> {
@@ -469,7 +469,7 @@ function walkFrames(
   return out;
 }
 
-const CROWD = [
+export const CROWD = [
   'p3-survivor-male',
   'p3-survivor-female',
   'p3-worker-builder',

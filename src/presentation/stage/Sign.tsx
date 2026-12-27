@@ -7,7 +7,7 @@ import { ground, stage } from './director';
 type Hole = [number, number, number, number];
 
 /** Chunky block letters on a 6×8 grid, cut from one plate like the game's own machine parts. */
-const GLYPHS: Record<string, { outline: Array<[number, number]>; holes?: Hole[] }> = {
+export const GLYPHS: Record<string, { outline: Array<[number, number]>; holes?: Hole[] }> = {
   R: {
     outline: [
       [0, 0],
@@ -84,7 +84,7 @@ const GLYPHS: Record<string, { outline: Array<[number, number]>; holes?: Hole[] 
   },
 };
 
-const WORD = ['R', 'E', 'B', 'O', 'O', 'T'];
+export const WORD = ['R', 'E', 'B', 'O', 'O', 'T'];
 
 function letter(ch: string): THREE.ExtrudeGeometry {
   const g = GLYPHS[ch];

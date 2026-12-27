@@ -4,6 +4,8 @@
  *
  * `--built` builds the deck first and serves that copy on port 5191: it opens faster and leaves the
  * development server's work out of the talk. Without it, the development server runs on port 5190.
+ *
+ * `--short` opens the short talk instead of the full one. It works with both.
  */
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
@@ -12,7 +14,7 @@ import { setTimeout as wait } from 'node:timers/promises';
 
 const BUILT = process.argv.includes('--built');
 const PORT = BUILT ? 5191 : 5190;
-const URL = `http://localhost:${PORT}/presentation.html`;
+const URL = `http://localhost:${PORT}/presentation.html${process.argv.includes('--short') ? '?short' : ''}`;
 const up = () =>
   fetch(URL)
     .then((r) => r.ok)

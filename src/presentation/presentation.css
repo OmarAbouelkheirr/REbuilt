@@ -1478,7 +1478,7 @@
 /* The section we are in opens into its parts, and the others make room. */
 .pz-road-parts {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 14px;
   padding-inline: 10px;
   background: rgb(233 169 58 / 0.12);
@@ -1488,7 +1488,7 @@
   white-space: nowrap;
 }
 .pz-road .is-split .pz-road-parts button {
-  font-size: 22px;
+  font-size: 20px;
   color: #f5eddc;
 }
 .pz-road .is-split .pz-road-parts button.is-on {
@@ -3968,8 +3968,8 @@
 }
 .pz-doors > div {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 26px;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 22px;
   width: 100%;
 }
 .pz-doors button {
@@ -4104,4 +4104,108 @@
 }
 .pz-try small b {
   color: #a8e08f;
+}
+
+/* «HUB بالأرقام»: one row for each thing we measured */
+.is-results .pz-exam {
+  padding-block: 20px;
+}
+.pz-exam table {
+  width: 100%;
+  border-collapse: collapse;
+  color: #e6fbff;
+}
+.pz-exam th,
+.pz-exam td {
+  padding: 13px 20px;
+  text-align: start;
+  vertical-align: middle;
+  line-height: 1.4;
+}
+.pz-exam thead th {
+  padding-block: 4px 14px;
+  font-size: 30px;
+  font-weight: 800;
+  color: #8fc3d2;
+}
+.pz-exam tbody tr {
+  border-top: 3px dashed #2c6478;
+  animation: fade 0.5s var(--at) both;
+}
+.pz-exam tbody th {
+  width: 31%;
+  font-size: 40px;
+  font-weight: 900;
+}
+.pz-exam tbody td {
+  font-size: 32px;
+  font-weight: 700;
+  color: #b9dbe5;
+}
+.pz-exam td:last-child {
+  width: 40%;
+}
+.pz-exam td b {
+  display: block;
+  font: 800 56px/1.1 var(--mono);
+  text-align: right;
+  color: var(--ui-cyan);
+}
+.pz-exam .is-on th,
+.pz-exam .is-on td b {
+  color: var(--ui-amber);
+}
+.pz-exam .is-on td b {
+  font-size: 72px;
+}
+
+/* «الأمان والحدود»: what we protect, what we keep, what is missing */
+.pz-care {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 32px;
+  color: #e6fbff;
+}
+.deck .pz-care h2 {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-bottom: 26px;
+  font-size: 44px;
+  color: var(--ui-cyan);
+}
+.pz-care svg {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.pz-care ul {
+  display: grid;
+  gap: 24px;
+}
+.pz-care li {
+  display: grid;
+  gap: 4px;
+  line-height: 1.4;
+  animation: pop 0.5s var(--at) var(--pop) both;
+}
+.pz-care li b {
+  font-size: 36px;
+  font-weight: 900;
+}
+.pz-care li span {
+  font-size: 30px;
+  font-weight: 700;
+  color: #8fc3d2;
+}
+.pz-care .is-on {
+  border-color: var(--ui-amber) !important;
+}
+.deck .pz-care .is-on h2 {
+  color: var(--ui-amber);
 }

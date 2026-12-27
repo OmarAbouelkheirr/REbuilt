@@ -16,6 +16,7 @@ import { useDeck, type LiveId } from './deck';
 import { SAY } from './say';
 import type { Part } from './scenes/Clip';
 import type { EditorProps } from './scenes/RealEditor';
+import { SHORT, shorten } from './short';
 import { playSound } from './sound';
 import {
   emptyHub,
@@ -399,6 +400,8 @@ const INSIDE = [
   'اتعلّم إزاي؟',
   'قصاد Gemini',
 ];
+/** The test results and the limits: drawn by the same scene, after the steps above. */
+const PROOF = INSIDE.length;
 
 function insideBeats(): Beat[] {
   return INSIDE.map((title, i): Beat => ({
@@ -438,7 +441,8 @@ function night(step: number): void {
   cart('ambient', AMBIENT);
 }
 
-export const BEATS: Beat[] = [
+/** The whole talk. */
+export const FULL: Beat[] = [
   // ───────── يوم عادي
   { scene: 'day', step: 0, part: PART.day, title: 'ده عمرو', ...say('1/ده عمرو', 2), cue: paper },
   { scene: 'day', step: 1, part: PART.day, title: 'عمرو والجاكيت', ...say('1/عمرو والجاكيت'), cue: paper },
@@ -1070,6 +1074,26 @@ export const BEATS: Beat[] = [
     ...say('11/تعالوا نجرّب', 25),
     cue: inside,
   },
+  {
+    scene: 'inside',
+    step: PROOF,
+    part: PART.inside,
+    branch: 'تعالوا نجرّب',
+    title: 'HUB بالأرقام',
+    place: 'b:hub',
+    ...say('11/HUB بالأرقام', 6),
+    cue: inside,
+  },
+  {
+    scene: 'inside',
+    step: PROOF + 1,
+    part: PART.inside,
+    branch: 'الأمان والحدود',
+    title: 'الأمان والحدود',
+    place: 'b:hub',
+    ...say('11/الأمان والحدود', 6),
+    cue: inside,
+  },
   ...insideBeats().slice(MODEL),
   // ───────── الختام
   {
@@ -1121,8 +1145,12 @@ export const BEATS: Beat[] = [
   })),
 ];
 
+export const BRIEF: Beat[] = shorten(FULL, PARTS, BACKUP, spoken);
+
+export const BEATS = SHORT ? BRIEF : FULL;
+
 /** The last beat of the talk; the backup slides after it open only from the overview. */
-export const LAST = BEATS.findIndex((b) => b.scene === 'backup') - 1;
+export const LAST = BEATS.findIndex((b) => b.part === BACKUP) - 1;
 
 export const TOTAL_SECONDS = BEATS.reduce((n, b) => n + b.seconds, 0);
 

@@ -1,15 +1,19 @@
 import { BEATS, clearTimers, forgetProgram, LAST } from './beats';
 import { useDeck, type LiveId } from './deck';
+import { SHORT } from './short';
 import { stage } from './stage/director';
 import { resetTools } from './tools';
 
 let enteredAt = 0;
+/** The slide a backup slide was opened from. */
+let left = LAST;
 
 /** Enters a beat: stops what the last one had scheduled and sets the stage for this one. */
 export function goTo(index: number, replay = false): void {
   const i = Math.max(0, Math.min(BEATS.length - 1, index));
   const s = useDeck.getState();
   if (i === s.index && !replay && s.visit > 0) return;
+  if (i > LAST && s.index <= LAST) left = s.index;
   clearTimers();
   resetTools();
   if (replay) forgetProgram();
@@ -57,7 +61,8 @@ export function next(): void {
 export function back(): void {
   const { index, live } = useDeck.getState();
   if (live) return;
-  goTo(index > LAST ? LAST : index - 1);
+  // In the short talk the parts of the system are backup slides, opened from its map: back returns to it.
+  goTo(index > LAST ? (SHORT ? left : LAST) : index - 1);
 }
 
 export function openLive(id?: LiveId): void {
@@ -74,4 +79,5 @@ export interface DeckNews {
   startedAt: number | null;
   live: LiveId | null;
 }
-export const CHANNEL = 'reboot-deck';
+/** Each talk has its own channel, so a notes window never follows the other one. */
+export const CHANNEL = SHORT ? 'reboot-deck-short' : 'reboot-deck';

@@ -10,7 +10,7 @@ export const STOPS = PARTS.slice(2);
 export const firstOf = (part: string) => BEATS.findIndex((b) => b.part === part);
 
 /** How many sections wide the open one is, while its parts are listed in it. */
-const OPEN = 5.6;
+const OPEN = 6.8;
 
 /** The bar along the bottom: one button per section, and the game's own cart driving over them. */
 export function Road({ index }: { index: number }) {

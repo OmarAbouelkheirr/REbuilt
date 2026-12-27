@@ -25,6 +25,11 @@ import { RebootWorldMap } from '../../world/RebootWorldMap';
 import { CHAPTER_PINS } from '../content';
 import { useDeck } from '../deck';
 import { cartDelivered, cartOf, ground, stage } from './director';
+import { CINE } from './cine';
+import { CineCity } from './CineCity';
+import { CineLight } from './CineLight';
+import { CinePass } from './CinePass';
+import { ToonName } from './ToonName';
 import { InkPass } from './InkPass';
 import { Metropolis } from './Metropolis';
 import { Flows, GHOST_SITES, Ghosts, Pins, Spread } from './Marks';
@@ -64,7 +69,12 @@ function StageDriver({ world }: { world: GameWorld }) {
     }
     // The simulated clock follows the light, so lamps and solar panels agree with the sky.
     if (Math.abs(world.clockHours - (stage.hour % 24)) > 0.05) world.setClockTo(stage.hour % 24);
-    if (stage.running) {
+    if (stage.running && CINE) {
+      // Filmed at 120 steps a second: the usual 20 ticks would show as doubled images.
+      world.paused = false;
+      world.tick(dt * stage.speed);
+      stage.delivered = cartDelivered();
+    } else if (stage.running) {
       world.paused = false;
       acc.current += dt * stage.speed;
       let n = 0;
@@ -367,18 +377,20 @@ export function Stage({ world }: { world: GameWorld }) {
       {running && <Pace />}
       <StageCamera focusRef={focusRef} />
       <StageDriver world={world} />
-      <FilmSky />
+      {CINE ? <CineLight focusRef={focusRef} /> : <FilmSky />}
       <FilmValley />
       <EnableClipping />
-      <RebootLightingRig
-        shadowExtent={q.shadowExtent}
-        shadowMapSize={2048}
-        enableHorizonFog
-        shadowFocusRef={focusRef}
-        getHour={() => stage.hour}
-      />
+      {!CINE && (
+        <RebootLightingRig
+          shadowExtent={q.shadowExtent}
+          shadowMapSize={2048}
+          enableHorizonFog
+          shadowFocusRef={focusRef}
+          getHour={() => stage.hour}
+        />
+      )}
       <LightPool focusRef={focusRef} />
-      <InkPass />
+      {CINE ? <CinePass /> : <InkPass />}
       <LabelTap />
       <Suspense fallback={null}>
         <RebootWorldMap
@@ -389,10 +401,10 @@ export function Stage({ world }: { world: GameWorld }) {
           natureRocksUrl={ASSETS.environment.natureRocks}
         />
         <City world={world} focusRef={focusRef} />
-        <Metropolis />
-        <Vfx world={world} reducedMotion={false} />
+        {CINE ? <CineCity /> : <Metropolis />}
+        {!CINE && <Vfx world={world} reducedMotion={false} />}
         <FarmLight />
-        <Sign />
+        {CINE ? <ToonName /> : <Sign />}
         <Flows />
         <Pins />
         <Ghosts />

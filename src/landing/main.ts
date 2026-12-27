@@ -14,7 +14,7 @@ import codeClip from './media/code.mp4';
 
 // The published build serves the game at /play (vite.config.ts); the dev server has the plain page.
 const PLAY_URL = import.meta.env.MODE === 'game' ? '/play' : '/game.html';
-const TRAILER_ID = '527m196pvR4';
+const TRAILER_ID = 'Yd7aSwNa6pM';
 const NEED = 16;
 const PER_TRIP = 4;
 

@@ -11,6 +11,7 @@ import { useDeck } from './deck';
 import { Notes } from './Notes';
 import { Presentation } from './Presentation';
 import { ensureCity, setHour, stage } from './stage/director';
+import { cine } from './stage/cine';
 
 applyUiThemeCssVars(document.documentElement);
 const root = createRoot(document.getElementById('root')!);
@@ -39,6 +40,7 @@ if (new URLSearchParams(window.location.search).has('notes')) {
       __reboot: useGame,
       __go: goTo,
       __stage: stage,
+      __cine: cine,
       __hour: setHour,
     });
   root.render(<Presentation world={ensureCity()} />);
